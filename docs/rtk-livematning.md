@@ -176,7 +176,7 @@ databasen inom en sekund ("utan korrektion"). Bryggan hördes som vanligt
 efter utläggningen. **Inte provat:** RTK-fix, att rutor mäts och skickas på
 riktigt, nätavbrott, och en omladdning mitt i ett pass.
 
-Provet visade en brist som är rättad (utlagd 29 november 00:15): läget
+Provet visade en brist som är rättad (utlagd 29 november 00:08): läget
 skickades också långt från spåret. Nu sparas inga rutor och skickas inget läge mer än
 60 meter från spårlinjen (`PIST_NARA_M`). Maskinen syns då som igång, men
 inte var. Den som glömt stoppa passet och åkt hem visar alltså inte var hen
