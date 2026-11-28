@@ -1272,6 +1272,51 @@ test('pist: sträckans sammanfattning följer med rutorna, i samma form som regl
   assert.equal(Object.keys(p).filter(k => k.startsWith('yta/')).length, 1);
 });
 
+test('pist: remsan framför maskinen följer färdriktningen och varnar för tunt', async () => {
+  const app = medPist(undefined, { maskin: { namn: 'PistenBully 100', antenn: 3, aktiv: true } });
+  const sek = Math.round(app.nu() / 1000);
+  // Mitt på en sträcka, på spårlinjen.
+  const mitt = seg => { const p = app.varde(`sparBit(${seg})`); return { lat: (p[0][0] + p[p.length - 1][0]) / 2, lon: (p[0][1] + p[p.length - 1][1]) / 2 }; };
+  let nr = 0;
+  const kor = (...segs) => segs.forEach(seg => { const kl = '13' + String(Math.floor(nr / 60)).padStart(2, '0') + String(nr++ % 60).padStart(2, '0') + '.00'; mata(app, [gga(Object.assign({ kl }, mitt(seg))), gst(kl)]); });
+  // Sparat från ett tidigare pass, så som databasen lämnar det (en lista, med hål): bra överallt utom tunt på sträcka 64.
+  const strack = []; for (let i = 40; i < 80; i++) strack[i] = { d: i === 64 ? 140 : 350, min: 100, n: 20, t: sek - 3600 };
+  app.kor('applyPistStrack')(strack);
+  await app.kor('pistStarta()');
+  kor(58);
+  assert.doesNotMatch(app.visa('pist'), /pist-fram/, 'ingen remsa förrän det syns åt vilket håll maskinen kör');
+  kor(59, 60);
+  let F = app.varde('pistFramat()');
+  assert.deepEqual(F.map(f => f.seg), Array.from({ length: 15 }, (_, i) => 61 + i));
+  assert.deepEqual([F[3].seg, F[3].m, F[3].d], [64, 40, 0.14]);
+  assert.match(app.visa('pist'), /class="pist-fram"[\s\S]*<span class="tunt">Tunt om 40 m: 14 cm<\/span>/);
+  // Maskinen står still och mätvärdena darrar: riktningen ändras inte.
+  // Sista darret går en halv meter bakåt mot färdriktningen.
+  const p59 = mitt(59), p60 = mitt(60);
+  for (const andel of [0.03, -0.02, -0.05]) { const kl = '1400' + String(nr++).padStart(2, '0') + '.00'; mata(app, [gga({ kl, lat: p60.lat + (p60.lat - p59.lat) * andel, lon: p60.lon + (p60.lon - p59.lon) * andel }), gst(kl)]); }
+  assert.equal(app.varde('pistFramat()')[0].seg, 61);
+  // Den vänder och kör tillbaka: remsan vänder med, och där finns inget tunt.
+  kor(59, 58);
+  F = app.varde('pistFramat()');
+  assert.deepEqual(F.map(f => f.seg), Array.from({ length: 15 }, (_, i) => 57 - i));
+  assert.match(app.visa('pist'), /<span class="">Inget tunt de närmaste 150 m\.<\/span>/);
+  // Det maskinen mätt i det här passet går före det sparade.
+  app.kor("pist.seg.set(64,new Map([['1,1',400],['1,2',420]]))");
+  kor(59, 60);
+  assert.equal(app.varde('pistFramat()')[3].d, 0.41);
+  assert.doesNotMatch(app.visa('pist'), /Tunt om/);
+  // Där inget är mätt framför säger remsan det, i stället för att se bra ut.
+  kor(72, 74, 76);
+  assert.match(app.visa('pist'), /Inget tunt i det som är mätt framför dig\./);
+  kor(120, 122);
+  assert.match(app.visa('pist'), /Ingen mätning framför dig än\./);
+  // Långt från spåret visas ingen remsa.
+  const kl = '150000.00'; mata(app, [gga(Object.assign({ kl }, app.vid(0, 800))), gst(kl)]);
+  assert.equal(app.kor('pistFramat()'), null);
+  assert.doesNotMatch(app.visa('pist'), /pist-fram/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
 test('kartan: snödjupet per sträcka får färg efter djupet, och gammalt ritas streckat', () => {
   const app = medPist(), sek = Math.round(app.nu() / 1000);
   assert.equal(app.kor('snoLegendHTML()'), '', 'utan mätningar syns ingen förklaring');
@@ -1499,6 +1544,10 @@ test('pist: ?demo kör låtsaspucken längs spåret och skickar ingenting', asyn
   assert.ok(djup.every(d => d > 0.05 && d < 0.65), 'djupet håller sig mellan 5 och 65 cm');
   assert.ok(Math.max(...djup) - Math.min(...djup) > 0.1, 'och varierar längs spåret');
   assert.match(app.visa('pist'), /Exempel · inget skickas/);
+  // Remsan framför maskinen har påhittade värden hela vägen i ?demo.
+  const fram = app.varde('pistFramat()');
+  assert.ok(fram.length === 15 && fram.every(f => f.d > 0.05 && f.d < 0.65), JSON.stringify(fram && fram[0]));
+  assert.match(app.main(), /class="pist-fram"/);
   app.kor('pistStoppa()');
   assert.deepEqual(anrop, []);
   assert.equal(app.lager.has('snokollPistKo'), false);

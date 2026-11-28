@@ -207,6 +207,12 @@ egen telefon. Vad som sparas står i `docs/rtk-datamodell.md`.
   och lila över 50 (gränserna ur förslagen, `PIST_TUNT` och `PIST_OVER`).
   Det visas där barmarken är mätt eller framräknad mellan de körda
   linjerna (då står det så); snöytan sparas överallt.
+- **Framför dig:** en remsa med femton rutor om tio meter i färdriktningen,
+  färgade efter snödjupet, och en rad som säger var det blir tunt ("Tunt
+  om 40 m: 14 cm"). Djupet är det maskinen mätt i passet, annars det senast
+  sparade. Där inget är mätt är rutan grå och texten säger det. Riktningen
+  tas ur rörelsen på marken (minst två meter), så att mätbrus när maskinen
+  står still inte vänder remsan.
 - **Administratören** lägger upp maskinen (namn, antennhöjd, rättning) och
   vilka konton som får mäta, i samma vy.
 - `?demo` kör en låtsaspuck längs spåret och skickar ingenting.

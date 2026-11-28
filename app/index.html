@@ -356,6 +356,13 @@ canvas{max-width:100%}
 .pist-djup.tunt{border-color:#fbbf24;background:#fbbf2422}.pist-djup.tunt span{color:#fbbf24;font-weight:700;font-size:1.1rem}
 .pist-djup.bra{border-color:#2dd4bf;background:#2dd4bf14}.pist-djup.bra span{color:#2dd4bf;font-weight:700;font-size:1.1rem}
 .pist-djup.over{border-color:#c084fc;background:#c084fc1f}.pist-djup.over span{color:#c084fc;font-weight:700;font-size:1.1rem}
+/* Framför maskinen: femton rutor om tio meter, närmast till vänster. */
+.pist-fram{margin-top:12px}
+.pist-fram .rad{display:flex;gap:3px}
+.pist-fram .rad i{flex:1;height:22px;border-radius:4px}
+.pist-fram span{display:block;margin-top:8px;font-size:1rem;color:var(--text)}
+.pist-fram span.tunt{color:#fbbf24;font-weight:700}
+.pist-fram small{display:block;color:var(--muted2);font-size:.72rem;margin-top:2px}
 .pist-knapp{display:block;width:100%;margin-top:16px;padding:20px;border-radius:14px;border:2px solid #38bdf8;background:#13304d;color:var(--text);font-size:1.4rem;font-weight:700;cursor:pointer}
 .pist-knapp.stopp{border-color:#f87171;background:#3a1620}
 .pist-nu{margin-top:10px;line-height:1.6}
@@ -3476,6 +3483,7 @@ function puckMata(text){
          GGA om pucken inte skickar GST alls. */
       if(puck.kvar)pistProv(puck.kvar);
       puck.kvar=g;
+      if(pist.gar)pistSparLage(g);
       if(g.sdu!=null){pistProv(g);puck.kvar=null;}
     }
   }
@@ -3862,7 +3870,7 @@ const KO_NYCKEL='snokollPistKo', PASS_NYCKEL='snokollPistPass';
 /* konto: 'vantar' tills databasen svarat, 'ja' om kontot står under
    /pist/konton, 'nej' om det inte gör det, 'nekad' om läsningen nekades. */
 const pistTom=()=>Object.assign({konto:'vantar',maskin:null,maskiner:{},konton:null,nu:{},nat:null,aterta:false,annans:0,
-  pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),seg:new Map(),strack:{},
+  pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),seg:new Map(),strack:{},s:null,forr:null,kurs:null,
   skickar:false,nekad:false,senast:0,fel:'',tick:0,uppdrag:'pista',svarFor:null,msg:'',err:false,form:null,uidIn:''},
   // ?demo: en låtsasmaskin som alltid får mäta, och som inte skickar något.
   real?{}:{konto:'ja',maskin:'demo',maskiner:{demo:{namn:'Låtsasmaskin',antenn:3,dh:0,dn:0,de:0,aktiv:true}}});
@@ -4005,6 +4013,48 @@ function pistNuData(){
   return d;
 }
 
+/* ---------- framför maskinen ----------
+   Var på varvet maskinen är, och åt vilket håll den rör sig. Riktningen tas
+   ur rörelsen på marken, inte ur sträckan längs varvet: mitt i gatan mellan
+   brunn 1 och 16 hoppar närmaste ben fram och tillbaka, och de två benen går
+   åt var sitt håll. */
+const PIST_FRAM_N=15;   // sträckor framåt, alltså 150 meter
+function pistSparLage(g){
+  if(!g.q||!Number.isFinite(g.lat)){return;}
+  const p=pistRatta(g), n=sparNarmast(p.lat,p.lon), [x,y]=barXY(p.lat,p.lon);
+  if(n.d>PIST_NARA_M){pist.s=null;pist.forr=null;return;}
+  pist.s=n.s;
+  if(!pist.forr){pist.forr=[x,y];return;}
+  const dx=x-pist.forr[0], dy=y-pist.forr[1], d=Math.hypot(dx,dy);
+  // Först efter två meter räknas det som en rörelse; mindre än så är mätbrus när maskinen står.
+  if(d>=2){pist.kurs=[dx/d,dy/d];pist.forr=[x,y];}
+}
+// De närmaste sträckorna i färdriktningen: djupet ur det här passet om maskinen redan mätt där, annars det senast sparade.
+function pistFramat(){
+  if(pist.s==null||!pist.kurs)return null;
+  const S=sparLinje(), antal=sparAntalSeg(), s=pist.s;
+  let i=1; while(i<S.length-1&&S[i].s<s)i++;
+  const a=S[i-1], c=S[i], l=Math.hypot(c.x-a.x,c.y-a.y)||1;
+  const rikt=((c.x-a.x)*pist.kurs[0]+(c.y-a.y)*pist.kurs[1])/l>=0?1:-1, seg0=Math.floor(s/SEG_M), ut=[];
+  for(let k=1;k<=PIST_FRAM_N;k++){
+    const seg=((seg0+rikt*k)%antal+antal)%antal, egna=pist.seg.get(seg), sparad=pist.strack&&pist.strack[seg];
+    let d=null, t=null;
+    if(egna&&egna.size){d=rtkMedian([...egna.values()])/1000;t=Date.now();}
+    else if(sparad&&Number.isFinite(sparad.d)&&Number.isFinite(sparad.t)){d=sparad.d/1000;t=sparad.t*1000;}
+    else if(!real){d=0.35+0.22*Math.sin(seg*SEG_M/40);t=Date.now()-3600e3;}   // ?demo: en påhittad förra mätning
+    ut.push({seg,m:k*SEG_M,d,t});
+  }
+  return ut;
+}
+function pistFramatHTML(){
+  const F=pistFramat(); if(!F)return '';
+  const farg=d=>d==null?'#22314a':d<PIST_TUNT?'#fbbf24':d>PIST_OVER?'#c084fc':'#2dd4bf';
+  const tunn=F.find(f=>f.d!=null&&f.d<PIST_TUNT), kanda=F.filter(f=>f.d!=null).length;
+  const text=!kanda?'Ingen mätning framför dig än.':tunn?`Tunt om ${tunn.m} m: ${num(tunn.d*100,0)} cm`:kanda<F.length?'Inget tunt i det som är mätt framför dig.':'Inget tunt de närmaste '+PIST_FRAM_N*SEG_M+' m.';
+  return `<div class="pist-fram"><div class="rad">${F.map(f=>`<i style="background:${farg(f.d)}"></i>`).join('')}</div>
+    <span class="${tunn?'tunt':''}">${text}</span><small>närmast dig till vänster · ${PIST_FRAM_N*SEG_M} m framåt</small></div>`;
+}
+
 /* ---------- passet ---------- */
 async function pistStarta(){
   const c=pistConf();
@@ -4022,7 +4072,7 @@ async function pistStarta(){
     pistKoLagg({['pass/'+pist.maskin+'/'+id]:post});
   }
   pist.gar=true; pist.tick=0; pist.nekad=false; pist.svarFor=null; pist.msg=''; pist.err=false;
-  pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear();
+  pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.s=pist.forr=pist.kurs=null;
   pistPassSpara();
   if(current==='pist')render();
 }
@@ -4148,7 +4198,8 @@ function pistLiveHTML(){
   else if(dj==null)under=g&&!matBra(g)?'Höjden är för osäker just nu. Inget mäts.':'Snöytan mäts. Barmarken är inte känd just här, så djupet visas inte.';
   else under=dj<PIST_TUNT?'Tunt':dj>PIST_OVER?'Överskott':'Bra';
   let h=`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">${lp}${lf}${ln}</div>
-    <div class="pist-djup${klass}"><div><b>${dj==null?'–':num(dj*100,0)}</b><small>cm snö</small></div><span>${under}</span></div>`;
+    <div class="pist-djup${klass}"><div><b>${dj==null?'–':num(dj*100,0)}</b><small>cm snö</small></div><span>${under}</span></div>
+    ${pist.gar&&!borta?pistFramatHTML():''}`;
   const rader=[];
   if(pist.gar&&g&&g.q&&['fix','float','grov'].includes(l))rader.push(pistVar(g.lat,g.lon));
   // Säg till när djupet bygger på framräknad mark och inte på en mätt ruta.
