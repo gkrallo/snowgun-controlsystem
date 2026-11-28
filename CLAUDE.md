@@ -248,7 +248,9 @@ kodgranskningen" nedan.
   `BAR_M` måste vara samma tal som där. Reglerna och appen med Mätprov
   lades ut 28 november kväll (reglerna först) och är kontrollerade utifrån:
   samma fil som i repot, `/pist` stängt för oinloggade, barmarken går att
-  hämta. Inte provat med riktig puck, och ingen har provat vyn inloggad.
+  hämta. Kristian anslöt den riktiga pucken från sin Android samma kväll:
+  Bluetooth, läge och höjdosäkerhet fungerar. RTK-fix, mätning och
+  sparande är inte provade (basen saknas).
   Inte bestämt: skärmen i hytten (fast Android eller egna telefoner) och
   var barmarken ska ligga.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för

@@ -117,13 +117,20 @@ på någon sekund. Tappar pucken nätet försöker den igen med växande
 väntetid (15 s, 30 s, 1 min, 2 min, sedan fem minuter i taget), som mest
 30 gånger.
 
-## Mätprov (byggt och utlagt 28 november, inte provat med riktig puck)
+## Mätprov (byggt och utlagt 28 november, provat med pucken utan korrektioner)
 
 Vyn `rtk` i `app/index.html`, nås från sidomenyn och från Översikt.
 Reglerna och appen lades ut 28 november kväll, reglerna först. Kontrollerat
 utifrån: sidan är samma fil som i repot, `/pist` svarar nej utan
-inloggning, och barmarken går att hämta från Snöprognos. Ingen har provat
-vyn inloggad än.
+inloggning, och barmarken går att hämta från Snöprognos.
+
+**Provat av Kristian 28 november 22:21**, inloggad i Chrome på sin
+Android, med den riktiga pucken: Bluetooth anslöt, och läge, höjd,
+satelliter (12) och höjdosäkerhet (150 cm) kom fram. Både GGA och GST
+kommer alltså över BLE. Barmarken var hämtad (8 735 rutor). Lampan visade
+"Ingen korrektion", som den ska innan basen finns. **Inte provat:**
+RTK-fix, en mätning, att spara en punkt, och att sidan ansluter själv igen
+efter ett avbrott.
 
 - **Pucken:** ansluts med Bluetooth (Chrome på Android eller dator). Visar
   läget (RTK-fix, float, ingen korrektion), satelliter, höjdosäkerhet och
