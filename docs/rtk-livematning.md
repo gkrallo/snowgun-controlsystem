@@ -78,6 +78,45 @@ förskjutning för säsongen.
 **Ändra inte ramen, puckens antenninställningar eller basens koordinater
 efter att kontrollpunkterna är mätta.** Görs det ändå måste de mätas om.
 
+## Ställa in pucken mot onocoy
+
+Fälten är kontrollerade mot SparkFuns källkod (`AP-Config/index.html` och
+`NtripClient.ino` i sparkfun/SparkFun_RTK_Firmware) 28 november. Inte
+provat på pucken än.
+
+**Vänta tills basen skickar till onocoy** och stationens mountpoint syns i
+konsolen. Svarar onocoy att lösenordet eller mountpointen är fel **stänger
+pucken själv av NTRIP Client**, och rutan måste kryssas i igen.
+
+1. Välj **Config** med knappen, anslut till wifi-nätet **RTK Config** och
+   öppna `192.168.4.1`. Vänta tills sidan visar riktig firmwareversion.
+2. **WiFi Configuration:** nätet pucken ska använda ute, alltså telefonens
+   eller plattans delning (SSID 1 och PW 1; fyra nät får plats). Pucken kan
+   bara 2,4 GHz. På en iPhone ska "Maximera kompatibilitet" vara på.
+3. **GNSS Configuration → Enable NTRIP Client**, och sedan:
+   - Caster Host: `clients.onocoy.com` (utan `http://`)
+   - Caster Port: `2101` (pucken kan inte TLS, så inte 2121)
+   - Caster User och Caster User PW: stationens NTRIP-uppgifter
+   - Mount Point: stationens egen, som den står i konsolen ("In use by")
+   - Mount Point PW: tomt
+   - Transmit GGA to Caster: som den står
+4. Låt resten stå som för barmarksmätningen: **Bluetooth Protocol BLE**,
+   och NMEA-GGA och NMEA-GST på (appen behöver båda).
+5. **Save Configuration**, vänta, och sedan **Exit to Rover Mode**. NTRIP
+   går bara i Rover-läge.
+6. Kontrollera `SFE_Facet_Settings_0.txt` på kortet, som i
+   barmarksinstruktionen: filen läses sist och gäller. Där ska stå
+   `enableNtripClient=1` och `ntripClient_CasterHost=clients.onocoy.com`.
+
+**Lösenordet står i klartext i den filen.** Kopiera aldrig
+inställningsfilen till repot eller till `matdata/`, och skicka inte kortets
+innehåll vidare utan att ta bort den.
+
+Att det fungerar syns i Mätprov: lampan RTK-fix, och korrektionens ålder
+på någon sekund. Tappar pucken nätet försöker den igen med växande
+väntetid (15 s, 30 s, 1 min, 2 min, sedan fem minuter i taget), som mest
+30 gånger.
+
 ## Mätprov (byggt och utlagt 28 november, inte provat med riktig puck)
 
 Vyn `rtk` i `app/index.html`, nås från sidomenyn och från Översikt.
