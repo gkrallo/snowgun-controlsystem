@@ -217,8 +217,14 @@ egen telefon. Vad som sparas står i `docs/rtk-datamodell.md`.
   vilka konton som får mäta, i samma vy.
 - `?demo` kör en låtsaspuck längs spåret och skickar ingenting.
 
-Inte gjort: kartan, bandet och markeringarna från förslagen; inloggning för en fast enhet med maskinens eget konto; att ett pass
-avslutas av sig självt om telefonen läggs undan.
+Inte gjort: kartan som följer maskinen, bandet över hela varvet och
+markeringarna från förslagen; att ett pass avslutas av sig självt om
+telefonen läggs undan.
+
+**Plattan i maskinen** behöver ingen särskild inloggning. Den loggar in med
+ett eget Google-konto, som läggs till som medlem och får mäta åt maskinen,
+precis som en telefon. Reglerna tillåter också ett konto med lösenord för
+maskinen, men appen har ingen inloggning för det.
 
 ## Ordningen framåt
 
