@@ -1180,17 +1180,17 @@ test('pist: djupet visas bara med fix på mätt mark, och färgen följer gräns
   for (const [yta, klass, ord, cm] of [[130.15, 'tunt', 'Tunt', 15], [130.35, 'bra', 'Bra', 35], [130.60, 'over', 'Överskott', 60]]) {
     app.prov({ yta });
     const html = app.visa('pist');
-    assert.match(html, new RegExp(`class="pist-djup ${klass}"><div><b>${cm}</b><small> cm snö</small></div><span>${ord}</span>`), ord);
+    assert.match(html, new RegExp(`class="pist-djup ${klass}"><div><b>${cm}</b><small>cm snö</small></div><span>${ord}</span>`), ord);
   }
   app.prov({ yta: 130.35, n: 30 });         // trettio meter bort: barmarken är inte mätt där
-  assert.match(app.visa('pist'), /class="pist-djup"><div><b>–<\/b>[\s\S]*Snöytan mäts\. Barmarken är inte mätt just här/);
+  assert.match(app.visa('pist'), /class="pist-djup tom"><div><b>–<\/b>[\s\S]*Snöytan mäts\. Barmarken är inte mätt just här/);
   app.prov({ yta: 130.35, o: 2.1 });        // en och en halv meter från den mätta rutan: grannens höjd duger inte
   assert.equal(app.kor('pistDjup()'), null);
-  assert.match(app.visa('pist'), /class="pist-djup"><div><b>–<\/b>[\s\S]*Barmarken är inte mätt just här/);
+  assert.match(app.visa('pist'), /class="pist-djup tom"><div><b>–<\/b>[\s\S]*Barmarken är inte mätt just här/);
   app.prov({ yta: 130.35, q: 5 });
-  assert.match(app.visa('pist'), /class="pist-djup"><div><b>–<\/b>[\s\S]*Väntar på RTK-fix/);
+  assert.match(app.visa('pist'), /class="pist-djup tom"><div><b>–<\/b>[\s\S]*Väntar på RTK-fix/);
   app.fram(10 / 60);
-  assert.match(app.visa('pist'), /class="pist-djup"><div><b>–<\/b>[\s\S]*Pucken är tyst\. Inget mäts\./);
+  assert.match(app.visa('pist'), /class="pist-djup tom"><div><b>–<\/b>[\s\S]*Pucken är tyst\. Inget mäts\./);
   assert.deepEqual(utanNat(app.fel), []);
 });
 

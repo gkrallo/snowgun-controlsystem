@@ -347,6 +347,11 @@ canvas{max-width:100%}
 .pist-djup{margin-top:14px;padding:16px 18px;border-radius:14px;border:2px solid var(--border);background:#0c1626}
 .pist-djup b{font-size:4.2rem;line-height:1;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
 .pist-djup small{font-size:1.1rem;color:var(--muted)}
+.pist-djup>div{display:flex;align-items:baseline;gap:8px;min-height:4.4rem}
+/* Utan djup: ett tunt, grått streck i samma rad som "cm snö", inte en tjock balk i sifferstorlek. Rutan behåller sin höjd. */
+.pist-djup.tom>div{align-items:center}
+.pist-djup.tom b{font-size:2.2rem;font-weight:400;color:#6f7f96}
+.pist-djup.tom small{color:#6f7f96}
 .pist-djup span{display:block;margin-top:8px;color:var(--muted);font-size:.9rem;line-height:1.4}
 .pist-djup.tunt{border-color:#fbbf24;background:#fbbf2422}.pist-djup.tunt span{color:#fbbf24;font-weight:700;font-size:1.1rem}
 .pist-djup.bra{border-color:#2dd4bf;background:#2dd4bf14}.pist-djup.bra span{color:#2dd4bf;font-weight:700;font-size:1.1rem}
@@ -4007,7 +4012,7 @@ function pistLiveHTML(){
   const lp=lampa(l==='ingen'?false:['bruten','tyst','vantar'].includes(l)?null:true,real?'Pucken':'Låtsaspuck');
   const lf=l==='fix'?lampa(true,'RTK-fix'):l==='float'?lampa(null,'RTK float'):lampa(false,'Ingen fix');
   const ln=!real?lampa(null,'Exempel · inget skickas'):pist.nekad?lampa(false,'Nekad'):pist.nat===false?lampa(false,'Inget nät'):pist.nat?lampa(true,'Nät'):lampa(null,'Nät?');
-  const klass=dj==null?'':dj<PIST_TUNT?' tunt':dj>PIST_OVER?' over':' bra';
+  const klass=dj==null?' tom':dj<PIST_TUNT?' tunt':dj>PIST_OVER?' over':' bra';
   const borta=pist.gar&&g&&g.q&&['fix','float','grov'].includes(l)&&(()=>{const p=pistRatta(g);return sparAvst(p.lat,p.lon)>PIST_NARA_M;})();
   let under;
   if(!pist.gar)under=P?'Passet är pausat. Tryck Fortsätt för att mäta vidare.':'Tryck Starta när du ger dig ut.';
@@ -4017,7 +4022,7 @@ function pistLiveHTML(){
   else if(dj==null)under=g&&!matBra(g)?'Höjden är för osäker just nu. Inget mäts.':'Snöytan mäts. Barmarken är inte mätt just här, så djupet visas inte.';
   else under=dj<PIST_TUNT?'Tunt':dj>PIST_OVER?'Överskott':'Bra';
   let h=`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">${lp}${lf}${ln}</div>
-    <div class="pist-djup${klass}"><div><b>${dj==null?'–':num(dj*100,0)}</b><small> cm snö</small></div><span>${under}</span></div>`;
+    <div class="pist-djup${klass}"><div><b>${dj==null?'–':num(dj*100,0)}</b><small>cm snö</small></div><span>${under}</span></div>`;
   const rader=[];
   if(pist.gar&&g&&g.q&&['fix','float','grov'].includes(l))rader.push(pistVar(g.lat,g.lon));
   if(P)rader.push(`${PIST_UPPDRAG[P.uppdrag]} sedan ${hhmm(new Date(P.start))} · ${pistRutorAntal().toLocaleString('sv-SE')} rutor mätta`);
