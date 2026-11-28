@@ -24,12 +24,9 @@ och visas i Snökoll för inloggade.
   telefon måste också kunna mäta, både för prov nu och senare. Reglerna
   tillåter båda (`docs/rtk-datamodell.md`). En iPhone kan inte nå pucken
   från en webbsida (Safari saknar Web Bluetooth), så en egen telefon som
-  mäter måste vara en Android; en iPhone kan titta. Om en fast enhet ska
-  köpas är inte bestämt.
-- **Var barmarken ska ligga.** Som fil under `app/` (går att läsa utan
-  inloggning, som i dag på GitHub Pages) eller i databasen (bara medlemmar).
-  Tills det är bestämt läser Mätprov barmarken från Snöprognos, så att den
-  finns på ett ställe.
+  mäter måste vara en Android; en iPhone kan titta. En platta ska ordnas
+  till maskinen (Kristian, 29 november), men förarvyn ska också gå på en
+  telefon: på fyrhjulingen och under utvecklingen.
 - Grenen `claude/lucid-wu-02ffe1` (förslag 4, gästsidan) är inte ihopslagen.
 
 ## Så hänger det ihop
@@ -208,14 +205,14 @@ egen telefon. Vad som sparas står i `docs/rtk-datamodell.md`.
   tonar ner ett läge som är äldre än tjugo sekunder.
 - **Djupet** under maskinen visas stort, gult under 20 cm, turkost 20–50
   och lila över 50 (gränserna ur förslagen, `PIST_TUNT` och `PIST_OVER`).
-  Det visas bara där barmarken är mätt; snöytan sparas överallt.
+  Det visas där barmarken är mätt eller framräknad mellan de körda
+  linjerna (då står det så); snöytan sparas överallt.
 - **Administratören** lägger upp maskinen (namn, antennhöjd, rättning) och
   vilka konton som får mäta, i samma vy.
 - `?demo` kör en låtsaspuck längs spåret och skickar ingenting.
 
-Inte gjort: kartan, bandet och markeringarna från förslagen; framräknad
-barmark mellan de körda linjerna; sammanfattningen per sträcka (`strack`);
-inloggning för en fast enhet med maskinens eget konto; att ett pass
+Inte gjort: kartan, bandet och markeringarna från förslagen;
+sammanfattningen per sträcka (`strack`); inloggning för en fast enhet med maskinens eget konto; att ett pass
 avslutas av sig självt om telefonen läggs undan.
 
 ## Ordningen framåt
@@ -239,6 +236,32 @@ avslutas av sig självt om telefonen läggs undan.
 7. **Sammanfattning till den offentliga sidan** (molnfunktionen skriver,
    aldrig rådata eller positioner).
 8. **Barmarken flyttas**, och fliken Snödjup tas bort ur Snöprognos.
+   *Filen och räkningen mellan linjerna är flyttade (29 november, se
+   "Barmarken" nedan). Kvar: verktygen för efterberäkning, och att ta bort
+   fliken och filen ur Snöprognos, som görs i det repot.*
+
+## Barmarken (flyttad 29 november)
+
+`app/barmark.json` är nu den enda barmark Snökoll läser: 8 735 mätta rutor
+på en meter ur tre pass med pucken på fyrhjulingen, höjder mot Swepos.
+Kristian bestämde att den får ligga öppet. Den hämtas med nätet först och
+sparas av `sw.js` bara för att djupet ska gå att räkna utan nät vid spåret.
+
+Fyrhjulingen körde gatans kanter, så det mesta av gatan är inte mätt.
+Marken däremellan räknas fram av `barFyll`: rakt mellan två mätta rutor,
+tvärs över linjerna, högst tio meter, och aldrig över ett område som inte
+är spårgata. Det är samma räkning som `bareFill` i Snöprognos. Jämfört på
+den riktiga filen 29 november gav de samma 8 113 framräknade rutor, med
+samma höjd i varje. Provet i Snöprognos (en del av körningen dold och
+framräknad ur resten) gav 3,5 cm fel i mitten och nio av tio rutor inom
+9 cm.
+
+Förarvyn använder mätt och framräknad mark och säger till när djupet
+bygger på framräknad. Mätprov använder bara mätt mark.
+
+Snöprognos har kvar sin egen kopia och fliken Snödjup, orörda. Inga nya
+pass får läggas in där. Ett nytt barmarkspass räknas fram med verktygen
+där (RTKLIB, `ppk-lidk.conf`) och läggs sedan in i `app/barmark.json` här.
 
 ## Principer för det som byggs sedan
 

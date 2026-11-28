@@ -3,10 +3,11 @@
    att visa driftdata utan nät. Mätvärdena kommer alltid direkt från Firebase
    och sparas aldrig här: gammal data får inte kunna se ny ut. */
 
-const VERSION = "snokoll-v6";
+const VERSION = "snokoll-v7";
 const SHELL = [
   "./",
   "./index.html",
+  "./barmark.json",
   "./manifest.json",
   "./kanon-192.png",
   "./kanon-512.png",
@@ -86,6 +87,21 @@ self.addEventListener("fetch", e => {
           return res;
         })
         .catch(() => caches.match(sida))
+    );
+    return;
+  }
+
+  // Barmarken (inmätt mark, inga mätvärden från driften): nätet först, så att
+  // en ny utgåva kommer fram direkt. Den sparade kopian används bara utan
+  // nät, så att förarvyn kan räkna snödjup ute vid spåret.
+  if (url.pathname.endsWith("/barmark.json")) {
+    e.respondWith(
+      fetch(req, { cache: "no-cache" })
+        .then(res => {
+          if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
     return;
   }

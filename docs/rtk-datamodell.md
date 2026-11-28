@@ -162,9 +162,6 @@ står under Usage i Firebase-konsolen.
   maskinens eget konto får inte det. Ska den fasta enheten visa luft, fukt
   och våttemperatur behövs antingen en liten gren som bryggan eller
   molnfunktionen skriver, eller så får maskinkontot läsa just vädret.
-- **Framräknad barmark.** Barmarken har 8 735 mätta rutor, resten av gatan
-  räknas fram mellan de körda linjerna (`bareFill` i Snöprognos). Den
-  räkningen måste följa med hit innan djupet kan visas över hela gatan.
 - **Maskinens bredd.** Antennen mäter en linje. Om rutorna bredvid ska få
   samma höjd (maskinen jämnar ut snön i hela sin bredd) är inte bestämt.
 - **Två maskiner.** Reglerna tillåter det, men då kan en gammal sändning

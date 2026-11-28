@@ -50,7 +50,7 @@
         ]
       },
       {
-        "source": "/@(sw.js|manifest.json)",
+        "source": "/@(sw.js|manifest.json|barmark.json)",
         "headers": [
           {
             "key": "Cache-Control",

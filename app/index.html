@@ -3269,17 +3269,96 @@ let unitHist={};
    den räknas mot barmarken varje gång, så att en trimmad barmark ger rätt
    svar. Ingen rättning läggs på av sig själv.
    ============================================================ */
-/* Barmarken har en källa, och den ligger i Snöprognos tills den flyttats hit.
+/* Barmarken ligger i app/barmark.json sedan 29 november (Kristian: den får
+   ligga öppet). Den mättes med pucken på fyrhjulingen i november och
+   räknades fram i efterhand mot Swepos i Snöprognos, där verktygen för det
+   finns kvar. Snöprognos egen kopia är fryst och tas bort när flytten är
+   klar: lägg aldrig in ett pass på två ställen.
+
    Rutor på en meter med origo i brunn 7 som den mättes med mobilen. Talen är
-   samma som BARE_ORIGIN och BARE_M där och får inte ändras på ett ställe utan
-   det andra: då flyttas all barmark i sidled utan att något märks. */
-const BAR_URL='https://gkrallo.github.io/snowgun-forecast/barmark.json';
+   samma som BARE_ORIGIN och BARE_M i Snöprognos, och origo får aldrig
+   flyttas: filen sparar bara rutornas nummer, så all barmark skulle flytta
+   sig i sidled utan att något märktes. */
+const BAR_URL='./barmark.json';
 const BAR_FORMAT='snoprognos-barmark-2';
 const BAR_ORIGO={lat:58.503781,lon:13.087922};
 const BAR_M=(()=>{const p=BAR_ORIGO.lat*Math.PI/180;
   return {lat:111132.92-559.82*Math.cos(2*p)+1.175*Math.cos(4*p), lon:111412.84*Math.cos(p)-93.5*Math.cos(3*p)};})();
 const barXY=(lat,lon)=>[(lon-BAR_ORIGO.lon)*BAR_M.lon,(lat-BAR_ORIGO.lat)*BAR_M.lat];
-let bar={rutor:null,fel:'',hamtar:false,pass:0};
+let bar={rutor:null,fram:null,fel:'',hamtar:false,pass:0};
+const BAR_SPANN=10, BAR_SPANN_MAX=20;   // meter: längre mellanrum än så räknas inte fram (som BARE_SPAN i Snöprognos)
+/* Marken mellan de körda linjerna. Fyrhjulingen körde gatans kanter, inte
+   ett varv per meter, så det mesta av gatan är inte mätt. Höjden däremellan
+   räknas rakt fram mellan två mätta rutor, längs rader, kolumner och
+   diagonaler, och kortast mellanrum väger mest. Bara tvärs över linjerna
+   (minst 45 grader mot dem i båda ändar): annars går en rad i en kurva från
+   innerkanten och tillbaka till samma kant, och skogen innanför blir gata.
+   Ett mellanrum som går genom ett område som inte är spårgata räknas inte.
+
+   Det här är samma räkning som bareFill i Snöprognos, rad för rad. Provet
+   där (en del av körningen dold och framräknad ur resten) gav 3,5 cm fel i
+   mitten och nio av tio rutor inom 9 cm. Ändras den där ska den ändras här. */
+function barFyll(rutor,omraden){
+  const K=(gx,gy)=>gx+','+gy, R=Math.SQRT1_2, celler=[...rutor].map(([k,c])=>{const [gx,gy]=k.split(',').map(Number);return {k,gx,gy,h:c.h};});
+  // Linjens riktning i varje mätt ruta, ur de mätta rutorna inom två rutor.
+  const rikt=new Map();
+  for(const c of celler){
+    let n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;
+    for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){
+      if(!rutor.has(K(c.gx+dx,c.gy+dy)))continue;
+      n++;sx+=dx;sy+=dy;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy;
+    }
+    if(n<3)continue;
+    const a=sxx/n-(sx/n)**2, b=syy/n-(sy/n)**2, cxy=sxy/n-(sx/n)*(sy/n), disc=Math.sqrt(((a-b)/2)**2+cxy*cxy);
+    if((a+b)/2+disc<3*((a+b)/2-disc))continue;   // en korsning eller täta varv: ingen tydlig riktning
+    const th=Math.atan2(2*cxy,a-b)/2;
+    rikt.set(c.k,[Math.cos(th),Math.sin(th)]);
+  }
+  // Ligger rutans mitt i ett område som inte är spårgata?
+  const polys=(omraden||[]).map(a=>a.pts.map(([lat,lon])=>barXY(lat,lon))), minne=new Map();
+  const iOmrade=(gx,gy)=>{
+    if(!polys.length)return false;
+    const k=K(gx,gy); if(minne.has(k))return minne.get(k);
+    const x=gx+.5, y=gy+.5;
+    const traff=polys.some(P=>{let inne=false;
+      for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];
+        if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inne=!inne;}
+      return inne;});
+    minne.set(k,traff); return traff;
+  };
+  // [linje, läge längs linjen, tillbaka till ruta, riktning, meter per steg]
+  const hall=[
+    [c=>c.gy,c=>c.gx,(l,p)=>[p,l],[1,0],1],
+    [c=>c.gx,c=>c.gy,(l,p)=>[l,p],[0,1],1],
+    [c=>c.gx-c.gy,c=>c.gx,(l,p)=>[p,p-l],[R,R],Math.SQRT2],
+    [c=>c.gx+c.gy,c=>c.gx,(l,p)=>[p,l-p],[R,-R],Math.SQRT2]
+  ];
+  const tvars=(k,[ux,uy])=>{const d=rikt.get(k);return !d||Math.abs(ux*d[1]-uy*d[0])>=R;};
+  const acc=new Map();
+  for(const [linjeAv,lageAv,tillbaka,u,steg] of hall){
+    const linjer=new Map();
+    for(const c of celler){const l=linjeAv(c);(linjer.get(l)||linjer.set(l,[]).get(l)).push({p:lageAv(c),k:c.k,h:c.h});}
+    for(const [l,cs] of linjer){
+      cs.sort((a,b)=>a.p-b.p);
+      for(let i=1;i<cs.length;i++){
+        const a=cs[i-1], b=cs[i], d=b.p-a.p, spann=d*steg;
+        if(d<2||spann>BAR_SPANN_MAX||!tvars(a.k,u)||!tvars(b.k,u))continue;
+        const mellan=[];
+        for(let p=a.p+1;p<b.p;p++)mellan.push([p,...tillbaka(l,p)]);
+        if(mellan.some(([,gx,gy])=>iOmrade(gx,gy)))continue;
+        if(spann>BAR_SPANN)continue;   // för långt mellan linjerna: där behövs en utfyllnad, inte en gissning
+        for(const [p,gx,gy] of mellan){
+          const k=K(gx,gy), h=a.h+(b.h-a.h)*(p-a.p)/d, w=1/spann;
+          const e=acc.get(k)||acc.set(k,{sw:0,swh:0,spann:Infinity}).get(k);
+          e.sw+=w;e.swh+=w*h;e.spann=Math.min(e.spann,spann);
+        }
+      }
+    }
+  }
+  const fram=new Map();
+  for(const [k,e] of acc)if(!rutor.has(k))fram.set(k,{h:e.swh/e.sw,spann:e.spann});
+  return fram;
+}
 // Tar emot barmarksfilen. Svarar med en feltext, eller '' när den gick in.
 function barTaEmot(j){
   if(!j||j.format!==BAR_FORMAT||!Array.isArray(j.cells)||j.cell!==1)return 'Barmarksfilen har ett format som appen inte känner igen.';
@@ -3293,7 +3372,9 @@ function barTaEmot(j){
     if(Number.isInteger(gx)&&Number.isInteger(gy)&&Number.isFinite(mm))m.set(gx+','+gy,{h:mm/1000,n:Number.isFinite(n)?n:1,sd:Number.isFinite(sd)?sd/1000:null});
   }
   if(!m.size)return 'Barmarksfilen är tom.';
-  bar.rutor=m; bar.pass=Array.isArray(j.files)?j.files.length:0;
+  // Områden som inte är spårgata (trädön, skogen i slingan): inget räknas fram över dem.
+  const omraden=(Array.isArray(j.areas)?j.areas:[]).filter(a=>a&&Array.isArray(a.pts)&&a.pts.length>=3&&a.pts.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])));
+  bar.rutor=m; bar.fram=barFyll(m,omraden); bar.pass=Array.isArray(j.files)?j.files.length:0;
   return '';
 }
 async function barLadda(){
@@ -3311,15 +3392,19 @@ function barOm(){bar.fel='';barLadda();render();}
 // ?demo: en påhittad, svagt lutande mark, så att inget riktigt behöver hämtas.
 const barDemo=(lat,lon)=>{const [x,y]=barXY(lat,lon);return 130+0.004*x-0.002*y;};
 /* Barmarken under en punkt: rutan punkten ligger i, annars närmaste mätta
-   ruta inom två meter (avst = meter till den rutans mitt). Mark som bara är
-   framräknad mellan körda linjer används inte: en kontrollpunkt ska ligga
-   på mätt mark. */
-function barVid(lat,lon){
+   ruta inom två meter (avst = meter till den rutans mitt).
+
+   Med medFram räknas också mark som är framräknad mellan de körda linjerna
+   (fram: true). Förarvyn använder den, eftersom maskinen kör mitt i gatan
+   där fyrhjulingen inte körde. Mätprov gör det inte: en kontrollpunkt ska
+   ligga på mätt mark. */
+function barVid(lat,lon,medFram){
   const [x,y]=barXY(lat,lon), gx=Math.floor(x), gy=Math.floor(y);
   if(!real)return {h:barDemo(lat,lon),n:3,sd:0.02,avst:0};
   if(!bar.rutor)return null;
   const r=bar.rutor.get(gx+','+gy);
   if(r)return Object.assign({avst:0},r);
+  if(medFram){const f=bar.fram&&bar.fram.get(gx+','+gy); if(f)return {avst:0,fram:true,h:f.h,spann:f.spann};}
   let b=null;
   for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){
     const c=bar.rutor.get((gx+dx)+','+(gy+dy)); if(!c)continue;
@@ -3689,7 +3774,7 @@ function kontrollHTML(){
 function vRtk(){
   if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();
   const barTxt=!real?'Barmarken här är påhittad.'
-    :bar.rutor?`Barmarken har ${bar.rutor.size.toLocaleString('sv-SE')} mätta rutor ur ${bar.pass} pass och hämtas från Snöprognos.`
+    :bar.rutor?`Barmarken har ${bar.rutor.size.toLocaleString('sv-SE')} mätta rutor ur ${bar.pass} pass.`
     :bar.hamtar?'Hämtar barmarken …':esc(bar.fel)+' <button class="linkbtn" onclick="barOm()">Försök igen</button>';
   return topbar('Snödjup','Mätprov — pucken mot barmarken')+`<div class="view">
    <div class="banner ok">${icon('track','#34d399',20)}<div style="flex:1"><b>Stämmer pucken med barmarken?</b> <span class="muted small">Barmarken är räknad mot Swepos. Livemätningen kommer via den egna basen och onocoy, och de två behöver inte stämma på centimetern. Lägg pucken med RTK-fix på mark som finns i barmarken och mät: skillnaden ska bli densamma överallt, och blir då en fast rättning för säsongen. ${barTxt}</span></div></div>
@@ -3862,7 +3947,7 @@ function pistBunt(){
 // Snödjupet under maskinen just nu, i meter. null när det inte går att säga.
 function pistDjup(){
   const g=puck.gga; if(!g||puckLage()!=='fix'||!matBra(g)||!pistConf())return null;
-  const p=pistRatta(g), b=barVid(p.lat,p.lon);
+  const p=pistRatta(g), b=barVid(p.lat,p.lon,true);
   return b&&b.avst===0?p.h-b.h:null;
 }
 /* Läget som medlemmarna ser. Tiden sätts av databasen. Är pucken tyst eller
@@ -4019,12 +4104,14 @@ function pistLiveHTML(){
   else if(borta)under='Långt från spåret. Inget mäts, och var du är skickas inte.';
   else if(l!=='fix')under={float:'Väntar på RTK-fix. Inget mäts just nu.',grov:'Pucken får inga korrektioner. Inget mäts.',utan:'Pucken har ingen position. Inget mäts.',
     tyst:'Pucken är tyst. Inget mäts.',vantar:'Väntar på pucken.',bruten:'Bluetooth bröts. Försöker igen.',ingen:'Pucken är inte ansluten. Inget mäts.'}[l];
-  else if(dj==null)under=g&&!matBra(g)?'Höjden är för osäker just nu. Inget mäts.':'Snöytan mäts. Barmarken är inte mätt just här, så djupet visas inte.';
+  else if(dj==null)under=g&&!matBra(g)?'Höjden är för osäker just nu. Inget mäts.':'Snöytan mäts. Barmarken är inte känd just här, så djupet visas inte.';
   else under=dj<PIST_TUNT?'Tunt':dj>PIST_OVER?'Överskott':'Bra';
   let h=`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">${lp}${lf}${ln}</div>
     <div class="pist-djup${klass}"><div><b>${dj==null?'–':num(dj*100,0)}</b><small>cm snö</small></div><span>${under}</span></div>`;
   const rader=[];
   if(pist.gar&&g&&g.q&&['fix','float','grov'].includes(l))rader.push(pistVar(g.lat,g.lon));
+  // Säg till när djupet bygger på framräknad mark och inte på en mätt ruta.
+  if(dj!=null&&real){const p=pistRatta(g), b=barVid(p.lat,p.lon,true); if(b&&b.fram)rader.push('barmarken är framräknad här');}
   if(P)rader.push(`${PIST_UPPDRAG[P.uppdrag]} sedan ${hhmm(new Date(P.start))} · ${pistRutorAntal().toLocaleString('sv-SE')} rutor mätta`);
   if(real&&pistKo.length)rader.push(pistKo.length+(pistKo.length===1?' sändning väntar':' sändningar väntar'));
   if(real&&pist.senast)rader.push('skickat '+narKort(pist.senast,true));
@@ -4084,7 +4171,7 @@ function vPist(){
      <div class="card">
        <h3>${icon('map','#7dd3fc',15)} Det medlemmarna ser</h3>
        <div id="pist_nu">${pistNuHTML()}</div>
-       <p class="muted small" style="margin:12px 0 0;line-height:1.5">Utan RTK-fix mäts ingenting, men läget skickas ändå så att det syns att maskinen är ute. Djupet visas bara där barmarken är mätt; snöytan sparas överallt.</p>
+       <p class="muted small" style="margin:12px 0 0;line-height:1.5">Utan RTK-fix mäts ingenting, men läget skickas ändå så att det syns att maskinen är ute. Djupet visas där barmarken är mätt eller framräknad mellan de körda linjerna; snöytan sparas överallt.</p>
      </div>
    </div>
    ${svar}

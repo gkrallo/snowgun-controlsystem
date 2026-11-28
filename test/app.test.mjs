@@ -5,6 +5,7 @@
    Se test/app-ram.mjs för hur appen laddas. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { laddaApp, appKod, appHtml, onclick, korOnclick } from './app-ram.mjs';
 
 const NU = Date.now();
@@ -1145,6 +1146,78 @@ test('pist: läget skickas var femte sekund med databasens klocka, och aldrig et
   assert.match(app.visa('pist'), />Inget nät</);
 });
 
+/* ---------- barmarken mellan de körda linjerna ---------- */
+
+// Två körda linjer i nord–sydlig riktning, sju meter isär, med olika höjd.
+const tvaLinjer = (x0 = 0, bredd = 7, h1 = 130000, h2 = 130700) => {
+  const c = [];
+  for (let y = 0; y < 12; y++) { c.push([x0, y, h1, 3, 10]); c.push([x0 + bredd, y, h2, 3, 10]); }
+  return c;
+};
+const framVid = (app, gx, gy) => app.varde(`bar.fram.get(${JSON.stringify(gx + ',' + gy)})||null`);
+
+test('barmarken: mellan två körda linjer räknas marken rakt fram, tvärs över gatan', () => {
+  const app = medPuck();
+  assert.equal(app.kor('barTaEmot')(BARFIL(tvaLinjer())), '');
+  // Mitt i gatan, på rad 5: från 130,000 vid x=0 till 130,700 vid x=7.
+  for (const [gx, h] of [[1, 130.1], [3, 130.3], [6, 130.6]]) {
+    const f = framVid(app, gx, 5);
+    assert.ok(f && Math.abs(f.h - h) < 0.03, `ruta ${gx},5: ${f && f.h} ska vara nära ${h}`);
+    assert.ok(f.spann <= 10);
+  }
+  assert.equal(framVid(app, 0, 5), null, 'en mätt ruta är inte framräknad');
+  assert.equal(framVid(app, 9, 5), null, 'utanför linjerna räknas inget fram');
+  // Längs en linje räknas inget fram: en lucka i samma körning är inte ett tvärsnitt av gatan.
+  const lucka = tvaLinjer().filter(([gx, gy]) => !(gx === 0 && gy >= 4 && gy <= 7));
+  app.kor('barTaEmot')(BARFIL(lucka.filter(([gx]) => gx === 0)));
+  assert.equal(framVid(app, 0, 5), null);
+});
+
+test('barmarken: för långt mellan linjerna, eller skog emellan, räknas inte fram', () => {
+  const app = medPuck();
+  app.kor('barTaEmot')(BARFIL(tvaLinjer(0, 13)));           // tretton meter: där behövs en utfyllnad
+  assert.equal(app.kor('bar.fram.size'), 0);
+  app.kor('barTaEmot')(BARFIL(tvaLinjer(0, 7)));
+  assert.ok(app.kor('bar.fram.size') > 50);
+  // Ett område som inte är spårgata mitt emellan linjerna (en trädö): ingenting räknas fram över det.
+  const M = app.M, O = [58.503781, 13.087922], p = (x, y) => [O[0] + y / M.lat, O[1] + x / M.lon];
+  app.kor('barTaEmot')(BARFIL(tvaLinjer(0, 7), { areas: [{ pts: [p(2.2, -3), p(4.8, -3), p(4.8, 15), p(2.2, 15)] }] }));
+  assert.equal(app.kor('bar.fram.size'), 0);
+});
+
+test('barmarken: förarvyn räknar djup på framräknad mark, Mätprov gör det inte', async () => {
+  const app = medPist(undefined, { maskin: { namn: 'PistenBully 100', antenn: 3, aktiv: true } });
+  const [gx, gy] = app.ruta(B4.lat, B4.lon);
+  // Två linjer, tre meter väster och fyra meter öster om brunn 4, båda på 130,000 m.
+  const c = [];
+  for (let y = -6; y <= 6; y++) { c.push([gx - 3, gy + y, 130000, 3, 10]); c.push([gx + 4, gy + y, 130000, 3, 10]); }
+  app.kor('barTaEmot')(BARFIL(c));
+  const b = app.varde(`barVid(${B4.lat},${B4.lon},true)`);
+  assert.deepEqual([b.avst, b.fram, Math.round(b.h * 1000)], [0, true, 130000]);
+  assert.equal(app.kor(`barVid(${B4.lat},${B4.lon})`), null, 'utan medFram finns ingen mätt mark inom två meter');
+  // Förarvyn: 32 cm snö mitt i gatan, och den säger att barmarken är framräknad.
+  await app.kor('pistStarta()');
+  app.prov({ n: 0, o: 0, yta: 130.27 });    // maskinen här har ingen rättning, så provets 5 cm blir kvar: 130,32 m
+  assert.ok(Math.abs(app.kor('pistDjup()') - 0.32) < 0.001, String(app.kor('pistDjup()')));
+  assert.match(app.visa('pist'), /<b>32<\/b>[\s\S]*barmarken är framräknad här/);
+  // Mätprov: samma punkt räknas inte i höjd.
+  app.kor('applyKontroll')({ '-Oa': { ts: app.nu() - 60000, lat: B4.lat, lon: B4.lon, h: 130.07, n: 30, sd: 0.004, uid: 'jag', namn: 'Jag' } });
+  assert.equal(app.varde('kontrollSumma()').nh, 0, 'en kontrollpunkt på framräknad mark räknas inte i höjd');
+});
+
+test('barmarken: filen i appen går att läsa in, och det mesta av gatan blir känt', () => {
+  const app = medPuck();
+  const fil = JSON.parse(fs.readFileSync(new URL('../app/barmark.json', import.meta.url), 'utf8'));
+  assert.equal(app.kor('barTaEmot')(fil), '');
+  const matta = app.kor('bar.rutor.size'), fram = app.kor('bar.fram.size');
+  assert.equal(matta, fil.cells.length);
+  assert.ok(fram > matta * 0.5, `${fram} framräknade rutor mot ${matta} mätta`);
+  // Ingen framräknad ruta ligger orimligt: alla inom spannet av de mätta höjderna.
+  const h = fil.cells.map(c => c[2] / 1000), lo = Math.min(...h), hi = Math.max(...h);
+  assert.ok(app.varde('[...bar.fram.values()]').every(f => f.h >= lo && f.h <= hi && f.spann <= 10));
+  assert.match(appKod, /const BAR_URL='\.\/barmark\.json'/, 'barmarken hämtas från appens egen adress');
+});
+
 test('pist: långt från spåret sparas inga rutor, och var telefonen är skickas inte', async () => {
   const app = medPist();
   await app.kor('pistStarta()');
@@ -1182,11 +1255,11 @@ test('pist: djupet visas bara med fix på mätt mark, och färgen följer gräns
     const html = app.visa('pist');
     assert.match(html, new RegExp(`class="pist-djup ${klass}"><div><b>${cm}</b><small>cm snö</small></div><span>${ord}</span>`), ord);
   }
-  app.prov({ yta: 130.35, n: 30 });         // trettio meter bort: barmarken är inte mätt där
-  assert.match(app.visa('pist'), /class="pist-djup tom"><div><b>–<\/b>[\s\S]*Snöytan mäts\. Barmarken är inte mätt just här/);
+  app.prov({ yta: 130.35, n: 30 });         // trettio meter bort: barmarken är inte känd där
+  assert.match(app.visa('pist'), /class="pist-djup tom"><div><b>–<\/b>[\s\S]*Snöytan mäts\. Barmarken är inte känd just här/);
   app.prov({ yta: 130.35, o: 2.1 });        // en och en halv meter från den mätta rutan: grannens höjd duger inte
   assert.equal(app.kor('pistDjup()'), null);
-  assert.match(app.visa('pist'), /class="pist-djup tom"><div><b>–<\/b>[\s\S]*Barmarken är inte mätt just här/);
+  assert.match(app.visa('pist'), /class="pist-djup tom"><div><b>–<\/b>[\s\S]*Barmarken är inte känd just här/);
   app.prov({ yta: 130.35, q: 5 });
   assert.match(app.visa('pist'), /class="pist-djup tom"><div><b>–<\/b>[\s\S]*Väntar på RTK-fix/);
   app.fram(10 / 60);

@@ -89,6 +89,26 @@ test('sw: ett tryck på en larmnotis går till Snökoll, inte till en annan sida
   assert.deepEqual(r.oppnat, ['./#larm']);
 });
 
+test('sw: barmarken hämtas från nätet först, och den sparade kopian används bara utan nät', async () => {
+  const sw = laddaSw();
+  const hamta = async () => {
+    let svar = null;
+    sw.lyssnare.fetch({ request: { method: 'GET', mode: 'cors', url: BAS + '/barmark.json' }, respondWith: p => { svar = p; } });
+    const r = await svar; await new Promise(r => setImmediate(r)); return r;
+  };
+  const utgava = n => req => Promise.resolve({ ok: true, url: req.url, utgava: n, clone() { return this; } });
+  sw.ctx.fetch = utgava(1);
+  assert.equal((await hamta()).utgava, 1);
+  sw.ctx.fetch = utgava(2);
+  assert.equal((await hamta()).utgava, 2, 'en ny utgåva kommer fram direkt, inte den sparade');
+  sw.ctx.fetch = () => Promise.reject(new Error('inget nät'));
+  assert.equal((await hamta()).utgava, 2, 'utan nät används den senast sparade, så att djupet går att räkna vid spåret');
+  // Den följer med när appen installeras, och servern låter inte webbläsaren spara en gammal.
+  assert.match(las('app/sw.js'), /"\.\/barmark\.json"/);
+  const H = JSON.parse(las('firebase.json')).hosting.headers;
+  assert.ok(H.some(h => /barmark\.json/.test(h.source) && h.headers.some(x => x.key === 'Cache-Control' && x.value === 'no-cache')));
+});
+
 test('S4: sidorna får säkerhetshuvuden, och startsidan sparas inte i webbläsaren', () => {
   const H = JSON.parse(las('firebase.json')).hosting.headers;
   const for_ = source => Object.fromEntries(H.filter(h => h.source === source).flatMap(h => h.headers.map(x => [x.key, x.value])));
@@ -125,7 +145,8 @@ test('reglerna är giltig JSON och stängda i roten', () => {
 
 test('S3: under app/ ligger bara Snökoll', () => {
   const filer = fs.readdirSync(new URL('app/', rot)).sort();
-  assert.deepEqual(filer, ['index.html', 'kanon-192.png', 'kanon-512.png', 'kanon-apple.png', 'kanon-maskable-512.png', 'manifest.json', 'sw.js']);
+  // barmark.json är inmätt mark och får ligga öppet (Kristian, 29 november). Inga mätvärden från driften.
+  assert.deepEqual(filer, ['barmark.json', 'index.html', 'kanon-192.png', 'kanon-512.png', 'kanon-apple.png', 'kanon-maskable-512.png', 'manifest.json', 'sw.js']);
   assert.equal(JSON.parse(las('firebase.json')).hosting.public, 'app');
   assert.equal(JSON.parse(las('firebase.forslag.json')).hosting.public, 'forslag');
 });

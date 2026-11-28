@@ -243,9 +243,14 @@ kodgranskningen" nedan.
   (ETRF2000, epok 2010,0, onocoys förval för ramen), valt av Kristian
   28 november, och den får inte ändras efter att
   kontrollpunkterna är mätta. Skillnaden ska mätas, och **ingen rättning
-  läggs på förrän Kristian bestämt den**. Barmarken läses tills vidare från
-  Snöprognos (`BAR_URL`), så att den finns på ett ställe; `BAR_ORIGO` och
-  `BAR_M` måste vara samma tal som där. Reglerna och appen med Mätprov
+  läggs på förrän Kristian bestämt den**. **Barmarken ligger i
+  `app/barmark.json`** sedan 29 november (Kristian: den får ligga öppet).
+  Snöprognos egen kopia är fryst och tas bort när flytten är klar: lägg
+  aldrig in ett pass på två ställen. `BAR_ORIGO` och `BAR_M` måste vara
+  samma tal som i Snöprognos, och origo får aldrig flyttas. Marken mellan
+  de körda linjerna räknas fram (`barFyll`), rad för rad som `bareFill` i
+  Snöprognos: på den riktiga filen ger de samma 8 113 rutor. Förarvyn
+  använder den framräknade marken, Mätprov bara mätt mark. Reglerna och appen med Mätprov
   lades ut 28 november kväll (reglerna först) och är kontrollerade utifrån:
   samma fil som i repot, `/pist` stängt för oinloggade, barmarken går att
   hämta. Kristian anslöt den riktiga pucken från sin Android samma kväll:
@@ -271,8 +276,8 @@ kodgranskningen" nedan.
   tillbaka inom en sekund. RTK-fix och riktiga rutor är inte provade.
   **Mer än 60 m från spårlinjen sparas inga rutor och skickas inget läge**
   (`PIST_NARA_M`): ingen ska visa var hen bor för att passet inte stoppades.
-  Inte bestämt: om en fast enhet ska köpas till hytten, och var barmarken
-  ska ligga.
+  En platta ska ordnas till maskinen, men förarvyn ska också gå på en
+  telefon (Kristian, 29 november: på fyrhjulingen och under utvecklingen).
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 
@@ -459,6 +464,10 @@ de gamla exempelsiffrorna.
 - `app/sw.js`, `app/manifest.json`, `app/kanon-*.png` — det som gör appen
   installerbar. `sw.js` sparar aldrig mätvärden och rör inte sidorna under
   `/__/` (Firebases inloggning).
+- `app/barmark.json` — den inmätta barmarken för Sparbanksspåret (rutor på
+  en meter, höjder mot Swepos). Öppen fil, inga driftdata. Hämtas med nätet
+  först och sparas av `sw.js` bara för att djupet ska gå att räkna utan nät
+  vid spåret. Nya pass räknas fram i Snöprognos verktyg tills de flyttats.
 - `forslag/` — klickbara förslag med påhittad data: `pist.html` (förslag 1),
   `pist-mobil.html` (förslag 2, med uppdrag och pass), `planering.html`
   (förslag 3, när ska vi schakta, pista och spåra, efter SLF:s handbok) och
