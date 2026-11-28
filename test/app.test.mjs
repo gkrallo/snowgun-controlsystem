@@ -1145,6 +1145,33 @@ test('pist: läget skickas var femte sekund med databasens klocka, och aldrig et
   assert.match(app.visa('pist'), />Inget nät</);
 });
 
+test('pist: långt från spåret sparas inga rutor, och var telefonen är skickas inte', async () => {
+  const app = medPist();
+  await app.kor('pistStarta()');
+  // 800 meter österut, med fix: någon har glömt att stoppa passet och åkt hem.
+  app.prov({ o: 800 }); app.prov({ o: 800 });
+  assert.equal(app.kor('pistBunt()'), null, 'inga rutor utanför anläggningen');
+  app.sekunder(4); app.prov({ o: 800 }); app.sekunder(1);
+  let d = app.lagen[app.lagen.length - 1][1];
+  assert.deepEqual([d.q, 'lat' in d, 'lon' in d, 'djup' in d], [4, false, false, false], 'maskinen syns som igång, men inte var');
+  assert.match(app.visa('pist'), /Långt från spåret\. Inget mäts, och var du är skickas inte\./);
+  // Samma sak utan korrektioner, som när förarvyn provas hemma.
+  app.sekunder(4); app.prov({ o: 800, q: 1 }); app.sekunder(1);
+  d = app.lagen[app.lagen.length - 1][1];
+  assert.deepEqual([d.q, 'lat' in d, 'lon' in d], [1, false, false]);
+  app.kor('applyPistNu')({ pb100: { ts: app.nu(), q: 1, uppdrag: 'transport' } });
+  assert.match(app.visa('pist'), /utan korrektion · inte vid spåret · transport/);
+  // Tillbaka vid spåret skickas läget igen, och rutorna mäts.
+  app.sekunder(4); app.prov(); app.sekunder(1);
+  d = app.lagen[app.lagen.length - 1][1];
+  assert.ok(Math.abs(d.lat - B4.lat) < 2e-7 && Math.abs(d.lon - B4.lon) < 2e-7);
+  assert.equal(app.kor('pistRutorAntal()'), 1, 'bara rutan vid spåret är mätt');
+  // Gränsen: femtio meter från spårlinjen räknas som på anläggningen, hundra gör det inte.
+  assert.ok(app.kor(`sparAvst(${B4.lat},${B4.lon})`) < 15, 'brunn 4 ligger vid spåret');
+  const langt = app.vid(0, 800);
+  assert.ok(app.kor(`sparAvst(${langt.lat},${langt.lon})`) > 500);
+});
+
 test('pist: djupet visas bara med fix på mätt mark, och färgen följer gränserna', async () => {
   const app = medPist();
   const [gx, gy] = app.ruta(B4.lat, B4.lon);

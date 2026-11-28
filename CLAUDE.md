@@ -266,7 +266,11 @@ kodgranskningen" nedan.
   20 000 rutor och 0,7 MB: **ingen vy får lyssna på hela `yta` som
   förval**, översikten läser `strack`. Reglerna för maskinens grenar och
   appen med förarvyn lades ut 28 november 23:45 (reglerna först),
-  kontrollerat utifrån. Ingen har provat förarvyn inloggad än.
+  kontrollerat utifrån. Kristian provade strax efteråt med den riktiga
+  pucken: maskinen upplagd, kontot tillagt, passet skickat och läget
+  tillbaka inom en sekund. RTK-fix och riktiga rutor är inte provade.
+  **Mer än 60 m från spårlinjen sparas inga rutor och skickas inget läge**
+  (`PIST_NARA_M`): ingen ska visa var hen bor för att passet inte stoppades.
   Inte bestämt: om en fast enhet ska köpas till hytten, och var barmarken
   ska ligga.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för

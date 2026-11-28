@@ -163,11 +163,24 @@ Reglerna: medlemmar läser; var och en lägger till och ändrar sitt eget,
 administratörer allt; nyckeln kontrolleras (`firebase/database.rules.json`,
 `pist/kontroll`). Prov i `test/app.test.mjs` och `test/regler.test.mjs`.
 
-## Förarvyn (byggd och utlagd 28 november, provad bara med låtsaspuck)
+## Förarvyn (byggd och utlagd 28 november, provad med pucken utan korrektioner)
 
 Reglerna och appen lades ut 28 november 23:45, reglerna först. Kontrollerat
 utifrån: sidan är samma fil som i repot, och alla grenar under `/pist`
-svarar nej utan inloggning. Ingen har provat vyn inloggad än.
+svarar nej utan inloggning.
+
+**Provat av Kristian 28 november 23:58**, inloggad på sin Android med den
+riktiga pucken, hemifrån: maskinen PistenBully 100 lades upp, hans konto
+fick mäta, passet startade och skickades, och läget kom tillbaka från
+databasen inom en sekund ("utan korrektion"). Bryggan hördes som vanligt
+efter utläggningen. **Inte provat:** RTK-fix, att rutor mäts och skickas på
+riktigt, nätavbrott, och en omladdning mitt i ett pass.
+
+Provet visade en brist som är rättad (inte utlagd än): läget skickades
+också långt från spåret. Nu sparas inga rutor och skickas inget läge mer än
+60 meter från spårlinjen (`PIST_NARA_M`). Maskinen syns då som igång, men
+inte var. Den som glömt stoppa passet och åkt hem visar alltså inte var hen
+bor.
 
 Vyn `pist` i `app/index.html`, nås från sidomenyn och från Översikt. Den är
 med flit en vy i Snökoll och inte en egen sida: då delar den inloggning,
