@@ -163,6 +163,42 @@ Reglerna: medlemmar läser; var och en lägger till och ändrar sitt eget,
 administratörer allt; nyckeln kontrolleras (`firebase/database.rules.json`,
 `pist/kontroll`). Prov i `test/app.test.mjs` och `test/regler.test.mjs`.
 
+## Förarvyn (byggd 28 november, provad bara med låtsaspuck)
+
+Vyn `pist` i `app/index.html`, nås från sidomenyn och från Översikt. Den är
+med flit en vy i Snökoll och inte en egen sida: då delar den inloggning,
+puckens kod och barmarken med Mätprov, och en medlem kan prova den på sin
+egen telefon. Vad som sparas står i `docs/rtk-datamodell.md`.
+
+- **En knapp.** Starta ansluter pucken och börjar passet. Uppdraget
+  (schakta, pista, spåra, transport) väljs före och ligger fast under
+  passet. Stoppa avslutar passet, kopplar från pucken och frågar "Hur blev
+  det?".
+- **Tre lampor:** pucken, RTK-fix, nät.
+- **Mätningen sköter sig själv.** Varje mätvärde med fix och höjdosäkerhet
+  under 5 cm blir snöytans höjd i meterrutan där maskinen står: puckens
+  höjd minus antennhöjden och rättningen. Kommer maskinen tillbaka till en
+  ruta efter mer än tio sekunder gäller den nya ytan. Utan fix mäts inget.
+- **Skickas glest.** Rutorna var femtonde sekund, läget var femte.
+- **Inget pass går förlorat.** Allt läggs först i en kö i telefonen
+  (`snokollPistKo`) och tas bort när databasen tagit emot det. Kön och ett
+  pågående pass överlever en omladdning. Läget köas aldrig: ett gammalt
+  läge som skickas sent skulle se färskt ut.
+- **Gammalt ser gammalt ut.** Läget har databasens klocka. Är pucken tyst
+  skickas inget läge, bara att maskinen är igång, och medlemmarnas ruta
+  tonar ner ett läge som är äldre än tjugo sekunder.
+- **Djupet** under maskinen visas stort, gult under 20 cm, turkost 20–50
+  och lila över 50 (gränserna ur förslagen, `PIST_TUNT` och `PIST_OVER`).
+  Det visas bara där barmarken är mätt; snöytan sparas överallt.
+- **Administratören** lägger upp maskinen (namn, antennhöjd, rättning) och
+  vilka konton som får mäta, i samma vy.
+- `?demo` kör en låtsaspuck längs spåret och skickar ingenting.
+
+Inte gjort: kartan, bandet och markeringarna från förslagen; framräknad
+barmark mellan de körda linjerna; sammanfattningen per sträcka (`strack`);
+inloggning för en fast enhet med maskinens eget konto; att ett pass
+avslutas av sig självt om telefonen läggs undan.
+
 ## Ordningen framåt
 
 1. **Basen till onocoy** (Kristian). Skapa NTRIP-uppgifterna, se att
@@ -177,8 +213,9 @@ administratörer allt; nyckeln kontrolleras (`firebase/database.rules.json`,
    emulatorn, och vad en säsong kostar. *Gjort 28 november, se
    `docs/rtk-datamodell.md`. Reglerna är inte utlagda: inget skriver dit
    förrän förarvyn finns.*
-5. **Minsta riktiga förarvy**, med förslag 2 (`forslag/pist-mobil.html`)
-   som utseende.
+5. **Minsta riktiga förarvy.** *Byggd 28 november som vyn `pist`, se
+   "Förarvyn" nedan. Utseendet från förslag 2 (kartan, bandet, markeringarna)
+   återstår.*
 6. **Livekarta för medlemmar** i Snökoll.
 7. **Sammanfattning till den offentliga sidan** (molnfunktionen skriver,
    aldrig rådata eller positioner).

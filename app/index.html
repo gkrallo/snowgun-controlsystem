@@ -343,6 +343,20 @@ canvas{max-width:100%}
 .dam-ctrl select{width:100%;background:#0c1626;border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 11px;font-size:.9rem;color-scheme:dark}
 /* Mätprov: värden från en puck som tystnat ska inte se färska ut. */
 .readout.rtk-gammal div b{color:#6f7f96}
+/* Förarvyn: en stor siffra och en stor knapp, läsbara i ögonvrån och med handskar. */
+.pist-djup{margin-top:14px;padding:16px 18px;border-radius:14px;border:2px solid var(--border);background:#0c1626}
+.pist-djup b{font-size:4.2rem;line-height:1;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.pist-djup small{font-size:1.1rem;color:var(--muted)}
+.pist-djup span{display:block;margin-top:8px;color:var(--muted);font-size:.9rem;line-height:1.4}
+.pist-djup.tunt{border-color:#fbbf24;background:#fbbf2422}.pist-djup.tunt span{color:#fbbf24;font-weight:700;font-size:1.1rem}
+.pist-djup.bra{border-color:#2dd4bf;background:#2dd4bf14}.pist-djup.bra span{color:#2dd4bf;font-weight:700;font-size:1.1rem}
+.pist-djup.over{border-color:#c084fc;background:#c084fc1f}.pist-djup.over span{color:#c084fc;font-weight:700;font-size:1.1rem}
+.pist-knapp{display:block;width:100%;margin-top:16px;padding:20px;border-radius:14px;border:2px solid #38bdf8;background:#13304d;color:var(--text);font-size:1.4rem;font-weight:700;cursor:pointer}
+.pist-knapp.stopp{border-color:#f87171;background:#3a1620}
+.pist-nu{margin-top:10px;line-height:1.6}
+.pist-nu.gammal{opacity:.55}
+.seg button:disabled{opacity:.55;cursor:default}
+.dam-ctrl input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;margin-right:6px;accent-color:var(--ice)}
 .dam-ctrl input:disabled{opacity:.45}
 .dam-ctrl input[type=range]{width:100%;accent-color:var(--ice);margin-top:4px}
 .seg{display:inline-flex;background:#0c1626;border:1px solid var(--border);border-radius:9px;overflow:hidden}
@@ -956,6 +970,7 @@ const NAV = [
   {id:'lances',   label:'Lansar',      icon:'lance'},
   {id:'alarms',   label:'Larm',        icon:'bell'},
   {id:'forecast', label:'Körfönster',  icon:'clock'},
+  {id:'pist',     label:'Pist',        icon:'track'},   // förarvyn; på telefon nås den från Översikt
   {id:'rtk',      label:'Mätprov',     icon:'track'},   // pucken mot barmarken; på telefon nås den från Översikt
   {id:'members',  label:'Medlemmar',   icon:'users'},   // bara för administratörer, se buildNav
 ];
@@ -1103,8 +1118,8 @@ function buildNav(){
   // Telefonens rad rymmer sex knappar. Kanoner och lansar delar därför på en
   // ("Enheter", med växel i vyn); rådgivaren nås från Vatten och körfönstret
   // från Översikt.
-  const mob=NAV.filter(n=>!['forecast','advisor','lances','members','rtk'].includes(n.id));
-  const on=n=>n.id===cur||(n.id==='cannons'&&cur==='lances')||(n.id==='water'&&cur==='advisor')||(n.id==='overview'&&(cur==='forecast'||cur==='rtk'));
+  const mob=NAV.filter(n=>!['forecast','advisor','lances','members','rtk','pist'].includes(n.id));
+  const on=n=>n.id===cur||(n.id==='cannons'&&cur==='lances')||(n.id==='water'&&cur==='advisor')||(n.id==='overview'&&['forecast','rtk','pist'].includes(cur));
   document.getElementById('botnav').innerHTML=mob.map(n=>`<a class="${on(n)?'active':''}" onclick="go('${n.id}')">${icon(n.icon,'currentColor',22)}<span>${n.id==='cannons'?'Enheter':n.id==='water'?'Vatten':n.label}</span>${n.id==='alarms'&&a?`<span class="badge">${a}</span>`:''}</a>`).join('');
 }
 
@@ -1341,6 +1356,7 @@ function vOverviewR(){
   <div class="section-title">Enheter</div>
   ${cannons.length?`<div class="grid g-units">${cannons.map(unitCard).join('')}</div>`:'<p class="muted small">Inga enheter i datan än.</p>'}
   <div class="row" style="margin-top:18px;flex-wrap:wrap;gap:10px">
+  <button class="linkbtn" style="display:inline-flex;align-items:center;gap:8px" onclick="go('pist')">${icon('track','#7dd3fc',15)} Pist — mät medan du kör</button>
   <button class="linkbtn" style="display:inline-flex;align-items:center;gap:8px" onclick="go('rtk')">${icon('track','#7dd3fc',15)} Mätprov — pucken mot barmarken</button>
   ${isAdmin?`<button class="linkbtn" style="display:inline-flex;align-items:center;gap:8px" onclick="go('members')">${icon('users','#7dd3fc',15)} Medlemmar och åtkomst</button>`:''}
   </div>
@@ -2092,7 +2108,7 @@ function tvaTryck(tag,aterstall){
   clearTimeout(arm.t);
   if(arm.tag===tag){arm.tag='';return true;}
   arm.tag=tag;
-  arm.t=setTimeout(()=>{arm.tag='';if(aterstall)aterstall();if(current==='dam'||current==='rtk')render();},8000);
+  arm.t=setTimeout(()=>{arm.tag='';if(aterstall)aterstall();if(['dam','rtk','pist'].includes(current))render();},8000);
   return false;
 }
 const armad=tag=>arm.tag===tag;
@@ -3328,7 +3344,7 @@ function nmeaDeg(v,hemi){
   const g=+v.slice(0,d)+ +v.slice(d)/60;
   return hemi==='S'||hemi==='W'?-g:g;
 }
-const puckTom=()=>({dev:null,vill:false,bruten:false,buf:'',gga:null,gst:null,at:0,fel:'',las:null,demo:0,aterT:0,forsok:0});
+const puckTom=()=>({dev:null,vill:false,bruten:false,buf:'',gga:null,gst:null,kvar:null,at:0,fel:'',las:null,demo:0,aterT:0,forsok:0});
 let puck=puckTom();
 const MAT_S=30, MAT_MIN=20, MAT_SDU=0.05, MAT_ROR=0.05;
 const matTom=(msg,err)=>({pa:false,start:0,prov:[],res:null,msg:msg||'',err:!!err,sparar:false});
@@ -3345,6 +3361,7 @@ function puckMata(text){
       // Höjdens osäkerhet (fält 8). Hör ihop med GGA-raden med samma klockslag.
       const s=parseFloat(f[8]); puck.gst={tag:f[1],sdu:Number.isFinite(s)?s:null};
       if(puck.gga&&puck.gga.tag===f[1])puck.gga.sdu=puck.gst.sdu;
+      if(puck.kvar&&puck.kvar.tag===f[1]){pistProv(puck.kvar);puck.kvar=null;}
     }else if(typ==='GGA'){
       const alt=parseFloat(f[9]), sep=parseFloat(f[11]), ald=parseFloat(f[13]);
       // Barmarken är höjd över ellipsoiden. GGA ger höjd över havet och
@@ -3354,6 +3371,12 @@ function puckMata(text){
       if(![g.lat,g.lon,g.h].every(Number.isFinite))g.q=0;
       puck.gga=g; puck.at=g.t; puck.bruten=false;
       if(mat.pa)mat.prov.push(g);
+      /* Förarvyn får värdet först när höjdens osäkerhet är känd. GST-raden
+         kommer oftast efter GGA-raden: värdet väntar på den, eller på nästa
+         GGA om pucken inte skickar GST alls. */
+      if(puck.kvar)pistProv(puck.kvar);
+      puck.kvar=g;
+      if(g.sdu!=null){pistProv(g);puck.kvar=null;}
     }
   }
 }
@@ -3427,9 +3450,19 @@ async function puckAnslut(){
    letar efter. Rör ingen riktig data. */
 const nmeaRad=s=>{let x=0;for(let i=0;i<s.length;i++)x^=s.charCodeAt(i);return '$'+s+'*'+x.toString(16).toUpperCase().padStart(2,'0')+'\r\n';};
 const nmeaGrad=(v,n)=>{const a=Math.abs(v),g=Math.floor(a);return String(g).padStart(n,'0')+((a-g)*60).toFixed(7).padStart(10,'0');};
+// I förarvyn kör låtsaspucken längs spåret i 2 m/s, tre meter över en snöyta som går i vågor.
+let demoSpar=null;
+function demoLangsSparet(sek){
+  if(!demoSpar){const P=TRACK.pts.map(([la,lo])=>barXY(la,lo)); let s=0;
+    demoSpar=P.map((p,i)=>{if(i)s+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]);return {x:p[0],y:p[1],s};});}
+  const S=demoSpar, d=(sek*2)%S[S.length-1].s; let i=1; while(S[i].s<d)i++;
+  const a=S[i-1], b=S[i], f=(d-a.s)/((b.s-a.s)||1), x=a.x+f*(b.x-a.x), y=a.y+f*(b.y-a.y);
+  return {lat:BAR_ORIGO.lat+y/BAR_M.lat, lon:BAR_ORIGO.lon+x/BAR_M.lon, djup:0.35+0.22*Math.sin(d/40)};
+}
 function puckDemoRad(sek){
   const w=WELLS.find(x=>x.no===+rtkForm.brunn&&!x.spare)||WELLS[3], q=sek<3?1:sek<6?5:4, brus=()=>(Math.random()-.5)*0.012;
-  const lat=w.lat+(0.42+brus())/BAR_M.lat, lon=w.lon+(0.61+brus())/BAR_M.lon, h=barDemo(w.lat,w.lon)+0.08+brus();
+  let lat=w.lat+(0.42+brus())/BAR_M.lat, lon=w.lon+(0.61+brus())/BAR_M.lon, h=barDemo(w.lat,w.lon)+0.08+brus();
+  if(pist.gar){const m=demoLangsSparet(sek); lat=m.lat; lon=m.lon; h=barDemo(lat,lon)+3+m.djup+brus();}
   const d=new Date(), p=n=>String(n).padStart(2,'0'), kl=p(d.getUTCHours())+p(d.getUTCMinutes())+p(d.getUTCSeconds())+'.'+p(Math.floor(d.getUTCMilliseconds()/10));
   return nmeaRad(`GNGGA,${kl},${nmeaGrad(lat,2)},N,${nmeaGrad(lon,3)},E,${q},24,0.6,${(h-35.2).toFixed(3)},M,35.200,M,${q>=4?'1.0':''},${q>=4?'0000':''}`)+
     nmeaRad(`GNGST,${kl},0.9,,,,0.008,0.008,${q===4?'0.012':q===5?'0.300':'1.500'}`);
@@ -3670,6 +3703,367 @@ function vRtk(){
 }
 
 /* ============================================================
+   FÖRARVYN — mät medan du kör (pist)
+   Den som kör trycker Starta en gång. Sedan sköter sidan sig själv: pucken
+   läses över Bluetooth, och varje mätvärde med RTK-fix blir snöytans höjd i
+   den meterruta maskinen står i. Utan fix mäts ingenting. Rutorna samlas
+   ihop och skickas var femtonde sekund, läget var femte.
+
+   Allt som ska skickas läggs först i en kö i telefonen och tas bort först
+   när databasen tagit emot det. Tappas nätet, eller laddas sidan om, går
+   inget pass förlorat. Läget (var maskinen är just nu) köas däremot aldrig:
+   ett gammalt läge som skickas sent skulle se färskt ut.
+
+   Vad som sparas och varför står i docs/rtk-datamodell.md. Bara konton som
+   en administratör lagt under /pist/konton får mäta. Inget här kan styra
+   anläggningen.
+   ============================================================ */
+const PIST_TUNT=0.20, PIST_OVER=0.50;   // meter snö: under är tunt, över är överskott (ur förslagen)
+const PIST_SAMMA_MS=10000;              // mätvärden i samma ruta inom tio sekunder hör till samma överfart
+const PIST_NU_S=5, PIST_BUNT_S=15;      // sekunder mellan lägen och mellan sändningar av rutor
+const PIST_BIT_MAX=18000;               // tecken per bit i passets logg (reglerna tillåter 20 000)
+const PIST_UPPDRAG={schakta:'Schakta',pista:'Pista',spara:'Spåra',transport:'Transport'};
+const PIST_SVAR={bra:'Bra',blott:'Blött',isigt:'Isigt',klumpigt:'Klumpigt'};
+const PIST_ID=/^[a-z0-9-]{1,20}$/, UID_OK=/^[A-Za-z0-9_-]{1,128}$/;
+const KO_NYCKEL='snokollPistKo', PASS_NYCKEL='snokollPistPass';
+/* konto: 'vantar' tills databasen svarat, 'ja' om kontot står under
+   /pist/konton, 'nej' om det inte gör det, 'nekad' om läsningen nekades. */
+const pistTom=()=>Object.assign({konto:'vantar',maskin:null,maskiner:{},konton:null,nu:{},nat:null,aterta:false,annans:0,
+  pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),
+  skickar:false,nekad:false,senast:0,fel:'',tick:0,uppdrag:'pista',svarFor:null,msg:'',err:false,form:null,uidIn:''},
+  // ?demo: en låtsasmaskin som alltid får mäta, och som inte skickar något.
+  real?{}:{konto:'ja',maskin:'demo',maskiner:{demo:{namn:'Låtsasmaskin',antenn:3,dh:0,dn:0,de:0,aktiv:true}}});
+let pist=pistTom(), pistKo=[];
+const pistUid=()=>(dammJag()||{}).uid||'';
+const pistConf=()=>{const c=pist.maskin&&pist.maskiner[pist.maskin];return c&&typeof c==='object'&&Number.isFinite(c.antenn)?c:null;};
+const pistRutorAntal=()=>(pist.pass?pist.pass.forr:0)+pist.passRutor.size;
+
+/* ---------- kön i telefonen ---------- */
+function koLas(){
+  try{const o=JSON.parse(localStorage.getItem(KO_NYCKEL)||'null');
+    return o&&Array.isArray(o.b)?{uid:String(o.uid||''),b:o.b.filter(x=>x&&x.p&&typeof x.p==='object')}:{uid:'',b:[]};}
+  catch(e){return {uid:'',b:[]};}
+}
+function koSpara(){
+  if(!real)return;
+  try{localStorage.setItem(KO_NYCKEL,JSON.stringify({uid:pistUid(),b:pistKo}));}
+  catch(e){pist.fel='Telefonens minne är fullt. Mätningarna finns kvar så länge sidan är öppen.';}
+}
+function pistPassSpara(){
+  if(!real)return;
+  try{
+    if(!pist.pass)localStorage.removeItem(PASS_NYCKEL);
+    else localStorage.setItem(PASS_NYCKEL,JSON.stringify({uid:pistUid(),maskin:pist.maskin,id:pist.pass.id,start:pist.pass.start,uppdrag:pist.pass.uppdrag,rutor:pistRutorAntal(),sistN:pist.pass.sistN}));
+  }catch(e){}
+}
+// Efter inloggning: det som låg osänt, och ett pass som pågick när sidan laddades om.
+function pistAterta(){
+  if(pist.aterta||!real)return;
+  pist.aterta=true;
+  const o=koLas();
+  // En annan persons osända mätningar rörs inte och skickas inte i den här personens namn.
+  if(o.uid===pistUid())pistKo=o.b; else pist.annans=o.b.length;
+  try{
+    const p=JSON.parse(localStorage.getItem(PASS_NYCKEL)||'null');
+    if(p&&p.uid===pistUid()&&p.maskin===pist.maskin&&/^[0-9]{8}T[0-9]{6}$/.test(p.id)&&Number.isFinite(p.start)&&Date.now()-p.start<12*3600e3)
+      pist.pass={id:p.id,start:p.start,uppdrag:PIST_UPPDRAG[p.uppdrag]?p.uppdrag:'pista',forr:+p.rutor||0,sistN:Number.isFinite(p.sistN)?p.sistN:-1};
+  }catch(e){}
+}
+function pistKoLagg(p){
+  if(!real){pist.senast=Date.now();return;}   // ?demo: ingenting sparas och ingenting skickas
+  pistKo.push({p}); koSpara(); pistSand();
+}
+// Skickar det äldsta i kön. Nästa går först när databasen tagit emot det.
+function pistSand(){
+  if(!real||pist.skickar||pist.nekad||!pistKo.length||pist.konto!=='ja'||pist.nat===false||!window.pistSkicka)return;
+  const forst=pistKo[0];
+  pist.skickar=true;
+  window.pistSkicka(forst.p).then(()=>{
+    pist.skickar=false;
+    if(pistKo[0]===forst){pistKo.shift();koSpara();}
+    pist.senast=Date.now(); pist.fel=''; pistRita(); pistSand();
+  },e=>{
+    pist.skickar=false;
+    pist.nekad=!!(e&&e.code==='PERMISSION_DENIED');
+    pist.fel=pist.nekad?'Databasen tog inte emot mätningen. Den ligger kvar i telefonen. Säg till en administratör.':'Sändningen gick inte fram. Försöker igen.';
+    pistRita();
+  });
+}
+function pistKoSlang(){
+  if(!tvaTryck('pistko',()=>{pist.msg='';})){pist.msg='Slänga de osända mätningarna från det andra kontot? Tryck en gång till.';pist.err=true;render();return;}
+  try{localStorage.removeItem(KO_NYCKEL);}catch(e){}
+  pist.annans=0; pist.msg='Slängda.'; pist.err=false; render();
+}
+
+/* ---------- från puckens värden till rutor ---------- */
+/* Puckens läge och höjd görs om till snöytan i barmarkens system: minus
+   antennhöjden, och minus den fasta rättningen ur Mätprov (det pucken visar
+   för mycket i höjd, norr och öst). Utan sparad rättning är den noll. */
+function pistRatta(g){
+  const c=pistConf()||{antenn:0}, f=v=>Number.isFinite(v)?v:0;
+  return {lat:g.lat-f(c.dn)/BAR_M.lat, lon:g.lon-f(c.de)/BAR_M.lon, h:g.h-c.antenn-f(c.dh)};
+}
+// Varje mätvärde från pucken medan ett pass går. Bara fix med säker höjd blir en ruta.
+function pistProv(g){
+  if(!pist.gar||!pist.pass||!pistConf()||!matBra(g))return;
+  const p=pistRatta(g), [x,y]=barXY(p.lat,p.lon), k=Math.floor(x)+','+Math.floor(y), a=pist.rutor.get(k);
+  // Kommer maskinen tillbaka till rutan senare börjar medelvärdet om: det är den senaste ytan som gäller.
+  if(a&&g.t-a.t<=PIST_SAMMA_MS){a.sum+=p.h;a.n++;a.t=g.t;}
+  else pist.rutor.set(k,{sum:p.h,n:1,t:g.t});
+  pist.andrade.add(k); pist.passRutor.add(k);
+}
+// Det som ändrats sedan förra sändningen: rutorna, samma rader i passets logg, och antalet rutor.
+function pistBunt(){
+  const P=pist.pass; if(!P||!pist.andrade.size)return null;
+  const p={}, bitar=[''], nu=Date.now();
+  for(const k of pist.andrade){
+    const a=pist.rutor.get(k); if(!a)continue;
+    const h=Math.round(a.sum/a.n*1000), t=Math.round(a.t/1000), rad=k+','+h+','+t+';';
+    p['yta/'+k]={h,t};
+    if(bitar[bitar.length-1].length+rad.length>PIST_BIT_MAX)bitar.push('');
+    bitar[bitar.length-1]+=rad;
+  }
+  pist.andrade.clear();
+  for(const [k,a] of pist.rutor)if(nu-a.t>PIST_SAMMA_MS)pist.rutor.delete(k);
+  // Bitens nummer är sekunder sedan passets start, så att den inte krockar efter en omladdning.
+  for(const b of bitar){
+    if(!b)continue;
+    P.sistN=Math.max(P.sistN+1,Math.floor((nu-P.start)/1000));
+    p['passdata/'+pist.maskin+'/'+P.id+'/'+P.sistN]=b;
+  }
+  if(!Object.keys(p).length)return null;
+  p['pass/'+pist.maskin+'/'+P.id+'/rutor']=pistRutorAntal();
+  return p;
+}
+// Snödjupet under maskinen just nu, i meter. null när det inte går att säga.
+function pistDjup(){
+  const g=puck.gga; if(!g||puckLage()!=='fix'||!matBra(g)||!pistConf())return null;
+  const p=pistRatta(g), b=barVid(p.lat,p.lon);
+  return b&&b.avst===0?p.h-b.h:null;
+}
+/* Läget som medlemmarna ser. Tiden sätts av databasen. Är pucken tyst eller
+   utan position skickas inget läge alls, bara att maskinen är igång. */
+function pistNuData(){
+  const P=pist.pass, g=puck.gga, d={ts:{'.sv':'timestamp'},q:0,uppdrag:P.uppdrag,pass:P.id};
+  if(!g||!['fix','float','grov'].includes(puckLage()))return d;
+  const p=pistRatta(g), dj=pistDjup();
+  d.q=g.q; d.lat=+p.lat.toFixed(7); d.lon=+p.lon.toFixed(7);
+  if(Number.isFinite(g.sdu))d.sdu=Math.min(100000,Math.round(g.sdu*1000));
+  if(dj!=null)d.djup=Math.max(-5000,Math.min(20000,Math.round(dj*1000)));
+  return d;
+}
+
+/* ---------- passet ---------- */
+async function pistStarta(){
+  const c=pistConf();
+  const nej=t=>{pist.msg=t;pist.err=true;pistRita();};
+  if(pist.konto!=='ja'||!c||c.aktiv!==true)return nej('Den här telefonen får inte mäta än.');
+  if(pist.annans)return nej('Det ligger osända mätningar från ett annat konto i telefonen. Logga in med det kontot, eller släng dem.');
+  if(!puck.dev){await puckAnslut(); if(!puck.dev){pistRita();return;}}
+  if(!pist.pass){
+    const nu=Date.now(), d=new Date(nu), p2=n=>String(n).padStart(2,'0');
+    const id=d.getUTCFullYear()+p2(d.getUTCMonth()+1)+p2(d.getUTCDate())+'T'+p2(d.getUTCHours())+p2(d.getUTCMinutes())+p2(d.getUTCSeconds());
+    pist.pass={id,start:nu,uppdrag:pist.uppdrag,forr:0,sistN:-1};
+    // Antennhöjden och rättningen som gällde följer med passet, så att det går att räkna om.
+    const post={start:nu,uppdrag:pist.uppdrag,antenn:c.antenn};
+    for(const f of ['dh','dn','de'])if(Number.isFinite(c[f]))post[f]=c[f];
+    pistKoLagg({['pass/'+pist.maskin+'/'+id]:post});
+  }
+  pist.gar=true; pist.tick=0; pist.nekad=false; pist.svarFor=null; pist.msg=''; pist.err=false;
+  pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear();
+  pistPassSpara();
+  if(current==='pist')render();
+}
+function pistStoppa(){
+  const P=pist.pass; if(!P)return;
+  const p=pistBunt()||{}, bas='pass/'+pist.maskin+'/'+P.id+'/';
+  p[bas+'slut']=Date.now(); p[bas+'rutor']=pistRutorAntal();
+  pistKoLagg(p);
+  // Läget tas bort: maskinen mäter inte längre.
+  if(real&&window.pistNu)window.pistNu(pist.maskin,null).catch(()=>{});
+  pist.svarFor={id:P.id,rutor:pistRutorAntal()};
+  pist.pass=null; pist.gar=false; pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear();
+  pistPassSpara(); puckNer();
+  if(current==='pist')render();
+}
+function pistSvar(v){
+  const s=pist.svarFor; if(!s||!PIST_SVAR[v])return;
+  pistKoLagg({['pass/'+pist.maskin+'/'+s.id+'/svar']:v});
+  pist.svarFor=null; pist.msg='Tack. Passet är sparat.'; pist.err=false;
+  if(current==='pist')render();
+}
+function pistUppdrag(u){if(pist.pass||!PIST_UPPDRAG[u])return; pist.uppdrag=u; if(current==='pist')render();}
+function pistTick(){
+  pist.tick++;
+  if(pist.tick%PIST_BUNT_S===0){const p=pistBunt(); if(p){pistKoLagg(p);pistPassSpara();}}
+  if(pist.tick%PIST_NU_S===0){
+    if(real&&pist.konto==='ja'&&pist.nat!==false&&!pist.nekad&&window.pistNu)window.pistNu(pist.maskin,pistNuData()).catch(()=>{});
+    pistSand();   // försök igen om något väntar
+  }
+  pistRita();
+}
+setInterval(()=>{if(pist.gar&&pist.pass)pistTick(); else if(current==='pist')pistRita();},1000);
+
+/* ---------- det databasen säger ---------- */
+function applyPistKonto(v,nekad){
+  if(!real)return;
+  pist.konto=nekad?'nekad':typeof v==='string'&&PIST_ID.test(v)?'ja':'nej';
+  pist.maskin=pist.konto==='ja'?v:null;
+  if(pist.konto==='ja'){pist.nekad=false;pistAterta();pistSand();}
+  if(current==='pist')liveRefresh();
+}
+function applyPistMaskiner(v){if(!real)return; pist.maskiner=v&&typeof v==='object'?v:{}; pist.nekad=false; if(current==='pist')liveRefresh();}
+function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?v:{}; if(current==='pist')liveRefresh();}
+function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(current==='pist')pistRita();}
+function applyPistNat(b){pist.nat=!!b; if(b)pistSand(); if(current==='pist')pistRita();}
+// Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
+function pistRensa(){pist=pistTom();pistKo=[];}
+
+/* ---------- administratören: maskinen och vilka som får mäta ---------- */
+const talTeck=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.').replace('−','-');return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN;};
+function pistFormLas(){
+  if(pist.form)return pist.form;
+  const id=Object.keys(pist.maskiner).find(k=>PIST_ID.test(k))||'pb100', c=pist.maskiner[id]||{};
+  const tal=v=>Number.isFinite(v)?String(v).replace('.',','):'0';
+  return pist.form={id,namn:typeof c.namn==='string'?c.namn:'PistenBully 100',antenn:Number.isFinite(c.antenn)?tal(c.antenn):'',dh:tal(c.dh),dn:tal(c.dn),de:tal(c.de),aktiv:c.aktiv!==false};
+}
+const pistSag=(t,err)=>{pist.msg=t;pist.err=!!err;if(current==='pist')render();};
+async function pistMaskinSpara(){
+  const f=pistFormLas(), antenn=talTeck(f.antenn), d={dh:talTeck(f.dh),dn:talTeck(f.dn),de:talTeck(f.de)}, namn=String(f.namn||'').trim();
+  if(!PIST_ID.test(f.id))return pistSag('Maskinens id får bara ha små bokstäver, siffror och bindestreck.',true);
+  if(!namn||namn.length>40)return pistSag('Skriv maskinens namn, högst 40 tecken.',true);
+  if(!(antenn>=0&&antenn<=10))return pistSag('Skriv antennens höjd över snöytan i meter, 0–10.',true);
+  for(const k of ['dh','dn','de'])if(!(Math.abs(d[k])<=5))return pistSag('Rättningen skrivs i meter, högst fem åt varje håll.',true);
+  if(!window.pistAdmin)return pistSag('Inte inloggad.',true);
+  try{await window.pistAdmin('maskiner/'+f.id,{namn,antenn,dh:d.dh,dn:d.dn,de:d.de,aktiv:!!f.aktiv}); pist.form=null; pistSag('Maskinen är sparad.');}
+  catch(e){pistSag('Kunde inte spara: '+felText(e),true);}
+}
+async function pistKontoLagg(uid){
+  const f=pistFormLas(); uid=String(uid||'').trim();
+  if(!UID_OK.test(uid))return pistSag('Det där ser inte ut som ett id.',true);
+  if(!PIST_ID.test(f.id)||!pist.maskiner[f.id])return pistSag('Spara maskinen först.',true);
+  if(!window.pistAdmin)return pistSag('Inte inloggad.',true);
+  try{await window.pistAdmin('konton/'+uid,f.id); pist.uidIn=''; pistSag('Tillagd.');}
+  catch(e){pistSag('Kunde inte lägga till: '+felText(e),true);}
+}
+async function pistKontoBort(uid){
+  if(!UID_OK.test(String(uid))||!window.pistAdmin)return;
+  if(!tvaTryck('pistkonto:'+uid,()=>{pist.msg='';}))return pistSag('Ta bort rätten att mäta? Tryck en gång till.',true);
+  try{await window.pistAdmin('konton/'+uid,null); pistSag('Borttagen.');}
+  catch(e){pistSag('Kunde inte ta bort: '+felText(e),true);}
+}
+function pistAdminHTML(){
+  const f=pistFormLas(), jag=pistUid(), K=Object.entries(pist.konton||{}).filter(([u,m])=>UID_OK.test(u)&&typeof m==='string');
+  const falt=(id,etikett,nyckel,extra='')=>`<label for="${id}">${etikett}</label><input type="text" id="${id}" value="${esc(f[nyckel])}" oninput="pist.form.${nyckel}=this.value"${extra}>`;
+  return `<h3>${icon('sliders','#7dd3fc',15)} Maskinen och vilka som får mäta</h3>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Bara administratörer ser det här. Antennhöjden är från snöytan under maskinen upp till puckens undersida. Rättningen är det Mätprov visar att pucken ligger för högt, för långt norrut och för långt österut. Lämna den på noll tills kontrollpunkterna är mätta.</p>
+    ${falt('pist_namn','Maskinens namn','namn',' maxlength="40"')}
+    ${falt('pist_antenn','Antennhöjd (m)','antenn',' inputmode="decimal"')}
+    ${falt('pist_dh','Rättning i höjd (m)','dh',' inputmode="text"')}
+    ${falt('pist_dn','Rättning norr (m)','dn',' inputmode="text"')}
+    ${falt('pist_de','Rättning öst (m)','de',' inputmode="text"')}
+    <label><input type="checkbox" ${f.aktiv?'checked':''} onchange="pist.form.aktiv=this.checked"> Maskinen får mäta</label>
+    <div class="row" style="margin-top:12px"><button class="linkbtn fram" onclick="pistMaskinSpara()">Spara maskinen</button></div>
+    <div class="section-title" style="margin:18px 0 0">Får mäta åt ${esc(f.id)}</div>
+    ${K.length?`<table class="kron-tab mt-tab">${K.map(([u,m])=>`<tr><td>${u===jag?'<b>Den här telefonens konto</b>':'<code>'+esc(u)+'</code>'}</td><td>${esc(m)}</td><td class="r"><button class="linkbtn"${armad('pistkonto:'+u)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="pistKontoBort(${jsArg(u)})">${armad('pistkonto:'+u)?'Tryck igen':'Ta bort'}</button></td></tr>`).join('')}</table>`
+      :'<p class="muted small" style="margin:8px 0 0">Ingen är tillagd än.</p>'}
+    <div class="row" style="margin-top:12px;flex-wrap:wrap">${jag&&!(pist.konton||{})[jag]?`<button class="linkbtn fram" onclick="pistKontoLagg(pistUid())">Låt mitt konto mäta</button>`:''}</div>
+    <label for="pist_uid">Lägg till någon annan: personens id, som står i deras Pist-vy</label>
+    <input type="text" id="pist_uid" value="${esc(pist.uidIn)}" oninput="pist.uidIn=this.value" autocapitalize="off" autocomplete="off">
+    <div class="row" style="margin-top:10px"><button class="linkbtn" onclick="pistKontoLagg(pist.uidIn)">Lägg till</button></div>`;
+}
+
+/* ---------- vyn ---------- */
+function pistVar(lat,lon){
+  let b=null;
+  for(const w of WELLS){if(w.spare)continue; const d=Math.hypot((lat-w.lat)*BAR_M.lat,(lon-w.lon)*BAR_M.lon); if(!b||d<b.d)b={no:w.no,d};}
+  return !b?'':b.d<15?'vid brunn '+b.no:b.d<400?Math.round(b.d)+' m från brunn '+b.no:'långt från spåret';
+}
+const sekSedan=t=>{const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<90?'för '+s+' s sedan':ago(t);};
+function pistLiveHTML(){
+  const l=puckLage(), P=pist.pass, g=puck.gga, dj=pist.gar?pistDjup():null;
+  const lampa=(ok,txt)=>`<span class="chip ${ok===true?'s-run':ok===false?'s-off':'s-limit'}"><span class="d"></span>${txt}</span>`;
+  const lp=lampa(l==='ingen'?false:['bruten','tyst','vantar'].includes(l)?null:true,real?'Pucken':'Låtsaspuck');
+  const lf=l==='fix'?lampa(true,'RTK-fix'):l==='float'?lampa(null,'RTK float'):lampa(false,'Ingen fix');
+  const ln=!real?lampa(null,'Exempel · inget skickas'):pist.nekad?lampa(false,'Nekad'):pist.nat===false?lampa(false,'Inget nät'):pist.nat?lampa(true,'Nät'):lampa(null,'Nät?');
+  const klass=dj==null?'':dj<PIST_TUNT?' tunt':dj>PIST_OVER?' over':' bra';
+  let under;
+  if(!pist.gar)under=P?'Passet är pausat. Tryck Fortsätt för att mäta vidare.':'Tryck Starta när du ger dig ut.';
+  else if(l!=='fix')under={float:'Väntar på RTK-fix. Inget mäts just nu.',grov:'Pucken får inga korrektioner. Inget mäts.',utan:'Pucken har ingen position. Inget mäts.',
+    tyst:'Pucken är tyst. Inget mäts.',vantar:'Väntar på pucken.',bruten:'Bluetooth bröts. Försöker igen.',ingen:'Pucken är inte ansluten. Inget mäts.'}[l];
+  else if(dj==null)under=g&&!matBra(g)?'Höjden är för osäker just nu. Inget mäts.':'Snöytan mäts. Barmarken är inte mätt just här, så djupet visas inte.';
+  else under=dj<PIST_TUNT?'Tunt':dj>PIST_OVER?'Överskott':'Bra';
+  let h=`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">${lp}${lf}${ln}</div>
+    <div class="pist-djup${klass}"><div><b>${dj==null?'–':num(dj*100,0)}</b><small> cm snö</small></div><span>${under}</span></div>`;
+  const rader=[];
+  if(pist.gar&&g&&g.q&&['fix','float','grov'].includes(l))rader.push(pistVar(g.lat,g.lon));
+  if(P)rader.push(`${PIST_UPPDRAG[P.uppdrag]} sedan ${hhmm(new Date(P.start))} · ${pistRutorAntal().toLocaleString('sv-SE')} rutor mätta`);
+  if(real&&pistKo.length)rader.push(pistKo.length+(pistKo.length===1?' sändning väntar':' sändningar väntar'));
+  if(real&&pist.senast)rader.push('skickat '+narKort(pist.senast,true));
+  if(rader.length)h+=`<p class="muted small" style="margin:10px 0 0;line-height:1.6">${rader.join(' · ')}</p>`;
+  if(pist.fel)h+=`<p class="mt-msg fel">${esc(pist.fel)}</p>`;
+  if(puck.fel)h+=`<p class="mt-msg fel">${esc(puck.fel)}</p>`;
+  if(pist.gar&&puck.dev)h+=`<button class="pist-knapp stopp" onclick="pistStoppa()">Stoppa</button>`;
+  else if(P)h+=`<button class="pist-knapp" onclick="pistStarta()">Fortsätt</button><div class="row" style="margin-top:10px"><button class="linkbtn" onclick="pistStoppa()">Avsluta passet</button></div>`;
+  else h+=`<button class="pist-knapp" onclick="pistStarta()">Starta</button>`;
+  return h;
+}
+// Det som står i databasen just nu, så som alla medlemmar ser det.
+function pistNuHTML(){
+  const N=Object.entries(pist.nu||{}).filter(([id,n])=>PIST_ID.test(id)&&n&&Number.isFinite(n.ts));
+  if(!real)return '<p class="muted small" style="margin:10px 0 0">I ?demo skickas ingenting, så här finns inget att visa.</p>';
+  if(!N.length)return '<p class="muted small" style="margin:10px 0 0">Ingen maskin mäter just nu.</p>';
+  return N.map(([id,n])=>{
+    // Läget skrivs var femte sekund. Äldre än tjugo sekunder är det inte längre "nu".
+    const gammal=Date.now()-n.ts>20000, namn=(pist.maskiner[id]||{}).namn||id;
+    const lage=n.q===4?'RTK-fix':n.q===5?'RTK float':n.q?'utan korrektion':'ingen position';
+    const delar=[lage];
+    if(Number.isFinite(n.lat)&&Number.isFinite(n.lon))delar.push(pistVar(n.lat,n.lon));
+    if(Number.isFinite(n.djup))delar.push(num(n.djup/10,0)+' cm snö');
+    if(PIST_UPPDRAG[n.uppdrag])delar.push(PIST_UPPDRAG[n.uppdrag].toLowerCase());
+    return `<div class="pist-nu${gammal?' gammal':''}"><b>${esc(namn)}</b> <span class="muted small">${delar.join(' · ')}</span><br><span class="ago">${icon('clock','currentColor',12)} ${sekSedan(n.ts)}${gammal?' · gammalt läge':''}</span></div>`;
+  }).join('');
+}
+function pistRita(){
+  if(current!=='pist')return;
+  const a=document.getElementById('pist_live'), b=document.getElementById('pist_nu');
+  if(a)a.innerHTML=pistLiveHTML();
+  if(b)b.innerHTML=pistNuHTML();
+}
+function vPist(){
+  if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();
+  const c=pistConf(), jag=pistUid();
+  const hinder=!real?'':pist.konto==='vantar'?'Kontrollerar om den här telefonen får mäta …'
+    :pist.konto==='nekad'?'Databasen svarar nej. Reglerna för pistmaskinen är inte utlagda än, eller så har du inte åtkomst.'
+    :pist.konto==='nej'?`Den här telefonen är inte upplagd för att mäta. Be en administratör lägga till ditt konto. Ditt id: <code style="user-select:all">${esc(jag)}</code>`
+    :!c?`Maskinen <b>${esc(pist.maskin)}</b> är inte upplagd än. En administratör behöver spara den.`
+    :c.aktiv!==true?'Maskinen är avstängd av en administratör.':'';
+  const medd=pist.msg?`<p class="mt-msg ${pist.err?'fel':''}">${esc(pist.msg)}</p>`:'';
+  const svar=pist.svarFor?`<div class="card" style="margin-top:14px"><h3>${icon('track','#7dd3fc',15)} Hur blev det?</h3>
+      <p class="muted small" style="margin:8px 0 0">Passet är avslutat, ${pist.svarFor.rutor.toLocaleString('sv-SE')} rutor mätta. Svara om du vill.</p>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${Object.entries(PIST_SVAR).map(([k,t])=>`<button class="linkbtn" onclick="pistSvar('${k}')">${t}</button>`).join('')}</div></div>`:'';
+  return topbar('Snödjup','Pist — mät medan du kör')+`<div class="view">
+   ${real&&pist.annans?`<div class="banner">${icon('bell','#f87171')}<div style="flex:1"><b>${pist.annans} osända sändningar från ett annat konto ligger i telefonen.</b> <span class="muted small">Logga in med det kontot för att skicka dem.</span></div>${armKnapp('pistko','pistKoSlang','Släng dem')}</div>`:''}
+   <div class="dam-grid">
+     <div class="card" id="pistkort">
+       <h3>${icon('track','#7dd3fc',15)} ${c?esc(c.namn||pist.maskin):'Mätningen'}</h3>
+       ${hinder?`<p class="muted small" style="margin:10px 0 0;line-height:1.6">${hinder}</p>`:`
+       <div class="seg" style="margin-top:12px">${Object.entries(PIST_UPPDRAG).map(([k,t])=>`<button class="${(pist.pass?pist.pass.uppdrag:pist.uppdrag)===k?'on':''}" onclick="pistUppdrag('${k}')"${pist.pass?' disabled':''}>${t}</button>`).join('')}</div>
+       <div id="pist_live">${pistLiveHTML()}</div>`}
+       ${medd}
+     </div>
+     <div class="card">
+       <h3>${icon('map','#7dd3fc',15)} Det medlemmarna ser</h3>
+       <div id="pist_nu">${pistNuHTML()}</div>
+       <p class="muted small" style="margin:12px 0 0;line-height:1.5">Utan RTK-fix mäts ingenting, men läget skickas ändå så att det syns att maskinen är ute. Djupet visas bara där barmarken är mätt; snöytan sparas överallt.</p>
+     </div>
+   </div>
+   ${svar}
+   ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistadmin">${pistAdminHTML()}</div>`:''}
+  </div>`;
+}
+
+/* ============================================================
    RENDER + LIVE
    ============================================================ */
 /* soft = vyn fräschas bara upp med nya värden (var femte sekund). Då ska
@@ -3692,6 +4086,7 @@ function render(soft){
   else if(current==='forecast')m.innerHTML=vForecast();
   else if(current==='members')m.innerHTML=vMembers();
   else if(current==='rtk')m.innerHTML=vRtk();
+  else if(current==='pist')m.innerHTML=vPist();
   // Grafer och karta som hör till en vy man lämnat ska bort, annars ligger de
   // kvar i minnet mot en canvas som inte längre finns.
   for(const k in charts){if(!document.getElementById(k)){charts[k].destroy();delete charts[k];}}
@@ -3770,7 +4165,7 @@ function clearApp(){
     dammData={avlas:{},kalib:{}};dammErr='';damSync();
     calForm={cm:'',ts:'',edit:null,msg:'',err:false};mtForm={m3:'',ts:'',typ:'avl',edit:null,msg:'',err:false,sparar:false};loggAlla=false;
     larmlage={};notisSt={pa:false,laddad:false,arbetar:false,msg:'',err:false};}
-  rtkRensa();
+  rtkRensa(); pistRensa();
   isAdmin=false;myKey='';members=null;memMsg='';memForm={email:'',name:'',role:'viewer'};
   if(current==='members')current='overview';
 }
@@ -3861,9 +4256,11 @@ const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 // inget om varför.
 const INAPP = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|; wv\)/i.test(navigator.userAgent);
 let stopMember = null, stopMeta = null, stopHist = null, stopMembers = null, stopDamm = null, stopVatten = null, curRoll = 'Snögruppen';
-let stopLarm = null, stopNotis = null, stopKontroll = null;
+let stopLarm = null, stopNotis = null, stopKontroll = null, stopPist = [], stopPistKonton = null;
 function stopData() {
   if (stopKontroll) { stopKontroll(); stopKontroll = null; }
+  stopPist.forEach(f => f()); stopPist = [];
+  if (stopPistKonton) { stopPistKonton(); stopPistKonton = null; }
   if (stopLarm) { stopLarm(); stopLarm = null; }
   if (stopNotis) { stopNotis(); stopNotis = null; }
   if (stopVatten) { stopVatten(); stopVatten = null; }
@@ -3899,6 +4296,25 @@ window.kontrollWrite = (id, data) => {
   const bas = fb.dbm.ref(fb.db, 'pist/kontroll');
   if (data === null) return fb.dbm.remove(fb.dbm.child(bas, id));
   return fb.dbm.set(id ? fb.dbm.child(bas, id) : fb.dbm.push(bas), data);
+};
+/* Förarvyn (/pist). Reglerna avgör vem som kommer igenom: bara konton under
+   /pist/konton får skriva maskinens grenar, och bara administratörer lägger
+   upp maskiner och konton. pistSkicka skriver flera grenar i ett anrop, så
+   att antingen allt eller inget sparas. */
+window.pistSkicka = paths => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  return fb.dbm.update(fb.dbm.ref(fb.db, 'pist'), paths);
+};
+window.pistNu = (maskin, data) => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  const r = fb.dbm.ref(fb.db, 'pist/nu/' + maskin);
+  return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
+};
+window.pistAdmin = (path, data) => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  if (!/^(maskiner\/[a-z0-9-]{1,20}|konton\/[A-Za-z0-9_-]{1,128})$/.test(path)) return Promise.reject(new Error('Ogiltig adress'));
+  const r = fb.dbm.ref(fb.db, 'pist/' + path);
+  return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
 };
 window.dammMe = () => {
   const u = fb && fb.auth.currentUser;
@@ -4079,6 +4495,10 @@ if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
     if (adm && !stopMembers) stopMembers = fb.dbm.onValue(fb.dbm.ref(fb.db, 'members'),
       s4 => window.applyMembers(s4.val()), () => window.applyMembers(null));
     if (!adm && stopMembers) { stopMembers(); stopMembers = null; }
+    // Vilka konton som får mäta åt pistmaskinen ser bara administratörer.
+    if (adm && !stopPistKonton) stopPistKonton = fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/konton'),
+      s => window.applyPistKonton(s.val()), () => window.applyPistKonton(null));
+    if (!adm && stopPistKonton) { stopPistKonton(); stopPistKonton = null; window.applyPistKonton(null); }
     if (inne) return;
     inne = true;
     window.showApp();
@@ -4105,6 +4525,15 @@ if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
     // Kontrollpunkterna från Mätprov: en handfull rader, så hela grenen.
     stopKontroll = fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/kontroll'),
       s9 => window.applyKontroll(s9.val()), () => window.applyKontroll(null, true));
+    /* Förarvyn: om det här kontot får mäta, maskinernas inställningar, läget
+       som alla ser, och om databasen är nådd. Allt är små poster. Rutnätet
+       (pist/yta) lyssnar ingen på. */
+    stopPist = [
+      fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/konton/' + user.uid), s => window.applyPistKonto(s.val()), () => window.applyPistKonto(null, true)),
+      fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/maskiner'), s => window.applyPistMaskiner(s.val()), () => window.applyPistMaskiner(null)),
+      fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/nu'), s => window.applyPistNu(s.val()), () => window.applyPistNu(null)),
+      fb.dbm.onValue(fb.dbm.ref(fb.db, '.info/connected'), s => window.applyPistNat(s.val() === true))
+    ];
     // Pushlarm som pågår, och om den här telefonen har larmen på.
     stopLarm = fb.dbm.onValue(fb.dbm.ref(fb.db, 'larmlage/aktiva'),
       s7 => window.applyLarmlage(s7.val()), () => window.applyLarmlage(null));

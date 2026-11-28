@@ -252,7 +252,13 @@ kodgranskningen" nedan.
   Bluetooth, läge och höjdosäkerhet fungerar. RTK-fix, mätning och
   sparande är inte provade (basen saknas). **Datamodellen för maskinens
   mätning** står i `docs/rtk-datamodell.md`, med regler och prov (en
-  låtsasmaskin i emulatorn) men utan kod i appen: bara konton under
+  låtsasmaskin i emulatorn). **Förarvyn är byggd** som vyn `pist` (en
+  knapp, tre lampor, djupet stort), provad bara med låtsaspuck: allt som
+  ska skickas läggs först i en kö i telefonen (`snokollPistKo`) och tas
+  bort när databasen tagit emot det, men **läget köas aldrig** — ett gammalt
+  läge som skickas sent skulle se färskt ut. Ett prov i
+  `test/regler.test.mjs` skickar appens egna sändningar mot reglerna; ändras
+  det ena ska det provet gå igenom. Bara konton under
   `/pist/konton` får mäta, antingen maskinens eget (fast enhet, lösenord)
   eller en medlems (egen telefon; Kristian vill ha båda), läget i `nu`, senaste snöytan per meterruta i `yta`
   (höjd, inte djup), sammanfattning per sträcka i `strack`, och passets

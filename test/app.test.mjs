@@ -242,7 +242,7 @@ test('K3: dammens uttag är okänt när värdena är gamla, inte "det senaste"',
   assert.deepEqual(utanNat(app.fel), []);
 });
 
-const VYER = ['overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'forecast', 'map', 'rtk'];
+const VYER = ['overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'forecast', 'map', 'rtk', 'pist'];
 test('K3: alla vyer går att rita i alla lägen utan fel', () => {
   for (const meta of [{}, { sqlOk: false }, { gssAlder: 900 }, null]) {
     const app = medKlocka(), nu = app.nu();
@@ -971,4 +971,355 @@ test('mätprov: nås från menyn och från översikten, och inget om onocoy-uppg
   assert.doesNotMatch(app.kor("document.getElementById('botnav').innerHTML"), /go\('rtk'\)/, 'telefonens rad rymmer sex knappar');
   // Korrektionerna hämtar pucken själv. Appen ska inte känna till adress, mountpoint eller lösenord.
   assert.doesNotMatch(appHtml, /clients\.onocoy|servers\.onocoy|mountpoint\s*[:=]|ntrip\w*\s*[:=]/i);
+});
+
+/* ---------- Förarvyn: mät medan du kör ---------- */
+
+const PASS_ID = '20261128T110000';   // medKlocka börjar 28 november 2026 11:00 UTC
+const KLAR = () => Promise.resolve();
+// En inloggad telefon som får mäta åt pb100, med pucken ansluten. Antennen tre meter upp,
+// och pucken visar 5 cm för högt, 40 cm för långt norrut och 60 cm för långt österut.
+function medPist(val, { konto = 'pb100', maskin = { namn: 'PistenBully 100', antenn: 3, dh: 0.05, dn: 0.4, de: 0.6, aktiv: true } } = {}) {
+  const app = medPuck(val), skickat = [], lagen = [];
+  let svar = KLAR;
+  app.ctx.pistSkicka = p => { skickat.push(JSON.parse(JSON.stringify(p))); return svar(); };
+  app.ctx.pistNu = (m, d) => { lagen.push([m, d && JSON.parse(JSON.stringify(d))]); return Promise.resolve(); };
+  if (maskin) app.kor('applyPistMaskiner')({ pb100: maskin });
+  app.kor('applyPistKonto')(konto);
+  app.kor('applyPistNat')(true);
+  let nr = 0;
+  return Object.assign(app, { skickat, lagen, svaraMed: f => { svar = f; },
+    ko: () => JSON.parse(app.lager.get('snokollPistKo') || '{"b":[]}').b,
+    // Ett mätvärde från pucken: så här långt norr och öster om brunn 4, med snöytan på den här höjden.
+    prov({ n = 0.4, o = 0.6, yta = 130.9, q = 4, sdu = 0.012 } = {}) {
+      const kl = '12' + String(Math.floor(nr / 60)).padStart(2, '0') + String(nr % 60).padStart(2, '0') + '.00'; nr++;
+      mata(app, [gga(Object.assign({ kl, q, alt: yta + 3 + 0.05 - 35.2 }, app.vid(n, o))), gst(kl, sdu)]);
+    },
+    sekunder(s) { for (let i = 0; i < s; i++) { app.fram(1 / 60); app.tick(); } } });
+}
+const b4ruta = app => app.ruta(B4.lat, B4.lon).join(',');
+
+test('pist: ett mätvärde blir snöytans höjd i barmarkens system, i rätt ruta', async () => {
+  const app = medPist();
+  await app.kor('pistStarta()');
+  for (const yta of [130.90, 130.92, 130.91]) app.prov({ yta });
+  app.prov({ yta: 135, q: 5 });            // float: räknas inte
+  app.prov({ yta: 135, sdu: 0.30 });       // fix, men höjden för osäker
+  const p = app.varde('pistBunt()'), k = b4ruta(app);
+  // Rättningen har flyttat mätvärdet 40 cm söderut och 60 cm västerut: det hamnar i brunnens ruta.
+  assert.deepEqual(Object.keys(p).filter(x => x.startsWith('yta/')), ['yta/' + k]);
+  assert.equal(p['yta/' + k].h, 130910, 'medelvärdet i millimeter, minus antennhöjden och rättningen');
+  assert.equal(p['yta/' + k].t, Math.round(app.nu() / 1000), 'tiden i sekunder');
+  assert.equal(p[`pass/pb100/${PASS_ID}/rutor`], 1);
+  const bit = Object.keys(p).find(x => x.startsWith('passdata/'));
+  assert.match(bit, new RegExp(`^passdata/pb100/${PASS_ID}/[0-9]{1,5}$`));
+  assert.equal(p[bit], `${k},130910,${Math.round(app.nu() / 1000)};`);
+  // Samma form som reglerna kräver.
+  for (const x of Object.keys(p).filter(x => x.startsWith('yta/'))) assert.match(x, /^yta\/-?[0-9]{1,5},-?[0-9]{1,5}$/);
+  assert.equal(app.kor('pistBunt()'), null, 'inget nytt att skicka');
+});
+
+test('pist: kommer maskinen tillbaka till en ruta gäller den senaste ytan, inte ett medelvärde', async () => {
+  const app = medPist();
+  await app.kor('pistStarta()');
+  app.prov({ yta: 130.90 });
+  app.fram(1);                              // en minut senare, efter fräsen
+  app.prov({ yta: 130.70 }); app.prov({ yta: 130.72 });
+  assert.equal(app.varde('pistBunt()')['yta/' + b4ruta(app)].h, 130710);
+});
+
+test('pist: utan pass, eller utan fix, mäts ingenting', async () => {
+  const app = medPist();
+  app.prov();                               // inget pass startat
+  assert.equal(app.kor('pist.andrade.size'), 0);
+  await app.kor('pistStarta()');
+  for (let i = 0; i < 5; i++) app.prov({ q: 5 });
+  assert.equal(app.kor('pistBunt()'), null);
+  assert.match(app.visa('pist'), /Väntar på RTK-fix\. Inget mäts just nu\./);
+  assert.match(app.main(), /0 rutor mätta/);
+});
+
+test('pist: starten skickar passet med antennhöjden och rättningen som gällde', async () => {
+  const app = medPist();
+  app.kor("pistUppdrag('spara')");
+  await app.kor('pistStarta()');
+  assert.deepEqual(app.skickat, [{ [`pass/pb100/${PASS_ID}`]: { start: app.nu(), uppdrag: 'spara', antenn: 3, dh: 0.05, dn: 0.4, de: 0.6 } }]);
+  await vanta();
+  assert.deepEqual(app.ko(), [], 'kön är tom när databasen tagit emot');
+  assert.match(app.visa('pist'), /Spåra sedan 12:00[\s\S]*>Stoppa<\/button>/);
+  assert.match(app.main(), /pistUppdrag\('pista'\)" disabled/, 'uppdraget går inte att byta mitt i passet');
+});
+
+test('pist: sändningarna går i tur och ordning och tas ur kön först när de kommit fram', async () => {
+  const app = medPist();
+  await app.kor('pistStarta()'); await vanta();
+  app.svaraMed(() => new Promise(() => { }));           // nätet är borta: inget svar kommer
+  app.prov(); app.sekunder(15);
+  assert.equal(app.skickat.length, 2);
+  assert.equal(app.ko().length, 1, 'sändningen ligger kvar i telefonen tills den kommit fram');
+  app.prov({ n: 5 }); app.sekunder(15);
+  app.prov({ n: 10 }); app.sekunder(15);
+  assert.equal(app.skickat.length, 2, 'nästa skickas inte förrän den första är framme');
+  assert.equal(app.ko().length, 3);
+  assert.match(app.visa('pist'), /3 sändningar väntar/);
+  // Sidan laddas om: kön och passet finns kvar i telefonen och skickas i samma ordning.
+  const kvar = app.ko(), sistN = app.kor('pist.pass.sistN');
+  const ny = medPist({ lagrat: Object.fromEntries(app.lager) });
+  assert.deepEqual(ny.skickat[0], kvar[0].p, 'den äldsta sändningen först');
+  await vanta(); await vanta(); await vanta();
+  assert.deepEqual(ny.skickat, kvar.map(x => x.p));
+  assert.deepEqual(ny.ko(), []);
+  assert.equal(ny.kor('pist.pass.id'), PASS_ID, 'passet fortsätter');
+  assert.match(ny.visa('pist'), />Fortsätt<\/button>/);
+  // Efter omladdningen får nästa bit i loggen ett nytt nummer, inte ett som redan är använt.
+  await ny.kor('pistStarta()');
+  ny.prov({ n: 20 });
+  const bit = Object.keys(ny.varde('pistBunt()')).find(x => x.startsWith('passdata/'));
+  assert.ok(+bit.split('/').pop() > sistN, bit + ' ska ha högre nummer än ' + sistN);
+});
+
+test('pist: loggens bitar numreras efter tiden, så att de inte krockar om telefonen glömt var den var', async () => {
+  const app = medPist();
+  await app.kor('pistStarta()'); await vanta();
+  app.prov(); app.sekunder(15); await vanta();
+  app.prov({ n: 5 }); app.sekunder(15); await vanta();
+  const anvanda = app.skickat.flatMap(p => Object.keys(p)).filter(k => k.startsWith('passdata/')).map(k => +k.split('/').pop());
+  assert.deepEqual(anvanda, [15, 30]);
+  // Telefonen sparade passet men inte den sista biten (sidan stängdes mitt i).
+  const lagrat = Object.fromEntries(app.lager), pass = JSON.parse(lagrat.snokollPistPass);
+  pass.sistN = -1; lagrat.snokollPistPass = JSON.stringify(pass);
+  const ny = medPist({ lagrat });
+  ny.fram(2);                               // två minuter har gått sedan passet började
+  await ny.kor('pistStarta()');
+  ny.prov({ n: 20 });
+  const bit = Object.keys(ny.varde('pistBunt()')).find(x => x.startsWith('passdata/'));
+  assert.equal(+bit.split('/').pop(), 120, 'sekunder sedan passets start');
+});
+
+test('pist: säger databasen nej ligger mätningen kvar, och appen säger det', async () => {
+  const app = medPist();
+  app.svaraMed(() => Promise.reject({ code: 'PERMISSION_DENIED' }));
+  await app.kor('pistStarta()'); await vanta();
+  assert.equal(app.ko().length, 1);
+  assert.match(app.visa('pist'), /Databasen tog inte emot mätningen\. Den ligger kvar i telefonen/);
+  assert.match(app.main(), />Nekad</);
+  app.prov(); app.sekunder(30);
+  assert.equal(app.skickat.length, 1, 'inga nya försök förrän något ändrats');
+  assert.equal(app.ko().length, 2, 'men mätningarna fortsätter läggas i kön');
+  // Administratören rättar till det: maskinens inställning kommer på nytt, och sändningen går.
+  app.svaraMed(KLAR);
+  app.kor('applyPistMaskiner')({ pb100: { namn: 'PistenBully 100', antenn: 3, aktiv: true } });
+  app.sekunder(5); await vanta(); await vanta();
+  assert.deepEqual(app.ko(), []);
+  // Ett vanligt nätfel provas igen av sig självt.
+  app.svaraMed(() => Promise.reject(new Error('nätet')));
+  app.prov({ n: 3 }); app.sekunder(15); await vanta();
+  assert.match(app.visa('pist'), /Sändningen gick inte fram\. Försöker igen\./);
+  app.svaraMed(KLAR); app.sekunder(5); await vanta();
+  assert.deepEqual(app.ko(), []);
+});
+
+test('pist: läget skickas var femte sekund med databasens klocka, och aldrig ett gammalt läge', async () => {
+  const app = medPist();
+  const [gx, gy] = app.ruta(B4.lat, B4.lon);
+  app.kor('barTaEmot')(BARFIL([[gx, gy, 130500, 3, 10]]));
+  await app.kor('pistStarta()');
+  app.prov({ yta: 130.82 });
+  app.sekunder(4);
+  assert.deepEqual(app.lagen, [], 'inte oftare än var femte sekund');
+  app.prov({ yta: 130.82 }); app.sekunder(1);
+  const [maskin, d] = app.lagen[0];
+  assert.equal(maskin, 'pb100');
+  assert.deepEqual(d.ts, { '.sv': 'timestamp' }, 'tiden sätts av databasen, inte av telefonen');
+  assert.deepEqual([d.q, d.sdu, d.djup, d.uppdrag, d.pass], [4, 12, 320, 'pista', PASS_ID]);
+  assert.ok(Math.abs(d.lat - B4.lat) < 2e-7 && Math.abs(d.lon - B4.lon) < 2e-7, 'läget är rättat till barmarkens system');
+  assert.deepEqual(Object.keys(d).filter(k => !['ts', 'lat', 'lon', 'q', 'sdu', 'djup', 'uppdrag', 'pass'].includes(k)), [], 'bara fält som reglerna känner');
+  // Pucken tystnar: maskinen syns som igång, men utan läge.
+  app.sekunder(10);
+  const sist = app.lagen[app.lagen.length - 1][1];
+  assert.deepEqual([sist.q, 'lat' in sist, 'lon' in sist, 'djup' in sist], [0, false, false, false]);
+  // Utan nät skickas inget läge alls, och inget sparas för att skickas senare.
+  const n = app.lagen.length;
+  app.kor('applyPistNat')(false); app.prov(); app.sekunder(10);
+  assert.equal(app.lagen.length, n);
+  assert.match(app.visa('pist'), />Inget nät</);
+});
+
+test('pist: djupet visas bara med fix på mätt mark, och färgen följer gränserna', async () => {
+  const app = medPist();
+  const [gx, gy] = app.ruta(B4.lat, B4.lon);
+  app.kor('barTaEmot')(BARFIL([[gx, gy, 130000, 3, 10]]));
+  await app.kor('pistStarta()');
+  for (const [yta, klass, ord, cm] of [[130.15, 'tunt', 'Tunt', 15], [130.35, 'bra', 'Bra', 35], [130.60, 'over', 'Överskott', 60]]) {
+    app.prov({ yta });
+    const html = app.visa('pist');
+    assert.match(html, new RegExp(`class="pist-djup ${klass}"><div><b>${cm}</b><small> cm snö</small></div><span>${ord}</span>`), ord);
+  }
+  app.prov({ yta: 130.35, n: 30 });         // trettio meter bort: barmarken är inte mätt där
+  assert.match(app.visa('pist'), /class="pist-djup"><div><b>–<\/b>[\s\S]*Snöytan mäts\. Barmarken är inte mätt just här/);
+  app.prov({ yta: 130.35, o: 2.1 });        // en och en halv meter från den mätta rutan: grannens höjd duger inte
+  assert.equal(app.kor('pistDjup()'), null);
+  assert.match(app.visa('pist'), /class="pist-djup"><div><b>–<\/b>[\s\S]*Barmarken är inte mätt just här/);
+  app.prov({ yta: 130.35, q: 5 });
+  assert.match(app.visa('pist'), /class="pist-djup"><div><b>–<\/b>[\s\S]*Väntar på RTK-fix/);
+  app.fram(10 / 60);
+  assert.match(app.visa('pist'), /class="pist-djup"><div><b>–<\/b>[\s\S]*Pucken är tyst\. Inget mäts\./);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pist: stoppa avslutar passet, tar bort läget och frågar hur det blev', async () => {
+  const app = medPist();
+  await app.kor('pistStarta()'); await vanta();
+  app.prov(); app.prov({ n: 5 });
+  app.fram(2);
+  app.kor('pistStoppa()'); await vanta();
+  const sist = app.skickat[app.skickat.length - 1];
+  assert.equal(sist[`pass/pb100/${PASS_ID}/slut`], app.nu());
+  assert.equal(sist[`pass/pb100/${PASS_ID}/rutor`], 2);
+  assert.equal(Object.keys(sist).filter(k => k.startsWith('yta/')).length, 2, 'det sista som mättes följer med');
+  assert.deepEqual(app.lagen[app.lagen.length - 1], ['pb100', null], 'läget tas bort');
+  assert.equal(app.kor('puckLage()'), 'ingen', 'pucken kopplas från');
+  assert.equal(app.lager.has('snokollPistPass'), false);
+  assert.match(app.visa('pist'), /Hur blev det\?[\s\S]*2 rutor mätta[\s\S]*>Isigt<\/button>/);
+  assert.match(app.main(), />Starta<\/button>/);
+  app.kor("pistSvar('isigt')"); await vanta();
+  assert.deepEqual(app.skickat[app.skickat.length - 1], { [`pass/pb100/${PASS_ID}/svar`]: 'isigt' });
+  assert.doesNotMatch(app.visa('pist'), /Hur blev det\?/);
+  app.kor("pistSvar('toppen')");
+  assert.equal(app.kor('pist.svarFor'), null);
+});
+
+test('pist: den som inte är tillagd kan inte starta, och ser sitt id', async () => {
+  let app = medPist(undefined, { konto: null });
+  assert.match(app.visa('pist'), /inte upplagd för att mäta[\s\S]*Ditt id: <code[^>]*>jag<\/code>/);
+  assert.doesNotMatch(app.main(), />Starta</);
+  await app.kor('pistStarta()');
+  assert.deepEqual(app.skickat, []);
+  assert.equal(app.kor('pist.pass'), null);
+  // Läsningen nekas (reglerna inte utlagda, eller inte medlem).
+  app.kor('applyPistKonto')(null, true);
+  assert.match(app.visa('pist'), /Databasen svarar nej/);
+  // Tillagd, men maskinen är inte upplagd, eller är avstängd.
+  app = medPist(undefined, { maskin: null });
+  assert.match(app.visa('pist'), /Maskinen <b>pb100<\/b> är inte upplagd än/);
+  app = medPist(undefined, { maskin: { namn: 'PistenBully 100', antenn: 3, aktiv: false } });
+  assert.match(app.visa('pist'), /Maskinen är avstängd av en administratör/);
+  await app.kor('pistStarta()');
+  assert.deepEqual(app.skickat, []);
+  // Ett konto som pekar på något som inte är ett maskin-id räknas inte.
+  app = medPist(undefined, { konto: "x');alert(1);('" });
+  assert.equal(app.kor('pist.konto'), 'nej');
+});
+
+test('pist: osända mätningar från ett annat konto rörs inte och skickas inte', async () => {
+  const andras = JSON.stringify({ uid: 'någon-annan', b: [{ p: { 'yta/1,1': { h: 130000, t: 1795900000 } } }] });
+  const app = medPist({ lagrat: { snokollPistKo: andras } });
+  assert.deepEqual(app.skickat, []);
+  assert.match(app.visa('pist'), /1 osända sändningar från ett annat konto/);
+  await app.kor('pistStarta()');
+  assert.equal(app.kor('pist.pass'), null, 'inget pass startas ovanpå någon annans kö');
+  assert.equal(app.lager.get('snokollPistKo'), andras);
+  app.kor('pistKoSlang()');
+  assert.equal(app.lager.get('snokollPistKo'), andras, 'första trycket slänger inte');
+  app.kor('pistKoSlang()');
+  assert.equal(app.lager.has('snokollPistKo'), false);
+  await app.kor('pistStarta()');
+  assert.equal(app.kor('pist.pass.id'), PASS_ID);
+});
+
+test('pist: utloggning nollställer vyn men låter kön ligga kvar i telefonen', async () => {
+  const app = medPist();
+  app.svaraMed(() => new Promise(() => { }));
+  await app.kor('pistStarta()');
+  app.prov(); app.sekunder(15);
+  const ko = app.lager.get('snokollPistKo');
+  app.kor('clearApp()');
+  assert.equal(app.kor('pist.konto'), 'vantar');
+  assert.equal(app.kor('pist.pass'), null);
+  assert.equal(app.kor('pistKo.length'), 0);
+  assert.equal(app.lager.get('snokollPistKo'), ko);
+});
+
+test('pist: det medlemmarna ser blir gammalt efter tjugo sekunder', () => {
+  const app = medPist();
+  const lage = ts => ({ pb100: { ts, q: 4, lat: B4.lat, lon: B4.lon, djup: 324, uppdrag: 'spara', pass: PASS_ID }, "x');alert(1);('": { ts, q: 4 } });
+  app.kor('applyPistNu')(lage(app.nu() - 3000));
+  let html = app.visa('pist');
+  assert.match(html, /<div class="pist-nu"><b>PistenBully 100<\/b> <span class="muted small">RTK-fix · vid brunn 4 · 32 cm snö · spåra<\/span>[\s\S]*för 3 s sedan/);
+  assert.doesNotMatch(html, /alert|gammalt läge/);
+  app.fram(1);
+  html = app.visa('pist');
+  assert.match(html, /<div class="pist-nu gammal">[\s\S]*för 63 s sedan · gammalt läge/);
+  app.kor('applyPistNu')(null);
+  assert.match(app.visa('pist'), /Ingen maskin mäter just nu/);
+});
+
+test('pist: administratören lägger upp maskinen och vilka som får mäta', async () => {
+  const app = medPist(undefined, { konto: null, maskin: null }), gjort = [];
+  app.ctx.pistAdmin = (adress, data) => { gjort.push([adress, JSON.parse(JSON.stringify(data))]); return Promise.resolve(); };
+  assert.doesNotMatch(app.visa('pist'), /Maskinen och vilka som får mäta/, 'bara administratörer ser inställningarna');
+  app.kor('setAdmin(true,"admin@example,com")');
+  app.kor('applyPistKonton')({ annan123: 'pb100', "x');alert(1);('": 'pb100' });
+  let html = app.visa('pist');
+  assert.match(html, /Maskinen och vilka som får mäta/);
+  assert.doesNotMatch(html, /alert/);
+  for (const kod of onclick(html)) assert.deepEqual(korOnclick(kod, ['go', 'pistStarta', 'pistStoppa', 'pistUppdrag', 'pistMaskinSpara', 'pistKontoLagg', 'pistKontoBort', 'pistUid', 'pistSvar', 'pistKoSlang']).intrang.filter(x => x[0] !== 'fel'), [], kod);
+  // Maskinen: komma som decimaltecken, och minus i rättningen.
+  app.kor("Object.assign(pistFormLas(),{namn:' PistenBully 100 ',antenn:'3,02',dh:'-0,04',dn:'0',de:'0,6'})");
+  await app.kor('pistMaskinSpara()');
+  assert.deepEqual(gjort, [['maskiner/pb100', { namn: 'PistenBully 100', antenn: 3.02, dh: -0.04, dn: 0, de: 0.6, aktiv: true }]]);
+  for (const [falt, varde] of [['antenn', 'tre'], ['antenn', '50'], ['dh', '9'], ['namn', ''], ['id', 'PB 100']]) {
+    app.kor(`Object.assign(pistFormLas(),{id:'pb100',namn:'PistenBully 100',antenn:'3',dh:'0',dn:'0',de:'0'})`);
+    app.kor(`pist.form[${JSON.stringify(falt)}]=${JSON.stringify(varde)}`);
+    await app.kor('pistMaskinSpara()');
+    assert.equal(gjort.length, 1, falt + '=' + varde + ' ska inte sparas');
+  }
+  // Vem som får mäta: maskinen måste finnas först.
+  app.kor('pist.form=null');
+  await app.kor("pistKontoLagg('jag')");
+  assert.equal(gjort.length, 1, 'inget konto läggs till för en maskin som inte finns');
+  app.kor('applyPistMaskiner')({ pb100: { namn: 'PistenBully 100', antenn: 3.02, aktiv: true } });
+  await app.kor("pistKontoLagg('jag')");
+  await app.kor("pistKontoLagg('id med mellanslag')");
+  await app.kor("pistKontoLagg('../members/x')");
+  assert.deepEqual(gjort.slice(1), [['konton/jag', 'pb100']]);
+  await app.kor("pistKontoBort('annan123')");
+  assert.equal(gjort.length, 2, 'första trycket tar inte bort');
+  await app.kor("pistKontoBort('annan123')");
+  assert.deepEqual(gjort[2], ['konton/annan123', null]);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pist: ?demo kör låtsaspucken längs spåret och skickar ingenting', async () => {
+  const app = medKlocka(undefined, { search: '?demo' }), anrop = [];
+  app.ctx.pistSkicka = (...a) => { anrop.push(a); return Promise.resolve(); };
+  app.ctx.pistNu = (...a) => { anrop.push(a); return Promise.resolve(); };
+  app.kor('applyPistKonto')(null); app.kor('applyPistMaskiner')({ pb100: { namn: 'Riktig', antenn: 3, aktiv: true } });
+  assert.match(app.visa('pist'), /EXEMPELDATA[\s\S]*Låtsasmaskin[\s\S]*>Starta<\/button>/);
+  assert.doesNotMatch(app.main(), /Riktig|Maskinen och vilka som får mäta/);
+  await app.kor('pistStarta()');
+  const djup = [];
+  for (let s = 0; s < 60; s++) {
+    app.fram(1 / 60);
+    for (let i = 0; i < 4; i++) app.kor('puckMata')(app.kor('puckDemoRad')(10 + s + i / 4));
+    djup.push(app.kor('pistDjup()'));
+    app.tick();
+  }
+  assert.ok(app.kor('pistRutorAntal()') > 60, 'maskinen rör sig: ' + app.kor('pistRutorAntal()') + ' rutor på en minut');
+  assert.ok(djup.every(d => d > 0.05 && d < 0.65), 'djupet håller sig mellan 5 och 65 cm');
+  assert.ok(Math.max(...djup) - Math.min(...djup) > 0.1, 'och varierar längs spåret');
+  assert.match(app.visa('pist'), /Exempel · inget skickas/);
+  app.kor('pistStoppa()');
+  assert.deepEqual(anrop, []);
+  assert.equal(app.lager.has('snokollPistKo'), false);
+  assert.equal(app.lager.has('snokollPistPass'), false);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pist: nås från menyn och från översikten', () => {
+  const app = medKlocka();
+  app.kor('applyLive')(liveVid(app.nu()));
+  assert.match(app.visa('overview'), /onclick="go\('pist'\)"[^>]*>[\s\S]*?Pist — mät medan du kör/);
+  assert.match(app.kor("document.getElementById('nav').innerHTML"), /go\('pist'\)/);
+  assert.doesNotMatch(app.kor("document.getElementById('botnav').innerHTML"), /go\('pist'\)/);
 });

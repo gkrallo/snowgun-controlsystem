@@ -197,7 +197,7 @@
         "$maskin": {
           "$pass": {
             "$n": {
-              ".write": "newData.exists() && !data.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+              ".write": "newData.exists() && (!data.exists() || data.val() === newData.val()) && auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
               ".validate": "$pass.matches(/^[A-Za-z0-9_-]{1,40}$/) && $n.matches(/^[0-9]{1,5}$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 20000"
             }
           }

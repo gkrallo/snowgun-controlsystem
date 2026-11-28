@@ -442,6 +442,8 @@ test('maskinen: får fylla på men inte ta bort, och loggen går inte att skriva
   await nekas(tabort('pist/pass/pb100/p1', MASKIN), 'ta bort ett pass');
   await nekas(tabort('pist/passdata/pb100/p1/0', MASKIN), 'ta bort ur loggen');
   await nekas(satt('pist/passdata/pb100/p1/0', MASKIN, 'omskriven'), 'skriva över loggen');
+  // Samma bit en gång till går: efter ett nätavbrott vet enheten inte om den kom fram, och skickar om.
+  await far(satt('pist/passdata/pb100/p1/0', MASKIN, 'första'), 'samma bit en gång till');
   await nekas(satt('pist/passdata/pb100/p1', MASKIN, { 0: 'omskriven' }), 'ersätta passets logg');
   await nekas(satt('pist/passdata/pb100/p1/1', MASKIN, 'x'.repeat(20001)), 'en för stor bit');
   await nekas(satt('pist/passdata/pb100/p1/sist', MASKIN, 'x'), 'en bit utan nummer');
@@ -473,6 +475,48 @@ test('maskinen: rutornas nycklar och värden kontrolleras, och ett fel fäller h
   assert.equal((await las('pist/yta', 'owner')).val, null);
   assert.equal((await las('pist/nu', 'owner')).val, null);
   assert.equal((await las('pist/passdata', 'owner')).val, null);
+});
+
+/* Förarvyn i appen mot de riktiga reglerna: appen laddas som i app.test.mjs,
+   kör ett pass med en låtsaspuck, och det den vill skicka skickas hit. Då
+   märks det om appen och reglerna glider isär. */
+test('förarvyn: det appen skickar under ett pass godtas av reglerna', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  await saMaskiner({ antenn: 3, dh: 0.05, dn: 0.4, de: 0.6 });
+  const app = laddaApp(), sant = [], lagen = [];
+  app.ctx.dammMe = () => ({ uid: 'uid-pb100', namn: 'Maskinen' });
+  app.ctx.pistSkicka = p => { sant.push(JSON.parse(JSON.stringify(p))); return Promise.resolve(); };
+  app.ctx.pistNu = (m, d) => { lagen.push([m, d && JSON.parse(JSON.stringify(d))]); return Promise.resolve(); };
+  app.kor('puck.dev={gatt:{}};puck.vill=true');
+  app.kor('applyPistMaskiner')((await las('pist/maskiner', MASKIN)).val);
+  app.kor('applyPistKonto')((await las('pist/konton/uid-pb100', MASKIN)).val);
+  app.kor('applyPistNat')(true);
+  const nmea = s => { let x = 0; for (const c of s) x ^= c.charCodeAt(0); return '$' + s + '*' + x.toString(16).toUpperCase().padStart(2, '0') + '\r\n'; };
+  const grad = (v, n) => { const g = Math.floor(v); return String(g).padStart(n, '0') + ((v - g) * 60).toFixed(7).padStart(10, '0'); };
+  const prov = (i, lat, lon) => app.kor('puckMata')(nmea(`GNGGA,1200${String(i).padStart(2, '0')}.00,${grad(lat, 2)},N,${grad(lon, 3)},E,4,24,0.6,98.750,M,35.200,M,1.0,0000`) + nmea(`GNGST,1200${String(i).padStart(2, '0')}.00,0.9,,,,0.008,0.008,0.012`));
+  // Kön skickar en sak i taget och väntar på svaret, så provet släpper fram svaren emellan.
+  const andas = () => new Promise(r => setImmediate(r));
+  await app.kor('pistStarta()'); await andas();
+  for (let i = 0; i < 15; i++) { prov(i, 58.5020553 + i * 0.00002, 13.0881364); app.tick(); await andas(); }   // drygt två meter norrut per sekund
+  app.kor('pistStoppa()'); await andas();
+  app.kor("pistSvar('bra')"); await andas(); await andas();
+  assert.ok(sant.length >= 4, 'start, minst en sändning, stopp och svar: ' + sant.length);
+  assert.ok(lagen.some(([, d]) => d && d.q === 4 && Number.isFinite(d.lat)), 'ett läge med fix');
+  // Ett konto som inte får mäta kommer inte igenom med samma sändningar.
+  await nekas(andra('pist', OKANT, sant[0]), 'ett okänt konto skickar passets start');
+  await nekas(andra('pist', ANNAN, sant[0]), 'en medlem som inte är tillagd skickar passets start');
+  for (const [i, p] of sant.entries()) await far(andra('pist', MASKIN, p), 'sändning ' + (i + 1) + ' av ' + sant.length + ': ' + Object.keys(p).map(k => k.split('/')[0]).filter((x, j, a) => a.indexOf(x) === j).join(', '));
+  for (const [, d] of lagen.filter(([, d]) => d)) await far(satt('pist/nu/pb100', MASKIN, d), 'läget');
+  await far(tabort('pist/nu/pb100', MASKIN), 'läget tas bort när passet är slut');
+  // Samma sändning en gång till, som efter ett nätavbrott, går också.
+  await far(andra('pist', MASKIN, sant[1]), 'en sändning skickas om');
+  const pass = Object.values((await las('pist/pass/pb100', MEDLEM)).val)[0];
+  assert.deepEqual([pass.uppdrag, pass.antenn, pass.dh, pass.svar, pass.slut >= pass.start], ['pista', 3, 0.05, 'bra', true]);
+  const yta = (await las('pist/yta', MEDLEM)).val;
+  assert.ok(Object.keys(yta).length >= 10 && Object.keys(yta).length === pass.rutor, Object.keys(yta).length + ' rutor i rutnätet, ' + pass.rutor + ' i passet');
+  // 98,750 + 35,200 − 3 (antennen) − 0,05 (rättningen) = 130,900 m
+  assert.ok(Object.values(yta).every(r => r.h === 130900), JSON.stringify(Object.values(yta)[0]));
+  assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
 });
 
 test('maskinens grenar: utan inloggning eller medlemskap går ingenting att läsa', async () => {

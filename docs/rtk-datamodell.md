@@ -2,8 +2,9 @@
 
 28 november 2026. Steg 4 i `docs/rtk-livematning.md`: datamodellen, reglerna
 och maskinkontot, provat med en låtsasmaskin i emulatorn
-(`test/regler.test.mjs`). **Inget i appen skriver hit än**, och reglerna är
-inte utlagda. Förarvyn, som ska fylla grenarna, är nästa steg.
+(`test/regler.test.mjs`). Förarvyn (vyn `pist` i appen) fyller grenarna, och
+ett prov kör appens egna sändningar mot reglerna, så att de inte glider
+isär.
 
 ## Grenarna under `/pist`
 
@@ -39,13 +40,16 @@ inte utlagda. Förarvyn, som ska fylla grenarna, är nästa steg.
   millimeter på sträckan, antal rutor och tid. Det är den här grenen
   översikten läser, inte rutnätet. Hur spåret delas i sträckor bestäms med
   förarvyn (brunn 1–16 passeras två gånger per varv).
-- **`pass/pb100/20261128T2215`**: `{ start, slut, uppdrag, antenn, dh, dn,
+- **`pass/pb100/20261128T221500`** (passets start i UTC): `{ start, slut, uppdrag, antenn, dh, dn,
   de, rutor, svar, text }`. Antennhöjden och rättningen som gällde står med,
   så att ett pass går att räkna om om någon av dem visar sig fel. `uppdrag`
   är `schakta`, `pista`, `spara` eller `transport`; `svar` är `bra`,
   `blott`, `isigt` eller `klumpigt`.
-- **`passdata/pb100/20261128T2215/0`**: en textbit med rader
-  `gx,gy,h,t;`, högst 20 000 tecken. Bitarna numreras 0, 1, 2 …
+- **`passdata/pb100/20261128T221500/15`**: en textbit med rader
+  `gx,gy,h,t;`, högst 20 000 tecken. Bitens nummer är sekunder sedan passets
+  start, så att den inte krockar med en äldre bit om sidan laddats om. En
+  bit får skickas igen med samma innehåll (efter ett nätavbrott vet enheten
+  inte om den kom fram), men aldrig med ett annat.
 
 ### Varför det ser ut så
 
@@ -95,8 +99,10 @@ slutar kontot fungera direkt, utan att lösenordet behöver bytas.
 **En medlems egen telefon** läggs till på samma sätt, utan nytt konto: en
 administratör skriver `/pist/konton/<medlemmens uid>` = `"pb100"`. Medlemmen
 loggar in med Google som vanligt. Det är så förarvyn kan provas innan en
-fast enhet finns. Var medlemmens uid ska synas (i förarvyn, eller i
-medlemslistan) bestäms när förarvyn byggs. Bara en enhet i taget ska mäta
+fast enhet finns. I appen görs det i vyn Pist: en administratör ser rutan
+"Maskinen och vilka som får mäta", med knappen "Låt mitt konto mäta" och
+ett fält för någon annans id. Den som inte är tillagd ser sitt id i samma
+vy. Bara en enhet i taget ska mäta
 åt samma maskin; reglerna hindrar inte två, men de skulle skriva över
 varandras läge.
 
