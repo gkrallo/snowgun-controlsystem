@@ -252,14 +252,15 @@ kodgranskningen" nedan.
   Bluetooth, läge och höjdosäkerhet fungerar. RTK-fix, mätning och
   sparande är inte provade (basen saknas). **Datamodellen för maskinens
   mätning** står i `docs/rtk-datamodell.md`, med regler och prov (en
-  låtsasmaskin i emulatorn) men utan kod i appen: ett konto per maskin
-  under `/pist/konton`, läget i `nu`, senaste snöytan per meterruta i `yta`
+  låtsasmaskin i emulatorn) men utan kod i appen: bara konton under
+  `/pist/konton` får mäta, antingen maskinens eget (fast enhet, lösenord)
+  eller en medlems (egen telefon; Kristian vill ha båda), läget i `nu`, senaste snöytan per meterruta i `yta`
   (höjd, inte djup), sammanfattning per sträcka i `strack`, och passets
   logg i `passdata`, som bara går att fylla på. Hela rutnätet är cirka
   20 000 rutor och 0,7 MB: **ingen vy får lyssna på hela `yta` som
   förval**, översikten läser `strack`. De reglerna är inte utlagda än.
-  Inte bestämt: skärmen i hytten (fast Android eller egna telefoner) och
-  var barmarken ska ligga.
+  Inte bestämt: om en fast enhet ska köpas till hytten, och var barmarken
+  ska ligga.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

@@ -401,6 +401,36 @@ test('maskinen: skriver bara sin egen gren, och bara medan den är aktiv', async
   await far(satt('pist/yta/1,1', MASKIN2, ruta()), 'den andra maskinen går fortfarande');
 });
 
+test('maskinen: en medlems egen telefon kan mäta åt maskinen när en administratör lagt till den', async () => {
+  await saMaskiner();
+  const sandning = () => ({ 'nu/pb100': laget(), 'yta/1,1': ruta(), 'strack/1': { d: 300, n: 5, t: SEK } });
+  await nekas(andra('pist', MEDLEM, sandning()), 'innan medlemmen är tillagd');
+  await far(satt('pist/konton/uid-medlem', ADMIN, 'pb100'), 'administratören lägger till medlemmens konto');
+  await far(andra('pist', MEDLEM, sandning()), 'medlemmens telefon skickar läge och rutor');
+  await far(satt('pist/pass/pb100/p1', MEDLEM, passet()), 'och ett pass');
+  await far(satt('pist/passdata/pb100/p1/0', MEDLEM, '1,1,130677,' + SEK + ';'), 'och loggen');
+  // Samma regler som för den fasta enheten: bara sin maskin, och inget går att ta bort.
+  await nekas(satt('pist/nu/pb2', MEDLEM, laget()), 'medlemmen skriver den andra maskinens läge');
+  await nekas(tabort('pist/yta/1,1', MEDLEM), 'medlemmen tar bort en ruta');
+  await nekas(satt('pist/passdata/pb100/p1/0', MEDLEM, 'omskriven'), 'medlemmen skriver över loggen');
+  await nekas(satt('pist/maskiner/pb100/antenn', MEDLEM, 2), 'medlemmen ändrar antennhöjden');
+  // Medlemmen är kvar som medlem, och den fasta enheten och andra medlemmar påverkas inte.
+  await far(las('damm', MEDLEM), 'medlemmen läser dammen som förut');
+  await far(satt('pist/kontroll/k1', MEDLEM, kpunkt('uid-medlem')), 'och sparar en kontrollpunkt');
+  await far(satt('pist/nu/pb100', MASKIN, laget()), 'den fasta enheten skriver som förut');
+  await nekas(satt('pist/nu/pb100', ANNAN, laget()), 'en medlem som inte är tillagd');
+  // Tas medlemmen bort ur medlemslistan slutar också mätningen fungera, fast raden under konton står kvar.
+  await far(tabort('members/medlem,ett@example,com', ADMIN), 'medlemmen tas bort ur medlemslistan');
+  // En gren i taget: i ett samlat anrop fäller en nekad gren de andra, och då syns inte vilken som höll.
+  await nekas(satt('pist/nu/pb100', MEDLEM, laget()), 'borttagen medlem skriver läget');
+  await nekas(satt('pist/yta/2,2', MEDLEM, ruta()), 'borttagen medlem skriver en ruta');
+  await nekas(satt('pist/strack/2', MEDLEM, { d: 300, n: 5, t: SEK }), 'borttagen medlem skriver en sträcka');
+  await nekas(satt('pist/pass/pb100/p2', MEDLEM, passet()), 'borttagen medlem skriver ett pass');
+  await nekas(satt('pist/passdata/pb100/p1/1', MEDLEM, 'x'), 'borttagen medlem skriver i loggen');
+  for (const p of ['pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/maskiner']) await nekas(las(p, MEDLEM), 'borttagen medlem läser /' + p);
+  await far(satt('pist/nu/pb100', MASKIN, laget()), 'den fasta enheten går fortfarande');
+});
+
 test('maskinen: får fylla på men inte ta bort, och loggen går inte att skriva över', async () => {
   await saMaskiner();
   await far(andra('pist', MASKIN, { 'yta/1,1': ruta(), 'strack/1': { d: 300, n: 5, t: SEK }, 'passdata/pb100/p1/0': 'första' }), 'så in');

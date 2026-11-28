@@ -10,7 +10,7 @@ inte utlagda. Förarvyn, som ska fylla grenarna, är nästa steg.
 | Gren | Vad | Vem skriver | Vem läser |
 |---|---|---|---|
 | `kontroll/{id}` | Kontrollpunkter från Mätprov | Medlemmar, sitt eget | Medlemmar |
-| `konton/{uid}` | Vilken maskin ett konto hör till | Administratörer | Administratörer; kontot sin egen rad |
+| `konton/{uid}` | Vilken maskin ett konto får mäta åt | Administratörer | Administratörer; kontot sin egen rad |
 | `maskiner/{maskin}` | Maskinens namn, antennhöjd, rättning, aktiv | Administratörer | Medlemmar och maskiner |
 | `nu/{maskin}` | Maskinens läge just nu | Maskinen, skrivs över | Medlemmar och maskiner |
 | `yta/{gx,gy}` | Senaste snöytan per meterruta | Maskinen, skrivs över | Medlemmar och maskiner |
@@ -56,9 +56,17 @@ inte utlagda. Förarvyn, som ska fylla grenarna, är nästa steg.
   över, annars vore den inte "senaste". Därför finns `passdata`, som bara
   går att fylla på: en bit som är skriven kan varken ändras eller tas bort.
   Blir rutnätet fel går det att bygga om ur loggen.
-- **Ett konto per maskin, bara sin egen gren.** Samma mönster som bryggan.
-  Kontot loggar in med lösenord och är inte medlem: det läser varken
-  driftdata, dammen eller kontrollpunkterna.
+- **Bara konton som står under `konton` får mäta, och bara åt sin maskin.**
+  Två sorter går, och de kan finnas samtidigt (Kristian, 28 november: en
+  fast enhet är smidigast, men egna telefoner behövs både för prov nu och
+  senare):
+  - **Maskinens eget konto**, för en enhet som sitter fast i hytten. Det
+    loggar in med lösenord och är inte medlem: det läser varken driftdata,
+    dammen eller kontrollpunkterna.
+  - **En medlems eget konto**, för den som mäter med sin egen telefon. En
+    administratör lägger till medlemmens uid under `konton`. Medlemmen är
+    kvar som medlem i övrigt. Tas medlemmen bort ur medlemslistan slutar
+    också mätningen fungera, fast raden under `konton` står kvar.
 - **Maskinen kan inte ta bort.** Inga rutor, sträckor, pass eller loggbitar.
   En administratör kan tömma `yta` och `strack` inför en ny säsong, men
   inte skriva rutor.
@@ -67,9 +75,9 @@ inte utlagda. Förarvyn, som ska fylla grenarna, är nästa steg.
   och logg kan inte gå isär.
 - **Inget kan styra anläggningen**, och ingen position lämnar inloggningen.
 
-## Maskinkontot
+## Vem som får mäta
 
-Så läggs en maskin upp, när förarvyn finns:
+Så läggs en maskin upp med ett eget konto, när förarvyn finns:
 
 1. I Firebase-konsolen, Authentication → Users → **Add user**: en adress
    (till exempel `pb100@pettersson.app`; den behöver inte gå att läsa) och
@@ -83,6 +91,17 @@ Så läggs en maskin upp, när förarvyn finns:
 
 Stängs maskinen av (`aktiv: false`) eller tas raden under `konton` bort
 slutar kontot fungera direkt, utan att lösenordet behöver bytas.
+
+**En medlems egen telefon** läggs till på samma sätt, utan nytt konto: en
+administratör skriver `/pist/konton/<medlemmens uid>` = `"pb100"`. Medlemmen
+loggar in med Google som vanligt. Det är så förarvyn kan provas innan en
+fast enhet finns. Var medlemmens uid ska synas (i förarvyn, eller i
+medlemslistan) bestäms när förarvyn byggs. Bara en enhet i taget ska mäta
+åt samma maskin; reglerna hindrar inte två, men de skulle skriva över
+varandras läge.
+
+En iPhone kan inte nå pucken från en webbsida, så en egen telefon som ska
+mäta måste vara en Android med Chrome. En iPhone kan titta.
 
 ## Vad en säsong kostar
 
@@ -133,10 +152,10 @@ står under Usage i Firebase-konsolen.
 
 ## Inte löst än
 
-- **Vädret i förarvyn.** Maskinkontot får inte läsa `/live`. Ska förarvyn
-  visa luft, fukt och våttemperatur behövs antingen en liten gren som
-  bryggan eller molnfunktionen skriver, eller så får maskinkontot läsa just
-  vädret.
+- **Vädret i förarvyn.** En medlems telefon läser `/live` som vanligt, men
+  maskinens eget konto får inte det. Ska den fasta enheten visa luft, fukt
+  och våttemperatur behövs antingen en liten gren som bryggan eller
+  molnfunktionen skriver, eller så får maskinkontot läsa just vädret.
 - **Framräknad barmark.** Barmarken har 8 735 mätta rutor, resten av gatan
   räknas fram mellan de körda linjerna (`bareFill` i Snöprognos). Den
   räkningen måste följa med hit innan djupet kan visas över hela gatan.
@@ -145,6 +164,3 @@ står under Usage i Firebase-konsolen.
 - **Två maskiner.** Reglerna tillåter det, men då kan en gammal sändning
   från den ena skriva över en nyare ruta från den andra. Enheten får då
   jämföra tiden innan den skriver.
-- **Skärmen i hytten** är inte bestämd (se `docs/rtk-livematning.md`). Blir
-  det förarnas egna telefoner i stället för en fast enhet behöver reglerna
-  låta utvalda medlemmar skriva maskinens gren.

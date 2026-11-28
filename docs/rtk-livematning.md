@@ -19,11 +19,13 @@ och visas i Snökoll för inloggade.
 
 ## Inte bestämt än
 
-- **Skärmen i hytten.** Förarna har både Android och iPhone, och en iPhone
-  kan inte nå pucken från en webbsida (Safari saknar Web Bluetooth).
-  Förslaget är en Android som sitter fast i maskinen och sköter mätningen,
-  medan förarens egen telefon, också iPhone, tittar i Snökoll. Alternativet
-  är att bara förare med Android kan mäta.
+- **Skärmen i hytten: båda vägarna ska gå** (Kristian, 28 november). En
+  Android som sitter fast i maskinen är smidigast, men en medlems egen
+  telefon måste också kunna mäta, både för prov nu och senare. Reglerna
+  tillåter båda (`docs/rtk-datamodell.md`). En iPhone kan inte nå pucken
+  från en webbsida (Safari saknar Web Bluetooth), så en egen telefon som
+  mäter måste vara en Android; en iPhone kan titta. Om en fast enhet ska
+  köpas är inte bestämt.
 - **Var barmarken ska ligga.** Som fil under `app/` (går att läsa utan
   inloggning, som i dag på GitHub Pages) eller i databasen (bara medlemmar).
   Tills det är bestämt läser Mätprov barmarken från Snöprognos, så att den

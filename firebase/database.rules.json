@@ -117,7 +117,7 @@
         }
       },
       "maskiner": {
-        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'password' && root.child('pist').child('konton').child(auth.uid).exists()) || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
         "$maskin": {
           ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
           ".validate": "$maskin.matches(/^[a-z0-9-]{1,20}$/) && newData.hasChildren(['namn', 'antenn', 'aktiv'])",
@@ -131,9 +131,9 @@
         }
       },
       "nu": {
-        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'password' && root.child('pist').child('konton').child(auth.uid).exists()) || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
         "$maskin": {
-          ".write": "auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true",
+          ".write": "auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
           ".validate": "newData.hasChildren(['ts', 'q'])",
           "ts":      { ".validate": "newData.isNumber() && newData.val() === now" },
           "lat":     { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
@@ -148,11 +148,11 @@
         }
       },
       "yta": {
-        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'password' && root.child('pist').child('konton').child(auth.uid).exists()) || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
         ".write": "!newData.exists() && auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
         ".indexOn": ["t"],
         "$ruta": {
-          ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).exists() && root.child('pist').child('maskiner').child(root.child('pist').child('konton').child(auth.uid).val()).child('aktiv').val() === true",
+          ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).exists() && root.child('pist').child('maskiner').child(root.child('pist').child('konton').child(auth.uid).val()).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
           ".validate": "$ruta.matches(/^-?[0-9]{1,5},-?[0-9]{1,5}$/) && newData.hasChildren(['h', 't'])",
           "h": { ".validate": "newData.isNumber() && newData.val() >= -500000 && newData.val() <= 9000000 && newData.val() % 1 === 0" },
           "t": { ".validate": "newData.isNumber() && newData.val() > 1735689600 && newData.val() <= now / 1000 + 60" },
@@ -160,10 +160,10 @@
         }
       },
       "strack": {
-        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'password' && root.child('pist').child('konton').child(auth.uid).exists()) || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
         ".write": "!newData.exists() && auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
         "$seg": {
-          ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).exists() && root.child('pist').child('maskiner').child(root.child('pist').child('konton').child(auth.uid).val()).child('aktiv').val() === true",
+          ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).exists() && root.child('pist').child('maskiner').child(root.child('pist').child('konton').child(auth.uid).val()).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
           ".validate": "$seg.matches(/^[0-9]{1,4}$/) && newData.hasChildren(['d', 'n', 't'])",
           "d":   { ".validate": "newData.isNumber() && newData.val() >= -5000 && newData.val() <= 20000" },
           "min": { ".validate": "newData.isNumber() && newData.val() >= -5000 && newData.val() <= 20000" },
@@ -173,10 +173,10 @@
         }
       },
       "pass": {
-        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'password' && root.child('pist').child('konton').child(auth.uid).exists()) || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
         "$maskin": {
           "$pass": {
-            ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true && (!data.exists() || data.child('start').val() > now - 172800000)",
+            ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists())) && (!data.exists() || data.child('start').val() > now - 172800000)",
             ".validate": "$pass.matches(/^[A-Za-z0-9_-]{1,40}$/) && newData.hasChildren(['start', 'uppdrag'])",
             "start":   { ".validate": "newData.isNumber() && newData.val() > 1735689600000 && newData.val() < now + 600000 && (!data.exists() || newData.val() === data.val())" },
             "slut":    { ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('start').val() && newData.val() < now + 600000" },
@@ -197,7 +197,7 @@
         "$maskin": {
           "$pass": {
             "$n": {
-              ".write": "newData.exists() && !data.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true",
+              ".write": "newData.exists() && !data.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
               ".validate": "$pass.matches(/^[A-Za-z0-9_-]{1,40}$/) && $n.matches(/^[0-9]{1,5}$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 20000"
             }
           }
