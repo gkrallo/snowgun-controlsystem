@@ -2482,6 +2482,7 @@ function vMap(){
      <span class="row"><i style="background:#1a2a42;border:1px solid #8ba0bd;width:9px;height:9px"></i><span class="muted small">Brunn</span></span>
      <span class="row"><i style="background:#0e5a7a;border:2px solid #22d3ee;border-radius:2px"></i><span class="muted small">Dammens krön</span></span>
    </div>
+   <div class="map-legend" id="snoLegend">${snoLegendHTML()}</div>
    ${real&&!cannons.some(c=>c.brunn)?missing('<b>Enheterna ritas inte ut än.</b> Brunnen varje enhet står vid saknas i datan från bryggan. Kartan visar spåret och brunnarna.'):''}
    <div class="note" style="margin-top:12px">Vid varje enhet står <b>våttemperaturen</b> från enhetens egen givare (blå under enhetens startgräns i styrsystemet, gul över) och <b>flödet</b> i m³/h. Flödet är styrsystemets beräknade, ingen kanon mäter det. Står två enheter vid samma brunn visas den som är aktiv; den andra står i rutan. Vid dammen står summan av enheternas flöde och dammens nivå i procent; flödesmätaren FT01, rättad, står i rutan när man trycker. Utzoomat syns bara ikonerna. Tryck för detaljer. Spårlinjen är medellinjen ur drygt sex varv med klocka, och brunnarna och dammens krön är inmätta med pucken. Brunn 17 och 18 ligger en bit från linjen: gatan är 15–20 m bred längst ner i stora slingan, och varven gick på andra sidan. Kartan speglar styrsystemet — appen visar bara, styr aldrig.</div>
   </div>`;
@@ -2534,6 +2535,8 @@ function initMap(){
   const zl=()=>{if(mapInst)mapInst.getContainer().classList.toggle('zlow',mapInst.getZoom()<14.5);};
   mapInst.on('zoomend',()=>{zl();drawMapUnits();}); zl();
   mapMk={}; drawMapUnits();
+  // Snödjupet längs spåret och pistmaskinen (förarvyn skriver dem).
+  snoLager=maskinLager=null; drawMapSno();
 }
 
 /* ---------- enheterna och pumphuset på kartan ----------
@@ -3414,6 +3417,13 @@ function barVid(lat,lon,medFram){
   }
   return b;
 }
+// Barmarkens höjd i en ruta, mätt eller framräknad. null där den inte är känd.
+function barHojdRuta(gx,gy){
+  if(!real)return barDemo(BAR_ORIGO.lat+(gy+.5)/BAR_M.lat,BAR_ORIGO.lon+(gx+.5)/BAR_M.lon);
+  if(!bar.rutor)return null;
+  const k=gx+','+gy, r=bar.rutor.get(k); if(r)return r.h;
+  const f=bar.fram&&bar.fram.get(k); return f?f.h:null;
+}
 const VADERSTRECK=['norr','nordost','öster','sydost','söder','sydväst','väster','nordväst'];
 const strackTxt=g=>VADERSTRECK[Math.round(g/45)%8];
 
@@ -3548,14 +3558,30 @@ function sparLinje(){
     sparXY=P.map((p,i)=>{if(i)s+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]);return {x:p[0],y:p[1],s};});}
   return sparXY;
 }
-// Meter från en punkt till närmaste ställe på spårlinjen.
-function sparAvst(lat,lon){
-  const S=sparLinje(), [x,y]=barXY(lat,lon); let b=Infinity;
+// Närmaste ställe på spårlinjen: d = meter dit, s = meter längs varvet.
+function sparNarmast(lat,lon){
+  const S=sparLinje(), [x,y]=barXY(lat,lon); let b={d:Infinity,s:0};
   for(let i=1;i<S.length;i++){
     const a=S[i-1], c=S[i], dx=c.x-a.x, dy=c.y-a.y, t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
-    b=Math.min(b,Math.hypot(x-a.x-t*dx,y-a.y-t*dy));
+    const d=Math.hypot(x-a.x-t*dx,y-a.y-t*dy);
+    if(d<b.d)b={d,s:a.s+t*(c.s-a.s)};
   }
   return b;
+}
+const sparAvst=(lat,lon)=>sparNarmast(lat,lon).d;
+/* Spåret delat i sträckor om tio meter längs varvet, numrerade från spårets
+   första punkt. Gatan mellan brunn 1 och 16 körs åt båda hållen, och de två
+   benen ligger några meter isär: varje ruta hör till det ben som är närmast,
+   så de två sidorna av gatan får var sitt värde. */
+const SEG_M=10;
+const sparSeg=(lat,lon)=>Math.floor(sparNarmast(lat,lon).s/SEG_M);
+const sparAntalSeg=()=>{const S=sparLinje();return Math.ceil(S[S.length-1].s/SEG_M);};
+// Sträckans linje på kartan.
+function sparBit(seg){
+  const S=sparLinje(), s0=seg*SEG_M, s1=Math.min(s0+SEG_M,S[S.length-1].s);
+  const ll=(x,y)=>[BAR_ORIGO.lat+y/BAR_M.lat,BAR_ORIGO.lon+x/BAR_M.lon];
+  const vid=s=>{let i=1; while(i<S.length-1&&S[i].s<s)i++; const a=S[i-1], c=S[i], f=Math.max(0,Math.min(1,(s-a.s)/((c.s-a.s)||1))); return ll(a.x+f*(c.x-a.x),a.y+f*(c.y-a.y));};
+  return [vid(s0),...S.filter(p=>p.s>s0&&p.s<s1).map(p=>ll(p.x,p.y)),vid(s1)];
 }
 function demoLangsSparet(sek){
   const S=sparLinje(), d=(sek*2)%S[S.length-1].s; let i=1; while(S[i].s<d)i++;
@@ -3836,7 +3862,7 @@ const KO_NYCKEL='snokollPistKo', PASS_NYCKEL='snokollPistPass';
 /* konto: 'vantar' tills databasen svarat, 'ja' om kontot står under
    /pist/konton, 'nej' om det inte gör det, 'nekad' om läsningen nekades. */
 const pistTom=()=>Object.assign({konto:'vantar',maskin:null,maskiner:{},konton:null,nu:{},nat:null,aterta:false,annans:0,
-  pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),
+  pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),seg:new Map(),strack:{},
   skickar:false,nekad:false,senast:0,fel:'',tick:0,uppdrag:'pista',svarFor:null,msg:'',err:false,form:null,uidIn:''},
   // ?demo: en låtsasmaskin som alltid får mäta, och som inte skickar något.
   real?{}:{konto:'ja',maskin:'demo',maskiner:{demo:{namn:'Låtsasmaskin',antenn:3,dh:0,dn:0,de:0,aktiv:true}}});
@@ -3924,15 +3950,30 @@ function pistProv(g){
 // Det som ändrats sedan förra sändningen: rutorna, samma rader i passets logg, och antalet rutor.
 function pistBunt(){
   const P=pist.pass; if(!P||!pist.andrade.size)return null;
-  const p={}, bitar=[''], nu=Date.now();
+  const p={}, bitar=[''], nu=Date.now(), segAndrade=new Set();
   for(const k of pist.andrade){
     const a=pist.rutor.get(k); if(!a)continue;
     const h=Math.round(a.sum/a.n*1000), t=Math.round(a.t/1000), rad=k+','+h+','+t+';';
     p['yta/'+k]={h,t};
     if(bitar[bitar.length-1].length+rad.length>PIST_BIT_MAX)bitar.push('');
     bitar[bitar.length-1]+=rad;
+    // Djupet i rutan, där barmarken är känd, läggs till sträckans sammanfattning.
+    const [gx,gy]=k.split(',').map(Number), bh=barHojdRuta(gx,gy);
+    if(bh!=null){
+      const seg=sparSeg(BAR_ORIGO.lat+(gy+.5)/BAR_M.lat,BAR_ORIGO.lon+(gx+.5)/BAR_M.lon);
+      (pist.seg.get(seg)||pist.seg.set(seg,new Map()).get(seg)).set(k,h-Math.round(bh*1000));
+      segAndrade.add(seg);
+    }
   }
   pist.andrade.clear();
+  /* Sammanfattningen per sträcka, som kartan och översikten läser i stället
+     för hela rutnätet: medianen och det minsta djupet i passets rutor på
+     sträckan, i millimeter. Den skrivs över för varje sändning. */
+  const kl=v=>Math.max(-5000,Math.min(20000,v));
+  for(const seg of segAndrade){
+    const v=[...pist.seg.get(seg).values()];
+    p['strack/'+seg]={d:kl(Math.round(rtkMedian(v))),min:kl(Math.min(...v)),n:v.length,t:Math.round(nu/1000)};
+  }
   for(const [k,a] of pist.rutor)if(nu-a.t>PIST_SAMMA_MS)pist.rutor.delete(k);
   // Bitens nummer är sekunder sedan passets start, så att den inte krockar efter en omladdning.
   for(const b of bitar){
@@ -3981,7 +4022,7 @@ async function pistStarta(){
     pistKoLagg({['pass/'+pist.maskin+'/'+id]:post});
   }
   pist.gar=true; pist.tick=0; pist.nekad=false; pist.svarFor=null; pist.msg=''; pist.err=false;
-  pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear();
+  pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear();
   pistPassSpara();
   if(current==='pist')render();
 }
@@ -3993,7 +4034,7 @@ function pistStoppa(){
   // Läget tas bort: maskinen mäter inte längre.
   if(real&&window.pistNu)window.pistNu(pist.maskin,null).catch(()=>{});
   pist.svarFor={id:P.id,rutor:pistRutorAntal()};
-  pist.pass=null; pist.gar=false; pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear();
+  pist.pass=null; pist.gar=false; pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear();
   pistPassSpara(); puckNer();
   if(current==='pist')render();
 }
@@ -4025,7 +4066,7 @@ function applyPistKonto(v,nekad){
 }
 function applyPistMaskiner(v){if(!real)return; pist.maskiner=v&&typeof v==='object'?v:{}; pist.nekad=false; if(current==='pist')liveRefresh();}
 function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?v:{}; if(current==='pist')liveRefresh();}
-function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(current==='pist')pistRita();}
+function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(current==='pist')pistRita(); if(current==='map'){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
 function applyPistNat(b){pist.nat=!!b; if(b)pistSand(); if(current==='pist')pistRita();}
 // Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
 function pistRensa(){pist=pistTom();pistKo=[];}
@@ -4140,6 +4181,66 @@ function pistNuHTML(){
     return `<div class="pist-nu${gammal?' gammal':''}"><b>${esc(namn)}</b> <span class="muted small">${delar.join(' · ')}</span><br><span class="ago">${icon('clock','currentColor',12)} ${sekSedan(n.ts)}${gammal?' · gammalt läge':''}</span></div>`;
   }).join('');
 }
+/* ---------- snödjupet och maskinen på kartan ----------
+   Kartan läser sammanfattningen per sträcka (pist/strack) och läget
+   (pist/nu), aldrig hela rutnätet. Sträckor äldre än ett dygn ritas
+   streckade, och en maskin vars läge är äldre än tjugo sekunder tonas ner:
+   gammalt får inte se färskt ut. */
+function applyPistStrack(v){if(!real)return; pist.strack=v&&typeof v==='object'?v:{}; if(current==='map')drawMapSno();}
+function snoSegment(){
+  const ut=[], nu=Date.now(), antal=sparAntalSeg();
+  for(const [k,v] of Object.entries(pist.strack||{})){
+    if(!/^[0-9]{1,4}$/.test(k)||+k>=antal||!v||!Number.isFinite(v.d)||!Number.isFinite(v.t))continue;
+    const d=v.d/1000;
+    ut.push({seg:+k,d,min:Number.isFinite(v.min)?v.min/1000:null,n:Number.isFinite(v.n)?v.n:null,t:v.t*1000,gammal:nu-v.t*1000>864e5,
+      farg:d<PIST_TUNT?'#fbbf24':d>PIST_OVER?'#c084fc':'#2dd4bf',pts:sparBit(+k)});
+  }
+  return ut.sort((a,b)=>a.seg-b.seg);
+}
+function snoMaskiner(){
+  return Object.entries(pist.nu||{}).filter(([id,n])=>PIST_ID.test(id)&&n&&Number.isFinite(n.ts)).map(([id,n])=>({id,namn:(pist.maskiner[id]||{}).namn||id,
+    lage:Number.isFinite(n.lat)&&Number.isFinite(n.lon)?[n.lat,n.lon]:null,gammal:Date.now()-n.ts>20000,q:n.q,ts:n.ts,
+    djup:Number.isFinite(n.djup)?n.djup/1000:null,uppdrag:PIST_UPPDRAG[n.uppdrag]||''}));
+}
+// Sammanfattat för hela spåret: medianen av sträckornas djup, och den tunnaste sträckan.
+function snoSammanfattning(){
+  const S=snoSegment(); if(!S.length)return null;
+  const tunn=S.reduce((a,b)=>(b.min??b.d)<(a.min??a.d)?b:a), mitt=tunn.pts[Math.floor(tunn.pts.length/2)];
+  return {n:S.length,antal:sparAntalSeg(),d:rtkMedian(S.map(s=>s.d)),tunnast:tunn.min??tunn.d,var:pistVar(mitt[0],mitt[1]),
+    aldst:Math.min(...S.map(s=>s.t)),nyast:Math.max(...S.map(s=>s.t)),gamla:S.filter(s=>s.gammal).length};
+}
+let snoLager=null, maskinLager=null;
+function snoLegendHTML(){
+  const s=snoSammanfattning(), M=snoMaskiner();
+  if(!s&&!M.length)return '';
+  const lg=(c,t)=>`<span class="row"><i style="background:${c};border:1px solid #0a111e"></i><span class="muted small">${t}</span></span>`;
+  return (s?lg('#fbbf24','Snö under '+PIST_TUNT*100+' cm')+lg('#2dd4bf',PIST_TUNT*100+'–'+PIST_OVER*100+' cm')+lg('#c084fc','Över '+PIST_OVER*100+' cm')
+      +`<span class="muted small" style="flex-basis:100%">Snödjupet är pistmaskinens senaste mätning, per tio meter: ${s.n} av ${s.antal} sträckor, median ${num(s.d*100,0)} cm, tunnast ${num(s.tunnast*100,0)} cm ${esc(s.var)}. Senast mätt ${narKort(s.nyast)}.${s.gamla?' Streckat är äldre än ett dygn.':''}</span>`:'')
+    +(M.length?lg('#34d399','Pistmaskin'):'');
+}
+function drawMapSno(){
+  const leg=document.getElementById('snoLegend'); if(leg)leg.innerHTML=snoLegendHTML();
+  if(!mapInst||!window.L)return;
+  if(!snoLager||!mapInst.hasLayer(snoLager))snoLager=L.layerGroup().addTo(mapInst);
+  snoLager.clearLayers();
+  for(const s of snoSegment())
+    L.polyline(s.pts,{color:s.farg,weight:6,opacity:s.gammal?.55:.95,dashArray:s.gammal?'3 8':null,lineCap:'butt'}).addTo(snoLager)
+     .bindPopup(`<b>${num(s.d*100,0)} cm snö</b>${s.min!=null?' · minst '+num(s.min*100,0)+' cm':''}<br>${esc(pistVar(s.pts[0][0],s.pts[0][1]))}${s.n?' · '+s.n+' rutor':''}<br>Mätt ${narKort(s.t)}${s.gammal?' · <b style="color:#fbbf24">äldre än ett dygn</b>':''}`);
+  drawMapMaskiner();
+}
+function drawMapMaskiner(){
+  if(!mapInst||!window.L)return;
+  if(!maskinLager||!mapInst.hasLayer(maskinLager))maskinLager=L.layerGroup().addTo(mapInst);
+  maskinLager.clearLayers();
+  for(const m of snoMaskiner()){
+    if(!m.lage)continue;
+    const lage=m.q===4?'RTK-fix':m.q===5?'RTK float':'utan korrektion';
+    L.circleMarker(m.lage,{radius:9,color:'#fff',weight:2,fillColor:m.gammal?'#6b7b92':m.q===4?'#34d399':'#fbbf24',fillOpacity:m.gammal?.5:1,opacity:m.gammal?.5:1}).addTo(maskinLager)
+     .bindPopup(`<b>${esc(m.namn)}</b>${m.uppdrag?' · '+m.uppdrag.toLowerCase():''}<br>${lage}${m.djup!=null?' · '+num(m.djup*100,0)+' cm snö':''}<br>${sekSedan(m.ts)}${m.gammal?' · <b style="color:#fbbf24">gammalt läge</b>':''}`);
+  }
+}
+// Maskinens läge åldras också när inget nytt kommer.
+setInterval(()=>{if(current==='map'&&Object.keys(pist.nu||{}).length)drawMapMaskiner();},5000);
 function pistRita(){
   if(current!=='pist')return;
   const a=document.getElementById('pist_live'), b=document.getElementById('pist_nu');
@@ -4648,6 +4749,8 @@ if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/konton/' + user.uid), s => window.applyPistKonto(s.val()), () => window.applyPistKonto(null, true)),
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/maskiner'), s => window.applyPistMaskiner(s.val()), () => window.applyPistMaskiner(null)),
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/nu'), s => window.applyPistNu(s.val()), () => window.applyPistNu(null)),
+      // Snödjupet per tio meter spår: drygt tvåhundra små poster, cirka 11 kB.
+      fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/strack'), s => window.applyPistStrack(s.val()), () => window.applyPistStrack(null)),
       fb.dbm.onValue(fb.dbm.ref(fb.db, '.info/connected'), s => window.applyPistNat(s.val() === true))
     ];
     // Pushlarm som pågår, och om den här telefonen har larmen på.

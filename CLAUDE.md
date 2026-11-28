@@ -278,6 +278,10 @@ kodgranskningen" nedan.
   (`PIST_NARA_M`): ingen ska visa var hen bor för att passet inte stoppades.
   En platta ska ordnas till maskinen, men förarvyn ska också gå på en
   telefon (Kristian, 29 november: på fyrhjulingen och under utvecklingen).
+  **Kartan visar snödjupet** per tio meter spår (`snoSegment`, ur
+  `pist/strack`, som förarvyn skriver) och pistmaskinen (`pist/nu`).
+  Sträckor äldre än ett dygn ritas streckade. Provat med påhittade värden,
+  inte med riktiga mätningar.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

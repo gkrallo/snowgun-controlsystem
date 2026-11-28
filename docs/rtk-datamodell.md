@@ -37,9 +37,15 @@ isär.
   rättningen. `t` är när den mättes, i sekunder. Djupet är `h` minus
   barmarken i samma ruta och räknas när det visas.
 - **`strack/117`**: `{ d, min, n, t }`: djupets median och minsta värde i
-  millimeter på sträckan, antal rutor och tid. Det är den här grenen
-  översikten läser, inte rutnätet. Hur spåret delas i sträckor bestäms med
-  förarvyn (brunn 1–16 passeras två gånger per varv).
+  millimeter på sträckan, antal rutor och tid. Det är den här grenen kartan
+  läser, inte rutnätet. Spåret är delat i sträckor om tio meter längs
+  varvet, numrerade från spårlinjens första punkt (234 stycken, `SEG_M`).
+  Gatan mellan brunn 1 och 16 körs åt båda hållen, och benen ligger några
+  meter isär: en ruta hör till det ben som är närmast, så gatans två sidor
+  får var sitt värde. Förarvyn räknar sträckan ur passets egna rutor där
+  barmarken är känd (mätt eller framräknad) och skriver över den vid varje
+  sändning. En sträcka maskinen inte kört i det här passet står kvar med
+  sitt gamla värde och sin gamla tid.
 - **`pass/pb100/20261128T221500`** (passets start i UTC): `{ start, slut, uppdrag, antenn, dh, dn,
   de, rutor, svar, text }`. Antennhöjden och rättningen som gällde står med,
   så att ett pass går att räkna om om någon av dem visar sig fel. `uppdrag`

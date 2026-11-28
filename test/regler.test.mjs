@@ -491,6 +491,8 @@ test('förarvyn: det appen skickar under ett pass godtas av reglerna', async () 
   app.kor('applyPistMaskiner')((await las('pist/maskiner', MASKIN)).val);
   app.kor('applyPistKonto')((await las('pist/konton/uid-pb100', MASKIN)).val);
   app.kor('applyPistNat')(true);
+  // Den riktiga barmarken, så att också sammanfattningen per sträcka räknas och skickas.
+  assert.equal(app.kor('barTaEmot')(JSON.parse(fs.readFileSync(new URL('../app/barmark.json', import.meta.url), 'utf8'))), '');
   const nmea = s => { let x = 0; for (const c of s) x ^= c.charCodeAt(0); return '$' + s + '*' + x.toString(16).toUpperCase().padStart(2, '0') + '\r\n'; };
   const grad = (v, n) => { const g = Math.floor(v); return String(g).padStart(n, '0') + ((v - g) * 60).toFixed(7).padStart(10, '0'); };
   const prov = (i, lat, lon) => app.kor('puckMata')(nmea(`GNGGA,1200${String(i).padStart(2, '0')}.00,${grad(lat, 2)},N,${grad(lon, 3)},E,4,24,0.6,98.750,M,35.200,M,1.0,0000`) + nmea(`GNGST,1200${String(i).padStart(2, '0')}.00,0.9,,,,0.008,0.008,0.012`));
@@ -516,6 +518,10 @@ test('förarvyn: det appen skickar under ett pass godtas av reglerna', async () 
   assert.ok(Object.keys(yta).length >= 10 && Object.keys(yta).length === pass.rutor, Object.keys(yta).length + ' rutor i rutnätet, ' + pass.rutor + ' i passet');
   // 98,750 + 35,200 − 3 (antennen) − 0,05 (rättningen) = 130,900 m
   assert.ok(Object.values(yta).every(r => r.h === 130900), JSON.stringify(Object.values(yta)[0]));
+  // Sammanfattningen per sträcka kom också igenom, och medlemmarna kan läsa den.
+  assert.ok(sant.some(p => Object.keys(p).some(k => k.startsWith('strack/'))), 'minst en sändning hade en sträcka');
+  const strack = (await far(las('pist/strack', MEDLEM), 'medlem läser sträckorna')).val;
+  assert.ok(strack && Object.values(strack).every(s => Number.isInteger(s.d) && s.n >= 1), JSON.stringify(strack));
   assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
 });
 

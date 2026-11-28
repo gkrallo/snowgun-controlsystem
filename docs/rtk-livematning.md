@@ -211,8 +211,7 @@ egen telefon. Vad som sparas står i `docs/rtk-datamodell.md`.
   vilka konton som får mäta, i samma vy.
 - `?demo` kör en låtsaspuck längs spåret och skickar ingenting.
 
-Inte gjort: kartan, bandet och markeringarna från förslagen;
-sammanfattningen per sträcka (`strack`); inloggning för en fast enhet med maskinens eget konto; att ett pass
+Inte gjort: kartan, bandet och markeringarna från förslagen; inloggning för en fast enhet med maskinens eget konto; att ett pass
 avslutas av sig självt om telefonen läggs undan.
 
 ## Ordningen framåt
@@ -232,7 +231,12 @@ avslutas av sig självt om telefonen läggs undan.
 5. **Minsta riktiga förarvy.** *Byggd 28 november som vyn `pist`, se
    "Förarvyn" nedan. Utseendet från förslag 2 (kartan, bandet, markeringarna)
    återstår.*
-6. **Livekarta för medlemmar** i Snökoll.
+6. **Livekarta för medlemmar** i Snökoll. *Byggd 29 november: kartan
+   färgar spåret efter snödjupet per tio meter (gult under 20 cm, turkost
+   20–50, lila över 50) och visar pistmaskinen. Sträckor äldre än ett dygn
+   är streckade, och en maskin vars läge är äldre än tjugo sekunder tonas
+   ner. Kartan läser `pist/strack` och `pist/nu`, aldrig rutnätet. Provad
+   med påhittade värden i webbläsaren, inte med riktiga mätningar.*
 7. **Sammanfattning till den offentliga sidan** (molnfunktionen skriver,
    aldrig rådata eller positioner).
 8. **Barmarken flyttas**, och fliken Snödjup tas bort ur Snöprognos.

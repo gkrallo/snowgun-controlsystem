@@ -1200,6 +1200,9 @@ test('barmarken: förarvyn räknar djup på framräknad mark, Mätprov gör det 
   app.prov({ n: 0, o: 0, yta: 130.27 });    // maskinen här har ingen rättning, så provets 5 cm blir kvar: 130,32 m
   assert.ok(Math.abs(app.kor('pistDjup()') - 0.32) < 0.001, String(app.kor('pistDjup()')));
   assert.match(app.visa('pist'), /<b>32<\/b>[\s\S]*barmarken är framräknad här/);
+  // Också sträckans sammanfattning räknar med den framräknade marken.
+  const strack = Object.entries(app.varde('pistBunt()')).filter(([k]) => k.startsWith('strack/'));
+  assert.deepEqual(strack.map(([, v]) => [v.d, v.n]), [[320, 1]]);
   // Mätprov: samma punkt räknas inte i höjd.
   app.kor('applyKontroll')({ '-Oa': { ts: app.nu() - 60000, lat: B4.lat, lon: B4.lon, h: 130.07, n: 30, sd: 0.004, uid: 'jag', namn: 'Jag' } });
   assert.equal(app.varde('kontrollSumma()').nh, 0, 'en kontrollpunkt på framräknad mark räknas inte i höjd');
@@ -1216,6 +1219,93 @@ test('barmarken: filen i appen går att läsa in, och det mesta av gatan blir k�
   const h = fil.cells.map(c => c[2] / 1000), lo = Math.min(...h), hi = Math.max(...h);
   assert.ok(app.varde('[...bar.fram.values()]').every(f => f.h >= lo && f.h <= hi && f.spann <= 10));
   assert.match(appKod, /const BAR_URL='\.\/barmark\.json'/, 'barmarken hämtas från appens egen adress');
+});
+
+/* ---------- snödjupet per sträcka, och kartan ---------- */
+
+test('spåret: delas i sträckor om tio meter längs varvet', () => {
+  const app = medPuck();
+  const antal = app.kor('sparAntalSeg()'), spar = app.varde('TRACK.pts');
+  assert.ok(antal > 225 && antal < 240, antal + ' sträckor på ett varv om drygt 2,3 km');
+  assert.equal(app.kor(`sparSeg(${spar[0][0]},${spar[0][1]})`), 0);
+  const meter = (a, b) => Math.hypot((a[0] - b[0]) * app.M.lat, (a[1] - b[1]) * app.M.lon);
+  for (const seg of [0, 57, antal - 2]) {
+    const pts = app.varde(`sparBit(${seg})`);
+    let langd = 0; for (let i = 1; i < pts.length; i++) langd += meter(pts[i], pts[i - 1]);
+    assert.ok(Math.abs(langd - 10) < 0.01, `sträcka ${seg} är ${langd} m`);
+    // Mitt på sträckan hör till sträckan.
+    const mitt = pts[Math.floor(pts.length / 2)];
+    assert.ok(Math.abs(app.kor(`sparSeg(${mitt[0]},${mitt[1]})`) - seg) <= 1);
+  }
+});
+
+test('pist: sträckans sammanfattning följer med rutorna, i samma form som reglerna kräver', async () => {
+  const app = medPist();
+  const [gx, gy] = app.ruta(B4.lat, B4.lon);
+  // Barmarken är mätt på 130,000 m i en rad rutor norrut från brunn 4.
+  app.kor('barTaEmot')(BARFIL(Array.from({ length: 8 }, (_, i) => [gx, gy + i, 130000, 3, 10])));
+  await app.kor('pistStarta()');
+  const djup = [0.30, 0.34, 0.20, 0.46];
+  djup.forEach((d, i) => app.prov({ n: 0.4 + i, yta: 130 + d }));     // en ruta norrut per mätvärde
+  let p = app.varde('pistBunt()');
+  const S = Object.entries(p).filter(([k]) => k.startsWith('strack/'));
+  assert.ok(S.length >= 1 && S.length <= 2, 'fyra meter ryms i en eller två sträckor');
+  for (const [k, v] of S) {
+    assert.match(k, /^strack\/[0-9]{1,4}$/);
+    assert.deepEqual(Object.keys(v).sort(), ['d', 'min', 'n', 't']);
+    assert.ok(Number.isInteger(v.d) && Number.isInteger(v.min) && v.min <= v.d && v.t === Math.round(app.nu() / 1000));
+  }
+  assert.equal(S.reduce((a, [, v]) => a + v.n, 0), 4, 'varje ruta räknas en gång');
+  assert.equal(Math.min(...S.map(([, v]) => v.min)), 200, 'det tunnaste stället, i millimeter');
+  if (S.length === 1) assert.equal(S[0][1].d, 320, 'medianen av 20, 30, 34 och 46 cm');
+  // Maskinen kör över den tunna rutan igen efter att ha lagt på snö: rutan byts, den räknas inte två gånger.
+  app.fram(1);
+  app.prov({ n: 2.4, yta: 130.40 });
+  p = app.varde('pistBunt()');
+  const S2 = Object.entries(p).filter(([k]) => k.startsWith('strack/'));
+  assert.equal(S2.length, 1);
+  assert.ok(S2[0][1].min >= 300, 'det tunnaste är inte längre 20 cm: ' + S2[0][1].min);
+  // Utan känd barmark blir det ingen sammanfattning, men rutan sparas.
+  app.prov({ n: 30.4, yta: 130.4 });
+  p = app.varde('pistBunt()');
+  assert.deepEqual(Object.keys(p).filter(k => k.startsWith('strack/')), []);
+  assert.equal(Object.keys(p).filter(k => k.startsWith('yta/')).length, 1);
+});
+
+test('kartan: snödjupet per sträcka får färg efter djupet, och gammalt ritas streckat', () => {
+  const app = medPist(), sek = Math.round(app.nu() / 1000);
+  assert.equal(app.kor('snoLegendHTML()'), '', 'utan mätningar syns ingen förklaring');
+  app.kor('applyPistStrack')({
+    10: { d: 150, min: 90, n: 12, t: sek - 60 }, 11: { d: 350, min: 300, n: 14, t: sek - 60 }, 12: { d: 700, min: 520, n: 9, t: sek - 2 * 86400 },
+    x: { d: 1, t: sek }, 9999: { d: 1, t: sek }, 13: { d: 'djupt', t: sek }, 14: null
+  });
+  const S = app.varde('snoSegment()');
+  assert.deepEqual(S.map(s => [s.seg, s.farg, s.gammal]), [[10, '#fbbf24', false], [11, '#2dd4bf', false], [12, '#c084fc', true]]);
+  assert.ok(S.every(s => s.pts.length >= 2));
+  const sam = app.varde('snoSammanfattning()');
+  assert.deepEqual([sam.n, sam.d, sam.tunnast, sam.gamla], [3, 0.35, 0.09, 1]);
+  const html = app.visa('map');
+  assert.match(html, /id="snoLegend">[\s\S]*Snö under 20 cm[\s\S]*3 av \d+ sträckor, median 35 cm, tunnast 9 cm [\s\S]*Streckat är äldre än ett dygn\./);
+  assert.doesNotMatch(html, /undefined|NaN/);
+  // I ?demo tas inget in.
+  const demo = laddaApp({ search: '?demo' });
+  demo.kor('applyPistStrack')({ 10: { d: 150, t: sek } });
+  assert.equal(demo.kor('snoSegment().length'), 0);
+});
+
+test('kartan: maskinen ritas bara när den har ett läge, och ett gammalt läge tonas ner', () => {
+  const app = medPist();
+  app.kor('applyPistNu')({ pb100: { ts: app.nu() - 3000, q: 4, lat: B4.lat, lon: B4.lon, djup: 324, uppdrag: 'spara' }, "x');alert(1);('": { ts: app.nu(), q: 4, lat: 1, lon: 1 } });
+  let M = app.varde('snoMaskiner()');
+  assert.deepEqual(M.map(m => [m.id, m.namn, m.gammal, m.djup, m.uppdrag]), [['pb100', 'PistenBully 100', false, 0.324, 'Spåra']]);
+  assert.deepEqual(M[0].lage, [B4.lat, B4.lon]);
+  assert.match(app.visa('map'), /id="snoLegend">[\s\S]*Pistmaskin/);
+  app.fram(1);
+  assert.equal(app.varde('snoMaskiner()')[0].gammal, true, 'efter en minut utan nytt läge');
+  // Långt från spåret skickas inget läge: maskinen finns, men ritas inte.
+  app.kor('applyPistNu')({ pb100: { ts: app.nu(), q: 1 } });
+  M = app.varde('snoMaskiner()');
+  assert.deepEqual([M.length, M[0].lage], [1, null]);
 });
 
 test('pist: långt från spåret sparas inga rutor, och var telefonen är skickas inte', async () => {
