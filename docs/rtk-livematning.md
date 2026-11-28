@@ -180,7 +180,9 @@ Provet visade en brist som är rättad (utlagd 29 november 00:08): läget
 skickades också långt från spåret. Nu sparas inga rutor och skickas inget läge mer än
 60 meter från spårlinjen (`PIST_NARA_M`). Maskinen syns då som igång, men
 inte var. Den som glömt stoppa passet och åkt hem visar alltså inte var hen
-bor.
+bor. Kristian såg spärren fungera på telefonen 29 november 00:10: föraren
+fick texten om att inget mäts, och medlemmarnas ruta visade "utan
+korrektion · inte vid spåret".
 
 Vyn `pist` i `app/index.html`, nås från sidomenyn och från Översikt. Den är
 med flit en vy i Snökoll och inte en egen sida: då delar den inloggning,
