@@ -264,7 +264,9 @@ kodgranskningen" nedan.
   (höjd, inte djup), sammanfattning per sträcka i `strack`, och passets
   logg i `passdata`, som bara går att fylla på. Hela rutnätet är cirka
   20 000 rutor och 0,7 MB: **ingen vy får lyssna på hela `yta` som
-  förval**, översikten läser `strack`. De reglerna är inte utlagda än.
+  förval**, översikten läser `strack`. Reglerna för maskinens grenar och
+  appen med förarvyn lades ut 28 november 23:45 (reglerna först),
+  kontrollerat utifrån. Ingen har provat förarvyn inloggad än.
   Inte bestämt: om en fast enhet ska köpas till hytten, och var barmarken
   ska ligga.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för

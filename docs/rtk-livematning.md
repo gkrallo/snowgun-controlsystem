@@ -163,7 +163,11 @@ Reglerna: medlemmar läser; var och en lägger till och ändrar sitt eget,
 administratörer allt; nyckeln kontrolleras (`firebase/database.rules.json`,
 `pist/kontroll`). Prov i `test/app.test.mjs` och `test/regler.test.mjs`.
 
-## Förarvyn (byggd 28 november, provad bara med låtsaspuck)
+## Förarvyn (byggd och utlagd 28 november, provad bara med låtsaspuck)
+
+Reglerna och appen lades ut 28 november 23:45, reglerna först. Kontrollerat
+utifrån: sidan är samma fil som i repot, och alla grenar under `/pist`
+svarar nej utan inloggning. Ingen har provat vyn inloggad än.
 
 Vyn `pist` i `app/index.html`, nås från sidomenyn och från Översikt. Den är
 med flit en vy i Snökoll och inte en egen sida: då delar den inloggning,
@@ -211,8 +215,8 @@ avslutas av sig självt om telefonen läggs undan.
    mot spåret vid brunn 1, 2, 4, 9 och 13–19, som är bra inmätta.
 4. **Datamodell, regler och maskinkonto**, provat med en låtsasmaskin i
    emulatorn, och vad en säsong kostar. *Gjort 28 november, se
-   `docs/rtk-datamodell.md`. Reglerna är inte utlagda: inget skriver dit
-   förrän förarvyn finns.*
+   `docs/rtk-datamodell.md`. Utlagt 28 november 23:45 tillsammans med
+   förarvyn.*
 5. **Minsta riktiga förarvy.** *Byggd 28 november som vyn `pist`, se
    "Förarvyn" nedan. Utseendet från förslag 2 (kartan, bandet, markeringarna)
    återstår.*
