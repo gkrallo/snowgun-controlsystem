@@ -172,7 +172,9 @@ administratörer allt; nyckeln kontrolleras (`firebase/database.rules.json`,
    För höjden på mätt mark, flackt och med fri himmel. För sidled i hörnet
    mot spåret vid brunn 1, 2, 4, 9 och 13–19, som är bra inmätta.
 4. **Datamodell, regler och maskinkonto**, provat med en låtsasmaskin i
-   emulatorn. Räkna ut vad en säsong kostar innan något sparas.
+   emulatorn, och vad en säsong kostar. *Gjort 28 november, se
+   `docs/rtk-datamodell.md`. Reglerna är inte utlagda: inget skriver dit
+   förrän förarvyn finns.*
 5. **Minsta riktiga förarvy**, med förslag 2 (`forslag/pist-mobil.html`)
    som utseende.
 6. **Livekarta för medlemmar** i Snökoll.

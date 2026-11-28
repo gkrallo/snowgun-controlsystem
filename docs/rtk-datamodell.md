@@ -1,0 +1,150 @@
+# Pistmaskinens mätning i databasen
+
+28 november 2026. Steg 4 i `docs/rtk-livematning.md`: datamodellen, reglerna
+och maskinkontot, provat med en låtsasmaskin i emulatorn
+(`test/regler.test.mjs`). **Inget i appen skriver hit än**, och reglerna är
+inte utlagda. Förarvyn, som ska fylla grenarna, är nästa steg.
+
+## Grenarna under `/pist`
+
+| Gren | Vad | Vem skriver | Vem läser |
+|---|---|---|---|
+| `kontroll/{id}` | Kontrollpunkter från Mätprov | Medlemmar, sitt eget | Medlemmar |
+| `konton/{uid}` | Vilken maskin ett konto hör till | Administratörer | Administratörer; kontot sin egen rad |
+| `maskiner/{maskin}` | Maskinens namn, antennhöjd, rättning, aktiv | Administratörer | Medlemmar och maskiner |
+| `nu/{maskin}` | Maskinens läge just nu | Maskinen, skrivs över | Medlemmar och maskiner |
+| `yta/{gx,gy}` | Senaste snöytan per meterruta | Maskinen, skrivs över | Medlemmar och maskiner |
+| `strack/{nr}` | Sammanfattning per sträcka av spåret | Maskinen, skrivs över | Medlemmar och maskiner |
+| `pass/{maskin}/{pass}` | Ett pass: start, slut, uppdrag, hur det blev | Maskinen, i två dygn | Medlemmar och maskiner |
+| `passdata/{maskin}/{pass}/{n}` | Passets mätvärden, bit för bit | Maskinen, bara nya bitar | Medlemmar |
+
+### Vad som står var
+
+- **`maskiner/pb100`**: `{ namn, antenn, dh, dn, de, aktiv }`. `antenn` är
+  antennens höjd över snöytan i meter. `dh`, `dn` och `de` är den fasta
+  rättningen ur Mätprov (höjd, norr, öst, i meter). Den sätts av en
+  administratör först när Kristian bestämt den; utan den är den noll. Med
+  `aktiv: false` får kontot inte skriva något alls.
+- **`nu/pb100`**: `{ ts, lat, lon, kurs, q, sdu, djup, uppdrag, pass }`. `ts`
+  måste vara molnets egen klocka (reglerna kräver det), så att åldern på
+  läget går att lita på. `q` är puckens kvalitet (4 = RTK-fix), `djup` är
+  snödjupet under maskinen i millimeter. Maskinen tar bort posten när passet
+  är slut.
+- **`yta/58,-450`**: `{ h, t }`. Rutan har samma numrering som barmarken
+  (en meter, origo brunn 7). `h` är **snöytans höjd i millimeter i
+  barmarkens höjdsystem**: puckens höjd minus antennhöjden minus
+  rättningen. `t` är när den mättes, i sekunder. Djupet är `h` minus
+  barmarken i samma ruta och räknas när det visas.
+- **`strack/117`**: `{ d, min, n, t }`: djupets median och minsta värde i
+  millimeter på sträckan, antal rutor och tid. Det är den här grenen
+  översikten läser, inte rutnätet. Hur spåret delas i sträckor bestäms med
+  förarvyn (brunn 1–16 passeras två gånger per varv).
+- **`pass/pb100/20261128T2215`**: `{ start, slut, uppdrag, antenn, dh, dn,
+  de, rutor, svar, text }`. Antennhöjden och rättningen som gällde står med,
+  så att ett pass går att räkna om om någon av dem visar sig fel. `uppdrag`
+  är `schakta`, `pista`, `spara` eller `transport`; `svar` är `bra`,
+  `blott`, `isigt` eller `klumpigt`.
+- **`passdata/pb100/20261128T2215/0`**: en textbit med rader
+  `gx,gy,h,t;`, högst 20 000 tecken. Bitarna numreras 0, 1, 2 …
+
+### Varför det ser ut så
+
+- **Snöytan sparas, inte djupet.** En trimmad barmark rättar då också gamla
+  djup. `strack` innehåller djup, men det är en sammanfattning som räknas om
+  vid varje pass.
+- **Rutnätet är det senaste, loggen är facit.** `yta` måste kunna skrivas
+  över, annars vore den inte "senaste". Därför finns `passdata`, som bara
+  går att fylla på: en bit som är skriven kan varken ändras eller tas bort.
+  Blir rutnätet fel går det att bygga om ur loggen.
+- **Ett konto per maskin, bara sin egen gren.** Samma mönster som bryggan.
+  Kontot loggar in med lösenord och är inte medlem: det läser varken
+  driftdata, dammen eller kontrollpunkterna.
+- **Maskinen kan inte ta bort.** Inga rutor, sträckor, pass eller loggbitar.
+  En administratör kan tömma `yta` och `strack` inför en ny säsong, men
+  inte skriva rutor.
+- **Ett fel fäller hela sändningen.** Maskinen skickar läge, rutor och logg
+  i ett anrop. Godtas inte en ruta sparas ingenting av anropet, så rutnät
+  och logg kan inte gå isär.
+- **Inget kan styra anläggningen**, och ingen position lämnar inloggningen.
+
+## Maskinkontot
+
+Så läggs en maskin upp, när förarvyn finns:
+
+1. I Firebase-konsolen, Authentication → Users → **Add user**: en adress
+   (till exempel `pb100@pettersson.app`; den behöver inte gå att läsa) och
+   ett långt lösenord. Lösenordet skrivs i `SECRETS.md`, aldrig i repot.
+2. Kopiera kontots **User UID**.
+3. En administratör skriver `/pist/konton/<uid>` = `"pb100"` och
+   `/pist/maskiner/pb100` = `{ "namn": "PistenBully 100", "antenn": 3.0,
+   "aktiv": true }`. Tills appen har en ruta för det görs det i konsolens
+   dataredigerare.
+4. Enheten i maskinen loggar in en gång med kontot och förblir inloggad.
+
+Stängs maskinen av (`aktiv: false`) eller tas raden under `konton` bort
+slutar kontot fungera direkt, utan att lösenordet behöver bytas.
+
+## Vad en säsong kostar
+
+Uträknat 28 november ur den riktiga barmarken och appens spår.
+
+**Hur mycket det är**
+
+- Spårgatan har ungefär **20 000 meterrutor**: 16 600 inom fyra meter från
+  spårlinjen, 19 500 inom fem, och nio av tio mätta barmarksrutor ligger
+  inom 5,5 meter.
+- En ruta i `yta` är 37 byte. Hela rutnätet blir **0,7 MB**.
+- Alla sträckor i `strack` (233 stycken om tio meter) blir **11 kB**.
+- Läget i `nu` är 140 byte. Var femte sekund i tre timmar blir 0,4 MB för
+  den som tittar hela passet.
+- Loggen är 26 byte per ruta, högst 0,5 MB per pass. Hundra pass blir
+  **50 MB** på en säsong.
+
+**Vad Firebase tar betalt för** (firebase.google.com/pricing, läst
+28 november): lagring över 1 GB kostar 5 dollar per GB och månad, och
+hämtning över 10 GB i månaden (räknat som 360 MB per dygn) kostar 1 dollar
+per GB. Skrivningar kostar inte per styck. I det som hämtas räknas också
+anslutningens egen trafik.
+
+**Hur det går**
+
+| | Per dygn | Mot gratisgränsen |
+|---|---|---|
+| Lagrat efter en säsong | cirka 51 MB totalt | 1 GB |
+| Tjugo medlemmar öppnar översikten tio gånger var (`strack`) | 2 MB | 360 MB |
+| Fem tittar på maskinen ett helt pass (`nu`) | 2 MB | 360 MB |
+| Tjugo medlemmar hämtar hela rutnätet tre gånger var | 45 MB | 360 MB |
+
+Det ryms alltså i gratiskvoten med god marginal, också den tyngsta raden.
+Utan kvot alls vore det cirka 6 dollar på en säsong. Till det kommer det
+appen redan hämtar (nuläget och ett dygn historik); den verkliga siffran
+står under Usage i Firebase-konsolen.
+
+**Regler som håller det så**
+
+- Ingen vy lyssnar på hela `yta` som förval. Översikten läser `strack`, och
+  rutnätet hämtas en gång när någon ber om varje meter.
+- `yta` har index på `t`, så den som redan har rutnätet kan hämta bara det
+  som ändrats sedan sist.
+- `passdata` lyssnar ingen på. Den hämtas bara för att räkna om eller
+  ladda ner.
+- Lägg inte till fält per ruta utan att räkna om: varje byte per ruta är
+  20 kB på rutnätet.
+
+## Inte löst än
+
+- **Vädret i förarvyn.** Maskinkontot får inte läsa `/live`. Ska förarvyn
+  visa luft, fukt och våttemperatur behövs antingen en liten gren som
+  bryggan eller molnfunktionen skriver, eller så får maskinkontot läsa just
+  vädret.
+- **Framräknad barmark.** Barmarken har 8 735 mätta rutor, resten av gatan
+  räknas fram mellan de körda linjerna (`bareFill` i Snöprognos). Den
+  räkningen måste följa med hit innan djupet kan visas över hela gatan.
+- **Maskinens bredd.** Antennen mäter en linje. Om rutorna bredvid ska få
+  samma höjd (maskinen jämnar ut snön i hela sin bredd) är inte bestämt.
+- **Två maskiner.** Reglerna tillåter det, men då kan en gammal sändning
+  från den ena skriva över en nyare ruta från den andra. Enheten får då
+  jämföra tiden innan den skriver.
+- **Skärmen i hytten** är inte bestämd (se `docs/rtk-livematning.md`). Blir
+  det förarnas egna telefoner i stället för en fast enhet behöver reglerna
+  låta utvalda medlemmar skriva maskinens gren.

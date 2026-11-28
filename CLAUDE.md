@@ -250,7 +250,14 @@ kodgranskningen" nedan.
   samma fil som i repot, `/pist` stängt för oinloggade, barmarken går att
   hämta. Kristian anslöt den riktiga pucken från sin Android samma kväll:
   Bluetooth, läge och höjdosäkerhet fungerar. RTK-fix, mätning och
-  sparande är inte provade (basen saknas).
+  sparande är inte provade (basen saknas). **Datamodellen för maskinens
+  mätning** står i `docs/rtk-datamodell.md`, med regler och prov (en
+  låtsasmaskin i emulatorn) men utan kod i appen: ett konto per maskin
+  under `/pist/konton`, läget i `nu`, senaste snöytan per meterruta i `yta`
+  (höjd, inte djup), sammanfattning per sträcka i `strack`, och passets
+  logg i `passdata`, som bara går att fylla på. Hela rutnätet är cirka
+  20 000 rutor och 0,7 MB: **ingen vy får lyssna på hela `yta` som
+  förval**, översikten läser `strack`. De reglerna är inte utlagda än.
   Inte bestämt: skärmen i hytten (fast Android eller egna telefoner) och
   var barmarken ska ligga.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
@@ -294,7 +301,9 @@ I korthet:
    medlemmar läser. Bryggan får fylla på historiken men inte ta bort den. Undantaget är `/damm`, där medlemmar skriver sina egna
    avläsningar av vattenmätaren och måttbandet (Kristian, 25 november), och
    `/pist/kontroll`, där de skriver sina egna kontrollpunkter med pucken
-   (28 november). Resten av `/pist` är stängt tills maskinkontot finns.
+   (28 november). Resten av `/pist` skrivs bara av maskinens eget konto,
+   som får fylla på men inte ta bort (`docs/rtk-datamodell.md`), och av
+   administratörer som lägger upp maskinen.
    Inget i Firebase kan styra anläggningen.
 7. **Tidsstämpel på allt** — appen varnar för gammal data, visar aldrig stale
    som live.

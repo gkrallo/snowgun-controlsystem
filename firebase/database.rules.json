@@ -106,6 +106,102 @@
           "namn":  { ".validate": "newData.isString() && newData.val().length <= 80" },
           "$annat": { ".validate": false }
         }
+      },
+
+      "konton": {
+        ".read":  "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,20}$/)"
+        }
+      },
+      "maskiner": {
+        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        "$maskin": {
+          ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+          ".validate": "$maskin.matches(/^[a-z0-9-]{1,20}$/) && newData.hasChildren(['namn', 'antenn', 'aktiv'])",
+          "namn":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+          "antenn": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
+          "dh":     { ".validate": "newData.isNumber() && newData.val() >= -5 && newData.val() <= 5" },
+          "dn":     { ".validate": "newData.isNumber() && newData.val() >= -5 && newData.val() <= 5" },
+          "de":     { ".validate": "newData.isNumber() && newData.val() >= -5 && newData.val() <= 5" },
+          "aktiv":  { ".validate": "newData.isBoolean()" },
+          "$annat": { ".validate": false }
+        }
+      },
+      "nu": {
+        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        "$maskin": {
+          ".write": "auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true",
+          ".validate": "newData.hasChildren(['ts', 'q'])",
+          "ts":      { ".validate": "newData.isNumber() && newData.val() === now" },
+          "lat":     { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+          "lon":     { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+          "kurs":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 360" },
+          "q":       { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9 && newData.val() % 1 === 0" },
+          "sdu":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "djup":    { ".validate": "newData.isNumber() && newData.val() >= -5000 && newData.val() <= 20000" },
+          "uppdrag": { ".validate": "newData.isString() && newData.val().matches(/^(schakta|pista|spara|transport)$/)" },
+          "pass":    { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,40}$/)" },
+          "$annat":  { ".validate": false }
+        }
+      },
+      "yta": {
+        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        ".write": "!newData.exists() && auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+        ".indexOn": ["t"],
+        "$ruta": {
+          ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).exists() && root.child('pist').child('maskiner').child(root.child('pist').child('konton').child(auth.uid).val()).child('aktiv').val() === true",
+          ".validate": "$ruta.matches(/^-?[0-9]{1,5},-?[0-9]{1,5}$/) && newData.hasChildren(['h', 't'])",
+          "h": { ".validate": "newData.isNumber() && newData.val() >= -500000 && newData.val() <= 9000000 && newData.val() % 1 === 0" },
+          "t": { ".validate": "newData.isNumber() && newData.val() > 1735689600 && newData.val() <= now / 1000 + 60" },
+          "$annat": { ".validate": false }
+        }
+      },
+      "strack": {
+        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        ".write": "!newData.exists() && auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+        "$seg": {
+          ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).exists() && root.child('pist').child('maskiner').child(root.child('pist').child('konton').child(auth.uid).val()).child('aktiv').val() === true",
+          ".validate": "$seg.matches(/^[0-9]{1,4}$/) && newData.hasChildren(['d', 'n', 't'])",
+          "d":   { ".validate": "newData.isNumber() && newData.val() >= -5000 && newData.val() <= 20000" },
+          "min": { ".validate": "newData.isNumber() && newData.val() >= -5000 && newData.val() <= 20000" },
+          "n":   { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000" },
+          "t":   { ".validate": "newData.isNumber() && newData.val() > 1735689600 && newData.val() <= now / 1000 + 60" },
+          "$annat": { ".validate": false }
+        }
+      },
+      "pass": {
+        ".read": "auth != null && (root.child('pist').child('konton').child(auth.uid).exists() || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+        "$maskin": {
+          "$pass": {
+            ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true && (!data.exists() || data.child('start').val() > now - 172800000)",
+            ".validate": "$pass.matches(/^[A-Za-z0-9_-]{1,40}$/) && newData.hasChildren(['start', 'uppdrag'])",
+            "start":   { ".validate": "newData.isNumber() && newData.val() > 1735689600000 && newData.val() < now + 600000 && (!data.exists() || newData.val() === data.val())" },
+            "slut":    { ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('start').val() && newData.val() < now + 600000" },
+            "uppdrag": { ".validate": "newData.isString() && newData.val().matches(/^(schakta|pista|spara|transport)$/)" },
+            "antenn":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
+            "dh":      { ".validate": "newData.isNumber() && newData.val() >= -5 && newData.val() <= 5" },
+            "dn":      { ".validate": "newData.isNumber() && newData.val() >= -5 && newData.val() <= 5" },
+            "de":      { ".validate": "newData.isNumber() && newData.val() >= -5 && newData.val() <= 5" },
+            "rutor":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+            "svar":    { ".validate": "newData.isString() && newData.val().matches(/^(bra|blott|isigt|klumpigt)$/)" },
+            "text":    { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "$annat":  { ".validate": false }
+          }
+        }
+      },
+      "passdata": {
+        ".read": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()",
+        "$maskin": {
+          "$pass": {
+            "$n": {
+              ".write": "newData.exists() && !data.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true",
+              ".validate": "$pass.matches(/^[A-Za-z0-9_-]{1,40}$/) && $n.matches(/^[0-9]{1,5}$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 20000"
+            }
+          }
+        }
       }
     },
 

@@ -290,3 +290,166 @@ test('kontrollpunkter: nyckeln och fälten kontrolleras', async () => {
   }
   assert.equal((await las('pist/kontroll', 'owner')).val, null);
 });
+
+/* ---------- Pistmaskinens mätning: ett konto per maskin (docs/rtk-datamodell.md) ----------
+   En låtsasmaskin, pb100, med ett eget konto som loggar in med lösenord.
+   Kontot står under /pist/konton och får bara skriva maskinens egna grenar. */
+
+const losen = (uid, email) => token(uid, email, { email_verified: false, firebase: { sign_in_provider: 'password', identities: {} } });
+const MASKIN = losen('uid-pb100', 'pb100@example.com');
+const MASKIN2 = losen('uid-pb2', 'pb2@example.com');
+const OKANT = losen('uid-okant', 'okant@example.com');
+const SEK = Math.floor(NU / 1000);
+const maskinpost = (x = {}) => Object.assign({ namn: 'PistenBully 100', antenn: 3.02, dh: -0.04, dn: 0.01, de: -0.02, aktiv: true }, x);
+const laget = (x = {}) => Object.assign({ ts: SV, lat: 58.5020553, lon: 13.0881364, kurs: 187, q: 4, sdu: 12, djup: 324, uppdrag: 'spara', pass: '20261128T2215' }, x);
+const ruta = (h = 130677, t = SEK - 5) => ({ h, t });
+const passet = (x = {}) => Object.assign({ start: NU - 3600e3, uppdrag: 'spara', antenn: 3.02, dh: -0.04, dn: 0.01, de: -0.02 }, x);
+async function saMaskiner(x = {}) {
+  await far(satt('pist/konton', 'owner', { 'uid-pb100': 'pb100', 'uid-pb2': 'pb2' }), 'så in kontona');
+  await far(satt('pist/maskiner', 'owner', { pb100: maskinpost(x), pb2: maskinpost({ namn: 'Maskin 2' }) }), 'så in maskinerna');
+}
+
+test('maskiner: bara administratören lägger upp maskiner och konton', async () => {
+  await far(satt('pist/konton/uid-pb100', ADMIN, 'pb100'), 'administratören knyter kontot till maskinen');
+  await far(satt('pist/maskiner/pb100', ADMIN, maskinpost()), 'administratören lägger upp maskinen');
+  await nekas(satt('pist/konton/uid-medlem', MEDLEM, 'pb100'), 'medlem gör sig till maskin');
+  await nekas(satt('pist/konton/uid-okant', OKANT, 'pb100'), 'okänt konto gör sig till maskin');
+  await nekas(satt('pist/konton/uid-pb100', MASKIN, 'pb2'), 'maskinen byter maskin åt sig själv');
+  await nekas(satt('pist/maskiner/pb100/antenn', MASKIN, 2), 'maskinen ändrar sin antennhöjd');
+  await nekas(satt('pist/maskiner/pb100/aktiv', MEDLEM, false), 'medlem stänger av maskinen');
+  for (const [vad, id, post] of [['id med versaler', 'PB100', maskinpost()], ['okänt fält', 'pb3', maskinpost({ uid: 'x' })], ['antenn 50 m', 'pb3', maskinpost({ antenn: 50 })],
+    ['rättning 9 m', 'pb3', maskinpost({ dh: 9 })], ['aktiv som text', 'pb3', maskinpost({ aktiv: 'ja' })], ['utan namn', 'pb3', { antenn: 3, aktiv: true }]])
+    await nekas(satt('pist/maskiner/' + id, ADMIN, post), vad);
+  await nekas(satt('pist/konton/uid-x', ADMIN, 'Inte Ett Id'), 'konto mot ett namn som inte är ett id');
+  // Maskinen får veta vilken den är och läsa sin inställning, men inte hela kontolistan.
+  assert.equal((await far(las('pist/konton/uid-pb100', MASKIN), 'maskinen läser sin egen rad')).val, 'pb100');
+  assert.equal((await far(las('pist/maskiner/pb100', MASKIN), 'maskinen läser sin inställning')).val.antenn, 3.02);
+  await nekas(las('pist/konton', MASKIN), 'maskinen läser kontolistan');
+  await nekas(las('pist/konton/uid-pb100', OKANT), 'ett annat konto läser maskinens rad');
+  await nekas(las('pist/konton', MEDLEM), 'medlem läser kontolistan');
+  await far(las('pist/maskiner', MEDLEM), 'medlem läser maskinerna');
+});
+
+test('låtsasmaskinen kör ett pass: läge, rutor, logg och sammanfattning i ett anrop', async () => {
+  await saMaskiner();
+  await far(satt('pist/pass/pb100/20261128T2215', MASKIN, passet()), 'passet börjar');
+  await far(andra('pist', MASKIN, {
+    'nu/pb100': laget(),
+    'yta/58,-450': ruta(130677), 'yta/59,-450': ruta(130671), 'yta/-12,7': ruta(128040),
+    'strack/117': { d: 324, min: 180, n: 41, t: SEK - 5 },
+    'passdata/pb100/20261128T2215/0': '58,-450,130677,' + (SEK - 5) + ';59,-450,130671,' + (SEK - 5) + ';'
+  }), 'första sändningen');
+  // Nästa sändning: maskinen har kört över samma ruta igen.
+  await far(andra('pist', MASKIN, { 'nu/pb100': laget({ djup: 318, lat: 58.50206 }), 'yta/58,-450': ruta(130671, SEK - 1), 'passdata/pb100/20261128T2215/1': '58,-450,130671,' + (SEK - 1) + ';' }), 'andra sändningen');
+  await far(andra('pist/pass/pb100/20261128T2215', MASKIN, { slut: NU, rutor: 3, svar: 'bra', text: 'fint före' }), 'passet slutar');
+  // Medlemmarna ser allt, och läget har molnets klocka.
+  const nu = (await far(las('pist/nu', MEDLEM), 'medlem läser läget')).val.pb100;
+  assert.ok(Math.abs(nu.ts - Date.now()) < 60000 && nu.djup === 318);
+  const yta = (await far(las('pist/yta', MEDLEM), 'medlem läser rutnätet')).val;
+  assert.deepEqual(Object.keys(yta).sort(), ['-12,7', '58,-450', '59,-450']);
+  assert.deepEqual(yta['58,-450'], { h: 130671, t: SEK - 1 });
+  assert.equal((await far(las('pist/strack/117', MEDLEM), 'medlem läser sträckan')).val.d, 324);
+  assert.equal((await far(las('pist/pass/pb100/20261128T2215', MEDLEM), 'medlem läser passet')).val.svar, 'bra');
+  assert.equal(Object.keys((await far(las('pist/passdata/pb100/20261128T2215', MEDLEM), 'medlem läser loggen')).val).length, 2);
+  // Maskinen kan läsa tillbaka rutnätet (efter en omstart), och när passet är slut tar den bort sitt läge.
+  await far(las('pist/yta', MASKIN), 'maskinen läser rutnätet');
+  await far(tabort('pist/nu/pb100', MASKIN), 'maskinen tar bort sitt läge');
+});
+
+test('maskinen: bara det som ändrats sedan sist behöver hämtas', async () => {
+  await saMaskiner();
+  await far(andra('pist', MASKIN, { 'yta/1,1': ruta(130000, SEK - 3600), 'yta/2,1': ruta(130000, SEK - 1800), 'yta/3,1': ruta(130000, SEK - 10) }), 'tre rutor');
+  const r = await fetch(`http://${HOST}/pist/yta.json?ns=${NS}&auth=${MEDLEM}&orderBy=${encodeURIComponent('"t"')}&startAt=${SEK - 600}`);
+  assert.ok(r.ok, 'frågan på tid kräver att .indexOn finns i reglerna: ' + r.status);
+  assert.deepEqual(Object.keys(await r.json()), ['3,1']);
+});
+
+test('maskinen: läget måste ha serverns klocka och bara kända fält', async () => {
+  await saMaskiner();
+  await far(satt('pist/nu/pb100', MASKIN, laget()), 'ett riktigt läge');
+  await far(satt('pist/nu/pb100', MASKIN, { ts: SV, q: 0 }), 'utan position (ingen fix)');
+  const fel = { 'egen klocka': { ts: NU - 300000 }, 'tid i framtiden': { ts: NU + 3600e3 }, 'okänt fält': { forare: 'Kalle' }, 'kvalitet 4,5': { q: 4.5 },
+    'okänt uppdrag': { uppdrag: 'kora' }, 'kurs 400': { kurs: 400 }, 'latitud 580': { lat: 580 }, 'djup 50 m': { djup: 50000 }, 'pass med snedstreck': { pass: "x');alert(1);('" } };
+  for (const [vad, x] of Object.entries(fel)) await nekas(satt('pist/nu/pb100', MASKIN, laget(x)), vad);
+  await nekas(satt('pist/nu/pb100', MASKIN, { lat: 58.5, lon: 13.1 }), 'utan ts och q');
+});
+
+test('maskinen: skriver bara sin egen gren, och bara medan den är aktiv', async () => {
+  await saMaskiner();
+  await far(satt('pist/pass/pb100/p1', MASKIN, passet()), 'eget pass');
+  for (const [vem, tok] of [['den andra maskinen', MASKIN2], ['ett okänt konto', OKANT], ['en medlem', MEDLEM], ['en administratör', ADMIN], ['bryggan', BRYGGAN], ['en utomstående', UTANFOR]]) {
+    await nekas(satt('pist/nu/pb100', tok, laget()), vem + ' skriver läget');
+    await nekas(satt('pist/pass/pb100/p2', tok, passet()), vem + ' skriver ett pass');
+    await nekas(satt('pist/passdata/pb100/p1/0', tok, '1,1,130000,' + SEK + ';'), vem + ' skriver i loggen');
+    if (tok !== MASKIN2) {
+      await nekas(satt('pist/yta/1,1', tok, ruta()), vem + ' skriver en ruta');
+      await nekas(satt('pist/strack/1', tok, { d: 300, n: 5, t: SEK }), vem + ' skriver en sträcka');
+    }
+  }
+  // Maskinens konto är inte medlem: ingen driftdata, ingen damm, inga kontrollpunkter.
+  for (const p of ['live', 'hist', 'damm', 'members', 'larmlage', 'vattenTimme', 'pist/kontroll', 'pist/passdata']) await nekas(las(p, MASKIN), 'maskinen läser /' + p);
+  await nekas(satt('pist/kontroll/k1', MASKIN, kpunkt('uid-pb100')), 'maskinen skriver en kontrollpunkt');
+  await nekas(satt('damm/avlas/a1', MASKIN, avlas('uid-pb100')), 'maskinen skriver i dammloggen');
+  await nekas(satt('live/meta/ts', MASKIN, 1), 'maskinen skriver driftdata');
+  // Avstängd av administratören: kontot finns kvar men får inte skriva något.
+  await far(satt('pist/maskiner/pb100/aktiv', ADMIN, false), 'administratören stänger av maskinen');
+  await nekas(satt('pist/nu/pb100', MASKIN, laget()), 'avstängd maskin skriver läget');
+  await nekas(satt('pist/yta/1,1', MASKIN, ruta()), 'avstängd maskin skriver en ruta');
+  await nekas(satt('pist/strack/1', MASKIN, { d: 300, n: 5, t: SEK }), 'avstängd maskin skriver en sträcka');
+  await nekas(andra('pist/pass/pb100/p1', MASKIN, { slut: NU }), 'avstängd maskin avslutar passet');
+  await nekas(satt('pist/passdata/pb100/p1/0', MASKIN, 'x'), 'avstängd maskin skriver i loggen');
+  await far(satt('pist/yta/1,1', MASKIN2, ruta()), 'den andra maskinen går fortfarande');
+});
+
+test('maskinen: får fylla på men inte ta bort, och loggen går inte att skriva över', async () => {
+  await saMaskiner();
+  await far(andra('pist', MASKIN, { 'yta/1,1': ruta(), 'strack/1': { d: 300, n: 5, t: SEK }, 'passdata/pb100/p1/0': 'första' }), 'så in');
+  await far(satt('pist/pass/pb100/p1', MASKIN, passet()), 'passet');
+  await nekas(tabort('pist/yta/1,1', MASKIN), 'ta bort en ruta');
+  await nekas(tabort('pist/yta', MASKIN), 'ta bort hela rutnätet');
+  await nekas(andra('pist', MASKIN, { 'yta/1,1': null }), 'ta bort en ruta i ett samlat anrop');
+  await nekas(tabort('pist/strack/1', MASKIN), 'ta bort en sträcka');
+  await nekas(tabort('pist/pass/pb100/p1', MASKIN), 'ta bort ett pass');
+  await nekas(tabort('pist/passdata/pb100/p1/0', MASKIN), 'ta bort ur loggen');
+  await nekas(satt('pist/passdata/pb100/p1/0', MASKIN, 'omskriven'), 'skriva över loggen');
+  await nekas(satt('pist/passdata/pb100/p1', MASKIN, { 0: 'omskriven' }), 'ersätta passets logg');
+  await nekas(satt('pist/passdata/pb100/p1/1', MASKIN, 'x'.repeat(20001)), 'en för stor bit');
+  await nekas(satt('pist/passdata/pb100/p1/sist', MASKIN, 'x'), 'en bit utan nummer');
+  assert.equal((await las('pist/passdata/pb100/p1/0', 'owner')).val, 'första');
+  // Passet: starttiden står fast, och efter två dygn är det låst.
+  await nekas(andra('pist/pass/pb100/p1', MASKIN, { start: NU - 60000 }), 'ändra passets start');
+  await nekas(andra('pist/pass/pb100/p1', MASKIN, { slut: NU - 2 * 3600e3 }), 'slut före start');
+  await nekas(andra('pist/pass/pb100/p1', MASKIN, { svar: 'toppen' }), 'okänt svar');
+  await far(satt('pist/pass/pb100/gammalt', 'owner', passet({ start: NU - 3 * 86400e3, slut: NU - 3 * 86400e3 + 3600e3 })), 'så in ett tre dygn gammalt pass');
+  await nekas(andra('pist/pass/pb100/gammalt', MASKIN, { svar: 'isigt' }), 'ändra ett gammalt pass');
+  // Inför en ny säsong tömmer administratören rutnätet. Mer än så kan den inte göra där.
+  await nekas(tabort('pist/yta', MEDLEM), 'medlem tömmer rutnätet');
+  await nekas(satt('pist/yta/2,2', ADMIN, ruta()), 'administratören skriver en ruta');
+  await far(tabort('pist/yta', ADMIN), 'administratören tömmer rutnätet');
+  await far(tabort('pist/strack', ADMIN), 'administratören tömmer sträckorna');
+  assert.equal((await las('pist/yta', 'owner')).val, null);
+});
+
+test('maskinen: rutornas nycklar och värden kontrolleras, och ett fel fäller hela sändningen', async () => {
+  await saMaskiner();
+  for (const k of ['a,b', '1;2', '1', '1,2,3', '123456,1', '1, 2', ELAK]) await nekas(satt('pist/yta/' + k, MASKIN, ruta()), 'nyckeln ' + k);
+  const fel = { 'höjd med decimaler': { h: 130677.5, t: SEK }, 'höjd som text': { h: '130677', t: SEK }, 'tid i framtiden': { h: 130677, t: SEK + 3600 },
+    'tid i millisekunder': { h: 130677, t: NU }, 'okänt fält': { h: 130677, t: SEK, m: 'pb100' }, 'utan tid': { h: 130677 }, 'orimlig höjd': { h: 99999999, t: SEK } };
+  for (const [vad, v] of Object.entries(fel)) await nekas(satt('pist/yta/1,1', MASKIN, v), vad);
+  for (const k of ['x', '12345', '-1']) await nekas(satt('pist/strack/' + k, MASKIN, { d: 300, n: 5, t: SEK }), 'sträckan ' + k);
+  await nekas(satt('pist/strack/1', MASKIN, { d: 300, n: 0, t: SEK }), 'sträcka utan mätvärden');
+  // En dålig ruta bland bra: ingenting av sändningen sparas.
+  await nekas(andra('pist', MASKIN, { 'nu/pb100': laget(), 'yta/1,1': ruta(), 'yta/2,1': { h: 1.5, t: SEK }, 'passdata/pb100/p1/0': 'x' }), 'en dålig ruta i sändningen');
+  assert.equal((await las('pist/yta', 'owner')).val, null);
+  assert.equal((await las('pist/nu', 'owner')).val, null);
+  assert.equal((await las('pist/passdata', 'owner')).val, null);
+});
+
+test('maskinens grenar: utan inloggning eller medlemskap går ingenting att läsa', async () => {
+  await saMaskiner();
+  for (const p of ['pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/passdata', 'pist/maskiner', 'pist/konton']) {
+    await nekas(las(p, null), 'läsa /' + p + ' utan inloggning');
+    await nekas(las(p, UTANFOR), 'läsa /' + p + ' som utomstående');
+    await nekas(las(p, OKANT), 'läsa /' + p + ' med ett okänt lösenordskonto');
+  }
+});
