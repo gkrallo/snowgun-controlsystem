@@ -280,8 +280,10 @@ kodgranskningen" nedan.
   telefon (Kristian, 29 november: på fyrhjulingen och under utvecklingen).
   **Kartan visar snödjupet** per tio meter spår (`snoSegment`, ur
   `pist/strack`, som förarvyn skriver) och pistmaskinen (`pist/nu`).
-  Sträckor äldre än ett dygn ritas streckade. Provat med påhittade värden,
-  inte med riktiga mätningar.
+  Sträckor äldre än ett dygn ritas streckade. Förarvyn har remsan "Framför
+  dig" (femton rutor om tio meter i färdriktningen). Barmarken, kartan och
+  remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat
+  med påhittade värden, inte med riktiga mätningar.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

@@ -258,6 +258,12 @@ maskinen, men appen har ingen inloggning för det.
 
 ## Barmarken (flyttad 29 november)
 
+Barmarken, kartan med snödjupet och remsan "Framför dig" lades ut
+29 november 06:53. Kontrollerat utifrån: sidan, barmarksfilen och
+service workern (version 7) är samma filer som i repot, och ingen av dem
+sparas av webbläsaren. Provat med påhittade värden, inte med riktiga
+mätningar.
+
 `app/barmark.json` är nu den enda barmark Snökoll läser: 8 735 mätta rutor
 på en meter ur tre pass med pucken på fyrhjulingen, höjder mot Swepos.
 Kristian bestämde att den får ligga öppet. Den hämtas med nätet först och
