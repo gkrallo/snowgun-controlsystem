@@ -113,8 +113,10 @@ kodgranskningen" nedan.
   bara vid snorkeln, se `docs/damm-matningar.md`. Slänten är ritningens
   1:1,5 hela vägen (`SF_NED` = `SF`): mot rättat FT01 stämde måttbandet
   inom 1 % för 40 → 120 och 120 → 178 cm. Appen räknade 1:1,3 under 40 cm
-  en dag (28 november), ur flytpunkterna med lådan, som hade några cm fel
-  nära kanten. Avläsningarna av
+  en dag (28 november), ur flytpunkten med lådan 27/11, som låg cirka 3 cm
+  för lågt. Flytpunkten 28/11 bekräftade 1:1,5: ytan sjönk 77–80 cm sedan
+  24/11, mot 76,5 med 1:1,5. En enskild flytpunkt har några cm fel i höjd
+  (±40 m³), så lådan ensam avgör aldrig slänten. Avläsningarna av
   vattenmätaren (start, stopp, emellan) förs i appen i stället för i Excel,
   och påfyllningen räknas ur dem. Mätningarna med måttband sparas
   gemensamt. Loggen i Damm-koll visar avläsningar, pumppass och mätningar,

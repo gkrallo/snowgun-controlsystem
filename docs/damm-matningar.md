@@ -331,7 +331,8 @@ och framåt- och bakåträkningen skilde 0,2 cm. Antennen låg på 127,672.
 - **Krönet vid snorkeln ligger 67–68 cm över ytan** 27/11. Den siffran beror
   inte på flytpunkterna 24/11, men krönpunkten hade fix bara i
   bakåträkningen (128,385, framåt 128,376).
-- **Slänten är brantare än 1:1,5 mellan 40 och 120 cm.** De 80 cm längs duken
+- *(Fel, se flytpunkten 28 november nedan: punkten 27/11 låg troligen cirka
+  3 cm för lågt.)* **Slänten är brantare än 1:1,5 mellan 40 och 120 cm.** De 80 cm längs duken
   motsvarar 48–50 cm i höjd, alltså 1,6–1,7 cm längs duken per cm i höjd
   (1:1,2–1:1,35). Med ritningens 1:1,5 blir det 1,80 och 44,4 cm. Överst är
   duken i stället flackare: 40 cm mot 18–21 cm. Från krönet ner till ytan
@@ -432,8 +433,8 @@ omvandlaren är inställd.
 ### 120 → 178 cm, 27–28 november: slänten är 1:1,5
 
 Kristian mätte 178 cm vid snorkeln 28/11 10:38, samtidigt som lådan flöt
-(`SFE_Facet_261128_093356.ubx`, 09:36–09:47 UTC; efterberäknas när LIDK dygn
-332 finns). Påfyllningen stod still.
+(`SFE_Facet_261128_093356.ubx`, 09:38–09:47 UTC, efterberäknad mot LIDK
+dygn 332). Påfyllningen stod still.
 
 | | m³ |
 |---|---|
@@ -449,9 +450,29 @@ oberoende sträckor och mätaren säger alltså att ritningens slänt gäller, o
 att 1:1,3 ur flytpunkten 24/27 november var fel. 178 cm är med 1:1,5
 2,57 m och 2 912 m³, alltså 71 %; med 1:1,3 är det 2,49 m och 2 801 m³.
 
-Flytpunkten 28/11 mot den 27/11, på samma ställe, ger höjdskillnaden direkt:
-32,2 cm väntas med 1:1,5 och 35,5 cm med 1:1,3 (antennen 127,350 eller 127,317
-mot 127,672).
+### Flytpunkten 28 november: slänten är inte brantare
+
+Lådan låg still vid snorkeln 09:38–09:47 UTC. Alla 2 234 punkter hade fix,
+spridningen var 0,4–1,2 cm per minut, och framåt- och bakåträkningen gav
+samma höjd. Antennen låg på **127,377**.
+
+- **Ytan sjönk 29,5 cm sedan 27/11** (127,672). Med 1:1,5 väntades 32,2 cm
+  och med 1:1,3 35,5 cm. Slänten är alltså inte brantare än ritningen.
+- **Från 24/11 sjönk ytan 77–80 cm**: 77,2 mot medianen av de åtta
+  flytpunkterna och 79,7 mot flytpunkten vid snorkeln. Måttbandet 40 → 178 cm
+  ger 76,5 cm med 1:1,5 och 84,5 med 1:1,3. Enligt GPS:en minskade dammen
+  1 152–1 187 m³. Med måttbandet och 1:1,5 är det 1 143 m³, och rättat FT01
+  plus läckaget ger 1 150–1 161 m³. Över hela sträckan är de tre överens
+  inom 1–3 %.
+- **Det som avviker är flytpunkten 27/11.** Den ligger cirka 3 cm lägre än
+  de två andra säger. Därför såg 40 → 120 cm ut som 1:1,3 (765 m³ mot 683
+  rättat FT01), och 120 → 178 cm som flackare än 1:1,5 (422 m³ mot 462).
+- **En enskild flytpunkt har några cm fel i höjd.** De åtta flytpunkterna
+  24/11 skilde 4,4 cm, fast ytan är plan. 3 cm är cirka 40 m³ vid den här
+  nivån. Lådan visar ungefär var ytan står. Måttbandet med 1:1,5 och rättat
+  FT01 är säkrare, och påfyllningen till snorkeln avgör.
+
+Appen ändras inte: slänten är 1:1,5 hela vägen.
 
 **I appen sedan kvällen 28 november (Kristian):** slänten 1:1,5 hela vägen
 (`SF_NED` = `SF`), FT01 rättad × 1,809 och `UTTAG_FAKTOR` 0,83. Mätningen
