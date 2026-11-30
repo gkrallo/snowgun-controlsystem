@@ -16,7 +16,7 @@ isär.
 | `nu/{maskin}` | Maskinens läge just nu | Maskinen, skrivs över | Medlemmar och maskiner |
 | `yta/{gx,gy}` | Senaste snöytan per meterruta | Maskinen, skrivs över | Medlemmar och maskiner |
 | `strack/{nr}` | Sammanfattning per sträcka av spåret | Maskinen, skrivs över | Medlemmar och maskiner |
-| `pass/{maskin}/{pass}` | Ett pass: start, slut, uppdrag, hur det blev | Maskinen, i två dygn | Medlemmar och maskiner |
+| `pass/{maskin}/{pass}` | Ett pass: start, slut, uppdrag, hur det blev | Maskinen, i två dygn (sedan bara oförändrat) | Medlemmar och maskiner |
 | `passdata/{maskin}/{pass}/{n}` | Passets mätvärden, bit för bit | Maskinen, bara nya bitar | Medlemmar |
 
 ### Vad som står var
@@ -56,6 +56,19 @@ isär.
   start, så att den inte krockar med en äldre bit om sidan laddats om. En
   bit får skickas igen med samma innehåll (efter ett nätavbrott vet enheten
   inte om den kom fram), men aldrig med ett annat.
+- **Efterberäknade pass** (`pass/pb100/20261203T171500-emij2k4x1`, från
+  30 november) skrivs av inläsningen av en .pos-fil, se
+  `docs/rtk-livematning.md`. De har samma fält och samma logg, med tre
+  skillnader: id:t slutar på `-e` och en stämpel för när filen lästes in,
+  `dh`, `dn` och `de` saknas (filen ligger redan i barmarkens system), och
+  tiderna i `yta` och `strack` är mätningens. Passet skrivs sist, efter
+  rutorna och loggen, så att ett efterberäknat pass som står i databasen
+  betyder att allt kom fram.
+- **Ett pass går att ändra i två dygn** från sin start (svaret på "hur
+  blev det?" kommer efteråt). Därefter går det bara att skicka om
+  oförändrat. Det behövs för efterberäknade pass, som kan vara äldre än så
+  när de läses in: kommer en sändning fram men inte svaret skickas den
+  igen, och utan det undantaget fastnade kön i telefonen.
 
 ### Varför det ser ut så
 

@@ -1562,3 +1562,247 @@ test('pist: nås från menyn och från översikten', () => {
   assert.match(app.kor("document.getElementById('nav').innerHTML"), /go\('pist'\)/);
   assert.doesNotMatch(app.kor("document.getElementById('botnav').innerHTML"), /go\('pist'\)/);
 });
+
+/* ---------- efterberäknat pass (.pos från RTKLIB) ---------- */
+const p2 = (n, l = 2) => String(n).padStart(l, '0');
+const posTid = ms => { const d = new Date(ms); return `${d.getUTCFullYear()}/${p2(d.getUTCMonth() + 1)}/${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}.${p2(d.getUTCMilliseconds(), 3)}`; };
+// En .pos-fil som RTKLIB skriver den. Tiderna i `rader` är UTC; filen står i GPS-tid om inget annat sägs.
+const posFil = (rader, { utc = false } = {}) => [
+  '% program   : RTKLIB ver.EX 2.5.1',
+  '% obs start : 2026/11/27 12:04:57.5 GPST (week2446 475497.5s)',
+  '% (lat/lon/height=WGS84/ellipsoidal,Q=1:fix,2:float,3:sbas,4:dgps,5:single,6:ppp,ns=# of satellites)',
+  `%  ${utc ? 'UTC ' : 'GPST'}                  latitude(deg) longitude(deg)  height(m)   Q  ns   sdn(m)   sde(m)   sdu(m)  sdne(m)  sdeu(m)  sdun(m) age(s)  ratio`,
+  ...rader.map(r => `${posTid(r.t + (utc ? 0 : 18000))}   ${r.lat.toFixed(9)}   ${r.lon.toFixed(9)}   ${r.h.toFixed(4)}   ${r.q ?? 1}  25   0.0050   0.0040   ${(r.sdu ?? 0.012).toFixed(4)}   0.0031  -0.0084  -0.0194  -2.50  168.7`)
+].join('\r\n') + '\r\n';
+const klocka = ms => { const d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+const KVALL = new Date(2026, 10, 27, 18, 0, 0).getTime();   // kvällen före provets klocka, lokal tid
+// Barmarken på 130,000 m i en rad rutor norrut från brunn 4, och en fil läst in med antennen 2,70 m upp.
+function medEfter(rader, { antenn = '2,70', val, pos } = {}) {
+  const app = medPist(val);
+  const [gx, gy] = app.ruta(B4.lat, B4.lon);
+  app.kor('barTaEmot')(BARFIL(Array.from({ length: 12 }, (_, i) => [gx, gy + i, 130000, 3, 10])));
+  const las = (r, o) => { app.kor('efterTaEmot')(posFil(r.map(x => Object.assign({}, app.vid(x.n ?? 0, x.o ?? 0), x)), o)); if (antenn != null) app.kor(`efter.antenn=${JSON.stringify(antenn)}`); };
+  if (rader) las(rader, pos);
+  return Object.assign(app, { las,
+    rakna: () => app.varde('(()=>{const R=efterRakna();return R&&{antal:R.antal,sakra:R.sakra,nara:R.nara,rutor:[...R.rutor.keys()],besok:R.besok.length,hoppa:[...R.hoppa],t0:R.t0,t1:R.t1}})()'),
+    async spara() { app.kor('efterSpara()'); app.kor('efterSpara()'); for (let i = 0; i < 40; i++) await vanta(); return app.skickat; } });
+}
+const utan = (p, bort) => Object.keys(p).filter(k => !k.startsWith(bort));
+
+test('efterberäknat: en .pos-fil blir snöytan i barmarkens system, med mätningens tid och utan maskinens rättning', async () => {
+  const rader = [
+    { t: KVALL, n: 0.5, h: 133.00 }, { t: KVALL + 250, n: 0.5, h: 133.02 }, { t: KVALL + 500, n: 0.5, h: 133.01 },   // 130,31 m snöyta
+    { t: KVALL + 750, n: 0.5, h: 140, q: 2 },             // float: räknas inte
+    { t: KVALL + 1000, n: 0.5, h: 140, sdu: 0.30 },       // fix, men höjden för osäker
+    { t: KVALL + 1250, n: 5000, h: 133 }                  // fix, men fem kilometer från spåret
+  ];
+  const app = medEfter(rader);
+  const k = app.ruta(app.vid(0.5, 0).lat, B4.lon).join(',');
+  assert.deepEqual(app.rakna(), { antal: 6, sakra: 4, nara: 3, rutor: [k], besok: 1, hoppa: [], t0: KVALL, t1: KVALL + 500 });
+  const S = await app.spara();
+  assert.equal(S.length, 2, 'rutorna med loggen, och sist sträckan med passet');
+  const T = Math.round((KVALL + 500) / 1000);
+  // 133,01 i medel minus antennen 2,70. Maskinens dh, dn och de (5, 40 och 60 cm) läggs inte på.
+  assert.deepEqual(S[0]['yta/' + k], { h: 130310, t: T });
+  const bit = Object.keys(S[0]).find(x => x.startsWith('passdata/'));
+  assert.match(bit, /^passdata\/pb100\/20261127T170000-e[a-z0-9]{1,12}\/0$/);
+  assert.equal(S[0][bit], `${k},130310,${T};`);
+  assert.deepEqual(utan(S[0], 'yta/').length, 1, 'inget annat än rutan och loggen');
+  const pass = Object.keys(S[1]).find(x => x.startsWith('pass/'));
+  assert.equal(pass, bit.replace('passdata/', 'pass/').replace(/\/0$/, ''));
+  assert.ok(pass.split('/')[2].length <= 40);
+  assert.deepEqual(S[1][pass], { start: KVALL, slut: KVALL + 500, uppdrag: 'pista', antenn: 2.7, rutor: 1 });
+  const str = Object.entries(S[1]).filter(([x]) => x.startsWith('strack/'));
+  assert.equal(str.length, 1);
+  // Sträckans tid är mätningens, inte inläsningens: dagen efter får den inte se nymätt ut.
+  assert.deepEqual(str[0][1], { d: 310, min: 310, n: 1, t: T });
+  assert.ok(T < app.nu() / 1000 - 3600);
+  assert.deepEqual(app.ko(), [], 'kön är tom när databasen tagit emot allt');
+  assert.match(app.visa('pist'), /Passet ligger i kön: 2 sändningar/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('efterberäknat: en fil i UTC ger samma tider som en i GPS-tid', () => {
+  const rader = [{ t: KVALL, n: 0.5, h: 133 }];
+  const a = medEfter(rader), b = medEfter(rader, { pos: { utc: true } });
+  assert.equal(a.rakna().t0, KVALL);
+  assert.equal(b.rakna().t0, KVALL);
+});
+
+test('efterberäknat: stunden med pucken på marken syns i sammanfattningen och går att klippa bort', () => {
+  // Fyra minuter på marken intill bandet (snöytan, utan antennhöjd), sedan körning från 18:06.
+  const mark = Array.from({ length: 8 }, (_, i) => ({ t: KVALL + i * 30000, n: 0.5, h: 130.30 }));
+  const kor = Array.from({ length: 6 }, (_, i) => ({ t: KVALL + 6 * 60000 + i * 1000, n: 1.5 + i, h: 133.00 + i * 0.01 }));
+  const app = medEfter([...mark, ...kor]);
+  assert.deepEqual([app.kor('efter.fran'), app.kor('efter.till')], [klocka(KVALL), klocka(KVALL + 7 * 60000)], 'förvalet är hela filen');
+  assert.equal(app.rakna().rutor.length, 7);
+  let html = app.visa('pist');
+  assert.match(html, /mer än 30 cm under marken/);
+  assert.match(html, /Lägsta rutan: [−-]240 cm/);
+  app.kor(`efter.fran=${JSON.stringify(klocka(KVALL + 5 * 60000))}`);
+  assert.equal(app.rakna().rutor.length, 6);
+  html = app.visa('pist');
+  assert.doesNotMatch(html, /under marken/);
+  assert.match(html, /<b>6 rutor<\/b>[\s\S]*median <b>33 cm<\/b>[\s\S]*Lägsta rutan: 30 cm/);
+  // Fel antennhöjd syns också: en halv meter för mycket lägger snöytan under marken.
+  app.kor("efter.antenn='3,20'");
+  assert.match(app.visa('pist'), /Snöytan hamnar under marken\. Kontrollera antennhöjden/);
+});
+
+test('efterberäknat: ett pass över midnatt tolkar klockslagen på rätt dygn', () => {
+  const start = new Date(2026, 10, 27, 23, 50, 0).getTime();
+  const rader = Array.from({ length: 31 }, (_, i) => ({ t: start + i * 60000, n: 0.5 + (i % 10), h: 133 }));
+  const app = medEfter(rader);
+  assert.equal(app.rakna().antal, 31, 'hela filen som förval, fast den slutar på ett lägre klockslag än den börjar');
+  app.kor("efter.fran='00:05';efter.till='00:15'");
+  const R = app.rakna();
+  assert.equal(R.antal, 11);
+  assert.equal(R.t0, start + 15 * 60000);
+  // Ett klockslag före filens början betyder "från början", inte dygnet efter.
+  app.kor("efter.fran='23:00';efter.till='23:59'");
+  assert.equal(app.rakna().antal, 10);
+});
+
+test('efterberäknat: kommer maskinen tillbaka gäller den senaste ytan, och loggen har båda besöken', async () => {
+  const app = medEfter([
+    { t: KVALL, n: 0.5, h: 133.00 }, { t: KVALL + 250, n: 0.5, h: 133.00 },
+    { t: KVALL + 60000, n: 0.5, h: 132.80 }, { t: KVALL + 60250, n: 0.5, h: 132.82 }     // en minut senare, efter fräsen
+  ]);
+  const k = app.ruta(app.vid(0.5, 0).lat, B4.lon).join(',');
+  assert.equal(app.rakna().besok, 2);
+  const S = await app.spara(), T = Math.round(KVALL / 1000);
+  assert.deepEqual(S[0]['yta/' + k], { h: 130110, t: T + 60 });
+  const bit = Object.keys(S[0]).find(x => x.startsWith('passdata/'));
+  assert.equal(S[0][bit], `${k},130300,${T};${k},130110,${T + 60};`);
+  assert.equal(Object.values(S[1]).find(v => v.start).rutor, 1, 'en ruta, fast två besök');
+});
+
+test('efterberäknat: en sträcka som redan har en nyare mätning skrivs inte över', async () => {
+  const rader = [{ t: KVALL, n: 0.5, h: 133.00 }];
+  const app = medEfter(rader);
+  const seg = app.varde(`sparSeg(${app.vid(0.5, 0).lat},${B4.lon})`), T = Math.round(KVALL / 1000);
+  // Någon har mätt sträckan en timme efter filens pass.
+  app.kor('applyPistStrack')({ [seg]: { d: 400, min: 380, n: 5, t: T + 3600 } });
+  assert.deepEqual(app.rakna().hoppa, [seg]);
+  assert.match(app.visa('pist'), /1 sträcka har redan en nyare mätning sparad och skrivs inte över/);
+  let S = await app.spara();
+  assert.deepEqual(S.flatMap(p => Object.keys(p)).filter(x => /^(yta|strack)\//.test(x)), [], 'varken rutan eller sträckan skrivs');
+  assert.equal(S.flatMap(p => Object.keys(p)).filter(x => x.startsWith('passdata/')).length, 1, 'men passets logg är hel');
+  // Är den sparade mätningen äldre, eller samma pass inläst en gång till, skrivs den över.
+  for (const t of [T - 3600, T]) {
+    app.skickat.length = 0;
+    app.kor('applyPistStrack')({ [seg]: { d: 400, min: 380, n: 5, t } });
+    app.las(rader);
+    S = await app.spara();
+    assert.equal(S.flatMap(p => Object.keys(p)).filter(x => /^(yta|strack)\//.test(x)).length, 2, 'sparat ' + (t - T) + ' s från passet');
+  }
+});
+
+test('efterberäknat: ett långt pass delas i sändningar som går i ordning, med loggen numrerad stigande', async () => {
+  const app = medEfter(null);
+  // Tjugo minuter längs spåret i två meter per sekund, fyra lägen i sekunden.
+  const rader = [];
+  for (let i = 0; i < 20 * 60 * 4; i++) { const m = app.varde(`demoLangsSparet(${i / 4})`); rader.push({ t: KVALL + i * 250, lat: m.lat, lon: m.lon, h: 133 }); }
+  app.las(rader);
+  const R = app.rakna();
+  assert.ok(R.rutor.length > 1500, R.rutor.length + ' rutor');
+  const S = await app.spara();
+  assert.ok(S.length >= 5, S.length + ' sändningar');
+  const nr = [];
+  for (const [i, p] of S.entries()) {
+    const yta = Object.keys(p).filter(x => x.startsWith('yta/')), bitar = Object.keys(p).filter(x => x.startsWith('passdata/'));
+    assert.ok(yta.length <= 400, 'högst 400 rutor per sändning');
+    for (const x of yta) assert.match(x, /^yta\/-?[0-9]{1,5},-?[0-9]{1,5}$/);
+    if (i < S.length - 1) { assert.equal(bitar.length, 1); assert.ok(p[bitar[0]].length <= 20000); nr.push(+bitar[0].split('/').pop()); }
+    else assert.ok(Object.keys(p).some(x => x.startsWith('pass/')) && !bitar.length && !yta.length, 'passet och sträckorna går sist');
+  }
+  assert.deepEqual(nr, [...nr].sort((a, b) => a - b));
+  assert.equal(new Set(nr).size, nr.length, 'inga två bitar har samma nummer');
+  assert.ok(nr.every(n => n >= 0 && n <= 99999));
+  // Varje ruta skrivs en gång, och passet säger samma antal.
+  const alla = S.flatMap(p => Object.keys(p).filter(x => x.startsWith('yta/')));
+  assert.equal(alla.length, R.rutor.length);
+  assert.equal(new Set(alla).size, R.rutor.length);
+  assert.equal(Object.values(S[S.length - 1]).find(v => v.start).rutor, R.rutor.length);
+  const str = Object.entries(S[S.length - 1]).filter(([x]) => x.startsWith('strack/'));
+  for (const [x, v] of str) { assert.match(x, /^strack\/[0-9]{1,4}$/); assert.deepEqual(Object.keys(v).sort(), ['d', 'min', 'n', 't']); assert.ok(Number.isInteger(v.d) && Number.isInteger(v.min) && Number.isInteger(v.t) && v.n >= 1); }
+  assert.deepEqual(app.ko(), []);
+});
+
+test('efterberäknat: kön tål att nätet är borta, och en ny inläsning väntar tills den gamla är skickad', async () => {
+  const app = medEfter([{ t: KVALL, n: 0.5, h: 133 }]);
+  app.svaraMed(() => new Promise(() => { }));           // inget svar kommer
+  app.kor('efterSpara()'); app.kor('efterSpara()'); await vanta();
+  assert.equal(app.skickat.length, 1, 'den första väntar på svar');
+  assert.equal(app.ko().length, 2, 'allt ligger kvar i telefonen');
+  app.las([{ t: KVALL, n: 0.5, h: 133 }]);
+  app.kor('efterSpara()'); app.kor('efterSpara()');
+  assert.match(app.visa('pist'), /osända mätningar i kön/);
+  assert.equal(app.ko().length, 2);
+});
+
+test('efterberäknat: sparas först efter två tryck, och inte med fel i fälten eller under ett pass', async () => {
+  const app = medEfter([{ t: KVALL, n: 0.5, h: 133 }]);
+  app.kor('efterSpara()');
+  assert.match(app.visa('pist'), /Spara 1 rutor som pista[\s\S]*Tryck en gång till/);
+  assert.match(app.main(), /Tryck igen för att spara/);
+  await vanta();
+  assert.deepEqual(app.skickat, [], 'ett tryck sparar ingenting');
+  app.kor("tvaTryck('annat',()=>{})");                  // något annat trycktes emellan
+  for (const [falt, v] of [['fran', 'sex'], ['till', '25:00'], ['antenn', ''], ['antenn', '12']]) {
+    const forr = app.kor('efter.' + falt);
+    app.kor(`efter.${falt}=${JSON.stringify(v)}`);
+    app.kor('efterSpara()'); app.kor('efterSpara()');
+    assert.match(app.visa('pist'), /Skriv tiderna som klockslag/, falt + '=' + v);
+    app.kor(`efter.${falt}=${JSON.stringify(forr)}`);
+  }
+  // En tid utan lägen i.
+  app.kor("efter.fran='03:00';efter.till='03:10'");
+  app.kor('efterSpara()');
+  assert.match(app.visa('pist'), /Det finns inget att spara i den valda tiden/);
+  assert.match(app.main(), /Inget att spara: inga lägen i den valda tiden/);
+  app.kor(`efter.fran=${JSON.stringify(klocka(KVALL))};efter.till=${JSON.stringify(klocka(KVALL + 60000))}`);
+  await app.kor('pistStarta()'); await vanta();
+  app.skickat.length = 0;
+  app.kor('efterSpara()'); app.kor('efterSpara()'); await vanta();
+  assert.match(app.visa('pist'), /Avsluta passet som pågår först/);
+  assert.deepEqual(app.skickat, []);
+});
+
+test('efterberäknat: filer som inte går att använda sägs ifrån, och filnamnet kan inte bli kod', async () => {
+  const app = medEfter(null);
+  const fel = t => { app.kor('efterTaEmot')(t); return app.kor('efter.fel'); };
+  assert.match(fel(''), /Hittade inga lägen/);
+  assert.match(fel('2446 475497.500   58.5   13.08   126.76   1  25   0.01   0.01   0.02   0   0   0  -2.5  168.7\n'), /Hittade inga lägen/, 'vecka och sekunder i stället för datum');
+  assert.match(fel(`%  GPST          latitude(d'")   longitude(d'")  height(m)   Q  ns   sdn(m)   sde(m)   sdu(m)\n2026/11/27 12:04:57.500   58 30 12.1   13 05 15.6   126.7628   1  25   0.0175   0.0085   0.0320\n`), /grader, minuter och sekunder/);
+  assert.equal(app.kor('efter.rader'), null);
+  // En fil utan höjdosäkerhet: raderna tas inte med.
+  assert.match(fel('2026/11/27 12:04:57.500   58.503366312   13.087682990   126.7628   1  25\n'), /Hittade inga lägen/);
+  await app.kor('efterFil')({ name: '<img src=x onerror=alert(1)>.pos', size: 10, text: () => Promise.resolve('skräp') });
+  const html = app.visa('pist');
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;\.pos/);
+  await app.kor('efterFil')({ name: 'jatte.pos', size: 50e6, text: () => { throw new Error('ska inte läsas'); } });
+  assert.match(app.kor('efter.fel'), /större än 40 MB/);
+});
+
+test('efterberäknat: bara den som får mäta ser inläsningen, och utloggning glömmer filen', () => {
+  const utanKonto = medPist(undefined, { konto: null });
+  assert.doesNotMatch(utanKonto.visa('pist'), /id="pistefter"/);
+  const app = medEfter([{ t: KVALL, n: 0.5, h: 133 }]);
+  assert.match(app.visa('pist'), /id="pistefter"[\s\S]*Välj \.pos-fil[\s\S]*id="efter_fran"/);
+  app.kor('pistRensa()');
+  assert.equal(app.kor('efter.rader'), null);
+});
+
+test('efterberäknat: ?demo räknar men skickar ingenting', async () => {
+  const app = medKlocka(undefined, { search: '?demo' }), anrop = [];
+  app.ctx.pistSkicka = (...a) => { anrop.push(a); return Promise.resolve(); };
+  const m = app.varde('demoLangsSparet(30)');
+  app.kor('efterTaEmot')(posFil([{ t: KVALL, lat: m.lat, lon: m.lon, h: 133 }]));
+  assert.match(app.visa('pist'), /id="pistefter"[\s\S]*<b>1 rutor<\/b>/);
+  app.kor('efterSpara()'); app.kor('efterSpara()'); await vanta();
+  assert.match(app.visa('pist'), /I \?demo sparas ingenting/);
+  assert.deepEqual(anrop, []);
+  assert.equal(app.lager.has('snokollPistKo'), false);
+});

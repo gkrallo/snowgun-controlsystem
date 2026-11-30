@@ -226,6 +226,65 @@ ett eget Google-konto, som läggs till som medlem och får mäta åt maskinen,
 precis som en telefon. Reglerna tillåter också ett konto med lösenord för
 maskinen, men appen har ingen inloggning för det.
 
+## Efterberäknat pass (byggt 30 november, inte utlagt)
+
+Kristian, 30 november: spåret schaktas och dras torsdag 3 december, och
+basstationen hinner inte komma upp. Passet mäts därför som barmarken
+mättes: pucken sparar rådata på minneskortet, och läget räknas fram dagen
+efter mot Swepos dygnsfil för Lidköping (`0LKO`, RTKLIB). Det har en
+fördel framför direktmätningen: resultatet ligger i samma höjdsystem som
+barmarken, så skillnaden mellan referensramarna finns inte.
+
+**På maskinen, i den här ordningen** (samma som barmarkspasset med
+fyrhjulingen, `docs/barmarksmatning.md` i Snöprognos):
+
+1. Före: RXM-RAWX och RXM-SFRBX på 1 och loggning till kortet på, i
+   `SFE_Facet_Settings_0.txt`. Fulladdad puck, helst med ström från hytten.
+2. Maskinen på en plan, öppen yta. Pucken på snön intill bandet i
+   4 minuter, sedan på taket i 2 minuter. Skillnaden blir antennhöjden.
+3. Kör. Pucken sitter på samma ställe hela passet, fritt mot himlen.
+4. Efteråt: 1 minut stilla med pucken på taket, sedan 5 minuter på snön
+   intill bandet. Stäng av pucken innan kortet tas ut.
+5. Skriv upp klockslagen: när schaktningen började och slutade, när spåret
+   drogs.
+
+Förarvyn kan gå samtidigt. Den säger att pucken saknar korrektioner och
+mäter ingenting, men passets start och stopp sparas och maskinen syns på
+kartan.
+
+**Dagen efter:** efterberäkna som barmarken (verktygen och inställningarna
+ligger kvar i Snöprognos mapp `verktyg/rtklib/` och `docs/ppk-lidk.conf`
+tills de flyttats hit), räkna antennhöjden ur stoppen i loggen, och läs in
+.pos-filen i Snökoll: **Pist → Läs in ett efterberäknat pass**. Kortet syns
+för den som får mäta åt maskinen.
+
+Så räknar inläsningen (`efterRakna`, `efterBuntar` i `app/index.html`):
+
+- Bara lägen med fix (Q=1) och höjdosäkerhet högst 5 cm, högst 60 m från
+  spårlinjen, inom de klockslag som står i fälten. Samma gränser som
+  direktmätningen.
+- Antennhöjden skrivs i kortet. **Maskinens rättning (`dh`, `dn`, `de`)
+  läggs inte på**: den är till för direktmätningens referensram.
+- Tiden på rutor och sträckor är mätningens. Ett pass som läses in dagen
+  efter ser inte nymätt ut, och kartan streckar det när det är över ett
+  dygn gammalt.
+- En sträcka som redan har en nyare mätning sparad skrivs inte över. Läs
+  därför in passen i den ordning de kördes, eller i vilken ordning som
+  helst: det äldre passet hoppar över det som det nyare redan mätt.
+- Sammanfattningen visas innan något sparas. Två varningar finns för det
+  som lättast går fel: någon ruta mer än 30 cm under marken (stunden med
+  pucken på marken är med i tiden), och medianen under marken (fel
+  antennhöjd).
+- Varje inläsning blir ett eget pass med `-e` och en tidsstämpel i id:t.
+  Läses filen in igen med rättad antennhöjd byts rutorna och sträckorna,
+  och båda passen står kvar i loggen.
+
+Provat 30 november mot barmarkspasset från 16 november (11 760 lägen): med
+fyrhjulingens antennhöjd blev djupet 0 cm i median över 1 872 rutor och 181
+sträckor, 90 % av rutorna inom −3 till +3 cm. Passet ingår självt i
+barmarken, så det visar att rutorna och höjderna hamnar rätt, inte hur
+noggrann en ny mätning blir. **Inte provat:** ett pass från pistmaskinen.
+
 ## Ordningen framåt
 
 1. **Basen till onocoy** (Kristian). Skapa NTRIP-uppgifterna, se att

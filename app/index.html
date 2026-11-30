@@ -4106,6 +4106,201 @@ function pistTick(){
 }
 setInterval(()=>{if(pist.gar&&pist.pass)pistTick(); else if(current==='pist')pistRita();},1000);
 
+/* ---------- efterberäknat pass ----------
+   Får pucken inga korrektioner under passet sparar den rådata på
+   minneskortet, och läget räknas fram i efterhand mot Swepos (RTKLIB), som
+   barmarken. Resultatet, en .pos-fil, läses in här och blir samma rutor,
+   sträckor och logg som ett pass mätt direkt. Tre skillnader:
+   - Höjderna ligger redan i barmarkens system, så maskinens rättning för
+     direktmätning (dh, dn, de) läggs inte på.
+   - Tiden på rutorna och sträckorna är mätningens, inte inläsningens: ett
+     pass som läses in dagen efter får inte se nymätt ut.
+   - En sträcka som redan har en nyare mätning sparad skrivs inte över. */
+const GPS_UTC_MS=18000;    // GPS-tiden går 18 sekunder före UTC (sedan 2017)
+const EFTER_BUNT=400;      // rutor per sändning
+const KLOCKSLAG=/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/;
+const efterTom=()=>({fil:'',rader:null,fel:'',fran:'',till:'',antenn:'',uppdrag:'pista',msg:'',err:false});
+let efter=efterTom();
+/* RTKLIB:s .pos: datum, klockslag, latitud, longitud, höjd, Q, satelliter,
+   sdn, sde, sdu … Q=1 är fix. Rader utan höjdosäkerhet tas inte med: utan
+   den går det inte att veta om höjden håller. */
+function posLas(text){
+  const rader=[]; let gpst=true, fel='';
+  for(const raw of String(text).split(/\r?\n/)){
+    const l=raw.trim(); if(!l)continue;
+    if(l[0]==='%'){
+      if(/^%\s+UTC\s/.test(l))gpst=false;
+      if(/latitude\(d'"\)/.test(l))fel='Filen har latitud och longitud i grader, minuter och sekunder. Spara den med grader som decimaltal.';
+      continue;
+    }
+    const f=l.split(/\s+/);
+    if(f.length<10||!f[0].includes('/'))continue;
+    const t=Date.parse(f[0].replace(/\//g,'-')+'T'+f[1]+'Z'), lat=+f[2], lon=+f[3], h=+f[4], q=+f[5], sdu=+f[9];
+    if(!Number.isFinite(t)||!(Math.abs(lat)<=90)||!(Math.abs(lon)<=180)||!Number.isFinite(h)||!Number.isFinite(q)||!(sdu>=0))continue;
+    rader.push({t:t-(gpst?GPS_UTC_MS:0),lat,lon,h,q,sdu});
+  }
+  if(!fel&&!rader.length)fel='Hittade inga lägen i filen. Det ska vara en .pos-fil från RTKLIB, med datum och klockslag, latitud och longitud i grader och höjd i meter.';
+  rader.sort((a,b)=>a.t-b.t);
+  return {rader:fel?null:rader,fel};
+}
+function efterTaEmot(text){
+  const r=posLas(text); efter.fel=r.fel; if(r.fel)return;
+  const R=efter.rader=r.rader, c=pistConf();
+  // Förvalet är hela filen. Stunderna med pucken på marken ska bort: det syns i sammanfattningen om de är med.
+  efter.fran=hhmm(new Date(R[0].t)); efter.till=hhmm(new Date(Math.ceil(R[R.length-1].t/60000)*60000));
+  efter.antenn=c?String(c.antenn).replace('.',','):'';
+  efter.uppdrag=pist.uppdrag;
+}
+async function efterFil(f){
+  if(!f)return;
+  efter=efterTom(); efter.fil=String(f.name||'').slice(0,80);
+  if(f.size>40e6)efter.fel='Filen är större än 40 MB. Det är inte en .pos-fil för ett pass.';
+  else try{efterTaEmot(await f.text());}catch(e){efter.fel='Kunde inte läsa filen.';}
+  if(current==='pist')render();
+}
+// Klockslagen som tider, räknat från det dygn filen börjar. Går filen över midnatt hamnar klockslag efter tolv på dygnet efter.
+function efterFonster(){
+  const R=efter.rader; if(!R||!R.length)return null;
+  const d0=new Date(R[0].t), kl=txt=>{
+    const m=KLOCKSLAG.exec(String(txt).trim()); if(!m||+m[1]>23||+m[2]>59||+(m[3]||0)>59)return NaN;
+    return new Date(d0.getFullYear(),d0.getMonth(),d0.getDate(),+m[1],+m[2],+(m[3]||0)).getTime();
+  };
+  let fran=kl(efter.fran), till=kl(efter.till);
+  if(!Number.isFinite(fran)||!Number.isFinite(till))return null;
+  if(fran<R[0].t&&fran+864e5<=R[R.length-1].t)fran+=864e5;
+  if(till<=fran)till+=864e5;
+  return {fran,till};
+}
+/* Från filens lägen till rutor, på samma sätt som pistProv gör medan
+   maskinen kör: bara fix med säker höjd, bara vid spåret, och kommer
+   maskinen tillbaka till en ruta senare gäller den senaste ytan. */
+function efterRakna(){
+  const R=efter.rader, F=efterFonster(), antenn=talTeck(efter.antenn);
+  if(!R||!F||!(antenn>=0&&antenn<=10))return null;
+  const ut={fran:F.fran,till:F.till,antenn,antal:0,sakra:0,nara:0,besok:[],rutor:new Map(),seg:new Map(),djup:[],hoppa:new Set(),t0:null,t1:null};
+  for(const g of R){
+    if(g.t<F.fran||g.t>F.till)continue;
+    ut.antal++;
+    if(g.q!==1||!(g.sdu<=MAT_SDU))continue;
+    ut.sakra++;
+    if(sparAvst(g.lat,g.lon)>PIST_NARA_M)continue;
+    ut.nara++;
+    if(ut.t0==null)ut.t0=g.t;
+    ut.t1=g.t;
+    const [x,y]=barXY(g.lat,g.lon), k=Math.floor(x)+','+Math.floor(y), h=g.h-antenn, a=ut.rutor.get(k);
+    if(a&&g.t-a.t<=PIST_SAMMA_MS){a.sum+=h;a.n++;a.t=g.t;}
+    else{const b={k,sum:h,n:1,t:g.t};ut.rutor.set(k,b);ut.besok.push(b);}
+  }
+  // Djupet per ruta där barmarken är känd, samlat per sträcka om tio meter.
+  for(const [k,a] of ut.rutor){
+    const [gx,gy]=k.split(',').map(Number), bh=barHojdRuta(gx,gy);
+    a.seg=sparSeg(BAR_ORIGO.lat+(gy+.5)/BAR_M.lat,BAR_ORIGO.lon+(gx+.5)/BAR_M.lon);
+    const s=ut.seg.get(a.seg)||ut.seg.set(a.seg,{d:[],t:0}).get(a.seg);
+    s.t=Math.max(s.t,a.t);
+    if(bh!=null){const d=Math.round(a.sum/a.n*1000)-Math.round(bh*1000); s.d.push(d); ut.djup.push(d);}
+  }
+  for(const [seg,s] of ut.seg){
+    const v=pist.strack&&pist.strack[seg];
+    if(v&&Number.isFinite(v.t)&&v.t>Math.round(s.t/1000))ut.hoppa.add(seg);
+  }
+  return ut;
+}
+/* Sändningarna, i den ordning de ska gå. Passets logg får varje besök i en
+   ruta, snöytan bara det senaste. Sträckorna och själva passet går sist, så
+   att ett pass som står i databasen betyder att allt kom fram. Varje
+   inläsning får ett eget pass-id: loggen går inte att skriva över, och en
+   inläsning som görs om med rättad antennhöjd ska inte fastna på det. */
+function efterBuntar(R){
+  const m=pist.maskin, start=Math.round(R.t0), d=new Date(start), p2=n=>String(n).padStart(2,'0');
+  const id=d.getUTCFullYear()+p2(d.getUTCMonth()+1)+p2(d.getUTCDate())+'T'+p2(d.getUTCHours())+p2(d.getUTCMinutes())+p2(d.getUTCSeconds())+'-e'+Date.now().toString(36);
+  const ut=[]; let p={}, bit='', n=0, sistN=-1, forstT=0;
+  const klar=()=>{
+    if(!bit)return;
+    sistN=Math.max(sistN+1,Math.floor((forstT-start)/1000));
+    p['passdata/'+m+'/'+id+'/'+sistN]=bit; ut.push(p); p={}; bit=''; n=0;
+  };
+  for(const b of R.besok){
+    const h=Math.round(b.sum/b.n*1000), t=Math.round(b.t/1000), rad=b.k+','+h+','+t+';';
+    if(n>=EFTER_BUNT||bit.length+rad.length>PIST_BIT_MAX)klar();
+    if(!bit)forstT=b.t;
+    bit+=rad; n++;
+    if(R.rutor.get(b.k)===b&&!R.hoppa.has(b.seg))p['yta/'+b.k]={h,t};
+  }
+  klar();
+  const sist={}, kl=v=>Math.max(-5000,Math.min(20000,v));
+  for(const [seg,s] of R.seg){
+    if(R.hoppa.has(seg)||!s.d.length)continue;
+    sist['strack/'+seg]={d:kl(Math.round(rtkMedian(s.d))),min:kl(Math.min(...s.d)),n:s.d.length,t:Math.round(s.t/1000)};
+  }
+  sist['pass/'+m+'/'+id]={start,slut:Math.round(R.t1),uppdrag:efter.uppdrag,antenn:R.antenn,rutor:R.rutor.size};
+  ut.push(sist);
+  return ut;
+}
+function efterSpara(){
+  const sag=(t,err)=>{efter.msg=t;efter.err=!!err;if(current==='pist')render();};
+  const c=pistConf(), R=efterRakna();
+  if(real&&(pist.konto!=='ja'||!c||c.aktiv!==true))return sag('Det här kontot får inte spara mätningar.',true);
+  if(pist.pass)return sag('Avsluta passet som pågår först.',true);
+  if(real&&(pistKo.length||pist.annans))return sag('Det ligger osända mätningar i kön. Vänta tills de är skickade.',true);
+  if(!R)return sag('Skriv tiderna som klockslag, till exempel 18:05, och antennhöjden i meter.',true);
+  if(real&&!bar.rutor)return sag('Barmarken är inte hämtad än, så djupet går inte att räkna. Försök igen om en stund.',true);
+  if(!R.rutor.size)return sag('Det finns inget att spara i den valda tiden.',true);
+  if(R.t1>Date.now()+60000)return sag('Filens tider ligger i framtiden.',true);
+  if(!tvaTryck('efter',()=>{efter.msg='';}))
+    return sag(`Spara ${R.rutor.size.toLocaleString('sv-SE')} rutor som ${PIST_UPPDRAG[efter.uppdrag].toLowerCase()} ${dm(new Date(R.t0))}? Tryck en gång till.`,true);
+  const B=efterBuntar(R);
+  efter=efterTom();
+  if(!real)return sag('I ?demo sparas ingenting. Det hade blivit '+B.length+' sändningar.');
+  for(const p of B)pistKo.push({p});
+  koSpara();
+  sag('Passet ligger i kön: '+B.length+' sändningar. Håll sidan öppen tills de är skickade.');
+  pistSand();
+}
+function efterAvbryt(){efter=efterTom(); if(current==='pist')render();}
+function efterUppdrag(u){if(!PIST_UPPDRAG[u])return; efter.uppdrag=u; if(current==='pist')render();}
+function efterRita(){const e=document.getElementById('efter_res'); if(e)e.innerHTML=efterResHTML();}
+// Det som blir av filen med tiderna och antennhöjden som står i fälten, innan något sparas.
+function efterResHTML(){
+  const A=efter.rader; if(!A||!A.length)return '';
+  const tal=n=>n.toLocaleString('sv-SE');
+  let h=`<p class="muted small" style="margin:12px 0 0;line-height:1.6">Filen har ${tal(A.length)} lägen, ${dm(new Date(A[0].t))}–${hhmm(new Date(A[A.length-1].t))}.`;
+  const R=efterRakna();
+  if(!R)return h+' Skriv tiderna som klockslag, till exempel 18:05, och antennhöjden i meter.</p>';
+  h+=` I den valda tiden: ${tal(R.antal)} lägen, ${R.antal?Math.round(R.sakra/R.antal*100):0} % med fix och säker höjd${R.sakra-R.nara?', '+tal(R.sakra-R.nara)+' längre än '+PIST_NARA_M+' m från spåret':''}.</p>`;
+  if(!R.rutor.size)return h+`<p class="mt-msg fel">Inget att spara: ${!R.antal?'inga lägen i den valda tiden.':!R.sakra?'ingen fix med säker höjd i den valda tiden.':'inget av det ligger vid spåret.'}</p>`;
+  h+=`<p style="margin:10px 0 0;line-height:1.6;font-size:.9rem"><b>${tal(R.rutor.size)} rutor</b> på ${R.seg.size} av ${sparAntalSeg()} sträckor.`;
+  const varn=[];
+  if(!R.djup.length)h+=' Barmarken är inte känd där, så djupet går inte att räkna.</p>';
+  else{
+    const S=[...R.seg].filter(([,s])=>s.d.length).map(([seg,s])=>({seg,d:rtkMedian(s.d)/1000}));
+    const med=rtkMedian(R.djup)/1000, lagst=Math.min(...R.djup)/1000, tunn=S.reduce((a,b)=>b.d<a.d?b:a), mitt=sparBit(tunn.seg), tunna=S.filter(s=>s.d<PIST_TUNT).length;
+    const var_=mitt&&mitt.length?pistVar(mitt[Math.floor(mitt.length/2)][0],mitt[Math.floor(mitt.length/2)][1]):'';
+    h+=` Snödjup: median <b>${num(med*100,0)} cm</b>, tunnaste sträckan ${num(tunn.d*100,0)} cm ${esc(var_)}, ${tunna} ${tunna===1?'sträcka':'sträckor'} under ${PIST_TUNT*100} cm. Lägsta rutan: ${num(lagst*100,0)} cm.</p>`;
+    if(med<-0.05)varn.push('Snöytan hamnar under marken. Kontrollera antennhöjden.');
+    if(lagst<-0.3)varn.push('Någon ruta ligger mer än 30 cm under marken. Låg pucken på marken inom den valda tiden? Flytta tiderna så att den stunden inte kommer med.');
+  }
+  if(R.hoppa.size)varn.push(`${R.hoppa.size} ${R.hoppa.size===1?'sträcka har':'sträckor har'} redan en nyare mätning sparad och skrivs inte över.`);
+  h+=varn.map(v=>`<p class="mt-msg fel">${v}</p>`).join('');
+  return h+'<p class="muted small" style="margin:10px 0 0;line-height:1.5">Maskinens rättning för direktmätning läggs inte på: en efterberäknad fil ligger redan i barmarkens höjdsystem.</p>';
+}
+function efterHTML(){
+  const R=efter.rader;
+  const falt=(id,etikett,nyckel,extra)=>`<label for="${id}">${etikett}</label><input type="text" id="${id}" value="${esc(efter[nyckel])}" oninput="efter.${nyckel}=this.value;efterRita()"${extra}>`;
+  let h=`<h3>${icon('track','#7dd3fc',15)} Läs in ett efterberäknat pass</h3>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Fick pucken inga korrektioner under passet räknas läget fram i efterhand ur rådatan på minneskortet, mot Swepos. Välj .pos-filen från efterberäkningen. Den blir samma rutor och sträckor som ett pass mätt direkt.</p>
+    <input type="file" id="efter_fil" accept=".pos,.txt" style="display:none" onchange="efterFil(this.files[0])">
+    <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px"><button class="linkbtn fram" onclick="document.getElementById('efter_fil').click()">Välj .pos-fil</button>${efter.fil?`<span class="muted small">${esc(efter.fil)}</span>`:''}</div>`;
+  if(efter.fel)h+=`<p class="mt-msg fel">${esc(efter.fel)}</p>`;
+  if(R&&R.length)h+=falt('efter_fran','Från klockan','fran',' inputmode="numeric" autocomplete="off"')
+    +falt('efter_till','Till klockan','till',' inputmode="numeric" autocomplete="off"')
+    +falt('efter_antenn','Antennhöjd (m), från snöytan under maskinen upp till pucken','antenn',' inputmode="decimal" autocomplete="off"')
+    +`<div class="seg" style="margin-top:12px">${Object.entries(PIST_UPPDRAG).map(([k,t])=>`<button class="${efter.uppdrag===k?'on':''}" onclick="efterUppdrag('${k}')">${t}</button>`).join('')}</div>
+      <div id="efter_res">${efterResHTML()}</div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px"><button class="linkbtn fram"${armad('efter')?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="efterSpara()">${armad('efter')?'Tryck igen för att spara':'Spara passet'}</button><button class="linkbtn" onclick="efterAvbryt()">Avbryt</button></div>`;
+  if(efter.msg)h+=`<p class="mt-msg ${efter.err?'fel':''}">${esc(efter.msg)}</p>`;
+  return h;
+}
+
 /* ---------- det databasen säger ---------- */
 function applyPistKonto(v,nekad){
   if(!real)return;
@@ -4119,7 +4314,7 @@ function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?
 function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(current==='pist')pistRita(); if(current==='map'){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
 function applyPistNat(b){pist.nat=!!b; if(b)pistSand(); if(current==='pist')pistRita();}
 // Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
-function pistRensa(){pist=pistTom();pistKo=[];}
+function pistRensa(){pist=pistTom();pistKo=[];efter=efterTom();}
 
 /* ---------- administratören: maskinen och vilka som får mäta ---------- */
 const talTeck=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.').replace('−','-');return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN;};
@@ -4327,6 +4522,7 @@ function vPist(){
      </div>
    </div>
    ${svar}
+   ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistefter">${efterHTML()}</div>`}
    ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistadmin">${pistAdminHTML()}</div>`:''}
   </div>`;
 }

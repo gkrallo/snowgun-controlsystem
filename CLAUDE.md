@@ -287,6 +287,18 @@ kodgranskningen" nedan.
   dig" (femton rutor om tio meter i färdriktningen). Barmarken, kartan och
   remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat
   med påhittade värden, inte med riktiga mätningar.
+  **Utan korrektioner mäts passet i efterhand** (30 november, inför
+  schaktningen 3 december): pucken loggar rådata, läget räknas fram mot
+  Swepos som barmarken, och .pos-filen läses in under Pist → "Läs in ett
+  efterberäknat pass" (`efterRakna`, `efterBuntar`). Maskinens rättning
+  (`dh`, `dn`, `de`) läggs **inte** på en sådan fil: den ligger redan i
+  barmarkens system. Tiden på rutor och sträckor är mätningens, aldrig
+  inläsningens, och en sträcka med nyare sparad mätning skrivs inte över.
+  Varje inläsning blir ett eget pass (`…-e…`). Reglerna låter ett pass
+  äldre än två dygn skickas om oförändrat men inte ändras; utan det
+  fastnade kön. Provat mot barmarkspasset 16 november (djup 0 cm i median),
+  inte mot ett pass från maskinen. Inte utlagt: **reglerna först, sedan
+  appen**. Ordningen på maskinen står i `docs/rtk-livematning.md`.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

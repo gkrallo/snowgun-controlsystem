@@ -533,3 +533,74 @@ test('maskinens grenar: utan inloggning eller medlemskap går ingenting att läs
     await nekas(las(p, OKANT), 'läsa /' + p + ' med ett okänt lösenordskonto');
   }
 });
+
+test('efterberäknat pass: det appen skickar ur en .pos-fil godtas av reglerna, också flera dygn efteråt', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  await saMaskiner({ antenn: 3, dh: 0.05, dn: 0.4, de: 0.6 });
+  // Rutnätet och sträckorna från proven ovan tas bort, så att det går att räkna vad som kom in.
+  await far(tabort('pist/yta', 'owner'), 'töm rutnätet');
+  await far(tabort('pist/strack', 'owner'), 'töm sträckorna');
+  const app = laddaApp(), sant = [];
+  app.ctx.dammMe = () => ({ uid: 'uid-pb100', namn: 'Maskinen' });
+  app.ctx.pistSkicka = p => { sant.push(JSON.parse(JSON.stringify(p))); return Promise.resolve(); };
+  app.kor('applyPistMaskiner')((await las('pist/maskiner', MASKIN)).val);
+  app.kor('applyPistKonto')((await las('pist/konton/uid-pb100', MASKIN)).val);
+  app.kor('applyPistNat')(true);
+  assert.equal(app.kor('barTaEmot')(JSON.parse(fs.readFileSync(new URL('../app/barmark.json', import.meta.url), 'utf8'))), '');
+  // Tio minuter längs spåret för tre dygn sedan, 35 cm snö, antennen 2,70 m över snön. Tiderna i GPS-tid, som RTKLIB skriver dem.
+  const p2 = (n, l = 2) => String(n).padStart(l, '0'), T0 = Math.floor((Date.now() - 3 * 864e5) / 1000) * 1000;
+  const tid = ms => { const d = new Date(ms + 18000); return `${d.getUTCFullYear()}/${p2(d.getUTCMonth() + 1)}/${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}.${p2(d.getUTCMilliseconds(), 3)}`; };
+  const rader = ['%  GPST                  latitude(deg) longitude(deg)  height(m)   Q  ns   sdn(m)   sde(m)   sdu(m)  sdne(m)  sdeu(m)  sdun(m) age(s)  ratio'];
+  for (let i = 0; i < 10 * 60 * 4; i++) {
+    const m = app.varde(`demoLangsSparet(${i / 4})`), b = app.varde(`barVid(${m.lat},${m.lon},true)`);
+    rader.push(`${tid(T0 + i * 250)}   ${m.lat.toFixed(9)}   ${m.lon.toFixed(9)}   ${((b ? b.h : 127) + 0.35 + 2.7).toFixed(4)}   1  25   0.0050   0.0040   0.0120   0.0031  -0.0084  -0.0194  -2.50  168.7`);
+  }
+  const andas = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)); };
+  const lasIn = async antenn => {
+    sant.length = 0;
+    app.kor('efterTaEmot')(rader.join('\r\n') + '\r\n');
+    app.kor(`efter.antenn=${JSON.stringify(antenn)};efter.uppdrag='spara'`);
+    app.kor('efterSpara()'); app.kor('efterSpara()'); await andas();
+    assert.ok(sant.length >= 3, sant.length + ' sändningar: ' + app.kor('efter.msg'));
+    return sant.slice();
+  };
+  const S = await lasIn('2,70');
+  await nekas(andra('pist', OKANT, S[0]), 'ett okänt konto skickar rutorna');
+  await nekas(andra('pist', ANNAN, S[0]), 'en medlem som inte är tillagd skickar rutorna');
+  await nekas(andra('pist', ANNAN, S[S.length - 1]), 'en medlem som inte är tillagd skickar passet');
+  for (const [i, p] of S.entries()) await far(andra('pist', MASKIN, p), 'sändning ' + (i + 1) + ' av ' + S.length);
+  // Samma sändningar en gång till, som efter ett nätavbrott, går också: annars fastnar kön i telefonen.
+  for (const [i, p] of S.entries()) await far(andra('pist', MASKIN, p), 'sändning ' + (i + 1) + ' skickas om');
+  // Men ett så gammalt pass går inte att ändra, bara att skicka om oförändrat.
+  const passNyckel = Object.keys(S[S.length - 1]).find(k => k.startsWith('pass/'));
+  for (const [falt, v] of [['rutor', 1], ['antenn', 9], ['uppdrag', 'pista'], ['slut', Date.now()], ['svar', 'bra'], ['dh', 1]])
+    await nekas(andra('pist', MASKIN, { [passNyckel + '/' + falt]: v }), 'ändra ' + falt + ' i ett pass äldre än två dygn');
+  await nekas(andra('pist', MASKIN, { [passNyckel]: Object.assign({}, S[S.length - 1][passNyckel], { rutor: 5 }) }), 'skriva om passet med ett annat antal rutor');
+  await nekas(tabort('pist/' + passNyckel, MASKIN), 'ta bort passet');
+  const passen = (await las('pist/pass/pb100', MEDLEM)).val, id = Object.keys(S[S.length - 1]).find(k => k.startsWith('pass/')).split('/')[2];
+  const pass = passen[id];
+  assert.match(id, /^[0-9]{8}T[0-9]{6}-e[a-z0-9]+$/);
+  assert.deepEqual([pass.uppdrag, pass.antenn, pass.start, 'dh' in pass], ['spara', 2.7, T0, false]);
+  assert.ok(pass.start < Date.now() - 48 * 3600e3, 'passet är äldre än de två dygn ett pågående pass får ändras');
+  const yta = (await las('pist/yta', MEDLEM)).val, rutor = Object.values(yta);
+  assert.ok(rutor.length > 700 && rutor.length === pass.rutor, rutor.length + ' rutor i rutnätet, ' + pass.rutor + ' i passet');
+  // Tiden på rutorna är mätningens: för tre dygn sedan, inte nu.
+  assert.ok(rutor.every(r => r.t >= T0 / 1000 && r.t <= T0 / 1000 + 600), JSON.stringify(rutor[0]));
+  const strack = (await far(las('pist/strack', MEDLEM), 'medlem läser sträckorna')).val, str = Object.values(strack);
+  assert.ok(str.length >= 100, str.length + ' sträckor på 1,2 km');
+  assert.ok(str.every(s => s.t <= T0 / 1000 + 600 && Math.abs(s.d - 350) <= 2), JSON.stringify(str[0]));
+  const logg = (await las('pist/passdata/pb100/' + id, MEDLEM)).val;
+  assert.equal(Object.values(logg).join('').split(';').length - 1, rutor.length, 'varje ruta står en gång i passets logg');
+  // Antennhöjden rättas och filen läses in igen: det blir ett nytt pass, och rutorna och sträckorna byts.
+  await new Promise(r => setTimeout(r, 5));
+  app.kor('applyPistStrack')(strack);
+  const S2 = await lasIn('2,75');
+  for (const [i, p] of S2.entries()) await far(andra('pist', MASKIN, p), 'omläsningen, sändning ' + (i + 1));
+  const str2 = Object.values((await las('pist/strack', MEDLEM)).val);
+  assert.ok(str2.length === str.length && str2.every(s => Math.abs(s.d - 300) <= 2), JSON.stringify(str2[0]));
+  assert.equal(Object.keys((await las('pist/pass/pb100', MEDLEM)).val).filter(k => k.includes('-e')).length, 2, 'båda inläsningarna står kvar som pass');
+  // En sändning med en tid i framtiden kommer inte in.
+  const k = Object.keys(S[0]).find(x => x.startsWith('yta/'));
+  await nekas(andra('pist', MASKIN, { [k]: { h: 130000, t: Math.round(Date.now() / 1000) + 3600 } }), 'en ruta mätt om en timme');
+  assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
+});
