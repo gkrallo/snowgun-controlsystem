@@ -26,7 +26,10 @@ och gav 82 inkopplingar. SGC400-3 var senast inkopplad vid en annan brunn
   `-ProvaMoln` kördes på styrdatorn samma kväll, medan bryggan gick, och
   slutade med "Allt stämmer": alla nio raderna OK, också den nya, "Får inte
   ta bort historikpunkter". Reglerna från 28 november är alltså utlagda.
-  Inte provat med version 13: att `brygga-state.json.bak` finns, och det
+  Reservkopian finns: 20:50 hade `brygga-state.json` punkten 19:50 UTC och
+  `.bak` punkten 19:45, i övrigt lika. Räkneverken, stämpeln `bakat` och
+  TT01 vid drift följde med över bytet.
+  Inte provat med version 13: det
   som kräver att något händer — "Styrsystemet står", ett flöde som går till
   noll, och natten då klockan ställs tillbaka. Vad som är nytt:
   - Mellanrummen (hjärtslag, hela nuläget en gång i timmen, timvattnet,
