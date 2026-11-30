@@ -23,8 +23,10 @@ och gav 82 inkopplingar. SGC400-3 var senast inkopplad vid en annan brunn
   är inget fel: var femte minut försöker Windows starta uppgiften igen och
   nekar eftersom den redan går (`IgnoreNew`). "Senast startad" flyttar sig
   av samma skäl, fast bryggan bara startat en gång.
-  Inte provat med version 13: `-ProvaMoln` (med den nya kontrollen att
-  historik inte går att ta bort), att `brygga-state.json.bak` finns, och det
+  `-ProvaMoln` kördes på styrdatorn samma kväll, medan bryggan gick, och
+  slutade med "Allt stämmer": alla nio raderna OK, också den nya, "Får inte
+  ta bort historikpunkter". Reglerna från 28 november är alltså utlagda.
+  Inte provat med version 13: att `brygga-state.json.bak` finns, och det
   som kräver att något händer — "Styrsystemet står", ett flöde som går till
   noll, och natten då klockan ställs tillbaka. Vad som är nytt:
   - Mellanrummen (hjärtslag, hela nuläget en gång i timmen, timvattnet,
