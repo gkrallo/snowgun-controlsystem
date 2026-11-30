@@ -11,11 +11,22 @@ föll bort på kvartsgränsen), journalen går tillbaka till 30 oktober 08:45
 och gav 82 inkopplingar. SGC400-3 var senast inkopplad vid en annan brunn
 än 10 och räknas vid brunnen från 09:53.
 
-- **Version 13 är byggd 28 november efter kodgranskningen, inte installerad
-  än.** Stegen står i `LAS-MIG-FORST.txt` i
-  `brygga-styrdatorn-2026-11-28-v13.zip`. Självtestet går igenom (88
-  kontroller) i Windows PowerShell 5.1 hemma. Inte provat: mot styrsystemets
-  databas, mot Firebase, och `-ProvaMoln`. Vad som är nytt:
+- **Version 13 går på styrdatorn sedan 30 november 20:11** (Kristian),
+  byggd 28 november efter kodgranskningen och installerad enligt
+  `LAS-MIG-FORST.txt` i `brygga-styrdatorn-2026-11-28-v13.zip`. Loggen
+  20:11:48: `Bryggan startar (version 13, konto GSS_Login, skickar till
+  molnet)` och sedan `Hela nuläget, 196 fält`; version 12 skickade sin sista
+  ändring 20:08:56. Den läser alltså databasen och skickar till Firebase,
+  och spärren mot fel dator släpper igenom styrdatorn. Självtestet går
+  igenom (88 kontroller) i Windows PowerShell 5.1 hemma.
+  `-Visa` säger `Resultat: 2147946720` (0x800710E0) medan bryggan går. Det
+  är inget fel: var femte minut försöker Windows starta uppgiften igen och
+  nekar eftersom den redan går (`IgnoreNew`). "Senast startad" flyttar sig
+  av samma skäl, fast bryggan bara startat en gång.
+  Inte provat med version 13: `-ProvaMoln` (med den nya kontrollen att
+  historik inte går att ta bort), att `brygga-state.json.bak` finns, och det
+  som kräver att något händer — "Styrsystemet står", ett flöde som går till
+  noll, och natten då klockan ställs tillbaka. Vad som är nytt:
   - Mellanrummen (hjärtslag, hela nuläget en gång i timmen, timvattnet,
     vattnet per kanon) räknas på UTC. På lokal klocka kunde hjärtslaget
     utebli i upp till en timme natten då klockan ställs tillbaka, och då
@@ -35,7 +46,8 @@ och gav 82 inkopplingar. SGC400-3 var senast inkopplad vid en annan brunn
   - Högst en inloggning i minuten, och en misslyckad sändning ger inte en ny
     inloggning om den förra är yngre än fem minuter.
   - `-ProvaMoln` kontrollerar också att kontot inte kan ta bort historik.
-- **Version 12 går på styrdatorn sedan 28 november 11:20.** Den första
+- **Version 12 gick på styrdatorn från 28 november 11:20 till 30 november
+  20:08.** Den första
   zipfilen (10:35) saknade snökvaliteten och installerades först; den
   ombyggda (11:06) har den. `Select-String -Pattern 'kvalitet'` i
   `brygga.ps1` ger 4 i den rätta. 11:21 hade alla enheter kvalitet 5 utom

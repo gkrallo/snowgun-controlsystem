@@ -39,9 +39,10 @@ november kväll** (reglerna först, sedan appen och `vakt` vid 19:30). Den
 utlagda sidan är kontrollerad utifrån: samma fil som i repot,
 säkerhetshuvudena finns, biblioteken laddas med sina kontrollsummor,
 förslagssidorna svarar 404, och Firebases egna sidor för inloggningen
-(`/__/auth/…`) har ingen ramspärr. **Bryggan 13 är inte installerad** — se
-`/live/meta/version`; larmet "Styrsystemet står" och fem minuters gräns i
-appen kräver den. Kristian provade inloggningen och en provnotis efter
+(`/__/auth/…`) har ingen ramspärr. **Bryggan 13 går på styrdatorn sedan 30
+november 20:11** (se `bridge/README.md`); larmet "Styrsystemet står" och fem
+minuters gräns i appen kräver den, och är inte sedda i verkligheten än.
+Kristian provade inloggningen och en provnotis efter
 utläggningen samma kväll: båda fungerade.
 Kristian bestämde samma kväll: förslagssidorna bara på
 förhandslänken (`forslag/`), Vattenråd märks som skiss, dammens läckage och
@@ -49,9 +50,9 @@ reservtakt är fasta värden lika för alla, ett pushlarm när styrsystemet
 står, och översiktens besked "Läget nu" (nedan). Se "Mönster efter
 kodgranskningen" nedan.
 
-- **Bryggan** (`bridge/brygga.ps1`, version 12 på styrdatorn sedan 28
-  november 11:20, med TT01 vid drift och snökvaliteten per enhet; version
-  13 är byggd 28 november men inte installerad, se `bridge/README.md`) går på
+- **Bryggan** (`bridge/brygga.ps1`, version 13 på styrdatorn sedan 30
+  november 20:11, se `bridge/README.md`; TT01 vid drift och snökvaliteten
+  per enhet kom med version 12) går på
   styrdatorn som en
   schemalagd uppgift, läser var 20:e sekund och skickar bara ändringar.
   **Den går med `GSS_Login` enligt ett uttalat avsteg** — leverantören har
