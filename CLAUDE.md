@@ -377,7 +377,7 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
 - **`?demo` rör aldrig riktig data** och säger EXEMPELDATA.
 - **Prov före varje incheckning**, från repots rot:
 
-      node --test test/app.test.mjs test/sw.test.mjs
+      node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs
       firebase emulators:exec --only database --project demo-snokoll "node --test test/regler.test.mjs"
       cd functions; npm test
       powershell -ExecutionPolicy Bypass -File bridge\brygga.ps1 -Sjalvtest
@@ -493,7 +493,9 @@ de gamla exempelsiffrorna.
   vid spåret. Nya pass räknas fram i Snöprognos verktyg tills de flyttats.
 - `forslag/` — klickbara förslag med påhittad data: `pist.html` (förslag 1),
   `pist-mobil.html` (förslag 2, med uppdrag och pass), `planering.html`
-  (förslag 3, när ska vi schakta, pista och spåra, efter SLF:s handbok) och
+  (förslag 3, när ska vi schakta, pista och spåra, efter SLF:s handbok),
+  `sparkarta.html` (förslag 5, spårkarta med höjdprofil för gästerna,
+  1 december; platsernas lägen är gissade tills Kristian bekräftat dem) och
   startsidan `forslag.html`. **Ligger inte under `app/` och läggs aldrig på
   snow.pettersson.app** (Kristian, 28 november): bara på förhandslänken, med
   `firebase hosting:channel:deploy forslag --expires 30d --config
@@ -510,7 +512,9 @@ de gamla exempelsiffrorna.
 - `docs/` — granskningen, arkitekturen, planen, användarhanteringen, idéerna.
 - `test/` — prov av appen (`app.test.mjs`, `app-ram.mjs`), service workern
   och inställningarna (`sw.test.mjs`) och reglerna mot emulatorn
-  (`regler.test.mjs`). Ligger utanför `app/` och läggs aldrig ut.
+  (`regler.test.mjs`). `sparkarta-data.mjs` räknar spårkartans höjdprofil
+  ur barmarken, och `sparkarta.test.mjs` fälls om sidan och barmarken går
+  isär. Ligger utanför `app/` och läggs aldrig ut.
 - `functions/vakt.js` — vaktens ordning (läs, bedöm, spara, skicka) utan
   Firebase; `functions/index.js` är bara kopplingen till Firebase.
 

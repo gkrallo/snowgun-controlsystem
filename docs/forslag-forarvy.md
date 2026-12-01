@@ -112,6 +112,63 @@ prognosappen inte hämtar i dag. Snötillverkningen per brunn kommer från
 bryggan (`/vattenTimme`, våttemperaturen i `/hist`), passen och svaren från
 förarvyn. Tiderna då spåret är öppet (08–21) är påhittade.
 
+## Förslag 5, spårkartan för gästerna (1 december)
+
+`forslag/sparkarta.html`. Kristian visade Täby IS spårsida som förebild
+1 december och räknade upp vad vår karta behöver: höjdprofilen under
+kartan, start och mål vid brunn 6, toalett och värmestuga i samma byggnad
+som pistmaskingaraget, parkering på stora ytan vid garaget, genvägen i norra
+vändslingan (för den som vill slippa backen ned och upp), och landsvägen,
+Råda Vy och Rådåsgården (LVSK:s klubbstuga med dusch, omklädningsrum och
+bastu) för att känna igen sig. Spåret är öppet 06–22.
+
+- **Kartan** (MapLibre, kartunderlag från OpenFreeMap, som bygger på
+  OpenStreetMap): spåret med åkriktning, platserna som märken med en
+  förklaring under, och en knapp för flygbilden. Två val: hela varvet, eller
+  varvet med genvägen.
+- **Höjdprofilen** är riktig. Den räknas ur `app/barmark.json` av
+  `test/sparkarta-data.mjs`, var tionde meter längs spårlinjen, och ligger
+  inskriven i sidan. Ett prov fälls om sidan och barmarken går isär; kör då
+  `node test/sparkarta-data.mjs --skriv`. Höjderna visas som ungefärliga
+  meter över havet: barmarkens ellipsoidhöjd minus 33,28 m (geoiden enligt
+  EGM2008 vid spåret; Sveriges egen modell skiljer några decimeter).
+  Varvet är 2,3 km med 20 m stigning, lägst 78 och högst 97 m över havet.
+  Backarna (minst 2 % lutning och tre meters höjdskillnad) färgas, med den
+  brantaste biten om 50 meter i procent: ned i norra slingan är 8 %, upp
+  ur den 7 %.
+- **Pistmaskinen** är påhittad. När den är ute visas var på spåret den är,
+  och rubriken säger det. Ett läge äldre än en minut heter "sågs senast",
+  och efter en halvtimme visas det inte alls.
+- **Åkaren** är en illustration som följer varvet på kartan och i profilen
+  när spåret är öppet och maskinen står. Sidan säger att det är en
+  illustration. Den visas inte för den som bett telefonen om mindre rörelse.
+- **Öppettiden** räknas i svensk tid. Rubriken säger "Öppettid nu", inte att
+  spåret är åkbart: om det finns snö och är spårat hör till förslag 4.
+- **"Prova lägena"** längst ner finns bara i förslaget och visar sidan när
+  maskinen kör, när kontakten tappats och på natten.
+
+**Lägen som är gissade** och ska bekräftas av Kristian (streckad kant på
+kartan, `osaker:true` i sidan): värmestugan och parkeringen (byggnaden och
+grusplanen väster om spåret vid brunn 6, ur flygbilden), Rådåsgården
+(byggnaden 560 m väster om spåret, den enda OpenStreetMap har där), Råda Vy
+(utsiktsplatsen i OpenStreetMap, sydost om brunn 1) och genvägen (rakt över
+halsen på norra slingan, där barmarken har mätt mark mellan benen). Med
+`?placera` i adressen går märkena att dra rätt, och lägena att kopiera.
+
+**Att bestämma (Kristian):**
+
+- **Pistmaskinen för allmänheten.** Beslutet 28 november för `/publikt` var
+  "ingen maskin i realtid". Förslaget visar hur det skulle se ut om det
+  ändras: bara var på spåret maskinen är, per tio meter, utan namn, och
+  aldrig utanför spåret. Ungefär `/publikt/maskin = {seg, t, uppdrag}`.
+  Inget är byggt och inga regler skrivna. Förarna bör få säga sitt först.
+- **Åkriktningen**, och åt vilket håll varvet börjar vid brunn 6. Sidan
+  följer spårlinjens ordning: söderut först.
+- **Kartunderlaget.** OpenFreeMap är fritt att använda. Om Esris flygbild
+  får ligga på en publik sida är inte kontrollerat.
+- **Hur sidan hör ihop med förslag 4** (spårläget med 3D-bilden), som
+  ligger kvar på grenen `claude/lucid-wu-02ffe1`.
+
 ## Dela förslagen med förarna
 
 `forslag/forslag.html` är startsidan, med en knapp per förslag. Förslagen

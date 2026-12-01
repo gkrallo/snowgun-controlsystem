@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spårkartan — förslag 5</title>
+<meta name="description" content="Karta och höjdprofil för Sparbanksspåret: start och mål, värmestuga, parkering och var pistmaskinen är.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1320" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="./kanon-192.png">
+<!--
+  SPÅRKARTAN, FÖRSLAG 5 (1 december 2026)
+
+  En karta för gästerna, efter Kristians synpunkter 1 december (förebild:
+  Täby IS spårsida): spåret med åkriktning, start och mål, värmestuga,
+  parkering, Rådåsgården och Råda Vy, och höjdprofilen under kartan. När
+  pistmaskinen är ute visas var på spåret den är. När den står och spåret är
+  öppet följer en tecknad åkare varvet på kartan och i profilen.
+
+  RIKTIGT: spåret (appens TRACK) och höjdprofilen, som räknas ur vår egen
+  inmätning av marken (app/barmark.json) av test/sparkarta-data.mjs.
+  PÅHITTAT: pistmaskinen. Den körs av knapparna "Prova lägena" längst ner.
+  UNGEFÄRLIGT, ska bekräftas av Kristian: var värmestugan, parkeringen,
+  Rådåsgården och Råda Vy ligger, och var genvägen går. De är märkta
+  osaker:true nedan. Öppna sidan med ?placera i adressen för att dra dem
+  rätt och kopiera lägena.
+
+  Sidan loggar inte in och skriver ingenting någonstans.
+
+  ATT BESTÄMMA (Kristian)
+  - Pistmaskinen för allmänheten. Beslutet 28 november för den publika delen
+    (/publikt, förslag 4) var "ingen maskin i realtid". Det här förslaget
+    visar hur det skulle se ut om det ändras: bara var på spåret maskinen är,
+    per tio meter, utan namn, och aldrig utanför spåret (förarvyn skickar
+    redan inget läge mer än 60 m från spårlinjen). Ungefär:
+      /publikt/maskin   {seg, t, uppdrag}
+    Inget är byggt, och inga regler är skrivna.
+  - Åkriktningen och åt vilket håll varvet börjar vid brunn 6. Här följer
+    det spårlinjens ordning: söderut först.
+  - Kartunderlaget. Kartan kommer från OpenFreeMap (fri att använda, bygger
+    på OpenStreetMap). Flygbilden är Esris, och om den får ligga på en publik
+    sida är inte kontrollerat.
+  - Hur sidan hör ihop med förslag 4 (spårläget), som ligger på en egen gren.
+-->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<style>
+:root{
+  color-scheme:light;
+  --plan:#f4f6f9; --yta:#ffffff; --yta2:#f1f4f8; --text:#0f1b2d; --dov:#4b5b70; --dov2:#768396;
+  --kant:#0f1b2d1f; --kant2:#0f1b2d33; --rutn:#e3e7ee; --axel:#b9c0cb;
+  --spar:#104281; --sparkant:#ffffff; --upp:#e34948; --ner:#2a78d6;
+  --mark:#0f1b2d; --markink:#ffffff; --maskin:#b45309; --varn:#8a5a00; --varnbg:#fff4d6;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --plan:#0b1320; --yta:#131d2e; --yta2:#1a2740; --text:#eef3fa; --dov:#b3c0d2; --dov2:#8493a8;
+    --kant:#ffffff24; --kant2:#ffffff3d; --rutn:#243044; --axel:#3a4960;
+    --spar:#86b6ef; --sparkant:#0b1320; --upp:#e66767; --ner:#3987e5;
+    --mark:#eef3fa; --markink:#0f1b2d; --maskin:#f59e0b; --varn:#fde68a; --varnbg:#42200699;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--plan);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.sida{max-width:980px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 40px;display:grid;gap:14px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.klubb span{display:block;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dov);font-weight:700}
+.klubb h1{margin:2px 0 0;font-size:1.75rem;line-height:1.1;letter-spacing:-.01em}
+.proto{flex:0 0 auto;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border-radius:999px;
+  background:var(--varnbg);border:1px solid #d9770688;color:var(--varn);text-align:center;line-height:1.3;max-width:11em}
+
+/* ---------- läget just nu ---------- */
+.lage{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--yta);border:1px solid var(--kant)}
+.lage .prick{width:12px;height:12px;border-radius:50%;background:var(--dov2);grid-row:span 2;align-self:center}
+.lage.oppet .prick{background:#0ca30c;box-shadow:0 0 0 5px #0ca30c2e}
+.lage.kor .prick{background:var(--maskin);box-shadow:0 0 0 5px color-mix(in srgb,var(--maskin) 22%,transparent);animation:puls 2s ease-in-out infinite}
+.lage.nyss .prick{background:transparent;border:2px dashed var(--dov2)}
+.lage b{font-size:1.12rem;line-height:1.25}
+.lage span{color:var(--dov);font-size:.94rem;line-height:1.4}
+@keyframes puls{50%{box-shadow:0 0 0 10px transparent}}
+
+/* ---------- kortet med karta och profil ---------- */
+.kort{background:var(--yta);border:1px solid var(--kant);border-radius:20px;overflow:hidden}
+.kartram{position:relative;background:var(--yta2)}
+#karta{height:min(64vh,560px);min-height:360px}
+.kartfel{margin:0;padding:40px 24px;text-align:center;color:var(--dov)}
+.val{position:absolute;left:12px;top:12px;z-index:3;display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--yta);border:1px solid var(--kant);box-shadow:0 2px 10px #0002}
+.val button{height:38px;padding:0 15px;border-radius:999px;border:0;background:transparent;font-weight:700;font-size:.92rem;cursor:pointer;color:var(--text)}
+.val button[aria-pressed="true"]{background:var(--spar);color:var(--sparkant)}
+.rund{position:absolute;right:12px;top:12px;z-index:3;height:40px;padding:0 14px 0 11px;border-radius:999px;border:1px solid var(--kant);background:var(--yta);
+  display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:.88rem;cursor:pointer;box-shadow:0 2px 10px #0002}
+.rund[aria-pressed="true"]{background:var(--mark);color:var(--markink)}
+.plats{width:34px;height:34px;border-radius:11px;padding:0;display:grid;place-items:center;cursor:pointer;background:var(--mark);color:var(--markink);
+  border:2px solid var(--yta);box-shadow:0 2px 8px #0005}
+.plats.start{background:var(--spar);color:var(--sparkant)}
+.plats.osaker{border-style:dashed}
+.pbok{font-weight:800;font-size:1.05rem;line-height:1}
+.plats .skylt{display:none;position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);width:max-content;max-width:210px;text-align:left;
+  background:var(--yta);color:var(--text);border:1px solid var(--kant2);border-radius:12px;padding:8px 11px;font-size:.84rem;line-height:1.35;box-shadow:0 6px 20px #0004;cursor:default}
+.plats .skylt b{display:block;font-size:.92rem}
+.plats .skylt span{color:var(--dov)}
+.plats.vald .skylt{display:block}
+.lopare{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2px solid var(--yta);box-shadow:0 2px 10px #0006;pointer-events:none}
+.lopare.akare{background:var(--spar);color:var(--sparkant)}
+.lopare.maskin{background:var(--maskin)}
+.lopare.maskin::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid var(--maskin);opacity:.55;animation:ring 2s ease-out infinite}
+.lopare.maskin.tyst{background:var(--dov2);border-style:dashed}
+.lopare.maskin.tyst::after{display:none}
+@keyframes ring{from{transform:scale(.7);opacity:.7}to{transform:scale(1.25);opacity:0}}
+.pekare{width:16px;height:16px;border-radius:50%;background:var(--yta);border:4px solid var(--spar);box-shadow:0 0 0 2px var(--yta);pointer-events:none}
+.handtag{width:22px;height:22px;border-radius:50%;background:#f59e0b;border:3px solid #fff;box-shadow:0 2px 8px #0006;cursor:grab}
+
+.inne{padding:16px 18px 18px}
+.fakta{display:flex;flex-wrap:wrap;gap:14px 30px}
+.fakta div{min-width:0}
+.fakta small{display:block;color:var(--dov);font-size:.8rem;font-weight:600}
+.fakta b{display:block;font-size:1.28rem;line-height:1.2;margin-top:2px;white-space:nowrap}
+.fakta b i{font-style:normal;font-size:.8rem;font-weight:600;color:var(--dov)}
+.besk{margin:12px 0 0;color:var(--dov);font-size:.95rem;line-height:1.45}
+.profil{position:relative;margin-top:14px;outline-offset:4px;touch-action:pan-y}
+.profil svg{display:block;width:100%;overflow:visible}
+.profil text{font-family:inherit;fill:var(--dov2);font-size:11.5px}
+.profil .proc{fill:var(--text);font-weight:700}
+.tips{position:absolute;top:0;left:0;pointer-events:none;background:var(--yta);border:1px solid var(--kant2);border-radius:10px;padding:6px 10px;font-size:.82rem;line-height:1.35;
+  white-space:nowrap;box-shadow:0 6px 18px #0003;color:var(--dov)}
+.tips b{color:var(--text);font-size:.95rem}
+.not{margin:8px 0 0;color:var(--dov2);font-size:.82rem;line-height:1.45}
+.nyckel{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:-1px;margin:0 5px 0 0}
+details{margin-top:10px;font-size:.9rem}
+summary{cursor:pointer;color:var(--dov);font-weight:600;padding:6px 0}
+table{border-collapse:collapse;width:100%;margin-top:6px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rutn);font-size:.88rem}
+th{color:var(--dov);font-weight:600}
+.platser{list-style:none;margin:0;padding:14px 18px 16px;border-top:1px solid var(--kant);display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 16px}
+.platser button{display:grid;grid-template-columns:34px 1fr;gap:11px;align-items:center;width:100%;text-align:left;padding:6px;border:0;border-radius:12px;background:transparent;cursor:pointer}
+.platser button:hover{background:var(--yta2)}
+.platser .ik{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--mark);color:var(--markink)}
+.platser .ik.start{background:var(--spar);color:var(--sparkant)}
+.platser b{display:block;font-size:.96rem}
+.platser span{display:block;color:var(--dov);font-size:.84rem;line-height:1.35}
+.platser .linje{width:34px;height:34px;display:grid;place-items:center}
+
+/* ---------- bara i förslaget ---------- */
+.prov{padding:14px 16px;border-radius:16px;border:1.5px dashed #d9770699;background:var(--varnbg)}
+.prov h2{margin:0;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--varn)}
+.prov p{margin:6px 0 10px;color:var(--dov);font-size:.9rem;line-height:1.45}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--kant2);background:var(--yta);font-weight:700;font-size:.9rem;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--mark);color:var(--markink);border-color:var(--mark)}
+.prov textarea{width:100%;min-height:150px;margin-top:10px;border-radius:10px;border:1px solid var(--kant2);background:var(--yta);color:var(--text);padding:10px;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+footer{color:var(--dov2);font-size:.84rem;line-height:1.55;padding:0 4px}
+footer b{color:var(--dov)}
+footer a{color:inherit}
+
+/* Kartans egna knappar, så att de följer mörkt läge. */
+.maplibregl-ctrl-group{background:var(--yta)!important;border-radius:12px!important;overflow:hidden}
+.maplibregl-ctrl-group button{width:38px!important;height:38px!important}
+.maplibregl-ctrl-group button+button{border-top:1px solid var(--kant)!important}
+.maplibregl-ctrl-scale{background:color-mix(in srgb,var(--yta) 75%,transparent)!important;color:var(--text)!important;border-color:var(--text)!important}
+@media (prefers-color-scheme:dark){ .maplibregl-ctrl-group .maplibregl-ctrl-icon{filter:invert(1)} }
+@media (max-width:520px){
+  .klubb h1{font-size:1.5rem}
+  #karta{height:58vh}
+  .val button{padding:0 12px;font-size:.88rem}
+  .rund span{display:none} .rund{padding:0 11px}
+  .inne{padding:14px 14px 16px}
+  .fakta{gap:12px 22px} .fakta b{font-size:1.15rem}
+  .platser{padding:12px 10px 14px}
+}
+@media (prefers-reduced-motion:reduce){ .lage.kor .prick,.lopare.maskin::after{animation:none} }
+</style>
+</head>
+<body>
+<div class="sida">
+  <header>
+    <div class="klubb"><span>Lidköpings VSK · Sparbanksspåret</span><h1>Spårkartan</h1></div>
+    <span class="proto">Förslag 5 · pistmaskinen är påhittad</span>
+  </header>
+
+  <section class="lage" id="lage" aria-live="polite"></section>
+
+  <section class="kort">
+    <div class="kartram" id="kartram">
+      <div id="karta" role="application" aria-label="Karta över Sparbanksspåret"></div>
+      <div class="val" role="group" aria-label="Välj slinga">
+        <button type="button" data-varv="hela" aria-pressed="true">Hela varvet</button>
+        <button type="button" data-varv="genvag" aria-pressed="false">Med genvägen</button>
+      </div>
+      <button type="button" class="rund" id="flyg" aria-pressed="false" aria-label="Visa flygbild">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Flygbild</span>
+      </button>
+    </div>
+    <div class="inne">
+      <div class="fakta" id="fakta"></div>
+      <p class="besk" id="besk"></p>
+      <div class="profil" id="profil" tabindex="0" role="img" aria-label="Höjdprofil för varvet. Piltangenterna flyttar markören."></div>
+      <p class="not"><i class="nyckel" style="background:var(--upp)"></i>uppför <i class="nyckel" style="background:var(--ner);margin-left:10px"></i>utför. Procenten är backens brantaste 50 meter. Höjderna är ungefärliga meter över havet, ur vår egen inmätning av marken.</p>
+      <details><summary>Backarna som tabell</summary><div id="tabell"></div></details>
+    </div>
+    <ul class="platser" id="platser"></ul>
+  </section>
+
+  <section class="prov" id="prov">
+    <h2>Bara i förslaget · prova lägena</h2>
+    <p>Pistmaskinen här är påhittad. Knapparna visar hur sidan ser ut i de olika lägena.</p>
+    <div class="chips" id="chips" role="group" aria-label="Prova lägena"></div>
+  </section>
+
+  <section class="prov" id="placera" hidden>
+    <h2>Placera platserna</h2>
+    <p>Dra en markering dit den ska stå. De gula prickarna är genvägens ändar. Kopiera sedan rutan nedan och skicka den till den som bygger sidan. Det du drar sparas bara i den här webbläsaren.</p>
+    <div class="chips"><button type="button" id="kopiera">Kopiera lägena</button><button type="button" id="aterstall">Börja om</button></div>
+    <textarea id="lagen" readonly aria-label="Platsernas lägen"></textarea>
+  </section>
+
+  <footer id="fot"></footer>
+</div>
+
+<script id="rakna">
+'use strict';
+/* ==========================================================================
+   RÄKNINGEN. Inget här rör sidan, så att det går att prova i Node
+   (test/sparkarta.test.mjs).
+   ========================================================================== */
+/* DATA-START: spårlinjen och markens höjd var tionde meter. Skrivs av test/sparkarta-data.mjs, ändra inte för hand. */
+const SPARDATA={"geoid":33.28,"steg":10,"linje":[[58.506845,13.08698],[58.506848,13.08674],[58.506828,13.086504],[58.506787,13.086351],[58.506749,13.086277],[58.506694,13.086191],[58.50658,13.086087],[58.506493,13.086054],[58.506331,13.086041],[58.506153,13.086079],[58.505977,13.08615],[58.505896,13.086221],[58.50577,13.086415],[58.505593,13.086649],[58.505413,13.086933],[58.505274,13.087089],[58.505176,13.087173],[58.50509,13.087226],[58.504774,13.087351],[58.504565,13.087454],[58.504481,13.087511],[58.504299,13.087658],[58.503895,13.087944],[58.503809,13.087995],[58.503649,13.088037],[58.503559,13.088046],[58.503489,13.088022],[58.503412,13.087933],[58.503395,13.087926],[58.503368,13.087923],[58.503324,13.087943],[58.50328,13.087944],[58.503247,13.087918],[58.50318,13.087832],[58.503073,13.087744],[58.502829,13.087489],[58.502702,13.0874],[58.502649,13.087388],[58.502595,13.087393],[58.502543,13.087413],[58.50244,13.087477],[58.502279,13.087627],[58.502096,13.087874],[58.501946,13.088121],[58.501892,13.088182],[58.501842,13.08822],[58.501773,13.088254],[58.50171,13.088268],[58.501577,13.088234],[58.501384,13.088158],[58.501259,13.088123],[58.501197,13.088121],[58.501027,13.088153],[58.500879,13.088224],[58.500669,13.088374],[58.500421,13.088577],[58.500287,13.088715],[58.500229,13.08876],[58.500158,13.088779],[58.49996,13.088776],[58.499873,13.088811],[58.499841,13.088843],[58.499816,13.088892],[58.499806,13.088957],[58.499806,13.089042],[58.499838,13.089164],[58.499876,13.089236],[58.499961,13.089288],[58.500006,13.089288],[58.50005,13.089274],[58.500097,13.089225],[58.500209,13.088981],[58.500251,13.088915],[58.500303,13.08885],[58.50052,13.088644],[58.500669,13.088486],[58.500832,13.088385],[58.500973,13.088277],[58.501034,13.088243],[58.501212,13.088206],[58.501266,13.088204],[58.501472,13.088229],[58.501621,13.088288],[58.501737,13.088317],[58.501817,13.088314],[58.501924,13.088281],[58.501956,13.08825],[58.502013,13.088167],[58.50212,13.087959],[58.502177,13.087876],[58.502426,13.087604],[58.5025,13.087544],[58.502613,13.087485],[58.502702,13.087494],[58.502802,13.087569],[58.503182,13.087957],[58.503382,13.08811],[58.503531,13.08817],[58.503585,13.088182],[58.503742,13.088118],[58.503846,13.088063],[58.504075,13.08791],[58.504433,13.087633],[58.504859,13.087428],[58.505061,13.087349],[58.505207,13.087261],[58.505354,13.087134],[58.505486,13.086987],[58.505646,13.086767],[58.505829,13.086489],[58.505918,13.086374],[58.505997,13.086294],[58.506047,13.086255],[58.506151,13.086204],[58.506374,13.086142],[58.506472,13.086139],[58.50656,13.086171],[58.506649,13.086252],[58.506749,13.086424],[58.506775,13.086492],[58.506811,13.086686],[58.50682,13.08677],[58.506823,13.08701],[58.506802,13.087298],[58.506813,13.087486],[58.506834,13.08767],[58.50694,13.088198],[58.506966,13.088468],[58.50696,13.088776],[58.506908,13.08905],[58.506862,13.089217],[58.506817,13.089345],[58.50677,13.089448],[58.506673,13.089626],[58.506627,13.089731],[58.506596,13.08991],[58.506595,13.090098],[58.506616,13.090229],[58.50665,13.090387],[58.5067,13.090509],[58.506755,13.090621],[58.506834,13.090703],[58.506885,13.090736],[58.50692,13.090749],[58.506992,13.090745],[58.507097,13.090702],[58.507201,13.090601],[58.507478,13.090194],[58.507537,13.090087],[58.507564,13.090019],[58.507581,13.089922],[58.507587,13.089786],[58.50757,13.089635],[58.50756,13.089588],[58.507532,13.08952],[58.507482,13.089447],[58.507449,13.089422],[58.50737,13.089394],[58.507201,13.089355],[58.507152,13.089313],[58.507126,13.089267],[58.507099,13.089103],[58.507033,13.088785],[58.507008,13.088585],[58.506995,13.088312],[58.506982,13.088177],[58.50694,13.087914],[58.506879,13.087591],[58.506853,13.087409],[58.506837,13.087189],[58.506845,13.08698]],"hojd":[89.4,89.6,89.8,89.9,89.9,89.9,89.8,89.5,89.4,89.3,89.4,89.4,89.2,88.9,88.9,89,89,89.1,89.2,89.4,89.6,89.9,90.3,90.6,90.8,91.1,91.4,91.6,91.8,92.1,92.3,92.5,92.6,92.6,92.7,92.5,92.4,92.3,92.3,92.2,92.1,92.1,92.1,92.1,92.3,92.3,92.2,92.3,92.6,92.9,93.2,93.4,93.5,93.6,93.7,93.7,93.6,93.6,93.5,93.4,93.5,93.5,93.7,93.8,94.1,94.4,94.7,95,95.2,95.6,96,96.2,96.2,96.3,96.8,97.1,97.1,97.2,97.2,97.1,97.3,97.1,96.9,96.9,97,97.3,97.6,97.5,97,96.2,95.5,95.6,96,96.2,96.8,96.9,96.8,96.9,97,97,96.9,96.9,96.9,96.7,96.8,96.4,96.3,96.2,96.1,95.8,95.5,95.2,94.8,94.6,94.2,93.9,93.8,93.7,93.7,93.5,93.5,93.4,93.5,93.4,93.4,93.5,93.5,93.4,93.1,93,92.7,92.4,92.3,92.1,92,92,92,92.2,92,92.1,92.3,92.3,92.3,92.4,92.6,92.7,92.8,92.8,92.5,92.3,92,91.7,91.5,91.3,91.2,90.9,90.5,90.2,89.9,89.6,89.2,89.1,88.8,88.9,88.8,88.9,89,89.2,89.3,89.4,89.3,89.4,89.7,89.8,89.9,89.7,89.7,89.5,89.3,89.3,89.2,89.1,89,88.8,88.6,88.3,87.9,87.2,86.4,85.9,85.5,85.1,84.9,84.7,84.5,84.3,83.8,82.9,82,81,80.2,79.6,79.1,78.6,78.3,77.9,77.7,77.8,78,78.2,78.3,78.8,79.7,80.5,81.2,81.8,82.5,83,83.6,84,84.7,85.3,86,86.5,87.2,87.8,88.3,88.6,88.9,89.1,89,89.2,89.3,89.3]};
+/* DATA-END */
+
+/* Platserna. osaker:true betyder att läget är en gissning ur flygbilden
+   eller OpenStreetMap och ska bekräftas (dra dem rätt med ?placera). */
+const PLATSER=[
+  {id:'start', namn:'Start och mål', text:'Vid brunn 6.', lat:58.5031421, lon:13.0880276, ikon:'flagga'},
+  {id:'stuga', namn:'Värmestuga och toalett', text:'I samma byggnad som pistmaskingaraget.', lat:58.503865, lon:13.086598, ikon:'hus', osaker:true},
+  {id:'parkering', namn:'Parkering', text:'Stora ytan vid pistmaskingaraget.', lat:58.503636, lon:13.086201, ikon:'p', osaker:true},
+  {id:'radasgarden', namn:'Rådåsgården', text:'LVSK:s klubbstuga. Dusch, omklädningsrum och bastu.', lat:58.506413, lon:13.078243, ikon:'dusch', osaker:true},
+  {id:'radavy', namn:'Råda Vy', text:'Utkiksplats.', lat:58.499282, lon:13.090056, ikon:'utsikt', osaker:true},
+];
+/* Genvägen i norra vändslingan: mellan spårets två ben, så att man slipper
+   backen ned och upp. Ändarna läggs på närmaste ställe på spårlinjen. */
+const GENVAG={fran:{lat:58.506819,lon:13.089330}, till:{lat:58.507150,lon:13.089300}, osaker:true};
+const OPPET={fran:6, till:22};            // öppet 06–22, svensk tid
+const MASKIN_FARSK_MS=60000;              // äldre läge än så visas inte som "kör nu"
+const MASKIN_NYSS_MS=30*60000;            // och efter en halvtimme inte alls
+const UPPDRAG={schakta:'schaktar', pista:'pistar', spara:'drar spår', transport:'är på väg'};
+
+const ORIGO={lat:58.503781, lon:13.087922};   // brunn 7, som barmarken
+const M=(()=>{const p=ORIGO.lat*Math.PI/180;
+  return {lat:111132.92-559.82*Math.cos(2*p)+1.175*Math.cos(4*p), lon:111412.84*Math.cos(p)-93.5*Math.cos(3*p)};})();
+const tillXY=(lat,lon)=>[(lon-ORIGO.lon)*M.lon,(lat-ORIGO.lat)*M.lat];
+const tillLL=(x,y)=>[ORIGO.lat+y/M.lat, ORIGO.lon+x/M.lon];
+
+// Spårlinjen i meter, med sträckan längs den. Linjen är ett slutet varv.
+const SPAR=(()=>{const P=SPARDATA.linje.map(([la,lo])=>tillXY(la,lo)); let s=0;
+  return P.map((p,i)=>{if(i)s+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]);return {x:p[0],y:p[1],s};});})();
+const SPAR_L=SPAR[SPAR.length-1].s;
+const varvS=s=>((s%SPAR_L)+SPAR_L)%SPAR_L;
+function vidS(s){
+  s=varvS(s); let lo=0, hi=SPAR.length-1;
+  while(hi-lo>1){const m=(lo+hi)>>1; if(SPAR[m].s<=s)lo=m; else hi=m;}
+  const a=SPAR[lo], b=SPAR[hi], f=(s-a.s)/((b.s-a.s)||1);
+  return [a.x+f*(b.x-a.x), a.y+f*(b.y-a.y)];
+}
+function hojdS(s){
+  s=varvS(s); const H=SPARDATA.hojd, st=SPARDATA.steg, n=H.length, i=Math.floor(s/st);
+  if(i>=n-1){const s0=(n-1)*st; return H[n-1]+(H[0]-H[n-1])*Math.min(1,(s-s0)/((SPAR_L-s0)||1));}
+  return H[i]+(H[i+1]-H[i])*(s-i*st)/st;
+}
+// Närmaste ställe på spårlinjen mellan s0 och s1, meter för meter.
+function narmastS(lat,lon,s0=0,s1=SPAR_L){
+  const [x,y]=tillXY(lat,lon); let b={d:Infinity,s:s0};
+  for(let s=s0;s<=s1;s+=1){const p=vidS(s), d=Math.hypot(p[0]-x,p[1]-y); if(d<b.d)b={d,s};}
+  return b;
+}
+/* Spåret är en gata som körs åt båda hållen, med en vändning i söder och en
+   slinga i norr. Starten ligger på det första benet, det som går söderut. */
+const SPAR_VAND=(()=>{let b=0; for(let i=1;i<SPAR.length;i++)if(SPAR[i].y<SPAR[b].y)b=i; return SPAR[b].s;})();
+const plats=id=>PLATSER.find(p=>p.id===id);
+const startS=()=>{const p=plats('start'); return narmastS(p.lat,p.lon,0,SPAR_VAND).s;};
+const genvagS=()=>{const a=narmastS(GENVAG.fran.lat,GENVAG.fran.lon).s, b=narmastS(GENVAG.till.lat,GENVAG.till.lon).s; return {a:Math.min(a,b), b:Math.max(a,b)};};
+
+/* Ett varv från starten, som punkter var femte meter: d = meter från
+   starten, h = markens höjd, j = höjden utjämnad över 30 meter (den som
+   ritas och som backarna räknas ur). Med genvägen hoppas biten mellan
+   genvägens ändar över. Genvägens höjd är rak mellan ändarna: den är inte
+   inmätt för sig. */
+function varv(medGenvag){
+  const s0=startS(), ST=5, P=[];
+  const pa=(s,d)=>{const [x,y]=vidS(s); P.push({d,s:varvS(s),x,y,h:hojdS(s),g:false});};
+  let langd=SPAR_L, gv=null;
+  if(!medGenvag){ for(let d=0;d<SPAR_L;d+=ST)pa(s0+d,d); pa(s0,SPAR_L); }
+  else{
+    const g=genvagS(); let dA=varvS(g.a-s0), dB=varvS(g.b-s0), sA=g.a, sB=g.b;
+    if(dA>dB){[dA,dB]=[dB,dA];[sA,sB]=[sB,sA];}
+    const A=vidS(sA), B=vidS(sB), len=Math.hypot(B[0]-A[0],B[1]-A[1]), hA=hojdS(sA), hB=hojdS(sB), rest=SPAR_L-dB;
+    for(let d=0;d<dA;d+=ST)pa(s0+d,d);
+    pa(sA,dA);
+    for(let t=ST;t<len;t+=ST){const f=t/len; P.push({d:dA+t,s:null,x:A[0]+f*(B[0]-A[0]),y:A[1]+f*(B[1]-A[1]),h:hA+f*(hB-hA),g:true});}
+    pa(sB,dA+len); P[P.length-1].g=true;
+    for(let d=ST;d<rest;d+=ST)pa(sB+d,dA+len+d);
+    pa(s0,dA+len+rest);
+    langd=dA+len+rest; gv={sA,sB,dA,dB,len};
+  }
+  for(let i=0;i<P.length;i++){
+    let sum=0,n=0; for(let k=Math.max(0,i-3);k<=Math.min(P.length-1,i+3);k++){sum+=P[k].h;n++;}
+    P[i].j=sum/n; [P[i].lat,P[i].lon]=tillLL(P[i].x,P[i].y);
+  }
+  return {P,langd,gv,s0,genvag:!!medGenvag};
+}
+// Stället d meter från starten: läge, utjämnad höjd och lutning (höjd per meter).
+function vidD(V,d){
+  const P=V.P; d=Math.max(0,Math.min(V.langd,d)); let lo=0, hi=P.length-1;
+  while(hi-lo>1){const m=(lo+hi)>>1; if(P[m].d<=d)lo=m; else hi=m;}
+  const a=P[lo], b=P[hi], f=(d-a.d)/((b.d-a.d)||1), x=a.x+f*(b.x-a.x), y=a.y+f*(b.y-a.y), [lat,lon]=tillLL(x,y);
+  return {d,x,y,lat,lon,h:a.j+f*(b.j-a.j),lut:(b.j-a.j)/((b.d-a.d)||1)};
+}
+// Lutningen över 50 meter runt stället, i procent.
+const lutning50=(V,d)=>{const a=Math.max(0,d-25), b=Math.min(V.langd,d+25); return (vidD(V,b).h-vidD(V,a).h)/((b-a)||1)*100;};
+// Var på varvet ett ställe på spårlinjen ligger. null om varvet hoppar över det.
+function dForS(V,s){
+  const d=varvS(s-V.s0); if(!V.gv)return d;
+  if(d<=V.gv.dA)return d; if(d>=V.gv.dB)return V.gv.dA+V.gv.len+(d-V.gv.dB); return null;
+}
+/* Vändpunkterna i profilen: toppar och bottnar som skiljer minst tr meter
+   från nästa. Början och slutet är alltid med. */
+function vandpunkter(P,tr){
+  const ut=[0]; let lo=0, hi=0, rikt=0, ext=0;
+  for(let i=1;i<P.length;i++){
+    const h=P[i].j;
+    if(!rikt){
+      if(h<P[lo].j)lo=i; if(h>P[hi].j)hi=i;
+      if(h-P[lo].j>=tr){rikt=1; if(lo)ut.push(lo); ext=i;}
+      else if(P[hi].j-h>=tr){rikt=-1; if(hi)ut.push(hi); ext=i;}
+    }else if(rikt>0){ if(h>P[ext].j)ext=i; else if(P[ext].j-h>=tr){ut.push(ext);rikt=-1;ext=i;} }
+    else{ if(h<P[ext].j)ext=i; else if(h-P[ext].j>=tr){ut.push(ext);rikt=1;ext=i;} }
+  }
+  if(rikt&&ext!==P.length-1&&Math.abs(P[P.length-1].j-P[ext].j)>=tr)ut.push(ext);
+  if(ut[ut.length-1]!==P.length-1)ut.push(P.length-1);
+  return ut;
+}
+// Sammanlagd stigning: allt uppför mellan vändpunkter som skiljer minst en meter.
+function stigning(V){
+  const v=vandpunkter(V.P,1); let sum=0;
+  for(let i=1;i<v.length;i++){const dh=V.P[v[i]].j-V.P[v[i-1]].j; if(dh>0)sum+=dh;}
+  return sum;
+}
+/* Backarna: sammanhängande sträckor där det lutar minst 2 % åt samma håll
+   (mätt över 40 meter), med minst tre meters höjdskillnad. Ett avbrott på
+   högst 20 meter delar inte backen. brant = den brantaste biten om 50 meter,
+   i procent, med minus utför. */
+function backar(V,minH=3,minLut=.02){
+  const P=V.P, ut=[];
+  const tecken=P.map(p=>{const a=Math.max(0,p.d-20), b=Math.min(V.langd,p.d+20), l=(vidD(V,b).h-vidD(V,a).h)/((b-a)||1); return l>=minLut?1:l<=-minLut?-1:0;});
+  let i=0;
+  while(i<P.length){
+    if(!tecken[i]){i++;continue;}
+    const t=tecken[i]; let j=i, k=i+1;
+    while(k<P.length&&tecken[k]!==-t&&P[k].d-P[j].d<=20){if(tecken[k]===t)j=k; k++;}
+    const d0=P[i].d, d1=P[j].d, len=d1-d0, dh=P[j].j-P[i].j;
+    if(len>0&&Math.abs(dh)>=minH){
+      let brant=dh/len;
+      if(len>=50){
+        brant=0;
+        for(let n=i;n<=j&&P[n].d+50<=d1+1e-6;n++){const l=(vidD(V,P[n].d+50).h-P[n].j)/50; if(Math.abs(l)>Math.abs(brant))brant=l;}
+      }
+      ut.push({d0,d1,dh,upp:dh>0,brant:Math.round(brant*100)});
+    }
+    i=j+1;
+  }
+  return ut;
+}
+const sv=(x,dec=1)=>x.toFixed(dec).replace('.',',').replace('-','−');
+const km=d=>sv(d/1000,d<995?2:1)+' km';
+// Klockan i Sverige, som timmar med decimaler, oavsett var telefonen tror att den är.
+function timmeSverige(ms){
+  const d={}; for(const p of new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)))d[p.type]=p.value;
+  return +d.hour+ +d.minute/60;
+}
+const klockslag=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms)).replace(':','.');
+const oppet=ms=>{const t=timmeSverige(ms); return t>=OPPET.fran&&t<OPPET.till;};
+/* Läget just nu. maskin = {s, t, uppdrag} eller null: var på spårlinjen
+   maskinen är, och när det läget är från. Ett gammalt läge får aldrig se
+   färskt ut: efter en minut heter det "sågs senast", efter en halvtimme
+   visas det inte alls. Åkaren är en illustration och visas bara när spåret
+   är öppet och ingen maskin är ute eller nyss var det. */
+function lage(nu,maskin){
+  let m='ingen';
+  if(maskin&&Number.isFinite(maskin.t)&&Number.isFinite(maskin.s)){
+    const a=nu-maskin.t;
+    if(a>=-5000&&a<=MASKIN_FARSK_MS)m='kor'; else if(a>MASKIN_FARSK_MS&&a<=MASKIN_NYSS_MS)m='nyss';
+  }
+  const o=oppet(nu);
+  return {maskin:m, oppet:o, akare:o&&m==='ingen'};
+}
+function lageText(L,maskin,V){
+  const tid=String(OPPET.fran).padStart(2,'0')+'–'+OPPET.till;
+  if(L.maskin==='kor'){
+    const d=dForS(V,maskin.s), gor=UPPDRAG[maskin.uppdrag]||'kör';
+    return {klass:'kor', rubrik:'Pistmaskinen är ute och '+gor, text:(d==null?'Den är i norra slingan just nu.':'Den är '+km(d)+' från starten just nu.')+' Ge den plats när den kommer.'};
+  }
+  if(L.maskin==='nyss')return {klass:'nyss', rubrik:'Pistmaskinen sågs senast '+klockslag(maskin.t), text:'Läget har inte uppdaterats sedan dess. Den kan fortfarande vara ute.'};
+  if(L.oppet)return {klass:'oppet', rubrik:'Öppettid nu · '+tid, text:'Pistmaskinen står. Åkaren på kartan är en illustration som följer varvet.'};
+  return {klass:'stangt', rubrik:'Stängt för natten', text:'Spåret är öppet '+tid+'.'};
+}
+</script>
+
+<script>
+'use strict';
+/* ==========================================================================
+   SIDAN
+   ========================================================================== */
+const $=id=>document.getElementById(id);
+const PLACERA=new URLSearchParams(location.search).has('placera');
+const STILLA=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const morkt=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const svg=(d,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IKON={
+  flagga:svg('<path d="M6 21V4"/><path d="M6 4h12l-2.5 4L18 12H6"/>'),
+  hus:svg('<path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>'),
+  p:'<span class="pbok">P</span>',
+  dusch:svg('<path d="M4 11a8 8 0 0 1 16 0z"/><path d="M8 15v2M12 15v4M16 15v2"/>'),
+  utsikt:svg('<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>'),
+  maskin:svg('<rect x="3" y="14" width="18" height="5" rx="2.5"/><path d="M6 14V9h7l3 5"/><path d="M12 9V5"/>'),
+  akare:svg('<circle cx="14.5" cy="5" r="1.8"/><path d="M5 20l14-3"/><path d="M13 9l-3.5 4 3.5 2.5V18"/><path d="M13 9l4 2.5"/>'),
+};
+const LAGER='sparkartaPlacera';
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const kartstil=()=>'https://tiles.openfreemap.org/styles/'+(morkt()?'dark':'liberty');
+
+let V=null, VHELA=null, valt='hela', prov='klocka', provT0=Date.now(), provMaskin=null;
+let karta=null, flyg=PLACERA, markor={}, lopare=null, pekare=null, handtag=[], valdPlats=null;
+let PR=null, fast=null, akD=0, sistBild=0, sistLage='';
+
+/* ---------- ?placera: det som dragits tidigare i den här webbläsaren ---------- */
+function placeraLas(){
+  if(!PLACERA)return;
+  try{
+    const j=JSON.parse(localStorage.getItem(LAGER)||'null'); if(!j)return;
+    for(const p of PLATSER)if(Array.isArray(j[p.id])&&j[p.id].every(Number.isFinite))[p.lat,p.lon]=j[p.id];
+    for(const k of ['fran','till'])if(j.genvag&&Array.isArray(j.genvag[k])&&j.genvag[k].every(Number.isFinite))[GENVAG[k].lat,GENVAG[k].lon]=j.genvag[k];
+  }catch(e){}
+}
+function placeraSpara(){
+  const j={genvag:{fran:[GENVAG.fran.lat,GENVAG.fran.lon],till:[GENVAG.till.lat,GENVAG.till.lon]}};
+  for(const p of PLATSER)j[p.id]=[p.lat,p.lon];
+  try{localStorage.setItem(LAGER,JSON.stringify(j));}catch(e){}
+  const r=v=>v.toFixed(6);
+  $('lagen').value=PLATSER.map(p=>`${p.id}: ${r(p.lat)}, ${r(p.lon)}`).join('\n')
+    +`\ngenvag fran: ${r(GENVAG.fran.lat)}, ${r(GENVAG.fran.lon)}\ngenvag till: ${r(GENVAG.till.lat)}, ${r(GENVAG.till.lon)}`;
+}
+
+/* ---------- varvet, siffrorna och tabellen ---------- */
+function byggOm(){
+  VHELA=varv(false); V=valt==='genvag'?varv(true):VHELA;
+  akD=Math.min(akD,V.langd); fast=null;
+  ritaFakta(); ritaProfil(); ritaTabell(); kartData(); ritaLage(true);
+}
+function ritaFakta(){
+  const hogst=Math.max(...V.P.map(p=>p.j)), st=stigning(V);
+  const ruta=(a,b)=>`<div><small>${a}</small><b>${b}</b></div>`;
+  $('fakta').innerHTML=ruta('Slinga',valt==='genvag'?'Med genvägen':'Hela varvet')+ruta('Längd',sv(V.langd/1000)+' km')+ruta('Stigning',Math.round(st)+' m')
+    +ruta('Högsta punkt','<i>ca</i> '+Math.round(hogst)+' m <i>ö.h.</i>')+ruta('Öppet',String(OPPET.fran).padStart(2,'0')+'–'+OPPET.till);
+  const kort=VHELA.langd-varv(true).langd, mindre=stigning(VHELA)-stigning(varv(true));
+  $('besk').textContent=valt==='genvag'
+    ?`Med genvägen i norra vändslingan slipper du backen ned och upp. Varvet blir ${Math.round(kort/10)*10} meter kortare, med ${Math.round(mindre)} meter mindre stigning.`
+    :`Start och mål vid brunn 6. Genvägen i norra vändslingan gör varvet ${Math.round(kort/10)*10} meter kortare, utan backen ned och upp.`;
+}
+function ritaTabell(){
+  const B=backar(V), t=document.createElement('table');
+  t.innerHTML='<thead><tr><th>Backe</th><th>Från</th><th>Till</th><th>Höjdskillnad</th><th>Brantaste 50 m</th></tr></thead>';
+  const tb=t.createTBody();
+  for(const b of B){
+    const r=tb.insertRow();
+    for(const c of [b.upp?'Uppför':'Utför',km(b.d0),km(b.d1),sv(b.dh,0)+' m',sv(b.brant,0)+' %'])r.insertCell().textContent=c;
+  }
+  $('tabell').replaceChildren(t);
+}
+
+/* ---------- höjdprofilen ---------- */
+function ritaProfil(){
+  const el=$('profil'), W=Math.max(280,el.clientWidth||600), H=W<520?190:230, m={l:46,r:10,t:12,b:26};
+  const P=V.P, L=V.langd, hs=P.map(p=>p.j), y0=Math.floor((Math.min(...hs)-1.5)/5)*5, y1=Math.ceil((Math.max(...hs)+1)/5)*5;
+  const x=d=>m.l+(W-m.l-m.r)*d/L, y=h=>m.t+(H-m.t-m.b)*(1-(h-y0)/(y1-y0)), yb=y(y0);
+  const linje=P.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+' '+y(p.j).toFixed(1)).join('');
+  let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}" aria-hidden="true">`;
+  for(let h=y0;h<=y1;h+=5)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(h)}" y2="${y(h)}" stroke="var(--rutn)"/><text x="${m.l-8}" y="${y(h)+4}" text-anchor="end">${h} m</text>`;
+  s+=`<path d="${linje}L${x(L)} ${yb}L${x(0)} ${yb}Z" fill="var(--spar)" opacity=".12"/>`;
+  const B=backar(V);
+  for(const b of B){
+    const bit=P.filter(p=>p.d>=b.d0&&p.d<=b.d1), xa=x(b.d0), xb=x(b.d1);
+    s+=`<path d="M${xa} ${yb}${bit.map(p=>'L'+x(p.d).toFixed(1)+' '+y(p.j).toFixed(1)).join('')}L${xb} ${yb}Z" fill="var(${b.upp?'--upp':'--ner'})" opacity=".5" stroke="var(--yta)" stroke-width="2"/>`;
+  }
+  s+=`<path d="${linje}" fill="none" stroke="var(--spar)" stroke-width="2" stroke-linejoin="round"/>`;
+  // Procenten står i varje backe som är hög nog. Krockar två, står den brantaste kvar.
+  const skyltar=[];
+  for(const b of [...B].sort((p,q)=>Math.abs(q.brant)-Math.abs(p.brant))){
+    const xm=(x(b.d0)+x(b.d1))/2, bredd=sv(b.brant,0).length*7+14;
+    if(yb-y(vidD(V,(b.d0+b.d1)/2).h)<20||skyltar.some(o=>Math.abs(o.xm-xm)<(o.bredd+bredd)/2+2))continue;
+    skyltar.push({xm,bredd}); s+=`<text class="proc" x="${xm.toFixed(1)}" y="${yb-6}" text-anchor="middle">${sv(b.brant,0)} %</text>`;
+  }
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yb}" y2="${yb}" stroke="var(--axel)"/>`;
+  const steg=W<400&&L>2600?1000:500;
+  for(let d=0;d<=L&&x(L)-x(d)>=62;d+=steg)s+=`<text x="${x(d)}" y="${H-6}" text-anchor="${d?'middle':'start'}">${d?sv(d/1000)+' km':'Start'}</text>`;
+  s+=`<text x="${x(L)}" y="${H-6}" text-anchor="end">Mål</text>`;
+  s+=`<g id="kors" visibility="hidden"><line id="korslinje" y1="${m.t}" y2="${yb}" stroke="var(--dov2)" stroke-dasharray="3 3"/><circle id="korsprick" r="5" fill="var(--yta)" stroke="var(--spar)" stroke-width="3"/></g>`;
+  s+=`<g id="pdot" visibility="hidden"><circle r="7" fill="var(--yta)"/><circle id="pdotfyll" r="5"/></g>`;
+  s+='</svg><div class="tips" id="tips" hidden></div>';
+  el.innerHTML=s;
+  PR={W,H,m,L,x,y,yb,B};
+}
+function korsVisa(d){
+  if(!PR)return; d=Math.max(0,Math.min(V.langd,d));
+  const p=vidD(V,d), px=PR.x(d), py=PR.y(p.h), b=PR.B.find(b=>d>=b.d0&&d<=b.d1);
+  $('kors').setAttribute('visibility','visible');
+  $('korslinje').setAttribute('x1',px); $('korslinje').setAttribute('x2',px);
+  $('korsprick').setAttribute('cx',px); $('korsprick').setAttribute('cy',py);
+  const t=$('tips'); t.hidden=false; t.replaceChildren();
+  const rad=(stark,text)=>{const r=document.createElement('div'), s=document.createElement('b'); s.textContent=stark; r.append(s,' '+text); t.append(r);};
+  rad(km(d),'från starten'); rad('ca '+Math.round(p.h)+' m','över havet');
+  rad(sv(lutning50(V,d),0)+' %',b?(b.upp?'uppför':'utför')+', brantast '+sv(b.brant,0)+' %':'lutning');
+  const tw=t.offsetWidth, th=t.offsetHeight;
+  t.style.left=Math.max(0,Math.min(PR.W-tw,px-tw/2))+'px';
+  t.style.top=Math.max(0,py-th-14)+'px';
+  if(pekare){pekare.setLngLat([p.lon,p.lat]); pekare.getElement().hidden=false;}
+  PR.d=d;
+}
+function korsDolj(){
+  if(fast!=null){korsVisa(fast);return;}
+  if($('kors'))$('kors').setAttribute('visibility','hidden');
+  if($('tips'))$('tips').hidden=true;
+  if(pekare)pekare.getElement().hidden=true;
+  if(PR)PR.d=null;
+}
+function profilLyssna(){
+  const el=$('profil');
+  const dVid=e=>{const r=el.getBoundingClientRect(); return (e.clientX-r.left-PR.m.l)/(PR.W-PR.m.l-PR.m.r)*V.langd;};
+  el.addEventListener('pointermove',e=>{if(PR)korsVisa(dVid(e));});
+  el.addEventListener('pointerleave',korsDolj);
+  el.addEventListener('click',e=>{if(!PR)return; const d=Math.max(0,Math.min(V.langd,dVid(e))); fast=fast!=null&&Math.abs(PR.x(fast)-PR.x(d))<12?null:d; korsDolj();});
+  el.addEventListener('keydown',e=>{
+    const steg={ArrowLeft:-10,ArrowRight:10,Home:-1e9,End:1e9}[e.key]; if(steg==null){if(e.key==='Escape'){fast=null;korsDolj();}return;}
+    e.preventDefault(); fast=Math.max(0,Math.min(V.langd,(fast??PR.d??0)+steg*(e.shiftKey?5:1))); korsVisa(fast);
+  });
+  el.addEventListener('blur',()=>{fast=null;korsDolj();});
+  new ResizeObserver(()=>{if(PR&&Math.abs(PR.W-el.clientWidth)>4){ritaProfil();korsDolj();}}).observe(el);
+}
+
+/* ---------- kartan ---------- */
+const ll=p=>[p.lon,p.lat];
+function granser(){
+  const b=new maplibregl.LngLatBounds();
+  for(const [la,lo] of SPARDATA.linje)b.extend([lo,la]);
+  for(const p of PLATSER)b.extend(ll(p));
+  return b;
+}
+function pilBild(farg){
+  const n=28, c=document.createElement('canvas'); c.width=c.height=n; const g=c.getContext('2d');
+  g.strokeStyle=farg; g.lineWidth=5; g.lineCap='round'; g.lineJoin='round';
+  g.beginPath(); g.moveTo(9,6); g.lineTo(19,14); g.lineTo(9,22); g.stroke();
+  return g.getImageData(0,0,n,n);
+}
+const linjeData=k=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:k}});
+/* Den mörka kartan är nästan svart. Vägarna och skogen ljusas upp så att
+   det går att känna igen sig. */
+function stilPutsa(){
+  if(!morkt())return;
+  for(const l of karta.getStyle().layers){
+    try{
+      if(l.type==='line'&&/^highway_/.test(l.id)&&!/casing/.test(l.id))karta.setPaintProperty(l.id,'line-color',/path/.test(l.id)?'#44536a':'#5f6f86');
+      if(l.id==='landcover_wood'||l.id==='landuse_park'){karta.setPaintProperty(l.id,'fill-color','#14261f');karta.setPaintProperty(l.id,'fill-opacity',1);}
+    }catch(e){}
+  }
+}
+function lagerPa(){
+  if(karta.getSource('aktiv'))return;
+  stilPutsa();
+  const spar=css('--spar'), kant=css('--sparkant');
+  karta.addSource('flyg',{type:'raster',tiles:[ESRI],tileSize:256,maxzoom:19,attribution:'Flygbild © Esri'});
+  karta.addLayer({id:'flyg',type:'raster',source:'flyg',layout:{visibility:flyg?'visible':'none'}});
+  for(const n of ['hela','genvag','aktiv'])karta.addSource(n,{type:'geojson',data:linjeData([])});
+  const rund={'line-cap':'round','line-join':'round'};
+  karta.addLayer({id:'hela-kant',type:'line',source:'hela',layout:rund,paint:{'line-color':kant,'line-width':7,'line-opacity':.85}});
+  karta.addLayer({id:'hela',type:'line',source:'hela',layout:rund,paint:{'line-color':spar,'line-width':3.5,'line-opacity':.45}});
+  karta.addLayer({id:'genvag-kant',type:'line',source:'genvag',layout:rund,paint:{'line-color':kant,'line-width':7,'line-opacity':.85}});
+  karta.addLayer({id:'genvag',type:'line',source:'genvag',paint:{'line-color':spar,'line-width':3.5,'line-dasharray':[1.4,1.2]}});
+  karta.addLayer({id:'aktiv-kant',type:'line',source:'aktiv',layout:rund,paint:{'line-color':kant,'line-width':10}});
+  karta.addLayer({id:'aktiv',type:'line',source:'aktiv',layout:rund,paint:{'line-color':spar,'line-width':6.5}});
+  if(karta.hasImage('pil'))karta.removeImage('pil');
+  karta.addImage('pil',pilBild(kant),{pixelRatio:2});
+  karta.addLayer({id:'pilar',type:'symbol',source:'aktiv',layout:{'symbol-placement':'line','symbol-spacing':90,'icon-image':'pil','icon-size':.8,'icon-padding':6}});
+  kartData();
+}
+function kartData(){
+  if(!karta||!karta.getSource('aktiv'))return;
+  karta.getSource('hela').setData(linjeData(SPARDATA.linje.map(([la,lo])=>[lo,la])));
+  karta.getSource('aktiv').setData(linjeData(V.P.map(ll)));
+  const g=genvagS(), a=tillLL(...vidS(g.a)), b=tillLL(...vidS(g.b));
+  karta.getSource('genvag').setData(linjeData([[a[1],a[0]],[b[1],b[0]]]));
+}
+function valjPlats(id,flytta){
+  valdPlats=valdPlats===id?null:id;
+  for(const p of PLATSER){const e=markor[p.id]&&markor[p.id].getElement(); if(e){e.classList.toggle('vald',p.id===valdPlats); e.style.zIndex=p.id===valdPlats?5:'';}}
+  const p=plats(valdPlats);
+  if(p&&karta&&flytta){karta.easeTo({center:ll(p),duration:500}); $('kartram').scrollIntoView({block:'nearest',behavior:STILLA?'auto':'smooth'});}
+}
+function kartaStart(){
+  if(!window.maplibregl){$('karta').innerHTML='<p class="kartfel">Kartan kunde inte laddas. Profilen och uppgifterna nedan gäller ändå.</p>';return;}
+  karta=new maplibregl.Map({container:'karta',style:kartstil(),bounds:granser(),fitBoundsOptions:{padding:{top:70,bottom:46,left:44,right:56}},
+    attributionControl:false,cooperativeGestures:!PLACERA,maxZoom:19,minZoom:10,
+    locale:{'CooperativeGesturesHandler.WindowsHelpText':'Håll Ctrl och rulla för att zooma i kartan','CooperativeGesturesHandler.MacHelpText':'Håll ⌘ och rulla för att zooma i kartan',
+      'CooperativeGesturesHandler.MobileHelpText':'Använd två fingrar för att flytta kartan','NavigationControl.ZoomIn':'Zooma in','NavigationControl.ZoomOut':'Zooma ut',
+      'FullscreenControl.Enter':'Helskärm','FullscreenControl.Exit':'Lämna helskärm','AttributionControl.ToggleAttribution':'Visa källor'}});
+  karta.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
+  karta.addControl(new maplibregl.FullscreenControl({container:$('kartram')}),'bottom-right');
+  karta.addControl(new maplibregl.ScaleControl({unit:'metric',maxWidth:90}),'bottom-left');
+  karta.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');
+  karta.on('style.load',lagerPa);
+  // Källorna står hopfällda bakom i-knappen, så att de inte täcker kartan på en telefon.
+  karta.once('load',()=>{const a=$('karta').querySelector('.maplibregl-ctrl-attrib'); if(a){a.removeAttribute('open'); a.classList.remove('maplibregl-compact-show');}});
+  karta.on('click',e=>{
+    if(valdPlats)valjPlats(valdPlats);
+    // Ett tryck på spåret visar stället i profilen.
+    const [x,y]=tillXY(e.lngLat.lat,e.lngLat.lng); let b=null;
+    for(const p of V.P){const d=Math.hypot(p.x-x,p.y-y); if(!b||d<b.d)b={d,p};}
+    const mPerPx=40075016*Math.cos(e.lngLat.lat*Math.PI/180)/(512*2**karta.getZoom());
+    if(b&&b.d<=Math.max(12,22*mPerPx)){fast=b.p.d;korsVisa(fast);} else {fast=null;korsDolj();}
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{karta.setStyle(kartstil(),{diff:false});ritaProfil();});
+  for(const p of PLATSER){
+    const b=document.createElement('button'); b.type='button'; b.className='plats '+p.id+(p.osaker?' osaker':''); b.setAttribute('aria-label',p.namn);
+    b.innerHTML=IKON[p.ikon]+'<span class="skylt"><b></b><span></span></span>';
+    b.querySelector('.skylt b').textContent=p.namn; b.querySelector('.skylt span').textContent=p.text+(p.osaker?' Ungefärligt läge.':'');
+    b.addEventListener('click',e=>{e.stopPropagation();valjPlats(p.id);});
+    const mk=new maplibregl.Marker({element:b,anchor:'center',draggable:PLACERA}).setLngLat(ll(p)).addTo(karta);
+    mk.on('dragend',()=>{const q=mk.getLngLat(); p.lat=q.lat; p.lon=q.lng; placeraSpara(); if(p.id==='start')byggOm();});
+    markor[p.id]=mk;
+  }
+  const mk=(klass)=>{const e=document.createElement('div'); e.className=klass; e.hidden=true; return new maplibregl.Marker({element:e,anchor:'center'}).setLngLat(ll(plats('start'))).addTo(karta);};
+  pekare=mk('pekare'); lopare=mk('lopare');
+  if(PLACERA)for(const k of ['fran','till']){
+    const e=document.createElement('div'); e.className='handtag'; e.title='Genvägens ände';
+    const h=new maplibregl.Marker({element:e,anchor:'center',draggable:true}).setLngLat(ll(GENVAG[k])).addTo(karta);
+    h.on('dragend',()=>{const q=h.getLngLat(); GENVAG[k].lat=q.lat; GENVAG[k].lon=q.lng; placeraSpara(); byggOm();});
+    handtag.push(h);
+  }
+}
+
+/* ---------- läget, och det som rör sig ---------- */
+// Förslagets påhittade maskin: 9 km/h längs spåret från starten.
+function maskinNu(nu){
+  if(prov==='kor')return {s:varvS(VHELA.s0+(nu-provT0)/1000*2.5), t:nu, uppdrag:'spara'};
+  if(prov==='nyss')return provMaskin;
+  return null;
+}
+function lageNu(nu){
+  if(prov==='natt')return {maskin:'ingen',oppet:false,akare:false};
+  if(prov==='oppet')return {maskin:'ingen',oppet:true,akare:true};
+  return lage(nu,maskinNu(nu));
+}
+function ritaLage(tvinga){
+  const nu=Date.now(), mk=maskinNu(nu), T=lageText(lageNu(nu),mk,V), nyckel=T.klass+T.rubrik+T.text;
+  if(!tvinga&&nyckel===sistLage)return; sistLage=nyckel;
+  const el=$('lage'); el.className='lage '+T.klass; el.replaceChildren();
+  const prick=document.createElement('i'), b=document.createElement('b'), s=document.createElement('span');
+  prick.className='prick'; b.textContent=T.rubrik; s.textContent=T.text; el.append(prick,b,s);
+}
+function loparVisa(klass,ikon,p,d){
+  if(lopare){const e=lopare.getElement(); if(e.dataset.k!==klass){e.dataset.k=klass; e.className='lopare '+klass; e.innerHTML=IKON[ikon];} e.hidden=false; lopare.setLngLat([p.lon,p.lat]);}
+  const g=$('pdot'); if(!g)return;
+  if(d==null){g.setAttribute('visibility','hidden');return;}
+  g.setAttribute('visibility','visible'); g.setAttribute('transform',`translate(${PR.x(d).toFixed(1)} ${PR.y(vidD(V,d).h).toFixed(1)})`);
+  $('pdotfyll').setAttribute('fill',klass.startsWith('maskin')?(klass.includes('tyst')?'var(--dov2)':'var(--maskin)'):'var(--spar)');
+}
+function loparDolj(){ if(lopare)lopare.getElement().hidden=true; const g=$('pdot'); if(g)g.setAttribute('visibility','hidden'); }
+function bild(t){
+  const dt=Math.min(.1,Math.max(0,(t-sistBild)/1000)); sistBild=t;
+  const nu=Date.now(), L=lageNu(nu), mk=maskinNu(nu);
+  if(L.maskin!=='ingen'){const [x,y]=vidS(mk.s), [lat,lon]=tillLL(x,y); loparVisa('maskin'+(L.maskin==='nyss'?' tyst':''),'maskin',{lat,lon},dForS(V,mk.s));}
+  else if(L.akare&&!STILLA){
+    // Åkaren tar varvet på drygt en minut, saktare uppför och fortare utför.
+    const p=vidD(V,akD); akD=(akD+V.langd/70*Math.max(.45,Math.min(1.9,1-p.lut*7))*dt)%V.langd; loparVisa('akare','akare',p,akD);
+  }else loparDolj();
+  requestAnimationFrame(bild);
+}
+
+/* ---------- knapparna ---------- */
+function ritaPlatser(){
+  const ul=$('platser'); ul.replaceChildren();
+  for(const p of PLATSER){
+    const li=document.createElement('li'), b=document.createElement('button'); b.type='button';
+    b.innerHTML=`<span class="ik ${p.id}">${IKON[p.ikon]}</span><span><b></b><span class="om"></span></span>`;
+    b.querySelector('b').textContent=p.namn; b.querySelector('.om').textContent=p.text;
+    b.addEventListener('click',()=>{if(valdPlats===p.id)valdPlats=null; valjPlats(p.id,true);});
+    li.append(b); ul.append(li);
+  }
+  const li=document.createElement('li');
+  li.innerHTML='<button type="button"><span class="linje"><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><path d="M2 4h26" stroke="var(--spar)" stroke-width="3.5" stroke-dasharray="6 5"/></svg></span><span><b>Genvägen</b><span>I norra vändslingan, förbi backen. Ungefärligt läge.</span></span></button>';
+  li.firstChild.addEventListener('click',()=>{valjVarv('genvag'); if(karta){const g=genvagS(), a=tillLL(...vidS(g.a)); karta.easeTo({center:[a[1],a[0]],zoom:Math.max(karta.getZoom(),16),duration:600}); $('kartram').scrollIntoView({block:'nearest',behavior:STILLA?'auto':'smooth'});}});
+  ul.append(li);
+}
+function valjVarv(v){
+  valt=v; for(const b of document.querySelectorAll('.val button'))b.setAttribute('aria-pressed',b.dataset.varv===v);
+  byggOm();
+}
+function ritaChips(){
+  const C=[['klocka','Som klockan är nu'],['oppet','Öppet'],['kor','Pistmaskinen kör'],['nyss','Kontakten tappad'],['natt','Natt']], el=$('chips'); el.replaceChildren();
+  for(const [id,namn] of C){
+    const b=document.createElement('button'); b.type='button'; b.textContent=namn; b.setAttribute('aria-pressed',id===prov);
+    b.addEventListener('click',()=>{
+      prov=id; provT0=Date.now();
+      // "Kontakten tappad": maskinen hördes senast för fyra minuter sedan, en bit in på varvet.
+      provMaskin=id==='nyss'?{s:varvS(VHELA.s0+640), t:Date.now()-4*60000, uppdrag:'spara'}:null;
+      ritaChips(); ritaLage(true);
+    });
+    el.append(b);
+  }
+}
+$('fot').innerHTML='<b>Riktigt:</b> spåret och höjdprofilen. <b>Påhittat:</b> pistmaskinen. <b>Ungefärliga lägen</b> (streckad kant, ska bekräftas): '
+  +'värmestugan, parkeringen, Rådåsgården, Råda Vy och genvägen. Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
+  +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap), flygbilden från Esri.';
+
+placeraLas();
+for(const b of document.querySelectorAll('.val button'))b.addEventListener('click',()=>valjVarv(b.dataset.varv));
+$('flyg').setAttribute('aria-pressed',flyg);
+$('flyg').addEventListener('click',()=>{flyg=!flyg; $('flyg').setAttribute('aria-pressed',flyg); if(karta&&karta.getLayer('flyg'))karta.setLayoutProperty('flyg','visibility',flyg?'visible':'none');});
+if(PLACERA){
+  $('placera').hidden=false; placeraSpara();
+  $('kopiera').addEventListener('click',async()=>{$('lagen').select(); try{await navigator.clipboard.writeText($('lagen').value); $('kopiera').textContent='Kopierat';}catch(e){$('kopiera').textContent='Markerat, kopiera själv';}});
+  $('aterstall').addEventListener('click',()=>{try{localStorage.removeItem(LAGER);}catch(e){} location.reload();});
+}
+ritaPlatser(); ritaChips(); kartaStart(); byggOm(); profilLyssna();
+setInterval(ritaLage,1000);
+requestAnimationFrame(bild);
+</script>
+</body>
+</html>

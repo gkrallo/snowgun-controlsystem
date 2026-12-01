@@ -158,7 +158,7 @@ test('S3: förslagen går inte att förväxla med Snökoll', () => {
     assert.match(j.name, /prototyp, påhittad data/, m);
     for (const i of j.icons) assert.ok(fs.existsSync(new URL('forslag/' + i.src.replace('./', ''), rot)), i.src);
   }
-  for (const sida of ['pist.html', 'pist-mobil.html', 'planering.html', 'forslag.html']) {
+  for (const sida of ['pist.html', 'pist-mobil.html', 'planering.html', 'sparkarta.html', 'forslag.html']) {
     const html = las('forslag/' + sida);
     assert.doesNotMatch(html, /serviceWorker\.register/, sida);
     for (const l of html.matchAll(/href="\.\/([\w-]+\.(?:html|json|png))"/g)) assert.ok(fs.existsSync(new URL('forslag/' + l[1], rot)), sida + ' länkar till ' + l[1]);
