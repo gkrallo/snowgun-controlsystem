@@ -604,3 +604,219 @@ test('efterberäknat pass: det appen skickar ur en .pos-fil godtas av reglerna, 
   await nekas(andra('pist', MASKIN, { [k]: { h: 130000, t: Math.round(Date.now() / 1000) + 3600 } }), 'en ruta mätt om en timme');
   assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
 });
+
+/* ---------- den publika delen (/publikt) ----------
+   Det enda som går att läsa utan inloggning (Kristian, 1 december): var på
+   spåret maskinen är, när sträckorna spårades och pistades, och
+   snötemperaturen. Bara konton som får mäta skriver där. */
+
+const stalle = (x = {}) => Object.assign({ t: SV, uppdrag: 'spara', seg: 117 }, x);
+const snotemp = (x = {}) => Object.assign({ c: -4.5, t: SV }, x);
+const ALLA_ANDRA = [['utan inloggning', null], ['en utomstående', UTANFOR], ['en medlem', MEDLEM], ['en administratör', ADMIN], ['bryggan', BRYGGAN], ['ett okänt lösenordskonto', OKANT]];
+
+test('publikt: vem som helst läser den publika delen, men inget annat, och bara den som får mäta skriver', async () => {
+  await saMaskiner();
+  await far(satt('publikt', 'owner', { maskin: { pb100: { t: NU, uppdrag: 'spara', seg: 117 } }, strack: { 117: { spara: NU - 5000 } }, snotemp: { 9: { c: -4.5, t: NU } } }), 'så in');
+  for (const [vem, tok] of ALLA_ANDRA) {
+    assert.equal((await far(las('publikt', tok), vem + ' läser den publika delen')).val.snotemp[9].c, -4.5);
+    await nekas(satt('publikt/maskin/pb100', tok, stalle()), vem + ' skriver maskinens ställe');
+    await nekas(andra('publikt', tok, { 'strack/118/spara': NU }), vem + ' skriver en sträcka');
+    await nekas(satt('publikt/snotemp/4', tok, snotemp()), vem + ' skriver en snötemperatur');
+    await nekas(satt('publikt/annat', tok, 1), vem + ' skriver något annat');
+  }
+  // Utan inloggning går fortfarande inget annat att läsa.
+  for (const p of ['', 'pist', 'pist/nu', 'pist/strack', 'pist/pass', 'pist/maskiner', 'pist/konton', 'live', 'hist', 'damm', 'members', 'notis', 'larmlage', 'vattenTimme'])
+    await nekas(las(p, null), 'läsa /' + p + ' utan inloggning');
+  // Den som får mäta kan inte skriva något annat där än de tre grenarna.
+  await nekas(satt('publikt/annat', MASKIN, 1), 'maskinen skriver en egen gren');
+  await nekas(satt('publikt', MASKIN, { snotemp: { 4: snotemp() } }), 'maskinen ersätter hela den publika delen');
+  await nekas(tabort('publikt', MASKIN), 'maskinen tar bort hela den publika delen');
+  await nekas(tabort('publikt', ADMIN), 'administratören tar bort hela den publika delen');
+});
+
+test('publikt: maskinens ställe är en sträcka med serverns klocka, och bara den egna maskinens', async () => {
+  await saMaskiner();
+  await far(satt('publikt/maskin/pb100', MASKIN, stalle()), 'ett ställe på spåret');
+  const m = (await far(las('publikt/maskin/pb100', null), 'vem som helst läser stället')).val;
+  assert.ok(Math.abs(m.t - Date.now()) < 60000 && m.seg === 117 && m.uppdrag === 'spara', JSON.stringify(m));
+  await far(satt('publikt/maskin/pb100', MASKIN, { t: SV, uppdrag: 'transport' }), 'ute, men utan ställe');
+  const fel = { 'egen klocka': { t: NU - 300000 }, 'tid i framtiden': { t: NU + 3600e3 }, 'latitud och longitud': { lat: 58.5020553, lon: 13.0881364 }, 'förarens namn': { namn: 'Kalle' },
+    'konto': { uid: 'uid-pb100' }, 'passets id': { pass: '20261128T2215' }, 'halv sträcka': { seg: 117.5 }, 'negativ sträcka': { seg: -1 }, 'sträcka 10000': { seg: 10000 },
+    'sträcka som text': { seg: '117' }, 'okänt uppdrag': { uppdrag: 'kora' } };
+  for (const [vad, x] of Object.entries(fel)) await nekas(satt('publikt/maskin/pb100', MASKIN, stalle(x)), vad);
+  await nekas(satt('publikt/maskin/pb100', MASKIN, { t: SV, seg: 117 }), 'utan uppdrag');
+  await nekas(satt('publikt/maskin/pb100', MASKIN, { uppdrag: 'spara', seg: 117 }), 'utan tid');
+  // Bara sin egen maskin, och bara medan den är aktiv.
+  await nekas(satt('publikt/maskin/pb2', MASKIN, stalle()), 'maskinen skriver den andra maskinens ställe');
+  await nekas(satt('publikt/maskin/pb100', MASKIN2, stalle()), 'den andra maskinen skriver över');
+  await nekas(satt('publikt/maskin/PB100', MASKIN, stalle()), 'ett id med versaler');
+  await nekas(tabort('publikt/maskin/pb100', MASKIN2), 'den andra maskinen tar bort stället');
+  await nekas(tabort('publikt/maskin/pb100', MEDLEM), 'en medlem tar bort stället');
+  // En medlems egen telefon, när en administratör lagt till den.
+  await far(satt('pist/konton/uid-medlem', ADMIN, 'pb100'), 'administratören lägger till medlemmens konto');
+  await far(satt('publikt/maskin/pb100', MEDLEM, stalle({ seg: 12 })), 'medlemmens telefon skriver stället');
+  // När passet är slut tar maskinen bort stället. En administratör kan ta bort ett som blivit kvar, men inte skriva ett.
+  await far(tabort('publikt/maskin/pb100', MASKIN), 'maskinen tar bort sitt ställe');
+  await far(satt('publikt/maskin/pb100', MASKIN, stalle()), 'ett nytt ställe');
+  await nekas(satt('publikt/maskin/pb100', ADMIN, stalle()), 'administratören skriver ett ställe');
+  await far(tabort('publikt/maskin/pb100', ADMIN), 'administratören tar bort ett kvarglömt ställe');
+  await far(satt('pist/maskiner/pb100/aktiv', ADMIN, false), 'administratören stänger av maskinen');
+  await nekas(satt('publikt/maskin/pb100', MASKIN, stalle()), 'avstängd maskin skriver sitt ställe');
+  await nekas(andra('publikt', MASKIN, { 'strack/1/spara': NU }), 'avstängd maskin skriver en sträcka');
+  await nekas(satt('publikt/snotemp/4', MASKIN, snotemp()), 'avstängd maskin skriver en snötemperatur');
+});
+
+test('publikt: sträckornas tider går bara framåt, och går inte att ta bort', async () => {
+  await saMaskiner();
+  await far(andra('publikt', MASKIN, { 'strack/117/spara': NU - 5000, 'strack/118/spara': NU - 4000, 'strack/117/pista': NU - 86400e3 }), 'tre tider i ett anrop');
+  await far(andra('publikt', MASKIN, { 'strack/117/spara': NU - 1000 }), 'en nyare tid');
+  await far(andra('publikt', MASKIN, { 'strack/117/spara': NU - 1000 }), 'samma tid en gång till, som efter ett nätavbrott');
+  await far(andra('publikt', MASKIN2, { 'strack/118/pista': NU - 3000 }), 'den andra maskinen pistar samma spår');
+  // Ett pass som läses in i efterhand får sina egna, äldre tider, där inget nyare står.
+  await far(andra('publikt', MASKIN, { 'strack/200/spara': NU - 3 * 86400e3 }), 'en tid för tre dygn sedan');
+  await nekas(andra('publikt', MASKIN, { 'strack/117/spara': NU - 3 * 86400e3 }), 'en äldre tid över en nyare');
+  const fel = { 'en tid om en timme': NU + 3600e3, 'tid i sekunder': SEK, 'tid som text': String(NU), 'en tid från 2024': 1704067200000, 'ett objekt': { t: NU } };
+  for (const [vad, v] of Object.entries(fel)) await nekas(andra('publikt', MASKIN, { 'strack/119/spara': v }), vad);
+  for (const k of ['strack/119/schakta', 'strack/119/transport', 'strack/119/forare', 'strack/x/spara', 'strack/12345/spara', 'strack/-1/spara', 'strack/' + ELAK + '/spara'])
+    await nekas(andra('publikt', MASKIN, { [k]: NU }), 'nyckeln ' + k);
+  await nekas(satt('publikt/strack/119', MASKIN, { spara: NU, namn: 'Kalle' }), 'en hel sträcka med ett eget fält');
+  // En dålig tid bland bra fäller hela sändningen.
+  await nekas(andra('publikt', MASKIN, { 'strack/120/spara': NU, 'strack/117/spara': NU - 60000 }), 'en äldre tid i sändningen');
+  assert.equal((await las('publikt/strack/120', 'owner')).val, null);
+  // Inget går att ta bort för den som mäter.
+  await nekas(tabort('publikt/strack/117/spara', MASKIN), 'ta bort en tid');
+  await nekas(andra('publikt', MASKIN, { 'strack/117/spara': null }), 'ta bort en tid i ett samlat anrop');
+  await nekas(tabort('publikt/strack/117', MASKIN), 'ta bort en sträcka');
+  await nekas(tabort('publikt/strack', MASKIN), 'ta bort alla sträckor');
+  assert.deepEqual((await las('publikt/strack', null)).val, { 117: { spara: NU - 1000, pista: NU - 86400e3 }, 118: { spara: NU - 4000, pista: NU - 3000 }, 200: { spara: NU - 3 * 86400e3 } });
+  // Inför en ny säsong tömmer administratören sträckorna. Mer än så kan den inte göra där.
+  await nekas(tabort('publikt/strack', MEDLEM), 'en medlem tömmer sträckorna');
+  await nekas(andra('publikt', ADMIN, { 'strack/1/spara': NU }), 'administratören skriver en tid');
+  await far(tabort('publikt/strack', ADMIN), 'administratören tömmer sträckorna');
+});
+
+test('publikt: snötemperaturen har serverns klocka, rimliga grader och en brunn som finns', async () => {
+  await saMaskiner();
+  await far(satt('publikt/snotemp/9', MASKIN, snotemp()), 'en mätning vid brunn 9');
+  const s = (await far(las('publikt/snotemp/9', null), 'vem som helst läser den')).val;
+  assert.ok(s.c === -4.5 && Math.abs(s.t - Date.now()) < 60000, JSON.stringify(s));
+  assert.deepEqual(Object.keys(s).sort(), ['c', 't'], 'inget om vem som mätte');
+  await far(satt('publikt/snotemp/9', MASKIN2, snotemp({ c: -6 })), 'en ny mätning vid samma brunn skriver över');
+  await far(satt('publikt/snotemp/1', MASKIN, snotemp({ c: 0 })), 'noll grader');
+  await far(satt('publikt/snotemp/20', MASKIN, snotemp({ c: 1 })), 'en grad, som mätfel');
+  const fel = { 'fem plusgrader': { c: 5 }, 'minus 41': { c: -41 }, 'grader som text': { c: '-4,5' }, 'egen klocka': { t: NU - 3600e3 }, 'tid i framtiden': { t: NU + 3600e3 },
+    'vem som mätte': { uid: 'uid-pb100' }, 'ett namn': { namn: 'Kalle' }, 'en anteckning': { text: 'x' } };
+  for (const [vad, x] of Object.entries(fel)) await nekas(satt('publikt/snotemp/4', MASKIN, snotemp(x)), vad);
+  await nekas(satt('publikt/snotemp/4', MASKIN, { c: -4.5 }), 'utan tid');
+  await nekas(satt('publikt/snotemp/4', MASKIN, { t: SV }), 'utan grader');
+  await nekas(satt('publikt/snotemp/4', MASKIN, -4.5), 'bara ett tal');
+  for (const b of ['0', '21', '04', 'x', '4,5', ELAK]) await nekas(satt('publikt/snotemp/' + b, MASKIN, snotemp()), 'brunnen ' + b);
+  // En felskriven mätning går att ta bort, av den som mäter eller av en administratör.
+  await far(tabort('publikt/snotemp/1', MASKIN), 'maskinen tar bort en mätning');
+  await nekas(tabort('publikt/snotemp/9', MEDLEM), 'en medlem tar bort en mätning');
+  await nekas(tabort('publikt/snotemp/9', null), 'någon utan inloggning tar bort en mätning');
+  await nekas(satt('publikt/snotemp/4', ADMIN, snotemp()), 'administratören skriver en mätning');
+  await far(tabort('publikt/snotemp/9', ADMIN), 'administratören tar bort en mätning');
+  assert.deepEqual(Object.keys((await las('publikt/snotemp', null)).val), ['20']);
+});
+
+/* Appen mot de riktiga reglerna: ett pass som spårar, en snötemperatur och ett
+   efterberäknat pass. Det appen vill skriva i den publika delen skickas hit. */
+test('förarvyn: det appen skriver i den publika delen godtas av reglerna', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  await saMaskiner({ antenn: 3, dh: 0, dn: 0, de: 0 });
+  const app = laddaApp(), skrivet = [], sant = [];
+  app.ctx.dammMe = () => ({ uid: 'uid-pb100', namn: 'Maskinen' });
+  app.ctx.pistSkicka = () => Promise.resolve();
+  app.ctx.pistNu = () => Promise.resolve();
+  app.ctx.pubSkriv = (p, d) => { skrivet.push([p, d && JSON.parse(JSON.stringify(d))]); return Promise.resolve(); };
+  app.ctx.pubSkicka = p => { sant.push(JSON.parse(JSON.stringify(p))); return Promise.resolve(); };
+  app.kor('puck.dev={gatt:{}};puck.vill=true');
+  app.kor('applyPistMaskiner')((await las('pist/maskiner', MASKIN)).val);
+  app.kor('applyPistKonto')((await las('pist/konton/uid-pb100', MASKIN)).val);
+  app.kor('applyPistNat')(true);
+  app.kor('applyPub')((await las('publikt', null)).val);
+  assert.equal(app.kor('barTaEmot')(JSON.parse(fs.readFileSync(new URL('../app/barmark.json', import.meta.url), 'utf8'))), '');
+  const nmea = s => { let x = 0; for (const c of s) x ^= c.charCodeAt(0); return '$' + s + '*' + x.toString(16).toUpperCase().padStart(2, '0') + '\r\n'; };
+  const grad = (v, n) => { const g = Math.floor(v); return String(g).padStart(n, '0') + ((v - g) * 60).toFixed(7).padStart(10, '0'); };
+  const prov = (i, lat, lon) => app.kor('puckMata')(nmea(`GNGGA,1200${String(i).padStart(2, '0')}.00,${grad(lat, 2)},N,${grad(lon, 3)},E,4,24,0.6,98.750,M,35.200,M,1.0,0000`) + nmea(`GNGST,1200${String(i).padStart(2, '0')}.00,0.9,,,,0.008,0.008,0.012`));
+  const andas = () => new Promise(r => setImmediate(r));
+  // Tjugo sekunder längs spåret, tolv meter i taget, med uppdraget Spåra.
+  app.kor("pistUppdrag('spara')");
+  await app.kor('pistStarta()'); await andas();
+  for (let i = 0; i < 20; i++) { const p = app.varde(`demoLangsSparet(${500 + i * 6})`); prov(i, p.lat, p.lon); app.tick(); await andas(); }
+  app.kor('pistStoppa()'); await andas();
+  app.kor("pist.st.c='-4,5';pist.st.brunn='9'");
+  await app.kor('snotempSpara()'); await andas();
+  const stallen = skrivet.filter(([p, d]) => p === 'maskin/pb100' && d);
+  assert.ok(stallen.length >= 3 && stallen.every(([, d]) => Number.isInteger(d.seg)), stallen.length + ' ställen: ' + JSON.stringify(stallen[0]));
+  assert.ok(sant.length >= 3 && sant.flatMap(Object.keys).length >= 15, sant.length + ' sändningar med sträckor');
+  assert.deepEqual(skrivet.filter(([p]) => p.startsWith('snotemp/')).map(([p, d]) => [p, d.c]), [['snotemp/9', -4.5]]);
+  // Ett konto som inte får mäta kommer inte igenom med samma sändningar.
+  await nekas(andra('publikt', OKANT, sant[0]), 'ett okänt konto skickar sträckorna');
+  await nekas(andra('publikt', ANNAN, sant[0]), 'en medlem som inte är tillagd skickar sträckorna');
+  await nekas(satt('publikt/maskin/pb100', ANNAN, stallen[0][1]), 'en medlem som inte är tillagd skriver stället');
+  // I den ordning appen gjorde det.
+  for (const [i, p] of sant.entries()) await far(andra('publikt', MASKIN, p), 'sträckorna, sändning ' + (i + 1) + ' av ' + sant.length);
+  for (const [p, d] of skrivet) await far(d === null ? tabort('publikt/' + p, MASKIN) : satt('publikt/' + p, MASKIN, d), (d === null ? 'ta bort ' : 'skriva ') + p);
+  // Så här ser det ut för den som inte är inloggad.
+  const ute = (await far(las('publikt', null), 'läsa utan inloggning')).val;
+  assert.equal(ute.maskin, undefined, 'maskinens ställe är borta när passet är slut');
+  const tider = Object.values(ute.strack);
+  assert.ok(tider.length >= 15 && tider.every(s => Object.keys(s).join() === 'spara' && Math.abs(s.spara - Date.now()) < 60000), JSON.stringify(tider[0]));
+  assert.equal(ute.snotemp[9].c, -4.5);
+  // Ett efterberäknat pass från i förrgår, som pistade: tiderna är mätningens, och de godtas.
+  app.kor('applyPub')(ute);
+  const p2 = (n, l = 2) => String(n).padStart(l, '0'), T0 = Math.floor((Date.now() - 2 * 864e5) / 1000) * 1000;
+  const tid = ms => { const d = new Date(ms + 18000); return `${d.getUTCFullYear()}/${p2(d.getUTCMonth() + 1)}/${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}.${p2(d.getUTCMilliseconds(), 3)}`; };
+  const rader = ['%  GPST                  latitude(deg) longitude(deg)  height(m)   Q  ns   sdn(m)   sde(m)   sdu(m)  sdne(m)  sdeu(m)  sdun(m) age(s)  ratio'];
+  for (let i = 0; i < 240; i++) {
+    const m = app.varde(`demoLangsSparet(${500 + i / 4})`), b = app.varde(`barVid(${m.lat},${m.lon},true)`);
+    rader.push(`${tid(T0 + i * 250)}   ${m.lat.toFixed(9)}   ${m.lon.toFixed(9)}   ${((b ? b.h : 127) + 0.35 + 2.7).toFixed(4)}   1  25   0.0050   0.0040   0.0120   0.0031  -0.0084  -0.0194  -2.50  168.7`);
+  }
+  sant.length = 0;
+  app.kor('efterTaEmot')(rader.join('\r\n') + '\r\n');
+  app.kor("efter.antenn='2,70';efter.uppdrag='pista'");
+  app.kor('efterSpara()'); app.kor('efterSpara()');
+  for (let i = 0; i < 30; i++) await andas();
+  assert.equal(sant.length, 1, 'en sändning med det efterberäknade passets sträckor: ' + app.kor('efter.msg'));
+  assert.ok(Object.keys(sant[0]).length >= 10 && Object.keys(sant[0]).every(k => /^strack\/[0-9]+\/pista$/.test(k)), JSON.stringify(Object.keys(sant[0]).slice(0, 3)));
+  await far(andra('publikt', MASKIN, sant[0]), 'det efterberäknade passets sträckor');
+  const efter = Object.values((await las('publikt/strack', null)).val).filter(s => s.pista);
+  assert.ok(efter.length >= 10 && efter.every(s => s.pista >= T0 && s.pista <= T0 + 60000), JSON.stringify(efter[0]));
+  // Samma pass läst in som spårning skriver inte över dagens nyare tider: appen hoppar över dem.
+  const fore = (await las('publikt', null)).val;
+  app.kor('applyPub')(fore);
+  sant.length = 0;
+  app.kor('efterTaEmot')(rader.join('\r\n') + '\r\n');
+  app.kor("efter.antenn='2,70';efter.uppdrag='spara'");
+  app.kor('efterSpara()'); app.kor('efterSpara()');
+  for (let i = 0; i < 30; i++) await andas();
+  for (const p of sant) await far(andra('publikt', MASKIN, p), 'det som blev över');
+  // Sträckor som dagens pass hoppade över (det gick tolv meter i taget) får i stället det gamla passets tid.
+  const sedan = (await las('publikt/strack', null)).val, idag = Object.keys(fore.strack).filter(k => fore.strack[k].spara);
+  assert.ok(idag.length >= 15 && idag.every(k => sedan[k].spara === fore.strack[k].spara), 'dagens tider står kvar');
+  const fyllda = Object.keys(sedan).filter(k => sedan[k].spara && !fore.strack[k].spara);
+  assert.ok(fyllda.every(k => sedan[k].spara >= T0 && sedan[k].spara <= T0 + 60000), 'och det som fylldes i har mätningens tid');
+  assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
+});
+
+test('publikt: en medlem som tagits bort ur medlemslistan skriver inte längre i den publika delen', async () => {
+  await saMaskiner();
+  await far(satt('pist/konton/uid-medlem', ADMIN, 'pb100'), 'administratören lägger till medlemmens konto');
+  await far(satt('publikt/maskin/pb100', MEDLEM, stalle()), 'medlemmens telefon skriver stället');
+  await far(andra('publikt', MEDLEM, { 'strack/117/spara': NU - 5000 }), 'och en sträcka');
+  await far(satt('publikt/snotemp/9', MEDLEM, snotemp()), 'och en snötemperatur');
+  // Raden under konton står kvar, men medlemskapet är borta.
+  await far(tabort('members/medlem,ett@example,com', ADMIN), 'medlemmen tas bort ur medlemslistan');
+  await nekas(satt('publikt/maskin/pb100', MEDLEM, stalle({ seg: 12 })), 'borttagen medlem skriver stället');
+  await nekas(tabort('publikt/maskin/pb100', MEDLEM), 'borttagen medlem tar bort stället');
+  await nekas(andra('publikt', MEDLEM, { 'strack/118/spara': NU }), 'borttagen medlem skriver en sträcka');
+  await nekas(satt('publikt/snotemp/4', MEDLEM, snotemp()), 'borttagen medlem skriver en snötemperatur');
+  await nekas(tabort('publikt/snotemp/9', MEDLEM), 'borttagen medlem tar bort en snötemperatur');
+  // Ett konto med obekräftad adress hos Google kommer inte heller igenom, fast det står under konton.
+  await far(satt('members/medlem,ett@example,com', 'owner', { role: 'viewer', name: 'Medlem Ett' }), 'medlemmen läggs tillbaka');
+  await nekas(satt('publikt/snotemp/4', OBEKRAFTAD, snotemp()), 'obekräftad adress skriver en snötemperatur');
+  await far(satt('publikt/snotemp/4', MEDLEM, snotemp()), 'medlemmen skriver igen');
+  await far(satt('publikt/maskin/pb100', MASKIN, stalle()), 'den fasta enheten går som förut');
+});

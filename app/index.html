@@ -439,7 +439,7 @@ canvas{max-width:100%}
     </button>
     <div id="loginMsg" class="login-msg" role="status">Kontrollerar inloggningen …</div>
     <button class="btn btn-ghost hidden" id="btnSwitch" onclick="logout()">Logga ut</button>
-    <div class="tiny">Endast inbjudna konton i snögruppen.<br>All data kräver inloggning — inget visas publikt.</div>
+    <div class="tiny">Endast inbjudna konton i snögruppen.<br>Driftdatan kräver inloggning.</div>
   </div>
 </section>
 
@@ -3871,7 +3871,9 @@ const KO_NYCKEL='snokollPistKo', PASS_NYCKEL='snokollPistPass';
    /pist/konton, 'nej' om det inte gör det, 'nekad' om läsningen nekades. */
 const pistTom=()=>Object.assign({konto:'vantar',maskin:null,maskiner:{},konton:null,nu:{},nat:null,aterta:false,annans:0,
   pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),seg:new Map(),strack:{},s:null,forr:null,kurs:null,
-  skickar:false,nekad:false,senast:0,fel:'',tick:0,uppdrag:'pista',svarFor:null,msg:'',err:false,form:null,uidIn:''},
+  skickar:false,nekad:false,senast:0,fel:'',tick:0,uppdrag:'pista',svarFor:null,msg:'',err:false,form:null,uidIn:'',
+  // Det publika: sträckor som väntar på att skickas, maskinens senast skickade ställe, och snötemperaturens formulär.
+  pubVantar:new Map(),pubSist:null,pubSkickar:false,pubNekad:false,pubNej:0,st:{c:'',brunn:'',msg:'',err:false}},
   // ?demo: en låtsasmaskin som alltid får mäta, och som inte skickar något.
   real?{}:{konto:'ja',maskin:'demo',maskiner:{demo:{namn:'Låtsasmaskin',antenn:3,dh:0,dn:0,de:0,aktiv:true}}});
 let pist=pistTom(), pistKo=[];
@@ -4013,6 +4015,175 @@ function pistNuData(){
   return d;
 }
 
+/* ---------- det allmänheten får se ----------
+   /publikt är det enda i databasen som går att läsa utan inloggning
+   (Kristian, 1 december). Där står bara:
+   - var på spåret maskinen är medan ett pass går: sträckans nummer (tio
+     meter), aldrig ett läge, inget namn. Den som inte startar passet syns
+     inte.
+   - när varje sträcka senast spårades och pistades.
+   - snötemperaturen som förarna rapporterar, per brunn.
+   Inget härifrån läggs i kön med mätningarna: säger databasen nej till det
+   publika får det aldrig stoppa mätningen. Maskinens ställe köas aldrig,
+   som läget. Sträckornas tider väntar i minnet tills nätet är tillbaka, och
+   de bär mätningens tid, inte sändningens. */
+const PUB_SPAR_M=10;            // närmare spårlinjen än så räknas maskinen köra på spåret
+const PUB_UPPDRAG={spara:'Spårat',pista:'Pistat'};   // bara de uppdragen räknas som spårat och pistat
+const PUB_MASKIN_MS=20000;      // maskinens ställe skrivs när det ändras, och minst så här ofta
+const PUB_NYSS_MS=60000, PUB_BORTA_MS=30*60000;      // äldre än en minut är inte "nu", efter en halvtimme visas det inte
+const PUB_OMGANG_MS=6*3600e3;   // sträckor gjorda inom sex timmar före den senaste hör till samma omgång
+const SNOTEMP_MAX_MS=864e5, SNOTEMP_VARM=1, SNOTEMP_KALL=-40;
+const BRUNN_NR=/^([1-9]|1[0-9]|20)$/;
+const pubTom=()=>({maskin:{},strack:{},snotemp:{},laddad:false,nekad:false});
+let pub=pubTom();
+function applyPub(v,nekad){
+  if(!real)return;
+  const o=v&&typeof v==='object'?v:{}, del=x=>x&&typeof x==='object'?x:{};
+  pub={maskin:del(o.maskin),strack:del(o.strack),snotemp:del(o.snotemp),laddad:!nekad,nekad:!!nekad};
+  if(current==='pist')pistRita();
+}
+const pubSegMax=seg=>Math.max(0,Math.min(sparAntalSeg()-1,seg));
+/* Var på spåret maskinen är: sträckans nummer, och uppdraget. Tiden sätts av
+   databasen. Är pucken tyst, eller längre från spåret än att läget skickas
+   till medlemmarna, står det bara att maskinen är ute. */
+function pubMaskinData(){
+  const P=pist.pass, g=puck.gga, d={t:{'.sv':'timestamp'},uppdrag:P.uppdrag};
+  if(!g||!['fix','float','grov'].includes(puckLage()))return d;
+  const p=pistRatta(g), n=sparNarmast(p.lat,p.lon);
+  if(n.d<=PIST_NARA_M)d.seg=pubSegMax(Math.floor(n.s/SEG_M));
+  return d;
+}
+// En sträcka är spårad eller pistad vid tiden t. Det senaste gäller: en äldre tid skrivs aldrig över en nyare.
+function pubMarkera(seg,uppdrag,t){
+  if(!real||!PUB_UPPDRAG[uppdrag]||!Number.isFinite(t)||!Number.isFinite(seg))return;
+  seg=pubSegMax(seg); t=Math.round(t);
+  const k='strack/'+seg+'/'+uppdrag, v=pub.strack[seg]&&pub.strack[seg][uppdrag];
+  if(Number.isFinite(v)&&v>=t)return;
+  if(!(pist.pubVantar.get(k)>=t))pist.pubVantar.set(k,t);
+}
+/* Tre nej i rad från databasen och appen slutar försöka, tills maskinens
+   inställning kommer på nytt eller ett pass startas. Ett enstaka nej kan
+   vara en sträcka som någon annan redan gett en nyare tid. */
+function pubNej(P,e){
+  if(!e||e.code!=='PERMISSION_DENIED')return false;
+  P.pubNej=(P.pubNej||0)+1; if(P.pubNej>=3)P.pubNekad=true;
+  return true;
+}
+function pubMaskinSand(){
+  if(!real||!pist.gar||!pist.pass||pist.pubNekad||pist.konto!=='ja'||pist.nat===false||!window.pubSkriv)return;
+  const P=pist, d=pubMaskinData(), s=P.pubSist, nu=Date.now();
+  if(s&&s.seg===d.seg&&s.uppdrag===d.uppdrag&&nu-s.t<PUB_MASKIN_MS)return;
+  P.pubSist={seg:d.seg,uppdrag:d.uppdrag,t:nu};
+  window.pubSkriv('maskin/'+P.maskin,d).then(()=>{P.pubNej=0;},e=>{P.pubSist=null;pubNej(P,e);});
+}
+function pubStrackSand(){
+  if(!real||pist.pubSkickar||pist.pubNekad||!pist.pubVantar.size||pist.konto!=='ja'||pist.nat===false||!window.pubSkicka)return;
+  const P=pist, p=Object.fromEntries(P.pubVantar);
+  const klar=()=>{for(const [k,t] of Object.entries(p))if(P.pubVantar.get(k)===t)P.pubVantar.delete(k);};
+  P.pubSkickar=true;
+  window.pubSkicka(p).then(()=>{P.pubSkickar=false;P.pubNej=0;klar();},e=>{P.pubSkickar=false;if(pubNej(P,e))klar();});
+}
+// När passet är slut: maskinen är inte längre ute, och de sista sträckorna följer med.
+function pubStopp(){
+  if(!real)return;
+  pist.pubSist=null; pubStrackSand();
+  if(window.pubSkriv&&pist.maskin)window.pubSkriv('maskin/'+pist.maskin,null).catch(()=>{});
+}
+// När det senast spårades eller pistades, och hur mycket av varvet som gjordes i samma omgång.
+function pubSenast(u){
+  const nu=Date.now(), antal=sparAntalSeg(), T=[];
+  for(const [k,v] of Object.entries(pub.strack)){
+    const x=v&&v[u];
+    if(/^[0-9]{1,4}$/.test(k)&&+k<antal&&Number.isFinite(x)&&x<=nu+60000)T.push(x);
+  }
+  if(!T.length)return null;
+  const t=Math.max(...T);
+  return {t,n:T.filter(x=>x>t-PUB_OMGANG_MS).length,antal};
+}
+function pubSenastText(u){
+  const s=pubSenast(u);
+  if(!s||Date.now()-s.t>7*864e5)return 'inget registrerat'+(s?' senaste veckan':'');
+  const del=s.n>=s.antal*.95?'hela varvet':num(s.n*SEG_M/1000,1)+' av '+num(s.antal*SEG_M/1000,1)+' km';
+  return narKort(s.t)+' · '+del+(Date.now()-s.t>2*864e5?' · kan ha gjorts senare utan att det skrivits in':'');
+}
+// Mätningarna från senaste dygnet, den senaste först. Det är den som visas för allmänheten.
+function snotempLista(){
+  const nu=Date.now();
+  return Object.entries(pub.snotemp).filter(([b,v])=>BRUNN_NR.test(b)&&v&&Number.isFinite(v.c)&&Number.isFinite(v.t)
+      &&v.t<=nu+60000&&nu-v.t<=SNOTEMP_MAX_MS&&v.c<=SNOTEMP_VARM&&v.c>=SNOTEMP_KALL)
+    .map(([b,v])=>({brunn:+b,c:v.c,t:v.t})).sort((a,b)=>b.t-a.t);
+}
+function pubHTML(){
+  if(!real)return '<p class="muted small" style="margin:10px 0 0">I ?demo skickas ingenting, så här finns inget att visa.</p>';
+  // Att databasen säger nej till det publika ska synas också när det inte går att läsa.
+  const nej=pist.pubNekad?'<p class="mt-msg fel">Databasen tar inte emot det publika just nu. Mätningen påverkas inte. Säg till en administratör.</p>':'';
+  if(pub.nekad)return '<p class="muted small" style="margin:10px 0 0">Den publika delen går inte att läsa. Reglerna för den är inte utlagda än.</p>'+nej;
+  if(!pub.laddad)return '<p class="muted small" style="margin:10px 0 0">Hämtar …</p>'+nej;
+  const nu=Date.now(), rad=(a,b,gammal)=>`<div class="pist-nu${gammal?' gammal':''}"><b>${a}</b> <span class="muted small">${b}</span></div>`;
+  const M=Object.entries(pub.maskin).filter(([id,m])=>PIST_ID.test(id)&&m&&Number.isFinite(m.t)&&nu-m.t<=PUB_BORTA_MS);
+  let h=M.length?M.map(([id,m])=>{
+    const bit=Number.isInteger(m.seg)&&m.seg>=0&&m.seg<sparAntalSeg()?sparBit(m.seg):null, mitt=bit&&bit[Math.floor(bit.length/2)];
+    const gammal=nu-m.t>PUB_NYSS_MS;
+    return rad('Pistmaskinen',[PIST_UPPDRAG[m.uppdrag]?PIST_UPPDRAG[m.uppdrag].toLowerCase():'ute',mitt?pistVar(mitt[0],mitt[1]):'inget ställe på spåret',
+      sekSedan(m.t)+(gammal?' · visas som "sågs senast"':'')].join(' · '),gammal);
+  }).join(''):rad('Pistmaskinen','syns inte just nu');
+  for(const u of Object.keys(PUB_UPPDRAG))h+=rad('Senast '+PUB_UPPDRAG[u].toLowerCase(),pubSenastText(u));
+  const L=snotempLista();
+  h+=rad('Snötemperatur',L.length?num(L[0].c,1)+' °C vid brunn '+L[0].brunn+' · '+narKort(L[0].t):'ingen mätning senaste dygnet');
+  return h+nej;
+}
+
+/* ---------- snötemperaturen ----------
+   Föraren mäter i snön på spåret och skriver in vid vilken brunn. Tiden
+   sätts av databasen. Mätningen står kvar per brunn tills en ny skrivs in,
+   och visas i ett dygn. Ingen kö: det är ett formulär, och går det inte
+   fram säger appen det. */
+function snotempNara(){
+  const g=puck.gga; if(!g||!['fix','float','grov'].includes(puckLage()))return '';
+  let b=null;
+  for(const w of WELLS){if(w.spare)continue; const d=Math.hypot((g.lat-w.lat)*BAR_M.lat,(g.lon-w.lon)*BAR_M.lon); if(!b||d<b.d)b={no:w.no,d};}
+  return b&&b.d<=100?String(b.no):'';
+}
+const snotempSag=(t,err)=>{pist.st.msg=t;pist.st.err=!!err;if(current==='pist')render();};
+async function snotempSpara(){
+  const f=pist.st, c=talTeck(f.c), b=+(f.brunn||snotempNara()), k=pistConf();
+  if(real&&(pist.konto!=='ja'||!k||k.aktiv!==true))return snotempSag('Det här kontot får inte rapportera.',true);
+  if(!Number.isFinite(c))return snotempSag('Skriv temperaturen i grader, till exempel -4,5.',true);
+  if(c>SNOTEMP_VARM)return snotempSag('Snö blir inte varmare än noll grader. Skriv '+num(-c,1)+' om du menade minus.',true);
+  if(c<SNOTEMP_KALL)return snotempSag('Så kallt blir det inte här. Kontrollera siffran.',true);
+  if(!WELLS.some(w=>w.no===b&&!w.spare))return snotempSag('Välj brunnen där du mätte.',true);
+  if(!real){f.c='';return snotempSag('I ?demo sparas ingenting.');}
+  if(!window.pubSkriv)return snotempSag('Inte inloggad.',true);
+  // En decimal räcker, och noll ska aldrig bli "−0".
+  try{await window.pubSkriv('snotemp/'+b,{c:Math.round(c*10)/10||0,t:{'.sv':'timestamp'}}); pist.st.c=''; snotempSag('Sparat. Mätningen visas för allmänheten i ett dygn.');}
+  catch(e){snotempSag('Kunde inte spara: '+felText(e),true);}
+}
+async function snotempBort(b){
+  b=+b; if(!real||!window.pubSkriv||!WELLS.some(w=>w.no===b))return;
+  if(!tvaTryck('snotemp:'+b,()=>{pist.st.msg='';}))return snotempSag('Ta bort mätningen vid brunn '+b+'? Tryck en gång till.',true);
+  try{await window.pubSkriv('snotemp/'+b,null); snotempSag('Borttagen.');}
+  catch(e){snotempSag('Kunde inte ta bort: '+felText(e),true);}
+}
+function snotempListaHTML(){
+  if(!real)return '';
+  const L=snotempLista();
+  if(!L.length)return '<p class="muted small" style="margin:12px 0 0">Ingen mätning senaste dygnet.</p>';
+  return `<table class="kron-tab mt-tab" style="margin-top:12px">${L.map((m,i)=>`<tr><td><b>${num(m.c,1)} °C</b> vid brunn ${m.brunn}${i?'':' · visas för allmänheten'}</td><td>${narKort(m.t)}</td>
+    <td class="r"><button class="linkbtn"${armad('snotemp:'+m.brunn)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="snotempBort(${m.brunn})">${armad('snotemp:'+m.brunn)?'Tryck igen':'Ta bort'}</button></td></tr>`).join('')}</table>`;
+}
+function snotempHTML(){
+  const f=pist.st, val=+(f.brunn||snotempNara());
+  return `<h3>${icon('track','#7dd3fc',15)} Snötemperatur</h3>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Mät i snön på spåret och välj brunnen där du mätte. Den senaste mätningen visas för allmänheten i ett dygn.</p>
+    <label for="st_c">Temperatur i snön (°C), med minustecken</label>
+    <input type="text" id="st_c" value="${esc(f.c)}" placeholder="-4,5" inputmode="text" autocomplete="off" oninput="pist.st.c=this.value">
+    <label for="st_brunn">Vid brunn</label>
+    <select id="st_brunn" onchange="pist.st.brunn=this.value"><option value="">Välj brunn</option>${WELLS.filter(w=>!w.spare).map(w=>`<option value="${w.no}"${val===w.no?' selected':''}>Brunn ${w.no}</option>`).join('')}</select>
+    <div class="row" style="margin-top:12px"><button class="linkbtn fram" onclick="snotempSpara()">Spara</button></div>
+    ${f.msg?`<p class="mt-msg ${f.err?'fel':''}">${esc(f.msg)}</p>`:''}
+    <div id="pist_st">${snotempListaHTML()}</div>`;
+}
+
 /* ---------- framför maskinen ----------
    Var på varvet maskinen är, och åt vilket håll den rör sig. Riktningen tas
    ur rörelsen på marken, inte ur sträckan längs varvet: mitt i gatan mellan
@@ -4024,6 +4195,7 @@ function pistSparLage(g){
   const p=pistRatta(g), n=sparNarmast(p.lat,p.lon), [x,y]=barXY(p.lat,p.lon);
   if(n.d>PIST_NARA_M){pist.s=null;pist.forr=null;return;}
   pist.s=n.s;
+  if(pist.pass&&n.d<=PUB_SPAR_M)pubMarkera(Math.floor(n.s/SEG_M),pist.pass.uppdrag,g.t);
   if(!pist.forr){pist.forr=[x,y];return;}
   const dx=x-pist.forr[0], dy=y-pist.forr[1], d=Math.hypot(dx,dy);
   // Först efter två meter räknas det som en rörelse; mindre än så är mätbrus när maskinen står.
@@ -4072,6 +4244,7 @@ async function pistStarta(){
     pistKoLagg({['pass/'+pist.maskin+'/'+id]:post});
   }
   pist.gar=true; pist.tick=0; pist.nekad=false; pist.svarFor=null; pist.msg=''; pist.err=false;
+  pist.pubNekad=false; pist.pubNej=0; pist.pubSist=null;
   pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.s=pist.forr=pist.kurs=null;
   pistPassSpara();
   if(current==='pist')render();
@@ -4083,6 +4256,7 @@ function pistStoppa(){
   pistKoLagg(p);
   // Läget tas bort: maskinen mäter inte längre.
   if(real&&window.pistNu)window.pistNu(pist.maskin,null).catch(()=>{});
+  pubStopp();
   pist.svarFor={id:P.id,rutor:pistRutorAntal()};
   pist.pass=null; pist.gar=false; pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear();
   pistPassSpara(); puckNer();
@@ -4101,6 +4275,7 @@ function pistTick(){
   if(pist.tick%PIST_NU_S===0){
     if(real&&pist.konto==='ja'&&pist.nat!==false&&!pist.nekad&&window.pistNu)window.pistNu(pist.maskin,pistNuData()).catch(()=>{});
     pistSand();   // försök igen om något väntar
+    pubMaskinSand(); pubStrackSand();
   }
   pistRita();
 }
@@ -4177,7 +4352,7 @@ function efterFonster(){
 function efterRakna(){
   const R=efter.rader, F=efterFonster(), antenn=talTeck(efter.antenn);
   if(!R||!F||!(antenn>=0&&antenn<=10))return null;
-  const ut={fran:F.fran,till:F.till,antenn,antal:0,sakra:0,nara:0,besok:[],rutor:new Map(),seg:new Map(),djup:[],hoppa:new Set(),t0:null,t1:null};
+  const ut={fran:F.fran,till:F.till,antenn,antal:0,sakra:0,nara:0,besok:[],rutor:new Map(),seg:new Map(),pub:new Map(),djup:[],hoppa:new Set(),t0:null,t1:null};
   for(const g of R){
     if(g.t<F.fran||g.t>F.till)continue;
     ut.antal++;
@@ -4194,7 +4369,9 @@ function efterRakna(){
   // Djupet per ruta där barmarken är känd, samlat per sträcka om tio meter.
   for(const [k,a] of ut.rutor){
     const [gx,gy]=k.split(',').map(Number), bh=barHojdRuta(gx,gy);
-    a.seg=sparSeg(BAR_ORIGO.lat+(gy+.5)/BAR_M.lat,BAR_ORIGO.lon+(gx+.5)/BAR_M.lon);
+    const nar=sparNarmast(BAR_ORIGO.lat+(gy+.5)/BAR_M.lat,BAR_ORIGO.lon+(gx+.5)/BAR_M.lon);
+    a.seg=Math.floor(nar.s/SEG_M);
+    if(nar.d<=PUB_SPAR_M)ut.pub.set(a.seg,Math.max(ut.pub.get(a.seg)||0,a.t));
     const s=ut.seg.get(a.seg)||ut.seg.set(a.seg,{d:[],t:0}).get(a.seg);
     s.t=Math.max(s.t,a.t);
     if(bh!=null){const d=Math.round(a.sum/a.n*1000)-Math.round(bh*1000); s.d.push(d); ut.djup.push(d);}
@@ -4248,13 +4425,16 @@ function efterSpara(){
   if(R.t1>Date.now()+60000)return sag('Filens tider ligger i framtiden.',true);
   if(!tvaTryck('efter',()=>{efter.msg='';}))
     return sag(`Spara ${R.rutor.size.toLocaleString('sv-SE')} rutor som ${PIST_UPPDRAG[efter.uppdrag].toLowerCase()} ${dm(new Date(R.t0))}? Tryck en gång till.`,true);
-  const B=efterBuntar(R);
+  const B=efterBuntar(R), uppdrag=efter.uppdrag;
   efter=efterTom();
   if(!real)return sag('I ?demo sparas ingenting. Det hade blivit '+B.length+' sändningar.');
   for(const p of B)pistKo.push({p});
   koSpara();
   sag('Passet ligger i kön: '+B.length+' sändningar. Håll sidan öppen tills de är skickade.');
   pistSand();
+  // Det allmänheten ser: sträckorna som spårades eller pistades, med mätningens tid.
+  for(const [seg,t] of R.pub)pubMarkera(seg,uppdrag,t);
+  pubStrackSand();
 }
 function efterAvbryt(){efter=efterTom(); if(current==='pist')render();}
 function efterUppdrag(u){if(!PIST_UPPDRAG[u])return; efter.uppdrag=u; if(current==='pist')render();}
@@ -4309,12 +4489,12 @@ function applyPistKonto(v,nekad){
   if(pist.konto==='ja'){pist.nekad=false;pistAterta();pistSand();}
   if(current==='pist')liveRefresh();
 }
-function applyPistMaskiner(v){if(!real)return; pist.maskiner=v&&typeof v==='object'?v:{}; pist.nekad=false; if(current==='pist')liveRefresh();}
+function applyPistMaskiner(v){if(!real)return; pist.maskiner=v&&typeof v==='object'?v:{}; pist.nekad=false; pist.pubNekad=false; pist.pubNej=0; if(current==='pist')liveRefresh();}
 function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?v:{}; if(current==='pist')liveRefresh();}
 function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(current==='pist')pistRita(); if(current==='map'){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
-function applyPistNat(b){pist.nat=!!b; if(b)pistSand(); if(current==='pist')pistRita();}
+function applyPistNat(b){pist.nat=!!b; if(b){pistSand();pubStrackSand();} if(current==='pist')pistRita();}
 // Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
-function pistRensa(){pist=pistTom();pistKo=[];efter=efterTom();}
+function pistRensa(){pist=pistTom();pistKo=[];efter=efterTom();pub=pubTom();}
 
 /* ---------- administratören: maskinen och vilka som får mäta ---------- */
 const talTeck=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.').replace('−','-');return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN;};
@@ -4489,9 +4669,11 @@ function drawMapMaskiner(){
 setInterval(()=>{if(current==='map'&&Object.keys(pist.nu||{}).length)drawMapMaskiner();},5000);
 function pistRita(){
   if(current!=='pist')return;
-  const a=document.getElementById('pist_live'), b=document.getElementById('pist_nu');
+  const a=document.getElementById('pist_live'), b=document.getElementById('pist_nu'), c=document.getElementById('pist_pub'), d=document.getElementById('pist_st');
   if(a)a.innerHTML=pistLiveHTML();
   if(b)b.innerHTML=pistNuHTML();
+  if(c)c.innerHTML=pubHTML();
+  if(d)d.innerHTML=snotempListaHTML();
 }
 function vPist(){
   if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();
@@ -4520,8 +4702,14 @@ function vPist(){
        <div id="pist_nu">${pistNuHTML()}</div>
        <p class="muted small" style="margin:12px 0 0;line-height:1.5">Utan RTK-fix mäts ingenting, men läget skickas ändå så att det syns att maskinen är ute. Djupet visas där barmarken är mätt eller framräknad mellan de körda linjerna; snöytan sparas överallt.</p>
      </div>
+     <div class="card" id="pistpub">
+       <h3>${icon('map','#7dd3fc',15)} Det allmänheten ser</h3>
+       <div id="pist_pub">${pubHTML()}</div>
+       <p class="muted small" style="margin:12px 0 0;line-height:1.5">Det här går att läsa utan inloggning: var på spåret maskinen är medan ett pass går (per tio meter, aldrig var telefonen är annars), när det senast spårades och pistades, och snötemperaturen. Inga namn. Bara uppdragen Spåra och Pista räknas som spårat och pistat. Den som inte startar passet syns inte.</p>
+     </div>
    </div>
    ${svar}
+   ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistsnotemp">${snotempHTML()}</div>`}
    ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistefter">${efterHTML()}</div>`}
    ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistadmin">${pistAdminHTML()}</div>`:''}
   </div>`;
@@ -4774,6 +4962,21 @@ window.pistNu = (maskin, data) => {
   const r = fb.dbm.ref(fb.db, 'pist/nu/' + maskin);
   return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
 };
+/* Den publika delen (/publikt): det enda som går att läsa utan inloggning.
+   Reglerna avgör vem som får skriva: bara konton som får mäta. Adresserna
+   kontrolleras också här, så att inget annat än maskinens ställe, sträckornas
+   tider och snötemperaturen kan hamna där härifrån. */
+window.pubSkriv = (path, data) => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  if (!/^(maskin\/[a-z0-9-]{1,20}|snotemp\/([1-9]|1[0-9]|20))$/.test(path)) return Promise.reject(new Error('Ogiltig adress'));
+  const r = fb.dbm.ref(fb.db, 'publikt/' + path);
+  return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
+};
+window.pubSkicka = paths => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  if (!Object.keys(paths).every(k => /^strack\/[0-9]{1,4}\/(spara|pista)$/.test(k))) return Promise.reject(new Error('Ogiltig adress'));
+  return fb.dbm.update(fb.dbm.ref(fb.db, 'publikt'), paths);
+};
 window.pistAdmin = (path, data) => {
   if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
   if (!/^(maskiner\/[a-z0-9-]{1,20}|konton\/[A-Za-z0-9_-]{1,128})$/.test(path)) return Promise.reject(new Error('Ogiltig adress'));
@@ -4998,6 +5201,8 @@ if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/nu'), s => window.applyPistNu(s.val()), () => window.applyPistNu(null)),
       // Snödjupet per tio meter spår: drygt tvåhundra små poster, cirka 11 kB.
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/strack'), s => window.applyPistStrack(s.val()), () => window.applyPistStrack(null)),
+      // Det allmänheten ser: maskinens ställe, sträckornas tider och snötemperaturen, drygt 10 kB.
+      fb.dbm.onValue(fb.dbm.ref(fb.db, 'publikt'), s => window.applyPub(s.val()), () => window.applyPub(null, true)),
       fb.dbm.onValue(fb.dbm.ref(fb.db, '.info/connected'), s => window.applyPistNat(s.val() === true))
     ];
     // Pushlarm som pågår, och om den här telefonen har larmen på.

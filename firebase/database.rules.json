@@ -205,6 +205,38 @@
       }
     },
 
+    "publikt": {
+      ".read": true,
+      "maskin": {
+        "$maskin": {
+          ".write": "(auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))) || (!newData.exists() && auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin')",
+          ".validate": "$maskin.matches(/^[a-z0-9-]{1,20}$/) && newData.hasChildren(['t', 'uppdrag'])",
+          "t":       { ".validate": "newData.isNumber() && newData.val() === now" },
+          "seg":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999 && newData.val() % 1 === 0" },
+          "uppdrag": { ".validate": "newData.isString() && newData.val().matches(/^(schakta|pista|spara|transport)$/)" },
+          "$annat":  { ".validate": false }
+        }
+      },
+      "strack": {
+        ".write": "!newData.exists() && auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+        "$seg": {
+          "$uppdrag": {
+            ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).exists() && root.child('pist').child('maskiner').child(root.child('pist').child('konton').child(auth.uid).val()).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))",
+            ".validate": "$seg.matches(/^[0-9]{1,4}$/) && $uppdrag.matches(/^(spara|pista)$/) && newData.isNumber() && newData.val() > 1735689600000 && newData.val() <= now + 60000 && (!data.exists() || newData.val() >= data.val())"
+          }
+        }
+      },
+      "snotemp": {
+        "$brunn": {
+          ".write": "(auth != null && root.child('pist').child('konton').child(auth.uid).exists() && root.child('pist').child('maskiner').child(root.child('pist').child('konton').child(auth.uid).val()).child('aktiv').val() === true && (auth.token.firebase.sign_in_provider === 'password' || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()))) || (!newData.exists() && auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin')",
+          ".validate": "$brunn.matches(/^([1-9]|1[0-9]|20)$/) && newData.hasChildren(['c', 't'])",
+          "c": { ".validate": "newData.isNumber() && newData.val() >= -40 && newData.val() <= 1" },
+          "t": { ".validate": "newData.isNumber() && newData.val() === now" },
+          "$annat": { ".validate": false }
+        }
+      }
+    },
+
     "members": {
       ".read":  "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
       ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",

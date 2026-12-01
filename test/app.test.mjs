@@ -981,15 +981,18 @@ const KLAR = () => Promise.resolve();
 // En inloggad telefon som får mäta åt pb100, med pucken ansluten. Antennen tre meter upp,
 // och pucken visar 5 cm för högt, 40 cm för långt norrut och 60 cm för långt österut.
 function medPist(val, { konto = 'pb100', maskin = { namn: 'PistenBully 100', antenn: 3, dh: 0.05, dn: 0.4, de: 0.6, aktiv: true } } = {}) {
-  const app = medPuck(val), skickat = [], lagen = [];
-  let svar = KLAR;
+  const app = medPuck(val), skickat = [], lagen = [], pubSkrivet = [], pubSant = [];
+  let svar = KLAR, pubSvar = KLAR;
+  // Den publika delen: det som skrivs en post i taget (maskinens ställe, snötemperaturen) och sträckornas tider.
+  app.ctx.pubSkriv = (p, d) => { pubSkrivet.push([p, d && JSON.parse(JSON.stringify(d))]); return pubSvar(); };
+  app.ctx.pubSkicka = p => { pubSant.push(JSON.parse(JSON.stringify(p))); return pubSvar(); };
   app.ctx.pistSkicka = p => { skickat.push(JSON.parse(JSON.stringify(p))); return svar(); };
   app.ctx.pistNu = (m, d) => { lagen.push([m, d && JSON.parse(JSON.stringify(d))]); return Promise.resolve(); };
   if (maskin) app.kor('applyPistMaskiner')({ pb100: maskin });
   app.kor('applyPistKonto')(konto);
   app.kor('applyPistNat')(true);
   let nr = 0;
-  return Object.assign(app, { skickat, lagen, svaraMed: f => { svar = f; },
+  return Object.assign(app, { skickat, lagen, svaraMed: f => { svar = f; }, pubSkrivet, pubSant, svaraPubMed: f => { pubSvar = f; },
     ko: () => JSON.parse(app.lager.get('snokollPistKo') || '{"b":[]}').b,
     // Ett mätvärde från pucken: så här långt norr och öster om brunn 4, med snöytan på den här höjden.
     prov({ n = 0.4, o = 0.6, yta = 130.9, q = 4, sdu = 0.012 } = {}) {
@@ -1805,4 +1808,328 @@ test('efterberäknat: ?demo räknar men skickar ingenting', async () => {
   assert.match(app.visa('pist'), /I \?demo sparas ingenting/);
   assert.deepEqual(anrop, []);
   assert.equal(app.lager.has('snokollPistKo'), false);
+});
+
+/* ---------- den publika delen (/publikt) och snötemperaturen ---------- */
+
+const SERVERTID = { '.sv': 'timestamp' };
+// En maskin utan rättning, så att puckens läge är maskinens. lage(s) är ett mätvärde på spåret s meter in på varvet.
+function medPub(val, x) {
+  const app = medPist(val, Object.assign({ maskin: { namn: 'PistenBully 100', antenn: 3, aktiv: true } }, x));
+  let nr = 0;
+  const pa = s => app.varde(`demoLangsSparet(${s / 2})`);
+  return Object.assign(app, { pa,
+    segVid: s => { const p = pa(s); return app.kor(`sparSeg(${p.lat},${p.lon})`); },
+    lage(s, { o = 0, q = 4 } = {}) {
+      const p = pa(s), kl = '13' + p2(Math.floor(nr / 60)) + p2(nr % 60) + '.00'; nr++;
+      mata(app, [gga({ kl, q, lat: p.lat, lon: p.lon + o / app.M.lon }), gst(kl, 0.012)]);
+    },
+    vantar: () => app.varde('[...pist.pubVantar]'),
+    // Fem sekunder till, med ett färskt läge precis före sändningen.
+    fem(s, val) { app.sekunder(4); app.lage(s, val); app.sekunder(1); } });
+}
+const NEJ = () => Promise.reject({ code: 'PERMISSION_DENIED' });
+
+test('publikt: maskinens ställe skickas som sträckans nummer, aldrig som ett läge, och bara när det ändras', async () => {
+  const app = medPub();
+  app.kor("pistUppdrag('spara')");
+  await app.kor('pistStarta()'); await vanta();
+  app.fem(1005);
+  assert.deepEqual(app.pubSkrivet, [['maskin/pb100', { t: SERVERTID, uppdrag: 'spara', seg: app.segVid(1005) }]], 'tiden sätts av databasen, och stället är en sträcka');
+  // Står maskinen kvar på sträckan skrivs stället om var tjugonde sekund, inte var femte.
+  for (let i = 0; i < 3; i++) app.fem(1005);
+  assert.equal(app.pubSkrivet.length, 1);
+  app.fem(1005);
+  assert.equal(app.pubSkrivet.length, 2);
+  // En ny sträcka skrivs direkt.
+  app.fem(1045);
+  assert.equal(app.pubSkrivet.length, 3);
+  assert.equal(app.pubSkrivet[2][1].seg, app.segVid(1045));
+  assert.notEqual(app.segVid(1045), app.segVid(1005));
+  // Utan korrektioner duger läget för att säga vilken sträcka.
+  app.fem(1085, { q: 1 });
+  assert.equal(app.pubSkrivet[3][1].seg, app.segVid(1085));
+  // Långt från spåret, eller med tyst puck, står det bara att maskinen är ute.
+  app.fem(1085, { o: 800 });
+  assert.deepEqual(app.pubSkrivet[4][1], { t: SERVERTID, uppdrag: 'spara' });
+  app.fem(1085);
+  assert.equal(app.pubSkrivet[5][1].seg, app.segVid(1085));
+  app.sekunder(10);
+  assert.deepEqual(app.pubSkrivet[6][1], { t: SERVERTID, uppdrag: 'spara' }, 'pucken har tystnat');
+  // Aldrig latitud, longitud, namn eller något annat än reglerna känner.
+  for (const [adress, d] of app.pubSkrivet) {
+    assert.equal(adress, 'maskin/pb100');
+    assert.deepEqual(Object.keys(d).filter(k => !['t', 'uppdrag', 'seg'].includes(k)), []);
+  }
+  // Utan nät skrivs inget ställe, och inget sparas för att skickas senare.
+  const n = app.pubSkrivet.length;
+  app.kor('applyPistNat')(false);
+  for (let i = 0; i < 6; i++) app.fem(1205 + i * 40);
+  assert.equal(app.pubSkrivet.length, n);
+  app.kor('applyPistNat')(true);
+  // När passet stoppas tas stället bort.
+  app.kor('pistStoppa()'); await vanta();
+  assert.deepEqual(app.pubSkrivet[app.pubSkrivet.length - 1], ['maskin/pb100', null]);
+  // Inget av det publika går genom kön med mätningarna.
+  for (const p of app.skickat) for (const k of Object.keys(p)) assert.match(k, /^(pass\/pb100\/|yta\/-?\d+,-?\d+$|strack\/\d+$|passdata\/pb100\/)/, k);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('publikt: bara Spåra och Pista märker sträckor, bara på spåret, och med mätningens tid', async () => {
+  const app = medPub();
+  app.lage(1005);
+  assert.deepEqual(app.vantar(), [], 'inget pass, ingen märkning');
+  app.kor("pistUppdrag('spara')");
+  await app.kor('pistStarta()'); await vanta();
+  const t1 = app.nu(), s1 = app.segVid(1005);
+  app.lage(1005);
+  assert.deepEqual(app.vantar(), [[`strack/${s1}/spara`, t1]]);
+  // Trettio meter från spårlinjen är maskinen på anläggningen men inte på spåret.
+  const sidan = app.pa(1005), avst = app.kor(`sparAvst(${sidan.lat},${sidan.lon + 30 / app.M.lon})`);
+  assert.ok(avst > 10 && avst < 60, 'provets punkt ska ligga mellan 10 och 60 m från spåret: ' + avst);
+  app.fram(1 / 60); app.lage(1005, { o: 30 });
+  assert.deepEqual(app.vantar(), [[`strack/${s1}/spara`, t1]]);
+  // Float och läge utan korrektioner räcker för att säga vilken sträcka. Utan position märks inget.
+  app.fram(1 / 60); app.lage(1045, { q: 5 }); app.lage(1085, { q: 1 }); app.lage(1125, { q: 0 });
+  assert.deepEqual(app.vantar().map(x => x[0]), [s1, app.segVid(1045), app.segVid(1085)].map(s => `strack/${s}/spara`));
+  // Sändningen går för sig, var femte sekund, och töms när databasen tagit emot den.
+  app.sekunder(5); await vanta();
+  assert.equal(app.pubSant.length, 1);
+  assert.deepEqual(app.pubSant[0][`strack/${s1}/spara`], t1, 'mätningens tid i millisekunder');
+  for (const k of Object.keys(app.pubSant[0])) assert.match(k, /^strack\/[0-9]{1,4}\/(spara|pista)$/);
+  assert.deepEqual(app.vantar(), []);
+  // Har databasen redan en nyare tid för sträckan märks den inte.
+  app.kor('applyPub')({ strack: { [s1]: { spara: app.nu() + 1000 } } });
+  app.lage(1005);
+  assert.deepEqual(app.vantar(), []);
+  app.fram(1); app.lage(1005);
+  assert.deepEqual(app.vantar(), [[`strack/${s1}/spara`, app.nu()]]);
+  // Uppdraget avgör: Pista märker pistat, Schakta och Transport märker ingenting.
+  for (const [uppdrag, nyckel] of [['pista', 'pista'], ['schakta', null], ['transport', null]]) {
+    const a = medPub();
+    a.kor(`pistUppdrag('${uppdrag}')`);
+    await a.kor('pistStarta()'); await vanta();
+    a.fem(1005); await vanta();
+    assert.deepEqual(a.pubSant.flatMap(Object.keys), nyckel ? [`strack/${a.segVid(1005)}/${nyckel}`] : [], uppdrag);
+    assert.equal(a.pubSkrivet[0][1].uppdrag, uppdrag, 'men att maskinen är ute syns');
+  }
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('publikt: utan nät väntar sträckornas tider i minnet, och ett nej stoppar aldrig mätningen', async () => {
+  const app = medPub();
+  app.kor("pistUppdrag('spara')");
+  await app.kor('pistStarta()'); await vanta();
+  // Nätet försvinner: tiderna väntar, och skickas med mätningens klockslag när det är tillbaka.
+  app.kor('applyPistNat')(false);
+  const t1 = app.nu();
+  app.lage(1005); app.sekunder(10);
+  assert.deepEqual(app.pubSant, []);
+  assert.deepEqual(app.vantar(), [[`strack/${app.segVid(1005)}/spara`, t1]]);
+  app.fram(5);
+  app.kor('applyPistNat')(true); await vanta();
+  assert.deepEqual(app.pubSant, [{ [`strack/${app.segVid(1005)}/spara`]: t1 }], 'fem minuter senare, men med tiden då maskinen var där');
+  assert.deepEqual(app.vantar(), []);
+  // Ett nätfel: tiderna ligger kvar och går med nästa gång.
+  app.svaraPubMed(() => Promise.reject(new Error('nätet')));
+  app.fem(1045); await vanta();
+  assert.equal(app.vantar().length, 1);
+  app.svaraPubMed(KLAR);
+  app.fem(1045); await vanta();
+  assert.deepEqual(app.vantar(), []);
+  // Databasen säger nej till det publika (reglerna är inte utlagda): efter tre nej slutar appen försöka.
+  app.svaraPubMed(NEJ);
+  for (let i = 0; i < 4; i++) { app.fem(1105 + i * 40); await vanta(); }
+  assert.equal(app.kor('pist.pubNekad'), true);
+  const forsok = app.pubSant.length + app.pubSkrivet.length;
+  for (let i = 0; i < 4; i++) { app.prov(); app.fem(1305 + i * 40); await vanta(); }
+  assert.equal(app.pubSant.length + app.pubSkrivet.length, forsok, 'inga fler försök');
+  // Mätningen har gått hela tiden: kön är tömd, och förarvyn säger inte Nekad.
+  assert.deepEqual(app.ko(), []);
+  assert.ok(app.skickat.length >= 2);
+  const html = app.visa('pist');
+  assert.doesNotMatch(html, />Nekad</);
+  assert.match(html, /Databasen tar inte emot det publika just nu\. Mätningen påverkas inte\./);
+  // Det står kvar också när den publika delen går att läsa.
+  app.kor('applyPub')(null);
+  assert.match(app.visa('pist'), /syns inte just nu[\s\S]*Databasen tar inte emot det publika just nu/);
+  // När maskinens inställning kommer på nytt försöker appen igen.
+  app.svaraPubMed(KLAR);
+  app.kor('applyPistMaskiner')({ pb100: { namn: 'PistenBully 100', antenn: 3, aktiv: true } });
+  app.fem(1505); await vanta();
+  assert.ok(app.pubSant.length + app.pubSkrivet.length > forsok);
+  assert.doesNotMatch(app.visa('pist'), /tar inte emot det publika/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('publikt: kortet "Det allmänheten ser" visar det som står där, och gammalt ser inte färskt ut', () => {
+  const app = medPub(), nu = app.nu(), antal = app.kor('sparAntalSeg()');
+  const kort = () => /id="pist_pub">([\s\S]*?)<\/div>\s*<p class="muted small"/.exec(app.visa('pist'))[1];
+  const rad = (namn, text) => new RegExp(`<b>${namn}</b> <span class="muted small">${text}</span>`);
+  assert.match(kort(), /Hämtar …/);
+  app.kor('applyPub')(null, true);
+  assert.match(kort(), /Reglerna för den är inte utlagda än/);
+  app.kor('applyPub')(null);
+  assert.match(kort(), rad('Pistmaskinen', 'syns inte just nu'));
+  assert.match(kort(), rad('Senast spårat', 'inget registrerat'));
+  assert.match(kort(), rad('Senast pistat', 'inget registrerat'));
+  assert.match(kort(), rad('Snötemperatur', 'ingen mätning senaste dygnet'));
+  assert.match(app.main(), /går att läsa utan inloggning[\s\S]*Inga namn\.[\s\S]*Den som inte startar passet syns inte\./);
+  // Hela varvet spårat för en timme sedan, femtio sträckor pistade i går, och tre mätningar av snön.
+  const strack = {};
+  for (let i = 0; i < antal; i++) strack[i] = Object.assign({ spara: nu - 3600e3 - i * 1000 }, i < 50 ? { pista: nu - 30 * 3600e3 + i * 1000 } : {});
+  strack[antal + 5] = { spara: nu };                    // en sträcka som inte finns
+  strack[3].pista = nu + 3600e3;                         // en tid i framtiden
+  const seg = app.segVid(1005), mitt = app.varde(`sparBit(${seg})`), var_ = app.kor(`pistVar(${mitt[Math.floor(mitt.length / 2)][0]},${mitt[Math.floor(mitt.length / 2)][1]})`);
+  const publikt = x => Object.assign({ strack, maskin: { pb100: { t: nu - 3000, uppdrag: 'spara', seg } },
+    snotemp: { 9: { c: -4.5, t: nu - 3600e3 }, 4: { c: -6, t: nu - 60e3 }, 2: { c: -2, t: nu - 25 * 3600e3 }, 7: { c: 5, t: nu }, "x');alert(1);('": { c: -1, t: nu } } }, x);
+  app.kor('applyPub')(publikt());
+  const km = n => (n / 100).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  assert.match(kort(), rad('Pistmaskinen', `spåra · ${var_} · för 3 s sedan`));
+  assert.match(kort(), rad('Senast spårat', `${klocka(nu - 3600e3)} · hela varvet`));
+  assert.match(kort(), rad('Senast pistat', `27/11 \\d\\d:\\d\\d · ${km(50)} av ${km(antal)} km`));
+  assert.match(kort(), rad('Snötemperatur', `−6,0 °C vid brunn 4 · ${klocka(nu - 60e3)}`), 'den senast mätta, inte den kallaste, den för varma eller den från i förrgår');
+  // Maskinens ställe åldras: efter en minut är det inte "nu", efter en halvtimme visas det inte.
+  app.fram(2);
+  assert.match(kort(), /class="pist-nu gammal"><b>Pistmaskinen<\/b>[^<]*<span class="muted small">spåra · [^<]* · för 2 min sedan · visas som "sågs senast"/);
+  app.fram(30);
+  assert.match(kort(), rad('Pistmaskinen', 'syns inte just nu'));
+  // Utan sträcka, med ett uppdrag som inte finns, och under en nyckel som inte är en maskin.
+  app.kor('applyPub')(publikt({ maskin: { pb100: { t: app.nu() - 1000, uppdrag: '<img src=x onerror=alert(1)>' }, "x');alert(1);('": { t: app.nu(), uppdrag: 'spara', seg } } }));
+  assert.match(kort(), rad('Pistmaskinen', 'ute · inget ställe på spåret · för 1 s sedan'));
+  assert.doesNotMatch(kort(), /alert|<img/);
+  // Efter två dygn sägs det att det kan ha gjorts senare, och efter en vecka visas ingen tid.
+  app.fram(3 * 24 * 60);
+  assert.match(kort(), rad('Senast spårat', '28/11 \\d\\d:\\d\\d · hela varvet · kan ha gjorts senare utan att det skrivits in'));
+  assert.match(kort(), rad('Snötemperatur', 'ingen mätning senaste dygnet'));
+  app.fram(5 * 24 * 60);
+  assert.match(kort(), rad('Senast spårat', 'inget registrerat senaste veckan'));
+  // Utloggning glömmer det, och ?demo tar inte in riktiga uppgifter.
+  app.kor('pistRensa()');
+  assert.equal(app.kor('pub.laddad'), false);
+  const demo = medKlocka(undefined, { search: '?demo' });
+  demo.kor('applyPub')(publikt());
+  assert.match(demo.visa('pist'), /Det allmänheten ser[\s\S]*I \?demo skickas ingenting/);
+  assert.deepEqual([demo.kor('pub.laddad'), demo.kor('snotempLista().length')], [false, 0], '?demo rör aldrig riktig data');
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('snötemperatur: föraren skriver in grader och brunn, och databasen sätter tiden', async () => {
+  const app = medPub();
+  const html = app.visa('pist');
+  assert.match(html, /id="pistsnotemp"[\s\S]*id="st_c"[\s\S]*<option value="">Välj brunn<\/option>[\s\S]*>Brunn 19<\/option>/);
+  assert.doesNotMatch(html, />Brunn 20</, 'reservbrunnen går inte att välja');
+  // Det som inte går att spara, och varför.
+  for (const [c, brunn, fel] of [['', '4', /Skriv temperaturen i grader/], ['fyra', '4', /Skriv temperaturen i grader/],
+    ['4,5', '4', /Snö blir inte varmare än noll grader\. Skriv −4,5 om du menade minus\./], ['-55', '4', /Så kallt blir det inte här/],
+    ['-4,5', '', /Välj brunnen där du mätte/], ['-4,5', '20', /Välj brunnen där du mätte/], ['-4,5', '4;x', /Välj brunnen där du mätte/]]) {
+    app.kor(`pist.st.c=${JSON.stringify(c)};pist.st.brunn=${JSON.stringify(brunn)}`);
+    await app.kor('snotempSpara()');
+    assert.match(app.main(), fel, c + ' vid ' + brunn);
+    assert.match(app.main(), /class="mt-msg fel"/);
+  }
+  assert.deepEqual(app.pubSkrivet, []);
+  // En riktig mätning: en decimal, komma eller punkt, vanligt eller typografiskt minustecken.
+  for (const [c, brunn, sparat] of [['-4,5', '9', -4.5], ['−3.26', '4', -3.3], ['0,5', '12', 0.5], ['-0,04', '1', 0]]) {
+    app.kor(`pist.st.c=${JSON.stringify(c)};pist.st.brunn=${JSON.stringify(brunn)}`);
+    await app.kor('snotempSpara()');
+    assert.deepEqual(app.pubSkrivet.pop(), ['snotemp/' + brunn, { c: sparat, t: SERVERTID }], c);
+    assert.match(app.main(), /Sparat\. Mätningen visas för allmänheten i ett dygn\./);
+    assert.equal(app.kor('pist.st.c'), '', 'fältet töms');
+  }
+  // Säger databasen nej står siffran kvar, och appen säger det.
+  app.svaraPubMed(NEJ);
+  app.kor("pist.st.c='-7';pist.st.brunn='9'");
+  await app.kor('snotempSpara()');
+  assert.match(app.main(), /Kunde inte spara: databasen sa nej/);
+  assert.equal(app.kor('pist.st.c'), '-7');
+  app.svaraPubMed(KLAR); app.pubSkrivet.length = 0;
+  // Har pucken ett läge är närmaste brunn förvald.
+  app.kor("pist.st.brunn=''");
+  mata(app, [gga({ kl: '140000.00' }), gst('140000.00')]);
+  assert.match(app.visa('pist'), /<option value="4" selected>Brunn 4<\/option>/);
+  await app.kor('snotempSpara()');
+  assert.deepEqual(app.pubSkrivet, [['snotemp/4', { c: -7, t: SERVERTID }]]);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('snötemperatur: listan visar senaste dygnet, och en mätning tas bort med två tryck', async () => {
+  const app = medPub(), nu = app.nu();
+  app.kor('applyPub')({ snotemp: { 9: { c: -4.5, t: nu - 3600e3 }, 4: { c: -6, t: nu - 60e3 }, 2: { c: -2, t: nu - 25 * 3600e3 }, 7: { c: 5, t: nu },
+    21: { c: -1, t: nu }, "x');alert(1);('": { c: -1, t: nu }, 5: { c: '-3', t: nu }, 6: { c: -3, t: nu + 3600e3 } } });
+  const html = app.visa('pist'), lista = /id="pist_st">([\s\S]*?)<\/table>/.exec(html)[1];
+  assert.deepEqual([...lista.matchAll(/<b>([^<]*)<\/b> vid brunn (\d+)([^<]*)/g)].map(m => [m[1], +m[2], m[3]]),
+    [['−6,0 °C', 4, ' · visas för allmänheten'], ['−4,5 °C', 9, '']], 'den senaste först; inte gamla, orimliga eller felformade');
+  // Knapparna bär bara brunnens nummer.
+  assert.deepEqual(onclick(lista), ['snotempBort(4)', 'snotempBort(9)']);
+  await app.kor('snotempBort(9)');
+  assert.deepEqual(app.pubSkrivet, [], 'första trycket frågar');
+  assert.match(app.main(), /Ta bort mätningen vid brunn 9\? Tryck en gång till\.[\s\S]*Tryck igen/);
+  await app.kor('snotempBort(9)');
+  assert.deepEqual(app.pubSkrivet, [['snotemp/9', null]]);
+  assert.match(app.main(), /Borttagen\./);
+  await app.kor("snotempBort(\"x');alert(1);('\")");
+  await app.kor('snotempBort(99)');
+  assert.equal(app.pubSkrivet.length, 1);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('snötemperatur: bara den som får mäta rapporterar, och ?demo sparar ingenting', async () => {
+  const utan = medPist(undefined, { konto: null });
+  assert.doesNotMatch(utan.visa('pist'), /id="pistsnotemp"/);
+  utan.kor("pist.st.c='-4';pist.st.brunn='4'");
+  await utan.kor('snotempSpara()');
+  assert.equal(utan.kor('pist.st.msg'), 'Det här kontot får inte rapportera.');
+  assert.deepEqual(utan.pubSkrivet, []);
+  const avstangd = medPist(undefined, { maskin: { namn: 'PistenBully 100', antenn: 3, aktiv: false } });
+  avstangd.kor("pist.st.c='-4';pist.st.brunn='4'");
+  await avstangd.kor('snotempSpara()');
+  assert.deepEqual(avstangd.pubSkrivet, []);
+  const demo = medKlocka(undefined, { search: '?demo' }), anrop = [];
+  demo.ctx.pubSkriv = (...a) => { anrop.push(a); return Promise.resolve(); };
+  demo.ctx.pubSkicka = (...a) => { anrop.push(a); return Promise.resolve(); };
+  assert.match(demo.visa('pist'), /id="pistsnotemp"/);
+  demo.kor("pist.st.c='-4';pist.st.brunn='4'");
+  await demo.kor('snotempSpara()');
+  assert.match(demo.main(), /I \?demo sparas ingenting\./);
+  await demo.kor('snotempBort(4)'); await demo.kor('snotempBort(4)');
+  // Låtsaspucken kör ett pass: inget av det publika skrivs.
+  demo.kor("pistUppdrag('spara')");
+  await demo.kor('pistStarta()');
+  for (let i = 0; i < 20; i++) { demo.fram(1 / 60); demo.kor('puckMata')(demo.kor('puckDemoRad')(10 + i)); demo.tick(); }
+  demo.kor('pistStoppa()'); await vanta();
+  assert.deepEqual(anrop, []);
+  assert.equal(demo.kor('pist.pubVantar.size'), 0);
+});
+
+test('efterberäknat: sträckorna maskinen körde på spåret märks med mätningens tid, och skriver inte över nyare', async () => {
+  const app = medEfter(null), pa = s => app.varde(`demoLangsSparet(${s / 2})`), O = app.varde('BAR_ORIGO');
+  const segVid = s => { const p = pa(s), [gx, gy] = app.ruta(p.lat, p.lon); return app.kor(`sparSeg(${O.lat + (gy + .5) / app.M.lat},${O.lon + (gx + .5) / app.M.lon})`); };
+  // Fyrtio sekunder längs spåret i 2,5 m/s kvällen före, och en avstickare trettio meter åt sidan.
+  const rader = Array.from({ length: 40 }, (_, i) => Object.assign({ t: KVALL + i * 1000, h: 133 }, pa(1005 + i * 2.5)));
+  const sidan = pa(1205); rader.push({ t: KVALL + 60000, h: 133, lat: sidan.lat, lon: sidan.lon + 30 / app.M.lon });
+  const segs = [...new Set(rader.slice(0, 40).map((_, i) => segVid(1005 + i * 2.5)))];
+  app.kor('applyPub')({ strack: { [segs[1]]: { spara: KVALL + 3600e3 }, [segs[2]]: { spara: KVALL - 3600e3 } } });
+  app.las(rader); app.kor("efter.uppdrag='spara'");
+  await app.spara();
+  assert.equal(app.pubSant.length, 1);
+  const p = app.pubSant[0];
+  assert.deepEqual(Object.keys(p).sort(), segs.filter(s => s !== segs[1]).map(s => `strack/${s}/spara`).sort(), 'alla sträckor på spåret utom den som redan har en nyare tid; avstickaren märks inte');
+  for (const t of Object.values(p)) assert.ok(t >= KVALL && t <= KVALL + 40000, 'mätningens tid, inte inläsningens: ' + new Date(t).toISOString());
+  assert.ok(Object.values(p).some(t => t > KVALL), 'den senaste tiden i varje sträcka');
+  // Ett pass som schaktar eller transporterar märker ingenting.
+  app.pubSant.length = 0;
+  app.las(rader); app.kor("efter.uppdrag='schakta'");
+  await app.spara();
+  assert.deepEqual(app.pubSant, []);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('publikt: bara maskinens ställe, sträckornas tider och snötemperaturen kan skrivas härifrån', () => {
+  // Kopplingen till Firebase kontrollerar adresserna innan något skickas.
+  assert.match(appHtml, /window\.pubSkriv = [\s\S]{0,200}\/\^\(maskin\\\/\[a-z0-9-\]\{1,20\}\|snotemp\\\/\(\[1-9\]\|1\[0-9\]\|20\)\)\$\/\.test\(path\)/);
+  assert.match(appHtml, /window\.pubSkicka = [\s\S]{0,200}\/\^strack\\\/\[0-9\]\{1,4\}\\\/\(spara\|pista\)\$\/\.test\(k\)/);
+  // Inloggningssidan lovar inte längre att inget visas publikt.
+  assert.match(appHtml, /Driftdatan kräver inloggning\./);
+  assert.doesNotMatch(appHtml, /inget visas publikt/);
 });

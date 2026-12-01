@@ -14,7 +14,10 @@ själva styrsystemet.
    verkligen måste styra finns **Google Remote Desktop** mot kontrollrums-PC:n
    (bökigt på mobil, men fungerar). Övervakning på håll är det vi bygger.
 2. **Inloggning krävs.** Datan är **inte** för allmänheten. Bara snögruppen ska
-   komma åt den.
+   komma åt den. Undantaget, sedan 1 december 2026, är den publika delen
+   `/publikt`: vilken sträcka pistmaskinen är på, när det spårades och
+   pistades, och snötemperaturen. Inget från styrsystemet står där
+   (`docs/rtk-datamodell.md`).
 3. **Egen app, skild från den publika prognosappen.** Koden bor i det här
    privata repot, helt isär från det öppna `snowgun-forecast`. Motivering
    nedan.

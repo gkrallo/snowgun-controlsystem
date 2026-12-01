@@ -196,18 +196,21 @@ att kopiera.
   28 november för `/publikt`, som var "ingen maskin i realtid". Den som
   inte vill synas startar inte GPS:en. Förslaget visar bara var på spåret
   maskinen är, per tio meter, utan namn, och aldrig utanför spåret. Ungefär
-  `/publikt/maskin = {seg, t, uppdrag}`. Inget är byggt och inga regler
-  skrivna. Följden av valet: den som kör utan GPS lämnar inte heller någon
+  `/publikt/maskin = {seg, t, uppdrag}`. Byggt 1 december i förarvyn och
+  reglerna (`docs/rtk-datamodell.md`, "Den publika delen"), inte utlagt.
+  Spårkartan läser det inte än. Följden av valet: den som kör utan GPS lämnar inte heller någon
   tid för "senast spårat" eller något snödjup, eftersom allt det kommer ur
   samma pass.
-- **Snötemperaturen rapporteras från pistmaskinförarnas vyer.** Inget är
-  byggt. Det behövs ett fält i förarvyn (temperatur och brunn), en plats i
-  databasen och en regel för vem som får skriva. Sidan visar en mätning,
-  den senast mätta; om det i stället ska vara den kallaste eller en viss
-  brunn är inte bestämt.
+- **Snötemperaturen rapporteras från pistmaskinförarnas vyer.** Byggt
+  1 december: ett kort i förarvyn (grader och brunn), sparat i
+  `/publikt/snotemp`. Inte utlagt. Sidan visar en mätning, den senast
+  mätta; om det i stället ska vara den kallaste eller en viss brunn är
+  inte bestämt.
 
 **Att bestämma (Kristian):**
 
+- **Var den publika sidan ska bo**, och när spårkartan ska läsa `/publikt`
+  i stället för påhittade värden. Förslagen ligger bara på förhandslänken.
 - **Vädret.** Sidan visar prognosen, inte kanonernas givare, eftersom den
   publika delen inte ska innehålla något från styrsystemet. Snökoll självt
   litar mer på givarna än på prognosen.

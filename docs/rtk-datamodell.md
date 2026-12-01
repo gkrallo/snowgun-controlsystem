@@ -96,7 +96,76 @@ isär.
 - **Ett fel fäller hela sändningen.** Maskinen skickar läge, rutor och logg
   i ett anrop. Godtas inte en ruta sparas ingenting av anropet, så rutnät
   och logg kan inte gå isär.
-- **Inget kan styra anläggningen**, och ingen position lämnar inloggningen.
+- **Inget kan styra anläggningen**, och inget läge lämnar inloggningen.
+  Allmänheten får bara veta vilken sträcka maskinen är på, se nedan.
+
+## Den publika delen, `/publikt`
+
+1 december 2026. Kristians beslut samma dag: pistmaskinen får visas för
+allmänheten (den som inte vill synas startar inte passet), och
+snötemperaturen rapporteras från förarvyn. Det ändrar beslutet 28 november,
+som var "ingen maskin i realtid".
+
+`/publikt` är det enda i databasen som går att läsa utan inloggning. Vem
+som helst som har databasens adress kan läsa det, också utan sidan. Därför
+står där bara det som ska synas.
+
+| Gren | Vad | Vem skriver | Vem läser |
+|---|---|---|---|
+| `maskin/{maskin}` | Vilken sträcka maskinen är på just nu | Den som mäter åt maskinen, skrivs över | Alla |
+| `strack/{nr}/spara`, `…/pista` | När sträckan senast spårades och pistades | Den som får mäta, bara nyare tider | Alla |
+| `snotemp/{brunn}` | Senaste snötemperaturen vid brunnen | Den som får mäta, skrivs över | Alla |
+
+- **`maskin/pb100`**: `{ t, uppdrag, seg }`. `seg` är sträckans nummer, samma
+  tio meter som i `pist/strack`. Aldrig latitud och longitud, inget namn,
+  inget konto och inget pass-id: reglerna nekar alla andra fält. `t` måste
+  vara molnets klocka. Är pucken tyst, eller maskinen mer än 60 m från
+  spårlinjen, saknas `seg` och posten säger bara att maskinen är ute.
+  Förarvyn skriver posten när sträckan ändras och annars var tjugonde
+  sekund, och tar bort den när passet stoppas. Blir den kvar (telefonen
+  dog) åldras den: en sida som visar den ska kalla den "sågs senast" efter
+  en minut och inte visa den alls efter en halvtimme, som kortet "Det
+  allmänheten ser" i förarvyn gör.
+- **`strack/117`**: `{ spara, pista }`, tider i millisekunder. En sträcka
+  märks när maskinen är inom tio meter från spårlinjen (`PUB_SPAR_M`) under
+  ett pass med uppdraget Spåra eller Pista. Schakta och Transport märker
+  ingenting. Fix behövs inte: läge utan korrektioner räcker för att säga
+  vilken sträcka. Tiden är mätningens. Reglerna låter en tid bara gå
+  framåt, så ett efterberäknat pass som läses in dagen efter fyller i sina
+  sträckor men skriver inte över nyare. Ingen som mäter kan ta bort en tid;
+  en administratör kan tömma hela grenen inför en ny säsong.
+- **`snotemp/9`**: `{ c, t }`. Grader med en decimal, från −40 till +1 (snö
+  blir inte varmare än noll; en grad är marginal för mätfel). `t` är
+  molnets klocka. Inget om vem som mätte. En ny mätning vid samma brunn
+  skriver över den gamla, och en felskriven går att ta bort (den som får
+  mäta, eller en administratör). En sida som visar snötemperaturen ska ta
+  den senast mätta och bara om den är från senaste dygnet.
+
+### Varför det ser ut så
+
+- **Det publika går aldrig genom kön med mätningarna.** Kön stannar när
+  databasen säger nej, och det får det publika aldrig orsaka. Maskinens
+  ställe köas inte alls, som läget i `nu`. Sträckornas tider väntar i
+  telefonens minne tills nätet är tillbaka, men försvinner om sidan laddas
+  om utan nät. Efter tre nej i rad slutar förarvyn försöka, säger det i
+  kortet och mäter vidare.
+- **Per sträcka, inte en enda tid för hela spåret.** Annars skulle ett pass
+  som bara rättade till femtio meter se ut som att hela varvet var nyspårat.
+  Kortet i förarvyn säger hur mycket av varvet som gjordes i samma omgång
+  (inom sex timmar före den senaste tiden).
+- **Den som inte startar passet syns inte**, men lämnar då inte heller någon
+  tid för spårningen och inget snödjup: allt kommer ur samma pass.
+- **Prov vid spåret märker sträckor.** Den som provar förarvyn vid spåret
+  ska välja Transport, annars står provet som en spårning för allmänheten.
+- **Kostnaden.** Alla sträckor med två tider är cirka 12 kB. En publik sida
+  bör hämta `strack` och `snotemp` en gång när den öppnas och bara lyssna
+  på `maskin`. Under ett pass skrivs `maskin` högst var femte sekund,
+  runt 100 byte med det som följer med: hundra besökare i tre timmar blir
+  cirka 20 MB, mot 360 MB per dygn i gratiskvoten. Budgetlarmet finns, men ingenting begränsar hur
+  många som läser.
+
+Appen läser hela `/publikt` för inloggade (kortet i förarvyn). Spårkartan
+(förslag 5) läser den inte än; var den publika sidan ska bo är inte bestämt.
 
 ## Vem som får mäta
 

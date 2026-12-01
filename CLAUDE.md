@@ -24,6 +24,8 @@ oss om **styrsystemet** (Sufag/MND GSSystem) och arbetet med att exportera
 - **Bara läsning och övervakning** — appen får aldrig styra anläggningen. För
   faktisk styrning finns Google Remote Desktop mot kontrollrums-PC:n.
 - **Inloggning krävs** (Firebase Auth). Datan är inte för allmänheten.
+  Undantaget är den publika delen, `/publikt` (1 december), se punkt 6
+  under "Hårda regler".
 - **Egen app, skild från den publika prognosappen.** Koden bor här, isär från
   öppna `snowgun-forecast`. Appen heter Snökoll och ligger på Firebase Hosting,
   **https://snow.pettersson.app** (sedan 17 november 2026). Inte GitHub Pages.
@@ -301,6 +303,23 @@ kodgranskningen" nedan.
   05:37 (reglerna först), kontrollerat utifrån, och Kristian såg att
   inloggningen fungerar och att det står "Live"; ingen har läst in en fil
   inloggad än. Ordningen på maskinen står i `docs/rtk-livematning.md`.
+- **Den publika delen, `/publikt`, är byggd men inte utlagd** (1 december).
+  Kristians beslut samma dag: pistmaskinen får visas för allmänheten (den
+  som inte vill synas startar inte passet), och snötemperaturen rapporteras
+  från förarvyn. Det är det enda i databasen som går att läsa utan
+  inloggning, och där står bara tre saker: `maskin/{maskin}` = sträckans
+  nummer (tio meter) och uppdraget medan ett pass går, **aldrig ett läge**;
+  `strack/{nr}` = när sträckan senast spårades och pistades (bara uppdragen
+  Spåra och Pista, och bara inom tio meter från spårlinjen, `PUB_SPAR_M`);
+  `snotemp/{brunn}` = grader och tid, utan vem som mätte. Förarvyn skriver
+  det (`pubMaskinSand`, `pubMarkera`, `snotempSpara`) och visar det i
+  kortet "Det allmänheten ser". **Inget av det publika läggs i kön med
+  mätningarna**: säger databasen nej till det publika får mätningen aldrig
+  stanna. Maskinens ställe köas aldrig; sträckornas tider väntar i minnet
+  och bär mätningens tid. Lägg aldrig något från styrsystemet, ett namn
+  eller ett läge under `/publikt`. Spårkartan (förslag 5) läser det inte än:
+  var den publika sidan ska bo är inte bestämt. Reglerna ska ut före appen.
+  Se `docs/rtk-datamodell.md`, "Den publika delen".
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 
@@ -345,6 +364,9 @@ I korthet:
    (28 november). Resten av `/pist` skrivs bara av maskinens eget konto,
    som får fylla på men inte ta bort (`docs/rtk-datamodell.md`), och av
    administratörer som lägger upp maskinen.
+   **`/publikt` är det enda som går att läsa utan inloggning** (Kristian,
+   1 december): vilken sträcka pistmaskinen är på, när sträckorna spårades
+   och pistades, och snötemperaturen. Bara konton som får mäta skriver där.
    Inget i Firebase kan styra anläggningen.
 7. **Tidsstämpel på allt** — appen varnar för gammal data, visar aldrig stale
    som live.
@@ -498,8 +520,9 @@ de gamla exempelsiffrorna.
   1 december; platsernas lägen och åkriktningen är bekräftade av Kristian)
   och startsidan `forslag.html`. Kristian bestämde 1 december att
   pistmaskinen får visas för allmänheten (den som inte vill synas startar
-  inte GPS:en) och att snötemperaturen rapporteras från förarnas vyer;
-  inget av det är byggt (`docs/forslag-forarvy.md`). **Ligger inte under `app/` och läggs aldrig på
+  inte GPS:en) och att snötemperaturen rapporteras från förarnas vyer.
+  Förarvyn skriver det i `/publikt` (se "Läget"), men spårkartan visar
+  fortfarande påhittade värden (`docs/forslag-forarvy.md`). **Ligger inte under `app/` och läggs aldrig på
   snow.pettersson.app** (Kristian, 28 november): bara på förhandslänken, med
   `firebase hosting:channel:deploy forslag --expires 30d --config
   firebase.forslag.json` (`docs/forslag-forarvy.md`). Skriver inget till
