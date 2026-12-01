@@ -1039,7 +1039,7 @@ test('pist: utan pass, eller utan fix, mäts ingenting', async () => {
   await app.kor('pistStarta()');
   for (let i = 0; i < 5; i++) app.prov({ q: 5 });
   assert.equal(app.kor('pistBunt()'), null);
-  assert.match(app.visa('pist'), /Väntar på RTK-fix\. Inget mäts just nu\./);
+  assert.match(app.visa('pist'), /Väntar på RTK-fix\. Snödjupet mäts inte just nu, men var du kör syns\./);
   assert.match(app.main(), /0 rutor mätta/);
 });
 
@@ -2455,4 +2455,66 @@ test('spårning för hand: bara den som får mäta skriver in, bara en administr
   // Utloggning tömmer valet.
   medlem.kor('pistRensa()');
   assert.deepEqual(medlem.varde('[pist.sh.fran,pist.sh.till]'), ['', '']);
+});
+
+/* ---------- förarvyn: ansluta pucken, och ett pass utan korrektioner ---------- */
+
+test('pist: pucken går att ansluta för sig, innan passet startas', async () => {
+  // Ingen puck ansluten: knappen finns, och Starta finns kvar.
+  const app = medPist();
+  app.kor('puckNer()');
+  let html = app.visa('pist');
+  assert.match(html, /Anslut pucken, och tryck Starta när du ger dig ut\./);
+  assert.match(html, /<button class="linkbtn fram" onclick="pistAnslut\(\)">Anslut pucken<\/button><\/div>\s*<button class="pist-knapp" onclick="pistStarta\(\)">Starta<\/button>/);
+  // I provet finns ingen Bluetooth: felet från anslutningen syns i förarvyn, inte bara i Mätprov.
+  await app.kor('pistAnslut()');
+  assert.match(app.main(), /Den här webbläsaren kan inte Bluetooth/);
+  assert.equal(app.kor('puckLage()'), 'ingen');
+  // Ansluten, före start: lamporna visar puckens läge, och knappen kopplar från.
+  const med = medPist();
+  mata(med, [gga({ kl: '150000.00', q: 1 }), gst('150000.00')]);
+  html = med.visa('pist');
+  assert.match(html, /Pucken är ansluten\. Tryck Starta när du ger dig ut\./);
+  assert.match(html, /class="chip s-run"><span class="d"><\/span>Pucken<\/span><span class="chip s-off"><span class="d"><\/span>Ingen fix/);
+  assert.match(html, /<button class="linkbtn" onclick="pistAnslut\(\)">Koppla från pucken<\/button>/);
+  await med.kor('pistAnslut()');
+  assert.equal(med.kor('puckLage()'), 'ingen');
+  assert.match(med.main(), />Anslut pucken<\/button>/);
+  // Medan passet går finns ingen knapp som kopplar från, och anropet gör ingenting.
+  const gar = medPist();
+  await gar.kor('pistStarta()'); await vanta();
+  assert.doesNotMatch(gar.visa('pist'), /pistAnslut/);
+  await gar.kor('pistAnslut()');
+  assert.notEqual(gar.kor('puckLage()'), 'ingen', 'pucken är kvar');
+  assert.equal(gar.kor('pist.gar'), true);
+  // ?demo: låtsaspucken.
+  const demo = medKlocka(undefined, { search: '?demo' });
+  assert.match(demo.visa('pist'), /onclick="pistAnslut\(\)">Starta låtsaspucken<\/button>/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pist: utan korrektioner mäts inget snödjup, men spårningen syns för gästerna', async () => {
+  const app = medPub();
+  app.kor("pistUppdrag('spara')");
+  await app.kor('pistStarta()'); await vanta();
+  // Fyrtio meter längs spåret med ett läge utan korrektioner (kvalitet 1), som det blir utan basstation.
+  for (let i = 0; i < 5; i++) { app.lage(1005 + i * 10, { q: 1 }); app.sekunder(1); }
+  await vanta();
+  let html = app.visa('pist');
+  assert.match(html, /Pucken får inga korrektioner\. Snödjupet mäts inte, men var du kör syns\./);
+  assert.match(html, /0 rutor mätta/);
+  assert.match(html, /står som spårat för gästerna: 0,05 km/);
+  assert.equal(app.kor('pistBunt()'), null, 'inga rutor, alltså inget snödjup');
+  // Sträckorna har ändå gått till den publika delen, och maskinens ställe likaså.
+  assert.deepEqual([...new Set(app.pubSant.flatMap(Object.keys))].sort(), [0, 1, 2, 3, 4].map(i => `strack/${app.segVid(1005 + i * 10)}/spara`).sort());
+  assert.ok(app.pubSkrivet.some(([p, d]) => p === 'maskin/pb100' && d && Number.isInteger(d.seg)));
+  // Med uppdraget Pista sägs inget om gästerna: pistningen redovisas inte på sidan.
+  const pista = medPub();
+  await pista.kor('pistStarta()'); await vanta();
+  pista.lage(1005, { q: 1 });
+  assert.doesNotMatch(pista.visa('pist'), /för gästerna:/);
+  // Efter stopp börjar räkningen om.
+  app.kor('pistStoppa()'); await vanta();
+  assert.equal(app.kor('pist.pubSegs.size'), 0);
+  assert.deepEqual(utanNat(app.fel), []);
 });

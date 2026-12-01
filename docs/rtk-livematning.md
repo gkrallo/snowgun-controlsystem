@@ -254,9 +254,28 @@ fyrhjulingen, `docs/barmarksmatning.md` i Snöprognos):
 5. Skriv upp klockslagen: när schaktningen började och slutade, när spåret
    drogs.
 
-Förarvyn kan gå samtidigt. Den säger att pucken saknar korrektioner och
-mäter ingenting, men passets start och stopp sparas och maskinen syns på
-kartan.
+**Förarvyn kan gå samtidigt, och bör göra det** (Kristian frågade
+1 december om läget utan korrektioner går att använda tills dygnsfilen är
+räknad). Det går:
+
+- Pucken ansluts med knappen "Anslut pucken" i förarvyn (eller med Starta,
+  som ansluter också). Lamporna visar puckens läge redan före start.
+- Utan korrektioner ger pucken ett läge på någon meter när. Det räcker för
+  att säga vilken sträcka om tio meter maskinen är på. **Snödjupet mäts
+  inte**: det kräver fix, och kommer ur dygnsfilen efteråt.
+- Medlemmarna ser maskinen på kartan i Snökoll. Gästerna ser vilken sträcka
+  den är på, och med uppdraget **Spåra** märks sträckorna som spårade medan
+  maskinen kör. Förarvyn säger hur långt som står som spårat för gästerna.
+- När dygnsfilen lästs in kommer snödjupet, med mätningens tid. Sträckornas
+  tider för gästerna ändras bara där filens tid är nyare.
+- **Med Spåra säger den publika sidan "Öppettid nu" så snart något är
+  spårat.** Spåras det dagen före premiären ska passet köras med ett annat
+  uppdrag (Pista eller Schakta), och spårningen skrivas in för hand när
+  spåret öppnar. Sidan har inget eget "öppnar torsdag", annat än ett
+  meddelande på anslagstavlan.
+- Mitt i gatan kan ett läge utan korrektioner hamna på fel håll av de två,
+  eftersom hållen ligger 5–8 meter isär. Körs båda hållen spelar det ingen
+  roll.
 
 **Dagen efter:** efterberäkna som barmarken (verktygen och inställningarna
 ligger kvar i Snöprognos mapp `verktyg/rtklib/` och `docs/ppk-lidk.conf`

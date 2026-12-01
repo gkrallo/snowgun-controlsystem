@@ -3876,7 +3876,9 @@ const pistTom=()=>Object.assign({konto:'vantar',maskin:null,maskiner:{},konton:n
   // Det publika: sträckor som väntar på att skickas, maskinens senast skickade ställe, och snötemperaturens formulär.
   pubVantar:new Map(),pubSist:null,pubSkickar:false,pubNekad:false,pubNej:0,st:{c:'',brunn:'',msg:'',err:false},
   // Rutan för en spårning inskriven för hand.
-  sh:{hela:false,fran:'',till:'',nar:'',msg:'',err:false}},
+  sh:{hela:false,fran:'',till:'',nar:'',msg:'',err:false},
+  // Sträckorna som det här passet märkt för gästerna, för att kunna säga det till föraren.
+  pubSegs:new Set()},
   // ?demo: en låtsasmaskin som alltid får mäta, och som inte skickar något.
   real?{}:{konto:'ja',maskin:'demo',maskiner:{demo:{namn:'Låtsasmaskin',antenn:3,dh:0,dn:0,de:0,aktiv:true}}});
 let pist=pistTom(), pistKo=[];
@@ -4387,7 +4389,10 @@ function pistSparLage(g){
   const p=pistRatta(g), n=sparNarmast(p.lat,p.lon), [x,y]=barXY(p.lat,p.lon);
   if(n.d>PIST_NARA_M){pist.s=null;pist.forr=null;return;}
   pist.s=n.s;
-  if(pist.pass&&n.d<=PUB_SPAR_M)pubMarkera(Math.floor(n.s/SEG_M),pist.pass.uppdrag,g.t);
+  if(pist.pass&&n.d<=PUB_SPAR_M){
+    pubMarkera(Math.floor(n.s/SEG_M),pist.pass.uppdrag,g.t);
+    if(real&&PUB_UPPDRAG[pist.pass.uppdrag])pist.pubSegs.add(pubSegMax(Math.floor(n.s/SEG_M)));
+  }
   if(!pist.forr){pist.forr=[x,y];return;}
   const dx=x-pist.forr[0], dy=y-pist.forr[1], d=Math.hypot(dx,dy);
   // Först efter två meter räknas det som en rörelse; mindre än så är mätbrus när maskinen står.
@@ -4437,7 +4442,7 @@ async function pistStarta(){
   }
   pist.gar=true; pist.tick=0; pist.nekad=false; pist.svarFor=null; pist.msg=''; pist.err=false;
   pist.pubNekad=false; pist.pubNej=0; pist.pubSist=null;
-  pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.s=pist.forr=pist.kurs=null;
+  pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.pubSegs.clear(); pist.s=pist.forr=pist.kurs=null;
   pistPassSpara();
   if(current==='pist')render();
 }
@@ -4450,7 +4455,7 @@ function pistStoppa(){
   if(real&&window.pistNu)window.pistNu(pist.maskin,null).catch(()=>{});
   pubStopp();
   pist.svarFor={id:P.id,rutor:pistRutorAntal()};
-  pist.pass=null; pist.gar=false; pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear();
+  pist.pass=null; pist.gar=false; pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.pubSegs.clear();
   pistPassSpara(); puckNer();
   if(current==='pist')render();
 }
@@ -4458,6 +4463,14 @@ function pistSvar(v){
   const s=pist.svarFor; if(!s||!PIST_SVAR[v])return;
   pistKoLagg({['pass/'+pist.maskin+'/'+s.id+'/svar']:v});
   pist.svarFor=null; pist.msg='Tack. Passet är sparat.'; pist.err=false;
+  if(current==='pist')render();
+}
+/* Pucken går att ansluta för sig i förarvyn, så att lamporna för pucken och
+   fixen syns innan passet startas (Kristian, 1 december). Starta ansluter
+   också, som förut. Medan ett pass går kopplar knappen aldrig från. */
+async function pistAnslut(){
+  if(pist.gar)return;
+  await puckAnslut();
   if(current==='pist')render();
 }
 function pistUppdrag(u){if(pist.pass||!PIST_UPPDRAG[u])return; pist.uppdrag=u; if(current==='pist')render();}
@@ -4766,9 +4779,9 @@ function pistLiveHTML(){
   const klass=dj==null?' tom':dj<PIST_TUNT?' tunt':dj>PIST_OVER?' over':' bra';
   const borta=pist.gar&&g&&g.q&&['fix','float','grov'].includes(l)&&(()=>{const p=pistRatta(g);return sparAvst(p.lat,p.lon)>PIST_NARA_M;})();
   let under;
-  if(!pist.gar)under=P?'Passet är pausat. Tryck Fortsätt för att mäta vidare.':'Tryck Starta när du ger dig ut.';
+  if(!pist.gar)under=P?'Passet är pausat. Tryck Fortsätt för att mäta vidare.':puck.dev?'Pucken är ansluten. Tryck Starta när du ger dig ut.':'Anslut pucken, och tryck Starta när du ger dig ut.';
   else if(borta)under='Långt från spåret. Inget mäts, och var du är skickas inte.';
-  else if(l!=='fix')under={float:'Väntar på RTK-fix. Inget mäts just nu.',grov:'Pucken får inga korrektioner. Inget mäts.',utan:'Pucken har ingen position. Inget mäts.',
+  else if(l!=='fix')under={float:'Väntar på RTK-fix. Snödjupet mäts inte just nu, men var du kör syns.',grov:'Pucken får inga korrektioner. Snödjupet mäts inte, men var du kör syns.',utan:'Pucken har ingen position. Inget mäts.',
     tyst:'Pucken är tyst. Inget mäts.',vantar:'Väntar på pucken.',bruten:'Bluetooth bröts. Försöker igen.',ingen:'Pucken är inte ansluten. Inget mäts.'}[l];
   else if(dj==null)under=g&&!matBra(g)?'Höjden är för osäker just nu. Inget mäts.':'Snöytan mäts. Barmarken är inte känd just här, så djupet visas inte.';
   else under=dj<PIST_TUNT?'Tunt':dj>PIST_OVER?'Överskott':'Bra';
@@ -4780,6 +4793,8 @@ function pistLiveHTML(){
   // Säg till när djupet bygger på framräknad mark och inte på en mätt ruta.
   if(dj!=null&&real){const p=pistRatta(g), b=barVid(p.lat,p.lon,true); if(b&&b.fram)rader.push('barmarken är framräknad här');}
   if(P)rader.push(`${PIST_UPPDRAG[P.uppdrag]} sedan ${hhmm(new Date(P.start))} · ${pistRutorAntal().toLocaleString('sv-SE')} rutor mätta`);
+  // Det gästerna får veta om det här passet: hur långt som står som spårat. Det kräver ingen fix.
+  if(real&&P&&P.uppdrag==='spara'&&pist.pubSegs.size)rader.push('står som spårat för gästerna: '+num(pist.pubSegs.size*SEG_M/1000,2)+' km');
   if(real&&pistKo.length)rader.push(pistKo.length+(pistKo.length===1?' sändning väntar':' sändningar väntar'));
   if(real&&pist.senast)rader.push('skickat '+narKort(pist.senast,true));
   if(rader.length)h+=`<p class="muted small" style="margin:10px 0 0;line-height:1.6">${rader.join(' · ')}</p>`;
@@ -4787,7 +4802,8 @@ function pistLiveHTML(){
   if(puck.fel)h+=`<p class="mt-msg fel">${esc(puck.fel)}</p>`;
   if(pist.gar&&puck.dev)h+=`<button class="pist-knapp stopp" onclick="pistStoppa()">Stoppa</button>`;
   else if(P)h+=`<button class="pist-knapp" onclick="pistStarta()">Fortsätt</button><div class="row" style="margin-top:10px"><button class="linkbtn" onclick="pistStoppa()">Avsluta passet</button></div>`;
-  else h+=`<button class="pist-knapp" onclick="pistStarta()">Starta</button>`;
+  else h+=`<div class="row" style="margin-top:12px"><button class="linkbtn${puck.dev?'':' fram'}" onclick="pistAnslut()">${puck.dev?'Koppla från pucken':real?'Anslut pucken':'Starta låtsaspucken'}</button></div>
+    <button class="pist-knapp" onclick="pistStarta()">Starta</button>`;
   return h;
 }
 // Det som står i databasen just nu, så som alla medlemmar ser det.
