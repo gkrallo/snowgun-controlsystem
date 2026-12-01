@@ -562,7 +562,8 @@ de gamla exempelsiffrorna.
   firebase.forslag.json` (`docs/forslag-forarvy.md`). Skriver inget till
   Firebase. Nya förslag läggs här, aldrig i `app/`.
 - `publik/` — den publika sidan för gästerna (`index.html`, `rakna.js`,
-  `sida.js`). Läggs ut med `firebase.publik.json` på en egen webbplats,
+  `sida.js`, och `manifest.json` med ikonerna `skidakare-*.png` som gör
+  att den går att lägga på hemskärmen; ingen service worker, med flit). Läggs ut med `firebase.publik.json` på en egen webbplats,
   aldrig under `app/`. Inga driftdata, ingen inloggning, och inget skript i
   själva sidan (sidans CSP tillåter det inte). Se `docs/publik-sida.md`.
 - `bridge/` — bryggan och autostarten. Samma krav på UTF-8 med BOM som

@@ -180,7 +180,7 @@ test('S3: förslagens sw.js tar bara bort den gamla service workern', () => {
 /* ---------- den publika sidan har en egen webbplats ---------- */
 
 test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplats, skild från Snökoll', () => {
-  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['delning.png', 'index.html', 'kanon-192.png', 'rakna.js', 'sida.js']);
+  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['delning.png', 'index.html', 'manifest.json', 'rakna.js', 'sida.js', 'skidakare-192.png', 'skidakare-512.png', 'skidakare-apple.png', 'skidakare-maskable-512.png']);
   const h = JSON.parse(las('firebase.publik.json')).hosting;
   assert.equal(h.public, 'publik');
   // Utan "site" hamnar utläggningen på projektets förvalda webbplats, och skriver över Snökoll.
@@ -204,6 +204,18 @@ test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplat
   assert.match(sidan, /<meta property="og:url" content="https:\/\/skidspar\.pettersson\.app\/">/);
   assert.match(sidan, /<meta property="og:image" content="https:\/\/skidspar\.pettersson\.app\/delning\.png">/);
   assert.match(sidan, /<link rel="canonical" href="https:\/\/skidspar\.pettersson\.app\/">/);
+  // Sidan går att lägga på hemskärmen: ett manifest med ikoner som finns och har de mått som står där.
+  const man = JSON.parse(las('publik/manifest.json'));
+  assert.deepEqual([man.start_url, man.scope, man.display, man.lang], ['./', './', 'standalone', 'sv']);
+  assert.ok(man.short_name.length <= 12, 'namnet under ikonen får plats: ' + man.short_name);
+  assert.deepEqual(man.icons.map(i => i.purpose).sort(), ['any', 'any', 'maskable']);
+  const matt = f => { const b = fs.readFileSync(new URL('publik/' + f.replace('./', ''), rot)); assert.deepEqual([...b.subarray(0, 4)], [137, 80, 78, 71], f + ' är en PNG'); return b.readUInt32BE(16) + 'x' + b.readUInt32BE(20); };
+  for (const i of man.icons) assert.equal(matt(i.src), i.sizes, i.src);
+  assert.equal(matt('skidakare-apple.png'), '180x180');
+  assert.match(sidan, /<link rel="manifest" href="\.\/manifest\.json">/);
+  assert.match(sidan, /<link rel="apple-touch-icon" href="\.\/skidakare-apple\.png">/);
+  // Ingen service worker: en sparad sida kunde visa gamla uppgifter som färska.
+  assert.doesNotMatch(sidan + las('publik/sida.js') + las('publik/rakna.js'), /serviceWorker/);
   // Det sidan länkar till hos sig själv finns.
   for (const l of las('publik/index.html').matchAll(/(?:href|src)="\.\/([\w.-]+)"/g)) assert.ok(fs.existsSync(new URL('publik/' + l[1], rot)), 'sidan länkar till ' + l[1]);
 });

@@ -419,6 +419,7 @@ $('fot').innerHTML=(DEMO?'<b>Exempeldata:</b> pistmaskinen, spårningen och snö
   +'Pistmaskinen, spårningen och snötemperaturen kommer från pistmaskinförarnas mätning. Kör någon utan den igång syns det inte här. '
   +'Höjdprofilen är vår egen inmätning av marken. Vädret är en prognos från <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>. '
   +'Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
+  +'Vill du ha sidan som en ikon på telefonen: välj Lägg till på hemskärmen (iPhone: under Dela) eller Installera app (Android: i webbläsarens meny). '
   +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap). Sidan sköts av snögruppen.';
 
 for(const b of document.querySelectorAll('.val button'))b.addEventListener('click',()=>valjVarv(b.dataset.varv));

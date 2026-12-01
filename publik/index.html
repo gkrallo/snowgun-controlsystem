@@ -24,7 +24,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app; worker-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1320" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="./kanon-192.png">
+<!-- Sidan går att lägga på hemskärmen. Ikonerna ritas av test/ikoner.mjs. Ingen service worker: sidan ska alltid hämtas färsk. -->
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./skidakare-192.png">
+<link rel="apple-touch-icon" href="./skidakare-apple.png">
+<meta name="apple-mobile-web-app-title" content="Skidspår">
+<meta name="mobile-web-app-capable" content="yes">
 <!--
   SPÅRKARTAN, DEN PUBLIKA SIDAN (1 december 2026)
 

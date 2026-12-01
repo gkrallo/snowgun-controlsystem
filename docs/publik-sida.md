@@ -29,6 +29,9 @@ läggs ut.
   (`test/sparkarta.test.mjs`). Raden mellan `DATA-START` och `DATA-END` fylls
   av `node test/sparkarta-data.mjs --skriv`.
 - `publik/sida.js` — det som ritar och lyssnar.
+- `publik/manifest.json` och `publik/skidakare-*.png` — det som gör att
+  sidan går att lägga på hemskärmen. `publik/delning.png` är bilden som
+  visas när sidan länkas.
 
 ## Var uppgifterna kommer ifrån
 
@@ -83,6 +86,26 @@ kvar. Sidan vet bara det förarvyn skrivit.
 uppdraget Spåra. Körs passet utan den står det "Inget är spårat" fast
 spåret ligger där. Det finns inget sätt att skriva in en spårning för hand
 än, och inget sätt att säga att spåret är stängt.
+
+## På hemskärmen
+
+Kristian, 1 december: fungerar sidan bra vill man titta in ofta, och då
+ska den gå att lägga på telefonen som en app. Länken i ett Facebookinlägg
+såg han samma kväll fungera, med bilden och rubriken.
+
+- `publik/manifest.json` ger namnet ("Sparbanksspåret", under ikonen
+  "Skidspår"), att sidan öppnas utan webbläsarens ram, och ikonerna.
+- Ikonen är en tecknad längdåkare över ett spår, i samma blå som bilden
+  för länken. Den ritas av `node test/ikoner.mjs`, i fyra storlekar.
+  **Byts utseendet måste filerna byta namn**, annars ligger den gamla
+  bilden kvar i telefonerna.
+- **Ingen service worker.** En sparad sida kunde visa gamla uppgifter som
+  färska, och sidan visar ändå inget utan nät. Android och iPhone låter
+  sidan läggas på hemskärmen ändå.
+- Sidfoten säger hur man gör: Lägg till på hemskärmen (iPhone, under Dela)
+  eller Installera app (Android, i webbläsarens meny).
+
+Inte provat på en telefon.
 
 ## Anslagstavlan
 
