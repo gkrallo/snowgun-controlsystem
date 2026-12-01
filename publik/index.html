@@ -5,12 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sparbanksspåret — spårkarta och spårläge</title>
 <meta name="description" content="Karta och höjdprofil för Sparbanksspåret i Lidköping: var pistmaskinen är, när det senast spårades, väder och snötemperatur.">
-<!-- Sökmotorerna får vänta tills adressen är bestämd och klubben sagt sitt (Kristian avgör). -->
+<!-- Sökmotorerna får vänta tills klubben sagt sitt (Kristian avgör). -->
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="sv_SE">
 <meta property="og:title" content="Sparbanksspåret — spårkarta och spårläge">
 <meta property="og:description" content="Var pistmaskinen är, när det senast spårades, väder och snötemperatur. Karta och höjdprofil för varvet.">
+<!-- Adressen och bilden som visas när sidan länkas, till exempel i Facebook. Bilden ritas av test/delningsbild.mjs. -->
+<link rel="canonical" href="https://skidspar.pettersson.app/">
+<meta property="og:url" content="https://skidspar.pettersson.app/">
+<meta property="og:image" content="https://skidspar.pettersson.app/delning.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sparbanksspårets slinga och höjdprofil">
+<meta name="twitter:card" content="summary_large_image">
 <!-- Vad sidan får hämta och köra. Skripten ligger i egna filer, så inget skript i själva sidan körs.
      Kartan (MapLibre) behöver blob: för sina arbetare och bilder. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app; worker-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -42,7 +50,10 @@
   Sidan ligger i publik/ och läggs ut på en egen webbplats, skild från
   Snökoll (firebase.publik.json). Inget här får innehålla driftdata.
 
-  ATT BESTÄMMA (Kristian): adressen, om sökmotorer ska få hitta sidan, och
+  Adressen är skidspar.pettersson.app (Kristian, 1 december). Den säger
+  inte vilket spår: vill klubben ha med fler skidspår ryms de där.
+
+  ATT BESTÄMMA (Kristian): om sökmotorer ska få hitta sidan, och
   om flygbilden ska tillbaka (Esris villkor är inte kontrollerade, så den är
   borttagen).
 -->

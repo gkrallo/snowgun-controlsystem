@@ -318,9 +318,15 @@ och Swepos-filen finns redan där, så kedjan går att prova utan en ny logg.
   marken fångas inte av varningen**: 85 cm i median och 170 cm som mest går
   inte att skilja från en snöhög. Det syns bara i siffrorna, och gäller den
   som mäter till fots, inte maskinen.
-- *Inte provat:* inläsningen inloggad mot den riktiga databasen. Det kan
-  göras med samma fil, tiderna ovan och uppdraget Transport (då märks inget
-  som spårat för allmänheten).
+- *Inloggad mot den riktiga databasen:* Kristian läste in samma fil samma
+  kväll, med tiderna ovan och uppdraget Transport. Det kom fram: 206 rutor,
+  11 sträckor och ett pass (`20261127T121400-e…`), med mätningens tid, och
+  ingenting i den publika delen. Kartan ritade sträckorna streckade, som
+  den ska med en mätning äldre än ett dygn. **Antennhöjden blev 0,2 i
+  stället för 0,02**, så alla djup ligger 18 cm för lågt och flera sträckor
+  hamnade under marken (−14 till +45 cm). Ingen varning slog till: felet är
+  för litet för dem. Att läsa in filen igen med 0,02 byter rutorna och
+  sträckorna.
 
 ## Ordningen framåt
 

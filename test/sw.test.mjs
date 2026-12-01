@@ -180,7 +180,7 @@ test('S3: förslagens sw.js tar bara bort den gamla service workern', () => {
 /* ---------- den publika sidan har en egen webbplats ---------- */
 
 test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplats, skild från Snökoll', () => {
-  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['index.html', 'kanon-192.png', 'rakna.js', 'sida.js']);
+  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['delning.png', 'index.html', 'kanon-192.png', 'rakna.js', 'sida.js']);
   const h = JSON.parse(las('firebase.publik.json')).hosting;
   assert.equal(h.public, 'publik');
   // Utan "site" hamnar utläggningen på projektets förvalda webbplats, och skriver över Snökoll.
@@ -194,6 +194,16 @@ test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplat
   // Snökolls egen inställning pekar inte hit, och den publika sidans filer ligger inte under app/.
   const snokoll = JSON.parse(las('firebase.json')).hosting;
   assert.deepEqual([snokoll.public, snokoll.site], ['app', undefined]);
+  // Bilden som visas när sidan länkas finns, är en PNG och har måtten som står i sidan.
+  const png = fs.readFileSync(new URL('publik/delning.png', rot)), sidan = las('publik/index.html');
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 300000, 'bilden är ' + png.length + ' byte');
+  assert.match(sidan, /<meta property="og:image:width" content="1200">\s*<meta property="og:image:height" content="630">/);
+  // Adressen står hel i sidan: Facebook godtar inte en bild med en ofullständig adress.
+  assert.match(sidan, /<meta property="og:url" content="https:\/\/skidspar\.pettersson\.app\/">/);
+  assert.match(sidan, /<meta property="og:image" content="https:\/\/skidspar\.pettersson\.app\/delning\.png">/);
+  assert.match(sidan, /<link rel="canonical" href="https:\/\/skidspar\.pettersson\.app\/">/);
   // Det sidan länkar till hos sig själv finns.
   for (const l of las('publik/index.html').matchAll(/(?:href|src)="\.\/([\w.-]+)"/g)) assert.ok(fs.existsSync(new URL('publik/' + l[1], rot)), 'sidan länkar till ' + l[1]);
 });

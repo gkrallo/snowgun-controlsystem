@@ -1,7 +1,12 @@
 # Den publika sidan (spårkartan för gästerna)
 
-1 december 2026. Byggd ur förslag 5 efter Kristians "Ja, bygg". **Inte
-utlagd:** webbplatsen och adressen är inte skapade än.
+1 december 2026. Byggd ur förslag 5 efter Kristians "Ja, bygg". Adressen
+blir **https://skidspar.pettersson.app** (Kristian, samma kväll). Den säger
+med flit inte vilket spår: vill klubben ha med fler skidspår, också på
+natursnö, ryms de på samma adress. Inget sådant är aktuellt nu.
+
+**Inte utlagd:** webbplatsen är inte skapad i Firebase än, och adressen är
+inte upplagd.
 
 ## Vad den är
 
@@ -55,8 +60,9 @@ knapparna från förslaget. Då läses inte databasen.
 
 Inte gjort. Stegen, i ordning:
 
-1. **Välj webbplatsens id och adress** (Kristian). Id:t blir en adress av
-   typen `<id>.web.app` och går inte att byta.
+1. **Välj webbplatsens id** (Kristian). Adressen är vald:
+   `skidspar.pettersson.app`. Id:t blir en adress av typen `<id>.web.app`
+   och går inte att byta. Förslag: `skidspar-lidkoping`.
 2. **Skapa webbplatsen** i Firebase-projektet:
    `firebase hosting:sites:create <id> --project snoprognos`.
 3. **Skriv id:t i `firebase.publik.json`** ("site"). Där står
@@ -67,15 +73,18 @@ Inte gjort. Stegen, i ordning:
 5. **Egen adress:** lägg till den under Hosting → webbplatsen → Add custom
    domain, och en CNAME hos Cloudflare (grått moln), som för `snow`.
    Inloggningens fyra ställen behövs inte: sidan loggar inte in.
-6. **Länkens bild i Facebook:** `og:url` och `og:image` kräver hela adressen
-   och läggs in när den är bestämd. Rubrik och text finns redan.
+6. **Länkens bild i Facebook** finns: `publik/delning.png` (slingan och
+   höjdprofilen), ritad av `node test/delningsbild.mjs`. Adressen står hel
+   i `og:url` och `og:image`. Första gången länken delas hämtar Facebook
+   bilden; har den hunnit spara en äldre går den att hämta om i Facebooks
+   "Sharing Debugger".
 
 När klubbens webbfolk är med kan de länka hit, eller peka en adress under
 klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 
 ## Att bestämma (Kristian)
 
-- **Adressen.**
+- **Webbplatsens id** i Firebase.
 - **Om sökmotorer ska få hitta sidan.** Nu står `noindex` i sidan och i
   `firebase.publik.json`.
 - **Avsändaren.** Rubriken säger "Lidköpings VSK · Sparbanksspåret" och

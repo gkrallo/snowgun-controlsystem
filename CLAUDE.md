@@ -334,7 +334,9 @@ kodgranskningen" nedan.
   **egen webbplats i Firebase, skild från Snökoll**, med en egen underadress
   till pettersson.app tills klubbens webb tar över. **Lägg aldrig ut den
   utan "site" i `firebase.publik.json`: då skrivs Snökoll över.** Där står
-  `ATT-BESTAMMA` tills Kristian valt id och adress. Stegen och det som är
+  `ATT-BESTAMMA` tills webbplatsen är skapad. Adressen blir
+  **https://skidspar.pettersson.app** (Kristian, 1 december; namnet säger
+  inte vilket spår, så fler skidspår ryms där om klubben vill). Stegen och det som är
   kvar att bestämma står i `docs/publik-sida.md`.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
@@ -349,6 +351,9 @@ kodgranskningen" nedan.
 - `https://snoprognos.web.app` — visar sidan men inloggningen fungerar inte
   där (står inte i API-nyckelns lista). Använd den inte.
 - `http://localhost:8000` — lokalt prov. Måste vara just port 8000.
+- `https://skidspar.pettersson.app` — den publika sidan för gästerna
+  (`publik/`). **Inte upplagd än.** Den loggar inte in, så den behöver bara
+  Firebase Hosting och en CNAME hos Cloudflare, inte de fyra ställena nedan.
 
 En ny adress måste in på fyra ställen, annars fungerar inte inloggningen:
 Firebase Hosting, Authentication → Authorized domains, API-nyckelns
