@@ -184,7 +184,7 @@ test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplat
   const h = JSON.parse(las('firebase.publik.json')).hosting;
   assert.equal(h.public, 'publik');
   // Utan "site" hamnar utläggningen på projektets förvalda webbplats, och skriver över Snökoll.
-  assert.ok(typeof h.site === 'string' && h.site.length > 0 && h.site !== 'snoprognos', 'webbplatsens id måste stå i firebase.publik.json');
+  assert.equal(h.site, 'skidspar-lidkoping', 'webbplatsens id måste stå i firebase.publik.json, och får aldrig vara Snökolls');
   const H = Object.fromEntries(h.headers.filter(x => x.source === '**').flatMap(x => x.headers.map(y => [y.key, y.value])));
   assert.equal(H['Cache-Control'], 'no-cache');
   assert.equal(H['X-Content-Type-Options'], 'nosniff');

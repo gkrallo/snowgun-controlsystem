@@ -5,8 +5,10 @@ blir **https://skidspar.pettersson.app** (Kristian, samma kväll). Den säger
 med flit inte vilket spår: vill klubben ha med fler skidspår, också på
 natursnö, ryms de på samma adress. Inget sådant är aktuellt nu.
 
-**Inte utlagd:** webbplatsen är inte skapad i Firebase än, och adressen är
-inte upplagd.
+**Utlagd 1 december 20:07** på webbplatsen `skidspar-lidkoping` i
+Firebase-projektet, https://skidspar-lidkoping.web.app. **Adressen
+skidspar.pettersson.app är inte kopplad än**: det gör Kristian i
+Firebase-konsolen och hos Cloudflare (steg 5 nedan).
 
 ## Vad den är
 
@@ -58,21 +60,28 @@ knapparna från förslaget. Då läses inte databasen.
 
 ## Att lägga ut den
 
-Inte gjort. Stegen, i ordning:
+Webbplatsen skapades 1 december med
+`firebase hosting:sites:create skidspar-lidkoping --project snoprognos`
+(id:t går inte att byta), och id:t står i `firebase.publik.json` ("site").
+**Utan den raden hamnar utläggningen på Snökolls webbplats och skriver över
+den.** Ett prov vakar över att den står kvar.
 
-1. **Välj webbplatsens id** (Kristian). Adressen är vald:
-   `skidspar.pettersson.app`. Id:t blir en adress av typen `<id>.web.app`
-   och går inte att byta. Förslag: `skidspar-lidkoping`.
-2. **Skapa webbplatsen** i Firebase-projektet:
-   `firebase hosting:sites:create <id> --project snoprognos`.
-3. **Skriv id:t i `firebase.publik.json`** ("site"). Där står
-   `ATT-BESTAMMA` tills dess, så att en utläggning inte kan gå fel väg.
-   **Utan "site" hamnar utläggningen på Snökolls webbplats och skriver över
-   den.** Ett prov vakar över att raden finns.
-4. **Lägg ut:** `firebase deploy --only hosting --config firebase.publik.json`.
-5. **Egen adress:** lägg till den under Hosting → webbplatsen → Add custom
-   domain, och en CNAME hos Cloudflare (grått moln), som för `snow`.
-   Inloggningens fyra ställen behövs inte: sidan loggar inte in.
+En ny utgåva läggs ut så här, från repots rot, efter proven:
+
+    firebase deploy --only hosting --config firebase.publik.json
+
+Kontrollerat utifrån efter den första utläggningen: alla fem filerna är
+samma som i repot, säkerhetshuvudena finns, ingenting annat ur repot går
+att hämta där, kartan och läsningen av den publika delen fungerar utan fel
+i konsolen, och Snökoll är orörd (samma sida som lades ut 17:40).
+
+Det som återstår:
+
+5. **Egen adress** (Kristian): i Firebase-konsolen, Hosting → webbplatsen
+   `skidspar-lidkoping` → Add custom domain → `skidspar.pettersson.app`.
+   Hos Cloudflare en CNAME `skidspar` → `skidspar-lidkoping.web.app`,
+   **grått moln**, som för `snow`. Inloggningens fyra ställen behövs inte:
+   sidan loggar inte in. Certifikatet kan ta en stund.
 6. **Länkens bild i Facebook** finns: `publik/delning.png` (slingan och
    höjdprofilen), ritad av `node test/delningsbild.mjs`. Adressen står hel
    i `og:url` och `og:image`. Första gången länken delas hämtar Facebook
@@ -84,7 +93,6 @@ klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 
 ## Att bestämma (Kristian)
 
-- **Webbplatsens id** i Firebase.
 - **Om sökmotorer ska få hitta sidan.** Nu står `noindex` i sidan och i
   `firebase.publik.json`.
 - **Avsändaren.** Rubriken säger "Lidköpings VSK · Sparbanksspåret" och
@@ -97,6 +105,8 @@ klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 
 ## Inte provat
 
-Sidan är provad lokalt mot den riktiga, tomma publika delen och med
-inmatade händelser. Den är inte provad utlagd, inte i Facebooks inbyggda
-webbläsare, och inte under ett riktigt pass.
+Sidan är provad lokalt med inmatade händelser, och utlagd mot den riktiga,
+tomma publika delen. Den är inte provad på den egna adressen (inte kopplad
+än), inte på en telefon, inte i Facebooks inbyggda webbläsare, och inte
+under ett riktigt pass. Länkens bild i Facebook går att se först när
+adressen fungerar.
