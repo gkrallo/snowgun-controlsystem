@@ -291,6 +291,30 @@ sträckor, 90 % av rutorna inom −3 till +3 cm. Passet ingår självt i
 barmarken, så det visar att rutorna och höjderna hamnar rätt, inte hur
 noggrann en ny mätning blir. **Inte provat:** ett pass från pistmaskinen.
 
+**Provat 1 december mot passet 27 november** (snöhögen vid brunn 5,
+`matdata/ppk-2026-11-27-hog5` i Snöprognos), på Kristians förslag: rådatan
+och Swepos-filen finns redan där, så kedjan går att prova utan en ny logg.
+
+- *Efterberäkningen* kördes om ur `pucken.obs`, `lidk331.obs` och
+  `pucken.nav` med `ppk-lidk.conf` (`rnx2rtkp.exe` i `verktyg/rtklib`,
+  utdata utanför repona). Den tog 25 sekunder och gav samma 4 674 lägen som
+  den sparade filen, rad för rad. RTKLIB vill ha sökvägar med omvänt
+  snedstreck: med vanliga snedstreck svarar den "no obs data".
+- *Inläsningen* med Snökolls egen kod, utan att spara: med hela filen blev
+  djupet 85 cm i median, vilket är fel. Pucken bars för hand till och från
+  högen, 1,0–1,3 m över marken, och de minuterna räknades som snöyta. Med
+  tiderna 13:14–13:21, då pucken låg på snön, och antennhöjden 0,02 m blev
+  det 206 rutor på 11 sträckor, median 26 cm och som mest 137 cm. Snöprognos
+  egen uträkning av högen gav 32,5 cm i median och 126,5 cm som mest, räknat
+  över hela högens yta och inte bara där pucken gick.
+- *Lärdomen:* tiderna i kortet måste klippas så att bara mätningen är med.
+  Inläsningen varnar när snöytan hamnar under marken, men **inte när djupet
+  blir orimligt stort** (pucken buren, eller en för låg antennhöjd inskriven
+  för maskinen). Den varningen saknas.
+- *Inte provat:* inläsningen inloggad mot den riktiga databasen. Det kan
+  göras med samma fil, tiderna ovan och uppdraget Transport (då märks inget
+  som spårat för allmänheten).
+
 ## Ordningen framåt
 
 1. **Basen till onocoy** (Kristian). Skapa NTRIP-uppgifterna, se att
