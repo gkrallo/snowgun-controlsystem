@@ -321,7 +321,9 @@ kodgranskningen" nedan.
   `anslag/{id}` = anslagstavlans meddelanden med start- och sluttid, som
   bara administratörer skriver (rutan Anslagstavlan i vyn Pist; text från
   användare visas alltid som text; utlagt 1 december 22:04, inte provat
-  inloggad). Förarvyn skriver
+  inloggad). En spårning kan också skrivas in för hand (rutan "Skriv in en
+  spårning" i vyn Pist: hela varvet eller från brunn till brunn, åt båda
+  hållen; `handSegment`, `sparHandSpara`). Förarvyn skriver
   det (`pubMaskinSand`, `pubMarkera`, `snotempSpara`) och visar det i
   kortet "Det allmänheten ser". **Inget av det publika läggs i kön med
   mätningarna**: säger databasen nej till det publika får mätningen aldrig

@@ -902,3 +902,49 @@ test('anslagstavlan: det appen skriver godtas av reglerna, och den publika sidan
   await far(tabort('publikt/' + adress, ADMIN), 'administratören tar ned det');
   assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
 });
+
+/* En spårning inskriven för hand i Snökoll, mot de riktiga reglerna, och
+   vad den publika sidan då säger. */
+test('spårning för hand: det appen skriver godtas av reglerna, och den publika sidan säger hur mycket som är spårat', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  await saMaskiner({ antenn: 3 });
+  const app = laddaApp(), sant = [], skrivet = [];
+  app.ctx.dammMe = () => ({ uid: 'uid-pb100', namn: 'Maskinen' });
+  app.ctx.pubSkicka = p => { sant.push(JSON.parse(JSON.stringify(p))); return Promise.resolve(); };
+  app.ctx.pubSkriv = (p, d) => { skrivet.push([p, d]); return Promise.resolve(); };
+  app.kor('applyPistMaskiner')((await las('pist/maskiner', MASKIN)).val);
+  app.kor('applyPistKonto')((await las('pist/konton/uid-pb100', MASKIN)).val);
+  app.kor('applyPistNat')(true);
+  app.kor('applyPub')((await las('publikt', null)).val);
+  app.kor("pist.sh.fran='4';pist.sh.till='9'");
+  await app.kor('sparHandSpara()'); await app.kor('sparHandSpara()');
+  assert.equal(sant.length, 1, app.kor('pist.sh.msg'));
+  const antal = Object.keys(sant[0]).length;
+  assert.ok(antal >= 60 && antal <= 75, antal + ' sträckor mellan brunn 4 och brunn 9, åt båda hållen');
+  for (const [vem, tok] of [['en medlem som inte får mäta', ANNAN], ['en administratör som inte får mäta', ADMIN], ['någon utan inloggning', null], ['bryggan', BRYGGAN]])
+    await nekas(andra('publikt', tok, sant[0]), vem + ' skriver in spårningen');
+  await far(andra('publikt', MASKIN, sant[0]), 'den som får mäta skriver in spårningen');
+  // Den publika sidan räknar ur det som står där: så här mycket är spårat.
+  const strack = (await far(las('publikt/strack', null), 'läsa utan inloggning')).val;
+  const vm = await import('node:vm'), sidan = { Intl, Math, console };
+  vm.createContext(sidan); vm.runInContext(fs.readFileSync(new URL('../publik/rakna.js', import.meta.url), 'utf8'), sidan);
+  const pa = k => JSON.parse(vm.runInContext(`JSON.stringify(${k})`, sidan));
+  const sp = pa(`(()=>{const r=sparatUr(${JSON.stringify(strack)},${Date.now()});return {m:r.m,hela:r.hela,bitar:sparatBitar(r.S)};})()`);
+  assert.deepEqual([sp.m, sp.hela, sp.bitar.length], [antal * 10, false, 2], JSON.stringify(sp));
+  assert.match(pa(`lageText({maskin:'ingen',oppet:true,akare:false},null,varv(false),true,{m:${sp.m},hela:false})`).text, /^0,7 av 2,3 km är spårat\./);
+  // En äldre tid över samma sträckor går inte in, och ingen som mäter kan ta bort dem.
+  await nekas(andra('publikt', MASKIN, Object.fromEntries(Object.keys(sant[0]).map(k => [k, Date.now() - 3600e3]))), 'en äldre spårning över en nyare');
+  await nekas(tabort('publikt/strack', MASKIN), 'den som mäter tar bort allt som står som spårat');
+  // Appen hoppar själv över det som redan har en nyare tid: samma val igen, en timme bakåt, skickar ingenting.
+  app.kor('applyPub')((await las('publikt', null)).val);
+  app.kor(`pist.sh.fran='4';pist.sh.till='9';pist.sh.nar=${JSON.stringify(app.kor('toLocalDT')(Date.now() - 3600e3))}`);
+  await app.kor('sparHandSpara()'); await app.kor('sparHandSpara()');
+  assert.equal(sant.length, 1, 'inget nytt skickat: ' + app.kor('pist.sh.msg'));
+  // En administratör tar bort allt som står som spårat, som appens knapp gör.
+  app.kor('setAdmin(true,"admin@example,com")');
+  await app.kor('sparHandTom()'); await app.kor('sparHandTom()');
+  assert.deepEqual(skrivet, [['strack', null]]);
+  await far(tabort('publikt/strack', ADMIN), 'administratören tar bort allt som står som spårat');
+  assert.equal((await las('publikt/strack', null)).val, null);
+  assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
+});

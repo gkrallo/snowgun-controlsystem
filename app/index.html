@@ -3874,7 +3874,9 @@ const pistTom=()=>Object.assign({konto:'vantar',maskin:null,maskiner:{},konton:n
   pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),seg:new Map(),strack:{},s:null,forr:null,kurs:null,
   skickar:false,nekad:false,senast:0,fel:'',tick:0,uppdrag:'pista',svarFor:null,msg:'',err:false,form:null,uidIn:'',
   // Det publika: sträckor som väntar på att skickas, maskinens senast skickade ställe, och snötemperaturens formulär.
-  pubVantar:new Map(),pubSist:null,pubSkickar:false,pubNekad:false,pubNej:0,st:{c:'',brunn:'',msg:'',err:false}},
+  pubVantar:new Map(),pubSist:null,pubSkickar:false,pubNekad:false,pubNej:0,st:{c:'',brunn:'',msg:'',err:false},
+  // Rutan för en spårning inskriven för hand.
+  sh:{hela:false,fran:'',till:'',nar:'',msg:'',err:false}},
   // ?demo: en låtsasmaskin som alltid får mäta, och som inte skickar något.
   real?{}:{konto:'ja',maskin:'demo',maskiner:{demo:{namn:'Låtsasmaskin',antenn:3,dh:0,dn:0,de:0,aktiv:true}}});
 let pist=pistTom(), pistKo=[];
@@ -4258,6 +4260,120 @@ function anslagHTML(){
     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px"><button class="linkbtn fram" onclick="anslagSpara()">${f.id?'Spara ändringen':'Sätt upp'}</button>${f.id?'<button class="linkbtn" onclick="anslagAvbryt()">Avbryt</button>':''}</div>
     ${f.msg?`<p class="mt-msg ${f.err?'fel':''}">${esc(f.msg)}</p>`:''}
     <div id="pist_anslag">${anslagListaHTML()}</div>`;
+}
+
+/* ---------- en spårning inskriven för hand ----------
+   Den publika sidan vet bara det förarvyn skrivit under ett pass. Körs ett
+   pass utan mätningen igång står det "Inget är spårat" fast spåret ligger
+   där. Här skrivs spårningen in i efterhand: hela varvet, eller från en
+   brunn till en annan. Den som får mäta får skriva. Det senaste gäller: en
+   sträcka som redan har en nyare tid rörs inte, och reglerna låter ingen
+   tid gå bakåt.
+
+   Spåret är en gata som körs åt båda hållen, med en vändslinga i söder och
+   en ögla i norr. "Från brunn 4 till brunn 9" betyder gatan mellan de två
+   brunnarna, åt båda hållen. Brunn 1 ligger i vändslingan, så väljs den
+   följer slingan med. Brunn 17–19 ligger i öglan, så väljs någon av dem
+   följer hela öglan med. */
+const HAND_MAX_MS=7*864e5;    // äldre spårningar än så visas ändå inte
+const HAND_OGLA=17;           // brunnarna från och med den här ligger i öglan i norr
+// Vändningen i söder, som meter längs spårlinjen: den sydligaste punkten.
+function sparVand(){const S=sparLinje(); let b=S[0]; for(const p of S)if(p.y<b.y)b=p; return b.s;}
+/* Var på varvet ett ställe ligger, räknat från vändningen i söder: minus på
+   vägen dit (söderut), plus på vägen därifrån (norrut). De två hållen möts
+   längst bort i öglan i norr, ett halvt varv från vändningen. */
+function sparV(s){const L=sparLinje()[sparLinje().length-1].s; let v=(s-sparVand())%L; if(v>L/2)v-=L; if(v<=-L/2)v+=L; return v;}
+const segLangd=i=>{const L=sparLinje()[sparLinje().length-1].s; return Math.min(L,(i+1)*SEG_M)-i*SEG_M;};
+/* Närmaste ställe på ett av de två hållen (hall = -1 söderut, +1 norrut),
+   som meter från vändningen. De två hållen ligger inte alltid mitt emot
+   varandra och är inte lika långa, så brunnen läggs på vart håll för sig. */
+function sparPaHall(lat,lon,hall){
+  const S=sparLinje(), [x,y]=barXY(lat,lon); let b={d:Infinity,v:0};
+  for(let i=1;i<S.length;i++){
+    const a=S[i-1], c=S[i];
+    if(Math.sign(sparV((a.s+c.s)/2))!==hall)continue;
+    const dx=c.x-a.x, dy=c.y-a.y, t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
+    const d=Math.hypot(x-a.x-t*dx,y-a.y-t*dy);
+    if(d<b.d)b={d,v:Math.abs(sparV(a.s+t*(c.s-a.s)))};
+  }
+  return b.v;
+}
+// Sträckorna mellan två brunnar, åt båda hållen. null om någon av dem inte är en brunn.
+function handSegment(fran,till){
+  const brunn=n=>WELLS.find(w=>w.no===n&&!w.spare), a=brunn(fran), b=brunn(till);
+  if(!a||!b)return null;
+  const ut=[], antal=sparAntalSeg();
+  for(const hall of [-1,1]){
+    const v=w=>sparPaHall(w.lat,w.lon,hall);
+    let v0=Math.min(v(a),v(b)), v1=Math.max(v(a),v(b));
+    if(Math.min(fran,till)<=1)v0=0;                                                        // vändslingan i söder följer med
+    if(Math.max(fran,till)>=HAND_OGLA){v1=Infinity; v0=Math.min(v0,v(brunn(HAND_OGLA-1)));}   // hela öglan i norr följer med, från brunnen före den
+    for(let i=0;i<antal;i++){const x=sparV(i*SEG_M+segLangd(i)/2); if(Math.sign(x)===hall&&Math.abs(x)>=v0-SEG_M/2&&Math.abs(x)<=v1+SEG_M/2)ut.push(i);}
+  }
+  return ut.sort((p,q)=>p-q);
+}
+// Det som är valt i rutan: sträckorna, hur långt det är, och en mening om det. null när valet inte är klart.
+function sparHandVal(){
+  const f=pist.sh, antal=sparAntalSeg();
+  const segs=f.hela?Array.from({length:antal},(_,i)=>i):handSegment(+f.fran,+f.till);
+  if(!segs||!segs.length)return null;
+  const m=segs.reduce((s,i)=>s+segLangd(i),0), a=Math.min(+f.fran,+f.till), b=Math.max(+f.fran,+f.till);
+  const text=f.hela?'Hela varvet, '+num(m/1000,1)+' km.'
+    :(a===b?'Vid brunn '+a:'Från brunn '+a+' till brunn '+b)+', åt båda hållen: '+num(m/1000,1)+' km.'+(a<=1?' Vändslingan i söder följer med.':'')+(b>=HAND_OGLA?' Hela öglan i norr följer med.':'');
+  return {segs,m,text};
+}
+const sparHandSag=(t,err)=>{pist.sh.msg=t;pist.sh.err=!!err;if(current==='pist')render();};
+function sparHandHela(b){pist.sh.hela=!!b; pist.sh.msg=''; if(current==='pist')render();}
+function sparHandRita(){const e=document.getElementById('sh_sum'); if(e){const V=sparHandVal(); e.textContent=V?V.text:'Välj från vilken brunn till vilken brunn det är spårat.';}}
+async function sparHandSpara(){
+  const f=pist.sh, c=pistConf(), nu=Date.now(), V=sparHandVal();
+  if(real&&(pist.konto!=='ja'||!c||c.aktiv!==true))return sparHandSag('Det här kontot får inte skriva in spårningar.',true);
+  if(!V)return sparHandSag('Välj från vilken brunn till vilken brunn det är spårat.',true);
+  const t=f.nar?anslagTid(f.nar):nu;
+  if(!Number.isFinite(t))return sparHandSag('Välj när det var klart, eller lämna fältet tomt för nu.',true);
+  if(t>nu+60000)return sparHandSag('Den tiden har inte varit än.',true);
+  if(nu-t>HAND_MAX_MS)return sparHandSag('Det är mer än en vecka sedan. Så gamla spårningar visas inte för gästerna.',true);
+  if(!real)return sparHandSag('I ?demo sparas ingenting.');
+  if(!pub.laddad)return sparHandSag('Den publika delen är inte hämtad än. Försök igen om en stund.',true);
+  // Det senaste gäller: en sträcka som redan har en nyare tid rörs inte.
+  const p={}; let nyare=0;
+  for(const i of V.segs){const v=pub.strack[i]&&pub.strack[i].spara; if(Number.isFinite(v)&&v>=t)nyare++; else p['strack/'+i+'/spara']=Math.round(t);}
+  if(!Object.keys(p).length)return sparHandSag('Hela den sträckan har redan en nyare spårning.',true);
+  // Två tryck, och frågan gäller just det som står i fälten nu.
+  if(!tvaTryck('sparhand:'+[f.hela,f.fran,f.till,f.nar].join('|'),()=>{pist.sh.msg='';}))
+    return sparHandSag('Markera '+num(V.m/1000,1)+' km som spårat '+narKort(t)+'? Det visas för gästerna. Tryck en gång till.',true);
+  if(!window.pubSkicka)return sparHandSag('Inte inloggad.',true);
+  try{
+    await window.pubSkicka(p);
+    pist.sh=Object.assign(pist.sh,{fran:'',till:'',nar:''});
+    sparHandSag('Sparat: '+num(V.m/1000,1)+' km står som spårat '+narKort(t)+'.'+(nyare?' '+nyare+(nyare===1?' sträcka hade':' sträckor hade')+' redan en nyare tid och rördes inte.':''));
+  }catch(e){sparHandSag('Kunde inte spara: '+felText(e),true);}
+}
+/* En felskriven spårning går inte att ta bort sträcka för sträcka. En
+   administratör kan ta bort allt som står som spårat, och sedan skrivs det
+   rätta in igen. */
+async function sparHandTom(){
+  if(!real||!isAdmin||!window.pubSkriv)return;
+  if(!tvaTryck('spartom',()=>{pist.sh.msg='';}))return sparHandSag('Ta bort allt som står som spårat och pistat för gästerna? Tryck en gång till.',true);
+  try{await window.pubSkriv('strack',null); sparHandSag('Borttaget. Sidan säger nu att inget är spårat.');}
+  catch(e){sparHandSag('Kunde inte ta bort: '+felText(e),true);}
+}
+function sparHandHTML(){
+  const f=pist.sh, V=sparHandVal(), tag='sparhand:'+[f.hela,f.fran,f.till,f.nar].join('|');
+  const brunnar=n=>WELLS.filter(w=>!w.spare).map(w=>`<option value="${w.no}"${+n===w.no?' selected':''}>Brunn ${w.no}</option>`).join('');
+  return `<h3>${icon('track','#7dd3fc',15)} Skriv in en spårning</h3>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Har du spårat utan att ha mätningen igång? Skriv in det här, så står det som spårat för gästerna. Det senaste gäller: en sträcka som redan har en nyare tid rörs inte.</p>
+    <div class="seg" style="margin-top:12px"><button class="${f.hela?'on':''}" onclick="sparHandHela(true)">Hela varvet</button><button class="${f.hela?'':'on'}" onclick="sparHandHela(false)">Från brunn till brunn</button></div>
+    ${f.hela?'':`<label for="sh_fran">Från brunn</label>
+    <select id="sh_fran" onchange="pist.sh.fran=this.value;sparHandRita()"><option value="">Välj brunn</option>${brunnar(f.fran)}</select>
+    <label for="sh_till">Till brunn</label>
+    <select id="sh_till" onchange="pist.sh.till=this.value;sparHandRita()"><option value="">Välj brunn</option>${brunnar(f.till)}</select>`}
+    <label for="sh_nar">När var det klart? (tomt betyder nu)</label>
+    <input type="datetime-local" id="sh_nar" value="${esc(f.nar)}" onchange="pist.sh.nar=this.value">
+    <p class="muted small" id="sh_sum" style="margin:10px 0 0;line-height:1.5">${V?V.text:'Välj från vilken brunn till vilken brunn det är spårat.'}</p>
+    <div class="row" style="margin-top:12px"><button class="linkbtn fram"${armad(tag)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="sparHandSpara()">${armad(tag)?'Tryck igen för att spara':'Markera som spårat'}</button></div>
+    ${f.msg?`<p class="mt-msg ${f.err?'fel':''}">${esc(f.msg)}</p>`:''}
+    ${real&&isAdmin?`<div class="row" style="margin-top:16px">${armKnapp('spartom','sparHandTom','Ta bort allt som står som spårat')}</div>`:''}`;
 }
 
 /* ---------- framför maskinen ----------
@@ -4794,6 +4910,7 @@ function vPist(){
      </div>
    </div>
    ${svar}
+   ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistsparhand">${sparHandHTML()}</div>`}
    ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistsnotemp">${snotempHTML()}</div>`}
    ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistefter">${efterHTML()}</div>`}
    ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistanslag">${anslagHTML()}</div>`:''}
@@ -5054,6 +5171,8 @@ window.pistNu = (maskin, data) => {
    tider, snötemperaturen och anslagen kan hamna där härifrån. */
 window.pubSkriv = (path, data) => {
   if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  // Allt som står som spårat kan tas bort på en gång (reglerna låter bara en administratör göra det), men aldrig skrivas så.
+  if (path === 'strack') return data === null ? fb.dbm.remove(fb.dbm.ref(fb.db, 'publikt/strack')) : Promise.reject(new Error('Ogiltig adress'));
   if (!/^(maskin\/[a-z0-9-]{1,20}|snotemp\/([1-9]|1[0-9]|20)|anslag\/[A-Za-z0-9_-]{1,40})$/.test(path)) return Promise.reject(new Error('Ogiltig adress'));
   const r = fb.dbm.ref(fb.db, 'publikt/' + path);
   return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);

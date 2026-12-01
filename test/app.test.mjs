@@ -2127,7 +2127,9 @@ test('efterberäknat: sträckorna maskinen körde på spåret märks med mätnin
 
 test('publikt: bara maskinens ställe, sträckornas tider och snötemperaturen kan skrivas härifrån', () => {
   // Kopplingen till Firebase kontrollerar adresserna innan något skickas.
-  assert.match(appHtml, /window\.pubSkriv = [\s\S]{0,200}\/\^\(maskin\\\/\[a-z0-9-\]\{1,20\}\|snotemp\\\/\(\[1-9\]\|1\[0-9\]\|20\)\|anslag\\\/\[A-Za-z0-9_-\]\{1,40\}\)\$\/\.test\(path\)/);
+  // Allt som står som spårat kan tas bort på en gång, men aldrig skrivas den vägen.
+  assert.match(appHtml, /if \(path === 'strack'\) return data === null \? fb\.dbm\.remove\(fb\.dbm\.ref\(fb\.db, 'publikt\/strack'\)\) : Promise\.reject\(new Error\('Ogiltig adress'\)\);/);
+  assert.match(appHtml, /window\.pubSkriv = [\s\S]{0,500}\/\^\(maskin\\\/\[a-z0-9-\]\{1,20\}\|snotemp\\\/\(\[1-9\]\|1\[0-9\]\|20\)\|anslag\\\/\[A-Za-z0-9_-\]\{1,40\}\)\$\/\.test\(path\)/);
   assert.match(appHtml, /window\.pubSkicka = [\s\S]{0,200}\/\^strack\\\/\[0-9\]\{1,4\}\\\/\(spara\|pista\)\$\/\.test\(k\)/);
   // Inloggningssidan lovar inte längre att inget visas publikt.
   assert.match(appHtml, /Driftdatan kräver inloggning\./);
@@ -2283,4 +2285,174 @@ test('anslagstavlan: bara administratörer ser rutan och kan skriva, och ?demo s
   await demo.kor('anslagSpara()');
   assert.equal(demo.kor('anslagForm.msg'), 'I ?demo sparas ingenting.');
   assert.deepEqual(anrop, []);
+});
+
+/* ---------- en spårning inskriven för hand ---------- */
+
+// Sträckornas nummer som sammanhängande bitar, "27-60, 116-149".
+const bitar = s => { const ut = []; let f = s[0], p = s[0]; for (const i of s.slice(1)) { if (i !== p + 1) { ut.push(f + '-' + p); f = i; } p = i; } if (s.length) ut.push(f + '-' + p); return ut.join(', '); };
+
+test('spårning för hand: från brunn till brunn blir gatan emellan, åt båda hållen', () => {
+  const app = medPist(), antal = app.kor('sparAntalSeg()'), vand = app.kor('sparVand()');
+  const seg = (a, b) => app.varde(`handSegment(${a},${b})`);
+  // Brunnarna ligger i ordning längs gatan från vändslingan i söder, och nära spårlinjen.
+  // u = meter från vändningen i söder, på vägen norrut.
+  const W = app.varde('WELLS').filter(w => !w.spare), u = w => app.kor(`sparPaHall(${w.lat},${w.lon},1)`);
+  for (let n = 1; n < 16; n++) assert.ok(u(W[n]) > u(W[n - 1]) + 30, `brunn ${n + 1} ligger längre norrut på gatan än brunn ${n}`);
+  for (const w of W) assert.ok(app.kor(`sparAvst(${w.lat},${w.lon})`) < 15, 'brunn ' + w.no + ' ligger vid spåret');
+  assert.ok(Math.min(u(W[0]), app.kor(`sparPaHall(${W[0].lat},${W[0].lon},-1)`)) < 40, 'brunn 1 ligger i vändslingan');
+  // Brunn 4 till brunn 9: två bitar, en åt varje håll, lika långa, och samma oavsett vilken brunn som väljs först.
+  const s49 = seg(4, 9), langd = u(W[8]) - u(W[3]);
+  assert.deepEqual(s49, seg(9, 4));
+  const b = bitar(s49).split(', ').map(x => x.split('-').map(Number));
+  assert.equal(b.length, 2, bitar(s49));
+  for (const [a, c] of b) assert.ok(Math.abs((c - a + 1) * 10 - langd) <= 20, `biten ${a}-${c} mot ${langd.toFixed(0)} m mellan brunnarna`);
+  assert.ok(b[0][1] * 10 < vand && b[1][0] * 10 > vand, 'en bit på vägen söderut och en på vägen norrut');
+  /* De två bitarna slutar mitt emot varandra på gatan, också längst i norr,
+     där de två hållen inte är lika långa. Varje brunn läggs på vart håll för sig. */
+  const borjan = i => app.varde(`sparBit(${i})`)[0], slut = i => app.varde(`sparBit(${i})`).pop(), avst = (p, q) => Math.hypot((p[0] - q[0]) * app.M.lat, (p[1] - q[1]) * app.M.lon);
+  for (const [x, y] of [[4, 9], [2, 3], [9, 12]]) {
+    const [p, q] = bitar(seg(x, y)).split(', ').map(z => z.split('-').map(Number));
+    assert.ok(avst(borjan(p[0]), slut(q[1])) < 15 && avst(slut(p[1]), borjan(q[0])) < 15, `brunn ${x}–${y}: ändarna ligger ${avst(borjan(p[0]), slut(q[1])).toFixed(0)} och ${avst(slut(p[1]), borjan(q[0])).toFixed(0)} m isär`);
+  }
+  // Sträckorna ligger på var sin sida om vändningen: minus på vägen dit, plus på vägen därifrån.
+  assert.ok(app.kor(`sparV(${b[0][0] * 10 + 5})`) < 0 && app.kor(`sparV(${b[1][0] * 10 + 5})`) > 0);
+  assert.equal(app.kor(`sparV(${vand})`), 0);
+  // Brunn 1 ligger i vändslingan: väljs den följer slingan med, och det blir en enda bit genom vändningen.
+  const s16 = seg(1, 6);
+  assert.equal(bitar(s16).split(', ').length, 1, bitar(s16));
+  assert.ok(s16.includes(Math.floor(vand / 10)), 'vändningen är med');
+  // Brunn 17–19 ligger i öglan i norr: väljs någon av dem följer hela öglan med, från brunn 16.
+  const ogla = seg(16, 19);
+  assert.equal(bitar(ogla).split(', ').length, 1, bitar(ogla));
+  for (const n of [17, 18, 19]) assert.deepEqual(seg(n, n), ogla, 'brunn ' + n + ' ensam ger hela öglan');
+  assert.deepEqual(seg(16, 17), ogla);
+  // Brunn 13 till 16 går förbi spårlinjens början: tre bitar i numren, men sammanhängande på marken.
+  assert.ok(seg(13, 16).includes(0) && seg(13, 16).includes(antal - 1));
+  // Hela gatan är hela varvet. Samma brunn två gånger är bara stället vid brunnen, åt båda hållen.
+  assert.equal(seg(1, 19).length, antal);
+  assert.ok(seg(6, 6).length >= 2 && seg(6, 6).length <= 4, bitar(seg(6, 6)));
+  // Det som inte är en brunn ger ingenting: reservbrunnen, noll, text.
+  for (const [a, c] of [[20, 4], [0, 4], [4, 21], ['"x"', 4], [4.5, 9]]) assert.equal(app.kor(`handSegment(${a},${c})`), null, a + '→' + c);
+});
+
+// En telefon som får mäta, med den publika delen läst, och rutan ifylld.
+function medHand(fran, till, nar = '', strack = {}) {
+  const app = medPist();
+  app.kor('applyPub')({ strack });
+  app.kor(`pist.sh.fran=${JSON.stringify(String(fran))};pist.sh.till=${JSON.stringify(String(till))};pist.sh.nar=${JSON.stringify(nar)}`);
+  return app;
+}
+
+test('spårning för hand: sparas efter två tryck, med den valda tiden, och bara som spårat', async () => {
+  const app = medHand(4, 9), nu = app.nu(), s = app.varde('handSegment(4,9)');
+  const html = app.visa('pist');
+  assert.match(html, /id="pistsparhand"[\s\S]*>Hela varvet<\/button><button class="on"[^>]*>Från brunn till brunn<\/button>[\s\S]*id="sh_fran"[\s\S]*id="sh_till"[\s\S]*id="sh_nar"/);
+  assert.match(html, /id="sh_sum"[^>]*>Från brunn 4 till brunn 9, åt båda hållen: 0,7 km\.</);
+  // Första trycket frågar, med hur långt och när.
+  await app.kor('sparHandSpara()');
+  assert.deepEqual(app.pubSant, []);
+  assert.match(app.visa('pist'), /Markera 0,7 km som spårat 12:00\? Det visas för gästerna\. Tryck en gång till\./);
+  assert.match(app.main(), />Tryck igen för att spara<\/button>/);
+  await app.kor('sparHandSpara()');
+  assert.equal(app.pubSant.length, 1);
+  assert.deepEqual(Object.keys(app.pubSant[0]).sort(), s.map(i => `strack/${i}/spara`).sort(), 'just sträckorna mellan brunnarna, och bara som spårat');
+  assert.ok(Object.values(app.pubSant[0]).every(t => t === nu), 'tomt tidsfält betyder nu');
+  assert.match(app.main(), /Sparat: 0,7 km står som spårat 12:00\./);
+  assert.deepEqual(app.varde('[pist.sh.fran,pist.sh.till,pist.sh.nar]'), ['', '', ''], 'fälten töms');
+  // Inget av det går genom kön med mätningarna.
+  assert.deepEqual(app.ko(), []);
+  // En vald tid i morse.
+  const morgon = medHand(4, 9, ''), t = morgon.nu() - 5 * 3600e3;
+  morgon.kor(`pist.sh.nar=${JSON.stringify(morgon.kor('toLocalDT')(t))}`);
+  await morgon.kor('sparHandSpara()'); await morgon.kor('sparHandSpara()');
+  assert.ok(Object.values(morgon.pubSant[0]).every(x => x === t));
+  // Ändras valet mellan trycken frågar rutan om igen.
+  const andrad = medHand(4, 9);
+  await andrad.kor('sparHandSpara()');
+  andrad.kor("pist.sh.till='12'");
+  await andrad.kor('sparHandSpara()');
+  assert.deepEqual(andrad.pubSant, [], 'det andra trycket gällde ett annat val');
+  assert.match(andrad.visa('pist'), /Markera 1,0 km som spårat/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('spårning för hand: hela varvet, det senaste gäller, och det som inte går sägs ifrån', async () => {
+  const nu0 = medPist().nu();
+  // Hela varvet.
+  const hela = medHand('', '');
+  hela.kor('sparHandHela(true)');
+  assert.match(hela.visa('pist'), /id="sh_sum"[^>]*>Hela varvet, 2,3 km\.</);
+  assert.doesNotMatch(hela.main(), /id="sh_fran"/);
+  await hela.kor('sparHandSpara()'); await hela.kor('sparHandSpara()');
+  assert.equal(Object.keys(hela.pubSant[0]).length, hela.kor('sparAntalSeg()'));
+  // En sträcka som redan har en nyare tid rörs inte, och det sägs.
+  const s = medPist().varde('handSegment(4,9)');
+  const nyare = medHand(4, 9, '', { [s[0]]: { spara: nu0 + 1000 }, [s[1]]: { spara: nu0 }, [s[2]]: { spara: nu0 - 1000, pista: nu0 + 5000 } });
+  await nyare.kor('sparHandSpara()'); await nyare.kor('sparHandSpara()');
+  assert.deepEqual(Object.keys(nyare.pubSant[0]).sort(), s.slice(2).map(i => `strack/${i}/spara`).sort(), 'två sträckor hade redan en lika ny eller nyare spårning; pistningen spelar ingen roll');
+  assert.match(nyare.visa('pist'), /2 sträckor hade redan en nyare tid och rördes inte\./);
+  const alla = medHand(4, 9, '', Object.fromEntries(s.map(i => [i, { spara: nu0 + 1000 }])));
+  await alla.kor('sparHandSpara()'); await alla.kor('sparHandSpara()');
+  assert.deepEqual(alla.pubSant, []);
+  assert.match(alla.visa('pist'), /Hela den sträckan har redan en nyare spårning\./);
+  // Det som inte går.
+  const dt = (app, ms) => app.kor('toLocalDT')(ms);
+  for (const [fran, till, nar, fel] of [['', '', '', /Välj från vilken brunn till vilken brunn/], [4, '', '', /Välj från vilken brunn/], [4, 20, '', /Välj från vilken brunn/],
+    [4, 9, 'i morse', /Välj när det var klart/], [4, 9, m => dt(m, m.nu() + 3600e3), /Den tiden har inte varit än\./], [4, 9, m => dt(m, m.nu() - 8 * 864e5), /mer än en vecka sedan/]]) {
+    const app = medHand(fran, till);
+    app.kor(`pist.sh.nar=${JSON.stringify(typeof nar === 'function' ? nar(app) : nar)}`);
+    await app.kor('sparHandSpara()'); await app.kor('sparHandSpara()');
+    assert.match(app.visa('pist'), fel, JSON.stringify([fran, till]));
+    assert.deepEqual(app.pubSant, []);
+  }
+  // Den publika delen är inte läst än: då vet rutan inte vad som redan står där.
+  const olast = medPist();
+  olast.kor("pist.sh.fran='4';pist.sh.till='9'");
+  await olast.kor('sparHandSpara()'); await olast.kor('sparHandSpara()');
+  assert.match(olast.visa('pist'), /Den publika delen är inte hämtad än/);
+  assert.deepEqual(olast.pubSant, []);
+  // Säger databasen nej står valet kvar.
+  const nej = medHand(4, 9);
+  nej.svaraPubMed(NEJ);
+  await nej.kor('sparHandSpara()'); await nej.kor('sparHandSpara()');
+  assert.match(nej.visa('pist'), /Kunde inte spara: databasen sa nej/);
+  assert.deepEqual(nej.varde('[pist.sh.fran,pist.sh.till]'), ['4', '9']);
+});
+
+test('spårning för hand: bara den som får mäta skriver in, bara en administratör tar bort allt, och ?demo sparar ingenting', async () => {
+  const utan = medPist(undefined, { konto: null });
+  utan.kor('applyPub')({});
+  assert.doesNotMatch(utan.visa('pist'), /id="pistsparhand"/);
+  utan.kor("pist.sh.fran='4';pist.sh.till='9'");
+  await utan.kor('sparHandSpara()'); await utan.kor('sparHandSpara()');
+  assert.equal(utan.kor('pist.sh.msg'), 'Det här kontot får inte skriva in spårningar.');
+  assert.deepEqual(utan.pubSant, []);
+  // Att ta bort allt som står som spårat: bara för administratörer, med två tryck.
+  const medlem = medHand(4, 9);
+  assert.doesNotMatch(medlem.visa('pist'), /sparHandTom/);
+  await medlem.kor('sparHandTom()'); await medlem.kor('sparHandTom()');
+  assert.deepEqual(medlem.pubSkrivet, []);
+  const admin = medHand(4, 9);
+  admin.kor('setAdmin(true,"admin@example,com")');
+  assert.match(admin.visa('pist'), /onclick="sparHandTom\(\)">Ta bort allt som står som spårat<\/button>/);
+  await admin.kor('sparHandTom()');
+  assert.deepEqual(admin.pubSkrivet, []);
+  assert.match(admin.visa('pist'), /Ta bort allt som står som spårat och pistat för gästerna\? Tryck en gång till\./);
+  assert.match(admin.main(), /onclick="sparHandTom\(\)">Tryck igen för att ta bort<\/button>/);
+  await admin.kor('sparHandTom()');
+  assert.deepEqual(admin.pubSkrivet, [['strack', null]]);
+  // ?demo.
+  const demo = medKlocka(undefined, { search: '?demo' }), anrop = [];
+  demo.ctx.pubSkicka = (...a) => { anrop.push(a); return Promise.resolve(); };
+  demo.ctx.pubSkriv = (...a) => { anrop.push(a); return Promise.resolve(); };
+  assert.match(demo.visa('pist'), /id="pistsparhand"/);
+  demo.kor("pist.sh.fran='4';pist.sh.till='9'");
+  await demo.kor('sparHandSpara()'); await demo.kor('sparHandSpara()');
+  assert.equal(demo.kor('pist.sh.msg'), 'I ?demo sparas ingenting.');
+  await demo.kor('sparHandTom()'); await demo.kor('sparHandTom()');
+  assert.deepEqual(anrop, []);
+  // Utloggning tömmer valet.
+  medlem.kor('pistRensa()');
+  assert.deepEqual(medlem.varde('[pist.sh.fran,pist.sh.till]'), ['', '']);
 });

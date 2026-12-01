@@ -82,10 +82,28 @@ En sträcka räknas som spårad i **sju dygn** efter att den senast spårades
 som spårat fast det är borta, och i kyla faller det bort fast det ligger
 kvar. Sidan vet bara det förarvyn skrivit.
 
-**Svagheten:** allt hänger på att den som spårar har förarvyn igång med
-uppdraget Spåra. Körs passet utan den står det "Inget är spårat" fast
-spåret ligger där. Det finns inget sätt att skriva in en spårning för hand
-än, och inget sätt att säga att spåret är stängt.
+**Två vägar in.** Det som är spårat kommer antingen ur ett pass som körs
+med förarvyn igång och uppdraget Spåra, eller skrivs in för hand i
+Snökoll: vyn Pist, rutan **Skriv in en spårning** (byggd 1 december). Där
+väljer den som får mäta "Hela varvet" eller från en brunn till en annan,
+och när det var klart. Reglerna är desamma som för passen: bara den som
+får mäta skriver, och en tid kan bara gå framåt.
+
+- "Från brunn 4 till brunn 9" är gatan mellan brunnarna, **åt båda hållen**.
+  Varje brunn läggs på vart håll för sig, eftersom de två hållen inte är
+  lika långa och inte alltid ligger mitt emot varandra.
+- Brunn 1 ligger i vändslingan i söder: väljs den följer slingan med.
+  Brunn 17–19 ligger i öglan i norr: väljs någon av dem följer hela öglan
+  med, från brunn 16.
+- Det senaste gäller. En sträcka som redan har en nyare tid rörs inte, och
+  rutan säger hur många det var.
+- Två tryck, och frågan gäller det som står i fälten just då.
+- **En felskriven spårning går inte att ta bort sträcka för sträcka.** En
+  administratör kan ta bort allt som står som spårat (knappen längst ner i
+  rutan), och sedan skrivs det rätta in igen.
+
+Det finns fortfarande inget sätt att säga att spåret är stängt, annat än
+ett meddelande på anslagstavlan.
 
 ## På hemskärmen
 
@@ -200,7 +218,6 @@ klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
   adressen (`frame-ancestors 'self'` i `firebase.publik.json`).
 - **Vilken snötemperatur som visas** när flera finns: nu den senast mätta.
 - **Hur länge en spårning gäller.** Nu sju dygn.
-- **Spårning inskriven för hand**, för pass som körs utan förarvyn.
 - **Vem som får skriva på anslagstavlan.** Nu administratörer.
 
 ## Inte provat
