@@ -168,8 +168,9 @@ står där bara det som ska synas.
 utifrån: utan inloggning går `/publikt` att läsa (den är tom) men inte
 skriva eller ta bort i, alla andra grenar ger 401, den utlagda sidan är
 samma fil som i repot, och bryggans hjärtslag gick vidare efter regelbytet.
-Ingen har provat inloggad: varken en snötemperatur eller ett pass har
-skrivits dit på riktigt.
+Kristian provade samma kväll: en snötemperatur sparades och syntes både i
+listan och i kortet "Det allmänheten ser". Maskinens sträcka och tiderna
+för spårning är inte provade på riktigt; det kräver ett pass vid spåret.
 
 Appen läser hela `/publikt` för inloggade (kortet i förarvyn). Spårkartan
 (förslag 5) läser den inte än; var den publika sidan ska bo är inte bestämt.

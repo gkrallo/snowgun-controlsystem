@@ -306,8 +306,10 @@ kodgranskningen" nedan.
 - **Den publika delen, `/publikt`, är utlagd sedan 1 december 17:40**
   (reglerna först, sedan appen), kontrollerat utifrån: utan inloggning går
   `/publikt` att läsa men inte skriva, allt annat ger 401, sidan är samma
-  fil som i repot och bryggan skrev vidare. Ingen har provat inloggad än:
-  varken en snötemperatur eller ett pass har skrivits dit på riktigt.
+  fil som i repot och bryggan skrev vidare. Kristian provade samma kväll:
+  snötemperaturen sparades och syntes i båda korten. Maskinens sträcka och
+  tiderna för spårning är inte provade på riktigt (det kräver ett pass vid
+  spåret).
   Kristians beslut samma dag: pistmaskinen får visas för allmänheten (den
   som inte vill synas startar inte passet), och snötemperaturen rapporteras
   från förarvyn. Det är det enda i databasen som går att läsa utan
