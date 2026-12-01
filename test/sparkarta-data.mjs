@@ -1,4 +1,4 @@
-/* Räknar det som står mellan DATA-START och DATA-END i forslag/sparkarta.html:
+/* Räknar det som står mellan DATA-START och DATA-END i publik/rakna.js:
    spårlinjen (appens TRACK) och markens höjd var tionde meter längs den, ur
    app/barmark.json med appens egen räkning (mätt mark, och marken som räknats
    fram mellan de körda linjerna).
@@ -19,7 +19,7 @@ import { laddaApp } from './app-ram.mjs';
 
 export const GEOID = 33.28, STEG = 10;
 const rot = new URL('../', import.meta.url);
-export const SIDA = new URL('forslag/sparkarta.html', rot);
+export const SIDA = new URL('publik/rakna.js', rot);
 const BLOCK = /(\/\* DATA-START[^\n]*\*\/\r?\n)([\s\S]*?)(\r?\n\/\* DATA-END \*\/)/;
 
 export function sparData() {
@@ -51,17 +51,17 @@ export function sparData() {
 export const dataRad = d => 'const SPARDATA=' + JSON.stringify(d) + ';';
 export function sidansData(html = fs.readFileSync(SIDA, 'utf8')) {
   const m = BLOCK.exec(html);
-  if (!m) throw new Error('Hittar inte DATA-START och DATA-END i forslag/sparkarta.html');
+  if (!m) throw new Error('Hittar inte DATA-START och DATA-END i publik/rakna.js');
   return JSON.parse(m[2].trim().replace(/^const SPARDATA=/, '').replace(/;$/, ''));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) {
   const ny = dataRad(sparData()), html = fs.readFileSync(SIDA, 'utf8'), m = BLOCK.exec(html);
-  if (!m) throw new Error('Hittar inte DATA-START och DATA-END i forslag/sparkarta.html');
+  if (!m) throw new Error('Hittar inte DATA-START och DATA-END i publik/rakna.js');
   if (m[2].trim() === ny) console.log('Sidan stämmer med barmarken.');
   else if (process.argv.includes('--skriv')) {
     // Radsluten i filen rörs inte: bara raden mellan märkena byts.
     fs.writeFileSync(SIDA, html.replace(BLOCK, (_, a, __, c) => a + ny + c));
-    console.log('Skrev nya värden i forslag/sparkarta.html.');
+    console.log('Skrev nya värden i publik/rakna.js.');
   } else { console.log('Sidan stämmer INTE med barmarken. Kör med --skriv.'); process.exitCode = 1; }
 }

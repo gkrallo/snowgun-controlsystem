@@ -114,7 +114,15 @@ förarvyn. Tiderna då spåret är öppet (08–21) är påhittade.
 
 ## Förslag 5, spårkartan för gästerna (1 december)
 
-`forslag/sparkarta.html`. Kristian visade Täby IS spårsida som förebild
+**Förslaget har blivit den publika sidan** (samma kväll): filen är flyttad
+till `publik/` och läser den publika delen av databasen i stället för
+påhittade värden. Se `docs/publik-sida.md`. Det som står nedan beskriver
+förslaget som det såg ut, och gäller fortfarande för kartan och profilen.
+Flygbilden och `?placera` är borttagna, och "Prova lägena" finns kvar bakom
+`?demo`. På förhandslänken ligger förslaget kvar som det var tills
+förslagen läggs ut nästa gång.
+
+Var `forslag/sparkarta.html`. Kristian visade Täby IS spårsida som förebild
 1 december och räknade upp vad vår karta behöver: höjdprofilen under
 kartan, start och mål vid brunn 6, toalett och värmestuga i samma byggnad
 som pistmaskingaraget, parkering på stora ytan vid garaget, genvägen i norra
@@ -209,8 +217,9 @@ att kopiera.
 
 **Att bestämma (Kristian):**
 
-- **Var den publika sidan ska bo**, och när spårkartan ska läsa `/publikt`
-  i stället för påhittade värden. Förslagen ligger bara på förhandslänken.
+- **Adressen till den publika sidan.** Den får en egen webbplats och en
+  underadress till pettersson.app tills klubbens webb tar över (Kristian,
+  1 december). Se `docs/publik-sida.md`.
 - **Vädret.** Sidan visar prognosen, inte kanonernas givare, eftersom den
   publika delen inte ska innehålla något från styrsystemet. Snökoll självt
   litar mer på givarna än på prognosen.

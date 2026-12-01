@@ -323,9 +323,19 @@ kodgranskningen" nedan.
   mätningarna**: säger databasen nej till det publika får mätningen aldrig
   stanna. Maskinens ställe köas aldrig; sträckornas tider väntar i minnet
   och bär mätningens tid. Lägg aldrig något från styrsystemet, ett namn
-  eller ett läge under `/publikt`. Spårkartan (förslag 5) läser det inte än:
-  var den publika sidan ska bo är inte bestämt.
+  eller ett läge under `/publikt`.
   Se `docs/rtk-datamodell.md`, "Den publika delen".
+- **Den publika sidan för gästerna är byggd men inte utlagd** (1 december):
+  `publik/`, gjord ur förslag 5 (spårkartan). Karta, höjdprofil, var
+  pistmaskinen är, senast spårat och pistat, väder och snötemperatur. Den
+  läser `/publikt` med en öppen läsning utan inloggning och skriver
+  ingenting. Går databasen inte att läsa står det "Okänt", aldrig "Inget
+  registrerat". `?demo` visar påhittade värden, märkta. Den ska ligga på en
+  **egen webbplats i Firebase, skild från Snökoll**, med en egen underadress
+  till pettersson.app tills klubbens webb tar över. **Lägg aldrig ut den
+  utan "site" i `firebase.publik.json`: då skrivs Snökoll över.** Där står
+  `ATT-BESTAMMA` tills Kristian valt id och adress. Stegen och det som är
+  kvar att bestämma står i `docs/publik-sida.md`.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 
@@ -480,6 +490,11 @@ Från repots rot, med Firebase-verktyget inloggat. Kör proven först (se
     firebase deploy --only database     (reglerna)
     firebase deploy --only functions    (pushlarmen)
 
+Den publika sidan läggs ut för sig, på sin egen webbplats, och först när
+"site" i `firebase.publik.json` är ifyllt (`docs/publik-sida.md`):
+
+    firebase deploy --only hosting --config firebase.publik.json
+
 De tre är oberoende av varandra och av bryggans version: reglerna från 28
 november fungerar med bryggan 12 och 13, och appen med båda. Prova
 inloggningen efter en utläggning av appen (`firebase.json` sätter
@@ -522,17 +537,16 @@ de gamla exempelsiffrorna.
 - `forslag/` — klickbara förslag med påhittad data: `pist.html` (förslag 1),
   `pist-mobil.html` (förslag 2, med uppdrag och pass), `planering.html`
   (förslag 3, när ska vi schakta, pista och spåra, efter SLF:s handbok),
-  `sparkarta.html` (förslag 5, spårkarta med höjdprofil för gästerna,
-  1 december; platsernas lägen och åkriktningen är bekräftade av Kristian)
-  och startsidan `forslag.html`. Kristian bestämde 1 december att
-  pistmaskinen får visas för allmänheten (den som inte vill synas startar
-  inte GPS:en) och att snötemperaturen rapporteras från förarnas vyer.
-  Förarvyn skriver det i `/publikt` (se "Läget"), men spårkartan visar
-  fortfarande påhittade värden (`docs/forslag-forarvy.md`). **Ligger inte under `app/` och läggs aldrig på
+  och startsidan `forslag.html`. Förslag 5 (spårkartan för gästerna) har
+  blivit den publika sidan i `publik/` och ligger inte kvar här. **Ligger inte under `app/` och läggs aldrig på
   snow.pettersson.app** (Kristian, 28 november): bara på förhandslänken, med
   `firebase hosting:channel:deploy forslag --expires 30d --config
   firebase.forslag.json` (`docs/forslag-forarvy.md`). Skriver inget till
   Firebase. Nya förslag läggs här, aldrig i `app/`.
+- `publik/` — den publika sidan för gästerna (`index.html`, `rakna.js`,
+  `sida.js`). Läggs ut med `firebase.publik.json` på en egen webbplats,
+  aldrig under `app/`. Inga driftdata, ingen inloggning, och inget skript i
+  själva sidan (sidans CSP tillåter det inte). Se `docs/publik-sida.md`.
 - `bridge/` — bryggan och autostarten. Samma krav på UTF-8 med BOM som
   sonden. `brygga-config.json` och de krypterade lösenorden följer inte med
   till git. `-Sjalvtest` och `-ProvaMoln` ska gå igenom efter varje ändring.
@@ -544,8 +558,9 @@ de gamla exempelsiffrorna.
 - `docs/` — granskningen, arkitekturen, planen, användarhanteringen, idéerna.
 - `test/` — prov av appen (`app.test.mjs`, `app-ram.mjs`), service workern
   och inställningarna (`sw.test.mjs`) och reglerna mot emulatorn
-  (`regler.test.mjs`). `sparkarta-data.mjs` räknar spårkartans höjdprofil
-  ur barmarken, och `sparkarta.test.mjs` fälls om sidan och barmarken går
+  (`regler.test.mjs`). `sparkarta-data.mjs` räknar den publika sidans
+  höjdprofil ur barmarken (in i `publik/rakna.js`), och
+  `sparkarta.test.mjs` provar sidans räkning och fälls om sidan och barmarken går
   isär. Ligger utanför `app/` och läggs aldrig ut.
 - `functions/vakt.js` — vaktens ordning (läs, bedöm, spara, skicka) utan
   Firebase; `functions/index.js` är bara kopplingen till Firebase.

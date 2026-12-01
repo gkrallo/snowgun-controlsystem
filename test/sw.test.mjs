@@ -158,7 +158,7 @@ test('S3: förslagen går inte att förväxla med Snökoll', () => {
     assert.match(j.name, /prototyp, påhittad data/, m);
     for (const i of j.icons) assert.ok(fs.existsSync(new URL('forslag/' + i.src.replace('./', ''), rot)), i.src);
   }
-  for (const sida of ['pist.html', 'pist-mobil.html', 'planering.html', 'sparkarta.html', 'forslag.html']) {
+  for (const sida of ['pist.html', 'pist-mobil.html', 'planering.html', 'forslag.html']) {
     const html = las('forslag/' + sida);
     assert.doesNotMatch(html, /serviceWorker\.register/, sida);
     for (const l of html.matchAll(/href="\.\/([\w-]+\.(?:html|json|png))"/g)) assert.ok(fs.existsSync(new URL('forslag/' + l[1], rot)), sida + ' länkar till ' + l[1]);
@@ -175,4 +175,25 @@ test('S3: förslagens sw.js tar bara bort den gamla service workern', () => {
   const kod = las('forslag/sw.js');
   assert.match(kod, /registration\.unregister\(\)/);
   assert.doesNotMatch(kod, /addEventListener\("(fetch|push)"/);
+});
+
+/* ---------- den publika sidan har en egen webbplats ---------- */
+
+test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplats, skild från Snökoll', () => {
+  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['index.html', 'kanon-192.png', 'rakna.js', 'sida.js']);
+  const h = JSON.parse(las('firebase.publik.json')).hosting;
+  assert.equal(h.public, 'publik');
+  // Utan "site" hamnar utläggningen på projektets förvalda webbplats, och skriver över Snökoll.
+  assert.ok(typeof h.site === 'string' && h.site.length > 0 && h.site !== 'snoprognos', 'webbplatsens id måste stå i firebase.publik.json');
+  const H = Object.fromEntries(h.headers.filter(x => x.source === '**').flatMap(x => x.headers.map(y => [y.key, y.value])));
+  assert.equal(H['Cache-Control'], 'no-cache');
+  assert.equal(H['X-Content-Type-Options'], 'nosniff');
+  assert.equal(H['Referrer-Policy'], 'strict-origin-when-cross-origin');
+  // Får inte bäddas in på andras sidor förrän det är bestämt vilka.
+  assert.equal(H['Content-Security-Policy'], "frame-ancestors 'self'");
+  // Snökolls egen inställning pekar inte hit, och den publika sidans filer ligger inte under app/.
+  const snokoll = JSON.parse(las('firebase.json')).hosting;
+  assert.deepEqual([snokoll.public, snokoll.site], ['app', undefined]);
+  // Det sidan länkar till hos sig själv finns.
+  for (const l of las('publik/index.html').matchAll(/(?:href|src)="\.\/([\w.-]+)"/g)) assert.ok(fs.existsSync(new URL('publik/' + l[1], rot)), 'sidan länkar till ' + l[1]);
 });

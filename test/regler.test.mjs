@@ -765,6 +765,20 @@ test('förarvyn: det appen skriver i den publika delen godtas av reglerna', asyn
   const tider = Object.values(ute.strack);
   assert.ok(tider.length >= 15 && tider.every(s => Object.keys(s).join() === 'spara' && Math.abs(s.spara - Date.now()) < 60000), JSON.stringify(tider[0]));
   assert.equal(ute.snotemp[9].c, -4.5);
+  // Den publika sidan läser samma uppgifter med sin egen räkning (publik/rakna.js): hela kedjan från förarvyn till gästen.
+  const vm = await import('node:vm'), sidan = { Intl, Math, console };
+  vm.createContext(sidan); vm.runInContext(fs.readFileSync(new URL('../publik/rakna.js', import.meta.url), 'utf8'), sidan);
+  const pa = k => JSON.parse(vm.runInContext(`JSON.stringify(${k})`, sidan));
+  const sparat = pa(`senastUr(${JSON.stringify(ute.strack)},'spara',${Date.now()})`);
+  assert.ok(sparat && sparat.n === tider.length && Math.abs(sparat.t - Date.now()) < 60000, JSON.stringify(sparat));
+  assert.equal(pa(`senastUr(${JSON.stringify(ute.strack)},'pista',${Date.now()})`), null);
+  assert.equal(pa(`snotempRuta(snotempUr(${JSON.stringify(ute.snotemp)}),${Date.now()})`).varde, '−4,5 °C');
+  // Och maskinens ställe, så som det stod medan passet gick.
+  await far(satt('publikt/maskin/pb100', MASKIN, stallen[0][1]), 'maskinens ställe igen');
+  const m = pa(`maskinUr(${JSON.stringify((await las('publikt/maskin', null)).val)})`);
+  assert.ok(Math.abs(m.s - (stallen[0][1].seg * 10 + 5)) < 0.01 && m.uppdrag === 'spara', JSON.stringify(m));
+  assert.equal(pa(`lage(${Date.now()},${JSON.stringify(m)})`).maskin, 'kor');
+  await far(tabort('publikt/maskin/pb100', MASKIN), 'och bort igen');
   // Ett efterberäknat pass från i förrgår, som pistade: tiderna är mätningens, och de godtas.
   app.kor('applyPub')(ute);
   const p2 = (n, l = 2) => String(n).padStart(l, '0'), T0 = Math.floor((Date.now() - 2 * 864e5) / 1000) * 1000;

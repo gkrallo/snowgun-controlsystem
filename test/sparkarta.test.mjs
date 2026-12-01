@@ -1,5 +1,5 @@
-/* Prov av spårkartan (forslag/sparkarta.html, förslag 5): räkningen i sidans
-   första skript, och att höjderna i sidan är de barmarken ger.
+/* Prov av den publika spårkartan (publik/): räkningen i rakna.js, att
+   höjderna där är de barmarken ger, och att sidan bara läser.
    Kör från repots rot: node --test test/sparkarta.test.mjs */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,8 +8,10 @@ import vm from 'node:vm';
 import { sparData, sidansData } from './sparkarta-data.mjs';
 
 const rot = new URL('../', import.meta.url);
-const html = fs.readFileSync(new URL('forslag/sparkarta.html', rot), 'utf8');
-const kod = /<script id="rakna">([\s\S]*?)<\/script>/.exec(html)[1];
+// Radsluten jämnas ut: git gör om filerna till CRLF i arbetskopian.
+const las = n => fs.readFileSync(new URL(n, rot), 'utf8').replace(/\r\n/g, '\n');
+// Sidan, räkningen och det som rör sidan. Skripten ligger i egna filer.
+const html = las('publik/index.html'), kod = las('publik/rakna.js'), sidkod = las('publik/sida.js');
 // Sidans räkning i en egen värld. varde() ger vanliga listor och objekt tillbaka.
 function sida() {
   const ctx = { Intl, Math, console }; vm.createContext(ctx); vm.runInContext(kod, ctx);
@@ -27,7 +29,7 @@ function profil(bitar) {       // [[meter, lutning i procent], …] → höjder 
 }
 
 test('höjderna i sidan är de barmarken ger', () => {
-  assert.deepEqual(sidansData(html), sparData(), 'kör: node test/sparkarta-data.mjs --skriv');
+  assert.deepEqual(sidansData(kod), sparData(), 'kör: node test/sparkarta-data.mjs --skriv');
 });
 
 test('hela varvet: börjar och slutar vid brunn 6 och är lika långt som spårlinjen', () => {
@@ -136,12 +138,14 @@ test('ett gammalt läge för pistmaskinen ser aldrig färskt ut', () => {
   assert.equal(lage(29 * 60000).maskin, 'nyss');
   assert.equal(lage(31 * 60000).maskin, 'ingen');
   assert.equal(lage(31 * 60000).akare, true);
-  // En klocka som går före: några sekunder tolereras, mer än så litar vi inte på.
+  /* Tiden är databasens. Ligger den i framtiden går besökarens klocka efter:
+     upp till fem minuter godtas, mer än så litar vi inte på. */
   assert.equal(lage(-3000).maskin, 'kor');
-  assert.equal(lage(-60000).maskin, 'ingen');
-  // Inget läge, eller ett trasigt, är ingen maskin.
+  assert.equal(lage(-4 * 60000).maskin, 'kor');
+  assert.equal(lage(-6 * 60000).maskin, 'ingen');
+  // Ingen maskin, eller en trasig tid, är ingen maskin. Utan ställe är den ändå ute.
   assert.equal(s.varde(`lage(${nu},null)`).maskin, 'ingen');
-  assert.equal(s.varde(`lage(${nu},{t:${nu}})`).maskin, 'ingen');
+  assert.deepEqual(s.varde(`lage(${nu},{t:${nu},s:null})`), { maskin: 'kor', oppet: true, akare: false });
   assert.equal(s.varde(`lage(${nu},{s:900,t:"nyss"})`).maskin, 'ingen');
   // Åkaren är en illustration och visas bara inom öppettiden.
   assert.deepEqual(s.varde(`lage(${vinter(23, 0)},null)`), { maskin: 'ingen', oppet: false, akare: false });
@@ -159,7 +163,13 @@ test('texten om läget säger vad som är känt, inte mer', () => {
   const slinga = text(0, 'true', '(varv(true).gv.sA+varv(true).gv.sB)/2');
   assert.match(slinga.text, /norra slingan/); assert.doesNotMatch(slinga.text, /null|NaN/);
   const oppet = s.varde(`lageText(lage(${vinter(12, 0)},null),null,varv(false))`), natt = s.varde(`lageText(lage(${vinter(23, 0)},null),null,varv(false))`);
-  assert.equal(oppet.klass, 'oppet'); assert.match(oppet.rubrik, /06–22/); assert.match(oppet.text, /illustration/);
+  assert.equal(oppet.klass, 'oppet'); assert.match(oppet.rubrik, /06–22/); assert.match(oppet.text, /^Ingen pistmaskin syns ute\. .*illustration/);
+  // Har databasen inte gått att läsa vet sidan inte om maskinen är ute, och säger det.
+  const okant = s.varde(`lageText(lage(${vinter(12, 0)},null),null,varv(false),false)`);
+  assert.match(okant.text, /^Om pistmaskinen är ute går inte att se just nu\./); assert.doesNotMatch(okant.text, /Ingen pistmaskin/);
+  // Ute, men utan känt ställe: inget avstånd hittas på.
+  const utan = s.varde(`(()=>{const m={s:null,t:${nu},uppdrag:'pista'};return lageText(lage(${nu},m),m,varv(false));})()`);
+  assert.match(utan.rubrik, /ute och pistar/); assert.match(utan.text, /^Var på spåret den är syns inte just nu\./); assert.doesNotMatch(utan.text, /km|null|NaN/);
   assert.equal(natt.klass, 'stangt'); assert.match(natt.text, /06–22/);
 });
 
@@ -225,26 +235,151 @@ test('sidan hämtar bara prognosen, och skickar inget om besökaren', () => {
   const app = fs.readFileSync(new URL('app/index.html', rot), 'utf8'), m = /centre:\[([\d.]+),([\d.]+)\]/.exec(app);
   assert.equal(u.searchParams.get('latitude'), (+m[1]).toFixed(4)); assert.equal(u.searchParams.get('longitude'), (+m[2]).toFixed(4));
   assert.equal(u.searchParams.get('timeformat'), 'unixtime'); assert.equal(u.searchParams.get('wind_speed_unit'), 'ms');
-  assert.deepEqual([...html.matchAll(/fetch\(([^,)]+)/g)].map(x => x[1]), ['VADER_URL'], 'det enda sidan hämtar själv');
-  assert.doesNotMatch(html, /XMLHttpRequest|sendBeacon|document\.cookie/);
+  assert.deepEqual([...sidkod.matchAll(/fetch\(([^,)]+)/g)].map(x => x[1]), ['VADER_URL'], 'det enda sidan hämtar med fetch');
+  assert.doesNotMatch(html + kod + sidkod, /XMLHttpRequest|sendBeacon|document\.cookie|localStorage|sessionStorage|indexedDB/);
 });
 
-test('sidan är ett förslag: påhittat är märkt, inget skrivs och inget ligger under app/', () => {
-  assert.match(html, /Förslag 5 · delvis påhittad data/); assert.match(html, /Pistmaskinen, spårningen, pistningen och snötemperaturen här är påhittade/);
-  // Varje påhittad ruta bär märket, och vädret, som är riktigt, bär det inte.
-  assert.match(html, /\['Senast spårat',senastRuta\(U\.sparat,nu\),true\],\['Senast pistat',senastRuta\(U\.pistat,nu\),true\],\['Väder nu',vaderRuta\(vader,nu\),false\],\['Snötemperatur',snotempRuta\(U\.sno,nu\),true\]/);
-  assert.ok(!fs.existsSync(new URL('app/sparkarta.html', rot)), 'förslag läggs aldrig under app/');
-  assert.doesNotMatch(html, /firebase|gstatic\.com\/firebasejs|firebasedatabase/i, 'sidan rör inte Firebase');
-  assert.doesNotMatch(html, /\b(alert|confirm|prompt)\(/, 'inga inbyggda frågerutor');
-  // Det enda som sparas är placeringsläget, i den egna webbläsaren.
-  assert.deepEqual([...html.matchAll(/localStorage\.setItem\((\w+)/g)].map(m => m[1]), ['LAGER']);
-  // Alla lägen är utpekade eller bekräftade av Kristian (Råda Vy sist, 1 december),
-  // så inget är märkt som gissat. En plats som läggs till på en gissning ska märkas.
+/* ---------- läsningen ur den publika delen av databasen ---------- */
+
+test('strömmen från databasen: först allt, sedan bara det som ändras', () => {
+  const s = sida();
+  const lagg = (D, typ, h) => s.varde(`pubHandelse(${JSON.stringify(D)},${JSON.stringify(typ)},${JSON.stringify(h)})`);
+  // En tom databas ger ett tomt objekt, inte null: då är "inget registrerat" känt, inte okänt.
+  assert.deepEqual(lagg(null, 'put', { path: '/', data: null }), {});
+  let D = lagg(null, 'put', { path: '/', data: { strack: { 5: { spara: 100 } }, snotemp: { 9: { c: -4.5, t: 50 } } } });
+  D = lagg(D, 'patch', { path: '/', data: { 'strack/5/spara': 200, 'strack/6/spara': 210 } });
+  assert.deepEqual(D.strack, { 5: { spara: 200 }, 6: { spara: 210 } });
+  D = lagg(D, 'put', { path: '/maskin/pb100', data: { t: 300, uppdrag: 'spara', seg: 5 } });
+  assert.deepEqual(D.maskin, { pb100: { t: 300, uppdrag: 'spara', seg: 5 } });
+  D = lagg(D, 'patch', { path: '/maskin/pb100', data: { seg: 6, t: 305 } });
+  assert.deepEqual(D.maskin.pb100, { t: 305, uppdrag: 'spara', seg: 6 });
+  // Passet stoppas och en mätning tas bort: null tar bort, och resten står kvar.
+  D = lagg(D, 'put', { path: '/maskin/pb100', data: null });
+  assert.deepEqual(D.maskin, {});
+  D = lagg(D, 'put', { path: '/snotemp/9', data: null });
+  assert.deepEqual([D.snotemp, D.strack[6]], [{}, { spara: 210 }]);
+  assert.deepEqual(lagg({}, 'put', { path: '/maskin/pb100', data: null }), {}, 'att ta bort något som inte finns skapar ingenting');
+  // Skräp ändrar ingenting, och inget kan hamna på alla objekt.
+  for (const [typ, h] of [['put', null], ['put', {}], ['put', { path: 5, data: 1 }], ['patch', { path: '/', data: 'x' }], ['keep-alive', { path: '/', data: { b: 1 } }],
+    ['put', { path: '/__proto__/x', data: 1 }], ['patch', { path: '/', data: { 'constructor/prototype/x': 1 } }]])
+    assert.deepEqual(lagg({ a: 1 }, typ, h), { a: 1 }, typ + ' ' + JSON.stringify(h));
+  assert.equal(s.kor('({}).x'), undefined);
+});
+
+test('maskinen ur den publika delen: den som hördes senast, mitt på sin sträcka', () => {
+  const s = sida(), antal = s.kor('ANTAL_SEG'), L = s.kor('SPAR_L');
+  const ur = m => s.varde(`maskinUr(${JSON.stringify(m)})`);
+  assert.deepEqual(ur({ pb100: { t: 1000, uppdrag: 'spara', seg: 100 } }), { s: 1005, t: 1000, uppdrag: 'spara' });
+  assert.equal(ur({ pb100: { t: 1000, uppdrag: 'spara', seg: 100 }, pb2: { t: 2000, uppdrag: 'pista', seg: 3 } }).uppdrag, 'pista', 'av två maskiner: den färskaste');
+  // Den sista sträckan är kortare än tio meter: mitten får inte hamna på starten.
+  const sist = ur({ pb100: { t: 1, uppdrag: 'spara', seg: antal - 1 } }).s;
+  assert.ok(sist > (antal - 1) * 10 && sist < L, 'sista sträckans mitt: ' + sist + ' av ' + L);
+  // Utan sträcka, eller med en som inte finns: ute, men utan ställe.
+  for (const seg of [undefined, antal, -1, 1.5, '100', null]) assert.deepEqual(ur({ pb100: { t: 1000, uppdrag: 'transport', seg } }), { s: null, t: 1000, uppdrag: 'transport' }, String(seg));
+  // Ingen maskin, en trasig tid eller en nyckel som inte är en maskin.
+  for (const m of [null, {}, 'x', { pb100: null }, { pb100: { uppdrag: 'spara', seg: 1 } }, { pb100: { t: 'nu', seg: 1 } }, { "x');alert(1);('": { t: 1000, seg: 1 } }, { 'PB 100': { t: 1000, seg: 1 } }])
+    assert.equal(ur(m), null, JSON.stringify(m));
+  assert.equal(ur({ pb100: { t: 1, uppdrag: { a: 1 }, seg: 1 } }).uppdrag, '', 'ett uppdrag som inte är text');
+  // Ett ställe som blivit kvar i databasen åldras som allt annat: "sågs senast", sedan ingenting.
+  const nu = vinter(19, 0), kvar = t => s.varde(`lage(${nu},maskinUr({pb100:{t:${t},uppdrag:'spara',seg:100}}))`).maskin;
+  assert.deepEqual([kvar(nu - 20000), kvar(nu - 5 * 60000), kvar(nu - 3 * 3600000)], ['kor', 'nyss', 'ingen']);
+});
+
+test('senast spårat ur sträckornas tider: den senaste tiden, och hur mycket som gjordes i samma omgång', () => {
+  const s = sida(), H = 3600000, nu = vinter(12, 20), antal = s.kor('ANTAL_SEG');
+  const ur = (strack, u = 'spara') => s.varde(`senastUr(${JSON.stringify(strack)},'${u}',${nu})`);
+  const ruta = x => s.varde(`senastRuta(${JSON.stringify(x)},${nu})`);
+  const alla = t => Object.fromEntries(Array.from({ length: antal }, (_, i) => [i, { spara: t - i * 1000 }]));
+  assert.deepEqual(ur(alla(nu - H)), { t: nu - H, n: antal });
+  assert.deepEqual(ruta(ur(alla(nu - H))), { varde: 'I dag 11.20', under: 'Hela varvet. För 1 tim sedan.', gammal: false });
+  // Hela varvet i går och sexhundra meter i dag: dagens tid gäller, men det sägs att det bara var en del.
+  const lappat = alla(nu - 26 * H); for (let i = 40; i < 100; i++) lappat[i].spara = nu - 2 * H + i;
+  assert.deepEqual(ur(lappat), { t: nu - 2 * H + 99, n: 60 });
+  assert.deepEqual(ruta(ur(lappat)), { varde: 'I dag 10.20', under: '0,6 av 2,3 km. För 2 tim sedan.', gammal: false });
+  // Pistat räknas för sig.
+  assert.equal(ur(alla(nu - H), 'pista'), null);
+  assert.deepEqual(ur({ 3: { pista: nu - 2 * H, spara: nu - H } }, 'pista'), { t: nu - 2 * H, n: 1 });
+  // En tid i framtiden, en sträcka som inte finns eller något som inte är ett tal räknas inte.
+  assert.equal(ur({ 3: { spara: nu + H }, [antal]: { spara: nu }, 99999: { spara: nu }, x: { spara: nu }, 4: { spara: 'nyss' }, 5: null }), null);
+  assert.deepEqual(ur({ 3: { spara: nu + 60000 } }), { t: nu + 60000, n: 1 }, 'besökarens klocka får gå en minut efter');
+  for (const tom of [null, {}, 'x']) assert.equal(ur(tom), null);
+  // Inget i databasen är "Inget registrerat". Gammalt behåller delen och får varningen.
+  assert.deepEqual(ruta(null), { varde: 'Inget registrerat', under: 'Senaste veckan.', gammal: true });
+  assert.equal(ruta({ t: nu - 3 * 24 * H, n: antal }).under, 'Hela varvet. Kan ha gjorts senare utan att det skrivits in.');
+  assert.deepEqual(ruta({ t: nu - 8 * 24 * H, n: antal }), { varde: 'Inget registrerat', under: 'Senaste veckan.', gammal: true });
+  assert.equal(s.kor(`delText(${Math.ceil(antal * .95)})`), 'Hela varvet.');
+  assert.match(s.kor(`delText(${Math.floor(antal * .9)})`), /^2,1 av 2,3 km\.$/);
+});
+
+test('snötemperaturen ur den publika delen, och "Okänt" när databasen inte gått att läsa', () => {
+  const s = sida(), H = 3600000, nu = vinter(12, 0);
+  const db = { 9: { c: -4.5, t: nu - 5 * H }, 15: { c: -5.1, t: nu - 6 * H }, 21: { c: -1, t: nu }, x: { c: -1, t: nu }, '04': { c: -1, t: nu }, 3: null, 4: -3 };
+  assert.deepEqual(s.varde(`snotempUr(${JSON.stringify(db)})`), [{ c: -4.5, t: nu - 5 * H, brunn: 9 }, { c: -5.1, t: nu - 6 * H, brunn: 15 }]);
+  assert.deepEqual(s.varde(`snotempRuta(snotempUr(${JSON.stringify(db)}),${nu})`), { varde: '−4,5 °C', under: 'Vid brunn 9, i dag 07.00.', gammal: false });
+  for (const tom of [null, {}, 'x']) assert.deepEqual(s.varde(`snotempUr(${JSON.stringify(tom)})`), []);
+  // Okänt är inte samma sak som att inget är registrerat.
+  assert.deepEqual(s.varde('okandRuta()'), { varde: 'Okänt', under: 'Uppgiften gick inte att hämta.', gammal: true });
+  assert.notDeepEqual(s.varde('okandRuta()'), s.varde(`senastRuta(null,${nu})`));
+});
+
+test('sidan och Snökoll delar spåret i samma sträckor, och läser samma databas', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  const app = laddaApp(), s = sida(), antal = s.kor('ANTAL_SEG');
+  assert.equal(antal, app.kor('sparAntalSeg()')); assert.equal(s.kor('SEG_M'), app.kor('SEG_M'));
+  assert.ok(Math.abs(s.kor('SPAR_L') - app.varde('sparLinje()').pop().s) < 0.01);
+  // Mitten av en sträcka på sidan ligger i samma sträcka i Snökoll, på spårlinjen.
+  for (const seg of [0, 47, 100, 150, 200, antal - 1]) {
+    const m = s.varde(`maskinUr({pb100:{t:1,uppdrag:'spara',seg:${seg}}})`), [lat, lon] = s.varde(`tillLL(...vidS(${m.s}))`);
+    assert.equal(app.kor(`sparSeg(${lat},${lon})`), seg, 'sträcka ' + seg);
+    assert.ok(app.kor(`sparAvst(${lat},${lon})`) < 0.5, 'sträcka ' + seg + ' ligger på spårlinjen');
+  }
+  assert.equal(s.kor('PUB_URL'), /databaseURL: '([^']+)'/.exec(las('app/index.html'))[1] + '/publikt.json');
+  // Varje uppdrag som förarvyn kan skriva har ett ord på sidan.
+  assert.deepEqual(Object.keys(s.varde('UPPDRAG')).sort(), Object.keys(app.varde('PIST_UPPDRAG')).sort());
+});
+
+test('den publika sidan: läser bara, kör inget skript i själva sidan, och exempeldata är märkt', () => {
+  // Egen mapp, skild från Snökoll och förslagen.
+  assert.ok(!fs.existsSync(new URL('app/sparkarta.html', rot)) && !fs.existsSync(new URL('forslag/sparkarta.html', rot)));
+  assert.doesNotMatch(las('forslag/forslag.html'), /sparkarta\.html/);
+  // Skripten ligger i egna filer, och sidans regler (CSP) tillåter inget skript i själva sidan.
+  assert.deepEqual([...html.matchAll(/<script\b([^>]*)>/g)].map(m => (/src="([^"]+)"/.exec(m[1]) || [])[1]),
+    ['https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js', './rakna.js', './sida.js']);
+  assert.doesNotMatch(html, /\son[a-z]+="/, 'inga händelser i attribut');
+  const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1], del = n => csp.split(';').map(x => x.trim()).find(x => x.startsWith(n + ' ')) || '';
+  assert.equal(del('default-src'), "default-src 'self'");
+  assert.equal(del('script-src'), "script-src 'self' https://cdnjs.cloudflare.com");
+  assert.equal(del('connect-src'), "connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app");
+  for (const d of ["object-src 'none'", "base-uri 'none'", "form-action 'none'"]) assert.ok(csp.includes(d), d);
+  // Biblioteket från CDN har kontrollsumma och låst version.
+  const taggar = [...html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="https:\/\/cdnjs\.cloudflare\.com[^"]*"[^>]*>/g)].map(m => m[0]);
+  assert.equal(taggar.length, 2);
+  for (const t of taggar) { assert.match(t, /integrity="sha512-[A-Za-z0-9+/]{86}=="/, t); assert.match(t, /crossorigin="anonymous"/, t); assert.match(t, /\/\d+\.\d+\.\d+\//, t); }
+  // Databasen läses med en enda öppen läsning. Ingen inloggning, och ingenting skrivs.
+  assert.deepEqual([...sidkod.matchAll(/new EventSource\(([^)]+)\)/g)].map(m => m[1]), ['PUB_URL']);
+  assert.doesNotMatch(html + kod + sidkod, /gstatic\.com\/firebasejs|initializeApp|apiKey|method\s*:|\.send\(/);
+  assert.doesNotMatch(html + kod + sidkod, /\b(alert|confirm|prompt)\(/, 'inga inbyggda frågerutor');
+  // Den enda adressen till databasen är den publika delen (och sidans regler, som släpper fram dit).
+  assert.deepEqual([...(html + kod + sidkod).matchAll(/https:\/\/[^'"\s;]*firebasedatabase\.app[^'"\s;]*/g)].map(m => m[0]).sort(),
+    ['https://*.firebasedatabase.app', 'https://snoprognos-default-rtdb.europe-west1.firebasedatabase.app/publikt.json']);
+  // Exempeldata syns bara med ?demo, och då läses inte databasen.
+  assert.match(html, /<span class="proto" id="exempel" hidden>Exempeldata<\/span>/);
+  assert.match(html, /<section class="prov" id="prov" hidden>/);
+  assert.match(html, /Pistmaskinen, spårningen, pistningen och snötemperaturen här är påhittade/);
+  assert.match(sidkod, /const DEMO=new URLSearchParams\(location\.search\)\.has\('demo'\);/);
+  assert.match(sidkod, /function pubLyssna\(\)\{\n  if\(DEMO\|\|strom\|\|document\.hidden\)return;/);
+  assert.match(sidkod, /function maskinNu\(nu\)\{\n  if\(!DEMO\)return maskinUr\(pub&&pub\.maskin\);/);
+  assert.match(sidkod, /if\(DEMO\)\{\$\('exempel'\)\.hidden=false; \$\('prov'\)\.hidden=false;/);
+  // Rutorna: märket "påhittat" bara i exempelläget, och "Okänt" när databasen inte gått att läsa.
+  assert.match(sidkod, /\['Senast spårat',U\?senastRuta\(U\.sparat,nu\):ok,DEMO\],\['Senast pistat',U\?senastRuta\(U\.pistat,nu\):ok,DEMO\],\['Väder nu',vaderRuta\(vader,nu\),false\],\['Snötemperatur',U\?snotempRuta\(U\.sno,nu\):ok,DEMO\]/);
+  assert.match(sidkod, /function uppgifter\(nu\)\{\n  if\(DEMO\)return provUppgifter\(\);\n  if\(!pub\)return null;/);
+  assert.match(sidkod, /lageText\(lageNu\(nu\),mk,V,DEMO\|\|\(!!pub&&kontakt==='ja'\)\)/);
+  // Tappas kontakten sägs det, i stället för att det gamla står kvar som om inget hänt.
+  assert.match(sidkod, /function pubTappad\(\)\{ kontakt='nej'; ritaRutor\(\); ritaLage\(true\); \}/);
+  assert.match(sidkod, /Det som står om pistmaskinen, spårningen och snötemperaturen kan vara gammalt\./);
+  // Alla lägen är utpekade eller bekräftade av Kristian (Råda Vy sist, 1 december), så inget är märkt som gissat.
   const s = sida(), P = s.varde('PLATSER');
-  assert.deepEqual(P.filter(p => p.osaker).map(p => p.id), [], 'inget läge är en gissning längre');
-  assert.match(html, /p\.osaker\?' Ungefärligt läge\.'/, 'märkningen finns kvar för nya platser');
-  assert.doesNotMatch(html, /ska bekräftas/, 'sidan säger inte längre att något väntar på besked');
-  assert.equal(s.kor('!!GENVAG.osaker'), false, 'genvägen bekräftades av Kristian 1 december');
-  // Startsidan för förslagen länkar hit.
-  assert.match(fs.readFileSync(new URL('forslag/forslag.html', rot), 'utf8'), /href="\.\/sparkarta\.html"/);
+  assert.deepEqual(P.filter(p => p.osaker).map(p => p.id), [], 'inget läge är en gissning');
+  assert.match(sidkod, /p\.osaker\?' Ungefärligt läge\.'/, 'märkningen finns kvar för nya platser');
+  assert.equal(s.kor('!!GENVAG.osaker'), false);
 });

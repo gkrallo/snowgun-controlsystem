@@ -172,8 +172,11 @@ Kristian provade samma kväll: en snötemperatur sparades och syntes både i
 listan och i kortet "Det allmänheten ser". Maskinens sträcka och tiderna
 för spårning är inte provade på riktigt; det kräver ett pass vid spåret.
 
-Appen läser hela `/publikt` för inloggade (kortet i förarvyn). Spårkartan
-(förslag 5) läser den inte än; var den publika sidan ska bo är inte bestämt.
+Appen läser hela `/publikt` för inloggade (kortet i förarvyn). Den publika
+sidan för gästerna (`publik/`, `docs/publik-sida.md`) läser den utan
+inloggning, med en öppen läsning som först ger allt och sedan bara det som
+ändras. Ett prov i `test/regler.test.mjs` går hela vägen: förarvyn skriver,
+reglerna godtar, och sidans egen räkning läser det.
 
 ## Vem som får mäta
 
