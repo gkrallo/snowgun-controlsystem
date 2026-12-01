@@ -226,7 +226,12 @@ ett eget Google-konto, som läggs till som medlem och får mäta åt maskinen,
 precis som en telefon. Reglerna tillåter också ett konto med lösenord för
 maskinen, men appen har ingen inloggning för det.
 
-## Efterberäknat pass (byggt 30 november, inte utlagt)
+## Efterberäknat pass (byggt 30 november, utlagt 1 december)
+
+Reglerna och appen lades ut 1 december 05:37 (reglerna först) och är
+kontrollerade utifrån: samma fil som i repot, `/pist` stängt för
+oinloggade, och bryggan skrev vidare efter att reglerna bytts. Ingen har
+läst in en fil inloggad mot den riktiga databasen än.
 
 Kristian, 30 november: spåret schaktas och dras torsdag 3 december, och
 basstationen hinner inte komma upp. Passet mäts därför som barmarken

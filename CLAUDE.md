@@ -297,8 +297,9 @@ kodgranskningen" nedan.
   Varje inläsning blir ett eget pass (`…-e…`). Reglerna låter ett pass
   äldre än två dygn skickas om oförändrat men inte ändras; utan det
   fastnade kön. Provat mot barmarkspasset 16 november (djup 0 cm i median),
-  inte mot ett pass från maskinen. Inte utlagt: **reglerna först, sedan
-  appen**. Ordningen på maskinen står i `docs/rtk-livematning.md`.
+  inte mot ett pass från maskinen. Reglerna och appen lades ut 1 december
+  05:37 (reglerna först), kontrollerat utifrån; ingen har läst in en fil
+  inloggad än. Ordningen på maskinen står i `docs/rtk-livematning.md`.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 
