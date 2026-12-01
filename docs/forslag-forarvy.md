@@ -172,7 +172,9 @@ bastu) för att känna igen sig. Spåret är öppet 06–22.
 https://snoprognos--forslag-j8293s4x.web.app/sparkarta.html (gäller till
 31 december; samma kommando igen förlänger). Kontrollerat utifrån: sidan
 och startsidan är samma filer som i repot, kartan och profilen visas, och
-snow.pettersson.app är orörd (ingen `sparkarta.html` där).
+snow.pettersson.app är orörd (ingen `sparkarta.html` där). Utlagt igen
+14:43 med de utpekade lägena och 15:38 med genvägen i profilen och de fyra
+rutorna, kontrollerat på samma sätt varje gång.
 
 **Utpekat av Kristian 1 december** (kartlänkar): pistmaskingaraget med
 värmestuga och toalett ligger intill spåret strax norr om brunn 6, och
