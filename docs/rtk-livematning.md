@@ -230,8 +230,9 @@ maskinen, men appen har ingen inloggning för det.
 
 Reglerna och appen lades ut 1 december 05:37 (reglerna först) och är
 kontrollerade utifrån: samma fil som i repot, `/pist` stängt för
-oinloggade, och bryggan skrev vidare efter att reglerna bytts. Ingen har
-läst in en fil inloggad mot den riktiga databasen än.
+oinloggade, och bryggan skrev vidare efter att reglerna bytts. Kristian
+provade samma morgon: inloggningen fungerar och appen visar "Live". Ingen
+har läst in en fil inloggad mot den riktiga databasen än.
 
 Kristian, 30 november: spåret schaktas och dras torsdag 3 december, och
 basstationen hinner inte komma upp. Passet mäts därför som barmarken
