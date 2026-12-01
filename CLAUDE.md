@@ -320,7 +320,8 @@ kodgranskningen" nedan.
   `snotemp/{brunn}` = grader och tid, utan vem som mätte;
   `anslag/{id}` = anslagstavlans meddelanden med start- och sluttid, som
   bara administratörer skriver (rutan Anslagstavlan i vyn Pist; text från
-  användare visas alltid som text). Förarvyn skriver
+  användare visas alltid som text; utlagt 1 december 22:04, inte provat
+  inloggad). Förarvyn skriver
   det (`pubMaskinSand`, `pubMarkera`, `snotempSpara`) och visar det i
   kortet "Det allmänheten ser". **Inget av det publika läggs i kön med
   mätningarna**: säger databasen nej till det publika får mätningen aldrig

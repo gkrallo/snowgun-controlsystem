@@ -105,11 +105,18 @@ såg han samma kväll fungera, med bilden och rubriken.
 - Sidfoten säger hur man gör: Lägg till på hemskärmen (iPhone, under Dela)
   eller Installera app (Android, i webbläsarens meny).
 
-Inte provat på en telefon.
+Utlagt 1 december 22:04. Inte provat på en telefon.
 
 ## Anslagstavlan
 
-Byggd 1 december efter Kristians "Ja, bygg". Korta meddelanden från
+Byggd 1 december efter Kristians "Ja, bygg", och utlagd 22:02–22:04 efter
+hans ja: reglerna först, sedan appen, sedan den publika sidan.
+Kontrollerat utifrån: tavlan går att läsa men inte skriva eller ta bort i
+utan inloggning, alla andra grenar ger 401 som förut, bryggan skrev
+vidare, Snökoll och den publika sidan är samma filer som i repot på alla
+adresserna, och den publika sidan öppnas utan fel i konsolen. **Ingen har
+provat inloggad**: inget meddelande har satts upp på riktigt än, och rutan
+är inte sedd i telefonbredd. Korta meddelanden från
 snögruppen visas överst på sidan, under rubriken "Från snögruppen", från
 den tid de börjar gälla tills de tas ned. Sedan försvinner de av sig
 själva: sidan ritar om tavlan varje halvminut.
