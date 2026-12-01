@@ -53,8 +53,9 @@ nu" mot den tomma publika delen, och Snökoll är orörd.
 Vid den kontrollen var kartan för långt utzoomad: sidan hade öppnats i en
 ruta som bytte storlek efteråt, och kartan passades bara in efter spåret
 när den skapades. Nu passas den in igen när rutan ändrar storlek, tills
-besökaren själv flyttat kartan. **Den rättningen är incheckad men inte
-utlagd.**
+besökaren själv flyttat kartan. Rättningen lades ut 21:47 efter Kristians
+ja, och i samma ruta där kartan var för långt utzoomad visar den nu hela
+spåret.
 
 Kristian, 1 december: vid premiären är kanske en kilometer spårad, och
 sedan mer för varje kallperiod. Sidan ska visa det som går att åka på utan
