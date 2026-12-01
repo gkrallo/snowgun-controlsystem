@@ -366,7 +366,7 @@ canvas{max-width:100%}
 .pist-fram small{display:block;color:var(--muted2);font-size:.72rem;margin-top:2px}
 .pist-knapp{display:block;width:100%;margin-top:16px;padding:20px;border-radius:14px;border:2px solid #38bdf8;background:#13304d;color:var(--text);font-size:1.4rem;font-weight:700;cursor:pointer}
 .pist-knapp.stopp{border-color:#f87171;background:#3a1620}
-.pist-nu{margin-top:10px;line-height:1.6}
+.pist-nu{margin-top:10px;line-height:1.6;overflow-wrap:anywhere}
 .pist-nu.gammal{opacity:.55}
 .seg button:disabled{opacity:.55;cursor:default}
 .dam-ctrl input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;margin-right:6px;accent-color:var(--ice)}
@@ -413,6 +413,10 @@ canvas{max-width:100%}
 .mt-tab{font-size:.78rem}
 .mt-tab th.r,.mt-tab td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mt-tab td:first-child{white-space:nowrap}
+/* Listor där första kolumnen är löpande text (ett meddelande, en mätning, ett
+   konto-id): där måste raden få brytas, annars tvingar ett långt meddelande
+   ut hela vyn över telefonens bredd. */
+.mt-tab.fri td:first-child{white-space:normal;overflow-wrap:anywhere}
 .mt-tab tr.kan{cursor:pointer}
 .mt-tab tr.kan:hover td{background:#ffffff08}
 .mt-msg{margin:10px 0 0;font-size:.8rem;color:var(--accent)}
@@ -4175,7 +4179,7 @@ function snotempListaHTML(){
   if(!real)return '';
   const L=snotempLista();
   if(!L.length)return '<p class="muted small" style="margin:12px 0 0">Ingen mätning senaste dygnet.</p>';
-  return `<table class="kron-tab mt-tab" style="margin-top:12px">${L.map((m,i)=>`<tr><td><b>${num(m.c,1)} °C</b> vid brunn ${m.brunn}${i?'':' · visas för allmänheten'}</td><td>${narKort(m.t)}</td>
+  return `<table class="kron-tab mt-tab fri" style="margin-top:12px">${L.map((m,i)=>`<tr><td><b>${num(m.c,1)} °C</b> vid brunn ${m.brunn}${i?'':' · visas för allmänheten'}</td><td>${narKort(m.t)}</td>
     <td class="r"><button class="linkbtn"${armad('snotemp:'+m.brunn)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="snotempBort(${m.brunn})">${armad('snotemp:'+m.brunn)?'Tryck igen':'Ta bort'}</button></td></tr>`).join('')}</table>`;
 }
 function snotempHTML(){
@@ -4246,7 +4250,7 @@ async function anslagBort(id){
 function anslagListaHTML(){
   const L=anslagLista();
   if(!L.length)return '<p class="muted small" style="margin:12px 0 0">Inga meddelanden.</p>';
-  return `<table class="kron-tab mt-tab" style="margin-top:12px">${L.map(a=>`<tr${a.lage==='slut'?' style="opacity:.55"':''}><td><b>${ANSLAG_LAGE[a.lage]}</b><br>${esc(a.text)}<br><span class="muted small">${narKort(a.fran)} – ${narKort(a.till)}</span></td>
+  return `<table class="kron-tab mt-tab fri" style="margin-top:12px">${L.map(a=>`<tr${a.lage==='slut'?' style="opacity:.55"':''}><td><b>${ANSLAG_LAGE[a.lage]}</b><br>${esc(a.text)}<br><span class="muted small">${narKort(a.fran)} – ${narKort(a.till)}</span></td>
     <td class="r"><button class="linkbtn" onclick="anslagAndra(${jsArg(a.id)})">Ändra</button> <button class="linkbtn"${armad('anslag:'+a.id)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="anslagBort(${jsArg(a.id)})">${armad('anslag:'+a.id)?'Tryck igen':'Ta bort'}</button></td></tr>`).join('')}</table>`;
 }
 function anslagHTML(){
@@ -4365,7 +4369,7 @@ function sparHandHTML(){
   const brunnar=n=>WELLS.filter(w=>!w.spare).map(w=>`<option value="${w.no}"${+n===w.no?' selected':''}>Brunn ${w.no}</option>`).join('');
   return `<h3>${icon('track','#7dd3fc',15)} Skriv in en spårning</h3>
     <p class="muted small" style="margin:8px 0 0;line-height:1.5">Har du spårat utan att ha mätningen igång? Skriv in det här, så står det som spårat för gästerna. Det senaste gäller: en sträcka som redan har en nyare tid rörs inte.</p>
-    <div class="seg" style="margin-top:12px"><button class="${f.hela?'on':''}" onclick="sparHandHela(true)">Hela varvet</button><button class="${f.hela?'':'on'}" onclick="sparHandHela(false)">Från brunn till brunn</button></div>
+    <div class="seg" style="margin-top:12px;flex-wrap:wrap"><button class="${f.hela?'on':''}" onclick="sparHandHela(true)">Hela varvet</button><button class="${f.hela?'':'on'}" onclick="sparHandHela(false)">Brunn till brunn</button></div>
     ${f.hela?'':`<label for="sh_fran">Från brunn</label>
     <select id="sh_fran" onchange="pist.sh.fran=this.value;sparHandRita()"><option value="">Välj brunn</option>${brunnar(f.fran)}</select>
     <label for="sh_till">Till brunn</label>
@@ -4687,7 +4691,7 @@ function efterHTML(){
   if(R&&R.length)h+=falt('efter_fran','Från klockan','fran',' inputmode="numeric" autocomplete="off"')
     +falt('efter_till','Till klockan','till',' inputmode="numeric" autocomplete="off"')
     +falt('efter_antenn','Antennhöjd (m), från snöytan under maskinen upp till pucken','antenn',' inputmode="decimal" autocomplete="off"')
-    +`<div class="seg" style="margin-top:12px">${Object.entries(PIST_UPPDRAG).map(([k,t])=>`<button class="${efter.uppdrag===k?'on':''}" onclick="efterUppdrag('${k}')">${t}</button>`).join('')}</div>
+    +`<div class="seg" style="margin-top:12px;flex-wrap:wrap">${Object.entries(PIST_UPPDRAG).map(([k,t])=>`<button class="${efter.uppdrag===k?'on':''}" onclick="efterUppdrag('${k}')">${t}</button>`).join('')}</div>
       <div id="efter_res">${efterResHTML()}</div>
       <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px"><button class="linkbtn fram"${armad('efter')?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="efterSpara()">${armad('efter')?'Tryck igen för att spara':'Spara passet'}</button><button class="linkbtn" onclick="efterAvbryt()">Avbryt</button></div>`;
   if(efter.msg)h+=`<p class="mt-msg ${efter.err?'fel':''}">${esc(efter.msg)}</p>`;
@@ -4755,7 +4759,7 @@ function pistAdminHTML(){
     <label><input type="checkbox" ${f.aktiv?'checked':''} onchange="pist.form.aktiv=this.checked"> Maskinen får mäta</label>
     <div class="row" style="margin-top:12px"><button class="linkbtn fram" onclick="pistMaskinSpara()">Spara maskinen</button></div>
     <div class="section-title" style="margin:18px 0 0">Får mäta åt ${esc(f.id)}</div>
-    ${K.length?`<table class="kron-tab mt-tab">${K.map(([u,m])=>`<tr><td>${u===jag?'<b>Den här telefonens konto</b>':'<code>'+esc(u)+'</code>'}</td><td>${esc(m)}</td><td class="r"><button class="linkbtn"${armad('pistkonto:'+u)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="pistKontoBort(${jsArg(u)})">${armad('pistkonto:'+u)?'Tryck igen':'Ta bort'}</button></td></tr>`).join('')}</table>`
+    ${K.length?`<table class="kron-tab mt-tab fri">${K.map(([u,m])=>`<tr><td>${u===jag?'<b>Den här telefonens konto</b>':'<code>'+esc(u)+'</code>'}</td><td>${esc(m)}</td><td class="r"><button class="linkbtn"${armad('pistkonto:'+u)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="pistKontoBort(${jsArg(u)})">${armad('pistkonto:'+u)?'Tryck igen':'Ta bort'}</button></td></tr>`).join('')}</table>`
       :'<p class="muted small" style="margin:8px 0 0">Ingen är tillagd än.</p>'}
     <div class="row" style="margin-top:12px;flex-wrap:wrap">${jag&&!(pist.konton||{})[jag]?`<button class="linkbtn fram" onclick="pistKontoLagg(pistUid())">Låt mitt konto mäta</button>`:''}</div>
     <label for="pist_uid">Lägg till någon annan: personens id, som står i deras Pist-vy</label>
@@ -4910,7 +4914,7 @@ function vPist(){
      <div class="card" id="pistkort">
        <h3>${icon('track','#7dd3fc',15)} ${c?esc(c.namn||pist.maskin):'Mätningen'}</h3>
        ${hinder?`<p class="muted small" style="margin:10px 0 0;line-height:1.6">${hinder}</p>`:`
-       <div class="seg" style="margin-top:12px">${Object.entries(PIST_UPPDRAG).map(([k,t])=>`<button class="${(pist.pass?pist.pass.uppdrag:pist.uppdrag)===k?'on':''}" onclick="pistUppdrag('${k}')"${pist.pass?' disabled':''}>${t}</button>`).join('')}</div>
+       <div class="seg" style="margin-top:12px;flex-wrap:wrap">${Object.entries(PIST_UPPDRAG).map(([k,t])=>`<button class="${(pist.pass?pist.pass.uppdrag:pist.uppdrag)===k?'on':''}" onclick="pistUppdrag('${k}')"${pist.pass?' disabled':''}>${t}</button>`).join('')}</div>
        <div id="pist_live">${pistLiveHTML()}</div>`}
        ${medd}
      </div>

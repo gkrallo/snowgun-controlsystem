@@ -2347,7 +2347,7 @@ function medHand(fran, till, nar = '', strack = {}) {
 test('spårning för hand: sparas efter två tryck, med den valda tiden, och bara som spårat', async () => {
   const app = medHand(4, 9), nu = app.nu(), s = app.varde('handSegment(4,9)');
   const html = app.visa('pist');
-  assert.match(html, /id="pistsparhand"[\s\S]*>Hela varvet<\/button><button class="on"[^>]*>Från brunn till brunn<\/button>[\s\S]*id="sh_fran"[\s\S]*id="sh_till"[\s\S]*id="sh_nar"/);
+  assert.match(html, /id="pistsparhand"[\s\S]*>Hela varvet<\/button><button class="on"[^>]*>Brunn till brunn<\/button>[\s\S]*id="sh_fran"[\s\S]*id="sh_till"[\s\S]*id="sh_nar"/);
   assert.match(html, /id="sh_sum"[^>]*>Från brunn 4 till brunn 9, åt båda hållen: 0,7 km\.</);
   // Första trycket frågar, med hur långt och när.
   await app.kor('sparHandSpara()');
@@ -2517,4 +2517,24 @@ test('pist: utan korrektioner mäts inget snödjup, men spårningen syns för g�
   app.kor('pistStoppa()'); await vanta();
   assert.equal(app.kor('pist.pubSegs.size'), 0);
   assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pist: vyn får plats på bredden i en telefon, också med långa meddelanden', async () => {
+  /* Kristian, 1 december: Pist-vyn fick inte plats på bredden i mobilen. Listornas
+     första kolumn bröt inte rad, så ett långt meddelande på anslagstavlan tvingade
+     ut hela vyn. Bredden går inte att mäta här, men det som orsakade felet går att vakta. */
+  assert.match(appHtml, /\.mt-tab\.fri td:first-child\{white-space:normal;overflow-wrap:anywhere\}/);
+  assert.match(appHtml, /\.pist-nu\{[^}]*overflow-wrap:anywhere[^}]*\}/);
+  const app = medPist(), nu = app.nu();
+  app.kor('setAdmin(true,"admin@example,com")');
+  app.kor('applyPub')({ anslag: { a1: { text: 'x'.repeat(240), fran: nu - 1000, till: nu + 3600e3, t: nu } }, snotemp: { 9: { c: -4.5, t: nu - 3600e3 } } });
+  app.kor('applyPistKonton')({ abcDEF123456789abcDEF123456789: 'pb100' });
+  const html = app.visa('pist');
+  // Varje lista i vyn där första kolumnen är löpande text får brytas.
+  for (const id of ['pist_anslag', 'pist_st', 'pistadmin']) {
+    const tabell = new RegExp('id="' + id + '"[\\s\\S]*?<table class="([^"]*)"').exec(html);
+    assert.ok(tabell && /\bfri\b/.test(tabell[1]), id + ': ' + (tabell && tabell[1]));
+  }
+  // Valet i "Skriv in en spårning" får brytas på en smal skärm.
+  assert.match(html, /id="pistsparhand"[\s\S]*?<div class="seg" style="margin-top:12px;flex-wrap:wrap">/);
 });
