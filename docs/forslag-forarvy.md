@@ -147,6 +147,12 @@ bastu) för att känna igen sig. Spåret är öppet 06–22.
 - **"Prova lägena"** längst ner finns bara i förslaget och visar sidan när
   maskinen kör, när kontakten tappats och på natten.
 
+**Utlagt på förhandslänken 1 december 14:38**, efter Kristians ja:
+https://snoprognos--forslag-j8293s4x.web.app/sparkarta.html (gäller till
+31 december; samma kommando igen förlänger). Kontrollerat utifrån: sidan
+och startsidan är samma filer som i repot, kartan och profilen visas, och
+snow.pettersson.app är orörd (ingen `sparkarta.html` där).
+
 **Lägen som är gissade** och ska bekräftas av Kristian (streckad kant på
 kartan, `osaker:true` i sidan): värmestugan och parkeringen (byggnaden och
 grusplanen väster om spåret vid brunn 6, ur flygbilden), Rådåsgården
