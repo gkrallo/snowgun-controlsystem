@@ -2133,3 +2133,33 @@ test('publikt: bara maskinens ställe, sträckornas tider och snötemperaturen k
   assert.match(appHtml, /Driftdatan kräver inloggning\./);
   assert.doesNotMatch(appHtml, /inget visas publikt/);
 });
+
+test('efterberäknat: ett orimligt stort snödjup varnar, men en vanlig snöhög gör det inte', () => {
+  // Sex rutor norrut från brunn 4, barmarken på 130,000 m, pucken 2,70 m över en snöyta på 30–35 cm.
+  const kor = (h, extra = []) => [...Array.from({ length: 6 }, (_, i) => ({ t: KVALL + i * 1000, n: 0.5 + i, h: h + i * 0.01 })), ...extra];
+  const varning = app => [...app.visa('pist').matchAll(/<p class="mt-msg fel">([^<]*)<\/p>/g)].map(m => m[1]);
+  const app = medEfter(kor(133.00));
+  assert.deepEqual(varning(app), []);
+  assert.match(app.main(), /Lägsta rutan: 30 cm, högsta: 35 cm\./, 'den högsta rutan står med, så att det syns om något sticker ut');
+  // Antennhöjden inskriven som 0,27 i stället för 2,70: hela passet får 2,4 m för mycket snö.
+  app.kor("efter.antenn='0,27'");
+  assert.deepEqual(varning(app), ['Snödjupet blir över en och en halv meter i median. Kontrollera antennhöjden: den mäts från snöytan under maskinen upp till pucken.']);
+  assert.match(app.main(), /median <b>27[56] cm<\/b>/);
+  assert.match(app.main(), />Spara passet<\/button>/, 'varningen hindrar inte att passet sparas');
+  // Strax under gränsen varnar inte: 1,45 m snö finns på en hög.
+  app.kor("efter.antenn='1,55'");
+  assert.deepEqual(varning(app), []);
+  assert.match(app.main(), /median <b>14[78] cm<\/b>/);
+  // Rätt antennhöjd, men en ruta där fixen var falsk eller pucken lyftes: 3,4 m över marken.
+  const lyft = medEfter(kor(133.00, [{ t: KVALL + 7000, n: 7.5, h: 136.10 }]));
+  assert.deepEqual(varning(lyft), ['Någon ruta ligger mer än tre meter över marken. På en snöhög kan det stämma. Annars har pucken lyfts eller fixen varit falsk: flytta tiderna så att den stunden inte kommer med.']);
+  assert.match(lyft.main(), /högsta: 340 cm\./);
+  // Den stunden går att klippa bort, och då är varningen borta.
+  lyft.kor(`efter.till=${JSON.stringify(klocka(KVALL) + ':06')}`);
+  assert.equal(lyft.rakna().rutor.length, 6);
+  assert.deepEqual(varning(lyft), []);
+  // En snöhög på två och en halv meter varnar inte.
+  const hog = medEfter(kor(133.00, [{ t: KVALL + 7000, n: 7.5, h: 135.20 }]));
+  assert.deepEqual(varning(hog), []);
+  assert.match(hog.main(), /högsta: 250 cm\./);
+});

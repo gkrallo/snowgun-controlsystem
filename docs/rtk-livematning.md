@@ -277,10 +277,13 @@ Så räknar inläsningen (`efterRakna`, `efterBuntar` i `app/index.html`):
 - En sträcka som redan har en nyare mätning sparad skrivs inte över. Läs
   därför in passen i den ordning de kördes, eller i vilken ordning som
   helst: det äldre passet hoppar över det som det nyare redan mätt.
-- Sammanfattningen visas innan något sparas. Två varningar finns för det
-  som lättast går fel: någon ruta mer än 30 cm under marken (stunden med
-  pucken på marken är med i tiden), och medianen under marken (fel
-  antennhöjd).
+- Sammanfattningen visas innan något sparas, med den lägsta och den högsta
+  rutan. Varningar finns för det som lättast går fel: någon ruta mer än
+  30 cm under marken (stunden med pucken på marken är med i tiden),
+  medianen under marken (för hög antennhöjd), medianen över en och en halv
+  meter (för låg antennhöjd, som 0,3 i stället för 3,0) och någon ruta mer
+  än tre meter över marken (en falsk fix eller en lyft puck; på en snöhög
+  kan det stämma). De hindrar inte att passet sparas.
 - Varje inläsning blir ett eget pass med `-e` och en tidsstämpel i id:t.
   Läses filen in igen med rättad antennhöjd byts rutorna och sträckorna,
   och båda passen står kvar i loggen.
@@ -308,9 +311,13 @@ och Swepos-filen finns redan där, så kedjan går att prova utan en ny logg.
   egen uträkning av högen gav 32,5 cm i median och 126,5 cm som mest, räknat
   över hela högens yta och inte bara där pucken gick.
 - *Lärdomen:* tiderna i kortet måste klippas så att bara mätningen är med.
-  Inläsningen varnar när snöytan hamnar under marken, men **inte när djupet
-  blir orimligt stort** (pucken buren, eller en för låg antennhöjd inskriven
-  för maskinen). Den varningen saknas.
+  Inläsningen varnade när snöytan hamnade under marken, men inte när djupet
+  blev orimligt stort. Den varningen lades till samma kväll (över en och en
+  halv meter i median, eller en ruta över tre meter), och den högsta rutan
+  står nu i sammanfattningen. **En puck som bärs för hand en meter över
+  marken fångas inte av varningen**: 85 cm i median och 170 cm som mest går
+  inte att skilja från en snöhög. Det syns bara i siffrorna, och gäller den
+  som mäter till fots, inte maskinen.
 - *Inte provat:* inläsningen inloggad mot den riktiga databasen. Det kan
   göras med samma fil, tiderna ovan och uppdraget Transport (då märks inget
   som spårat för allmänheten).

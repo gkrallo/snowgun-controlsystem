@@ -4293,6 +4293,12 @@ setInterval(()=>{if(pist.gar&&pist.pass)pistTick(); else if(current==='pist')pis
    - En sträcka som redan har en nyare mätning sparad skrivs inte över. */
 const GPS_UTC_MS=18000;    // GPS-tiden går 18 sekunder före UTC (sedan 2017)
 const EFTER_BUNT=400;      // rutor per sändning
+/* Snödjup som är för stort för att vara troligt (meter). Över en och en
+   halv meter i median är oftast en för låg antennhöjd: 0,3 i stället för
+   3,0 lägger 2,7 m snö på hela passet. En enstaka ruta över tre meter kan
+   vara en snöhög, men också en falsk fix eller en puck som lyfts. Det är
+   varningar: passet går att spara ändå. */
+const EFTER_DJUP_MEDIAN=1.5, EFTER_DJUP_HOGST=3;
 const KLOCKSLAG=/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/;
 const efterTom=()=>({fil:'',rader:null,fel:'',fran:'',till:'',antenn:'',uppdrag:'pista',msg:'',err:false});
 let efter=efterTom();
@@ -4453,11 +4459,13 @@ function efterResHTML(){
   if(!R.djup.length)h+=' Barmarken är inte känd där, så djupet går inte att räkna.</p>';
   else{
     const S=[...R.seg].filter(([,s])=>s.d.length).map(([seg,s])=>({seg,d:rtkMedian(s.d)/1000}));
-    const med=rtkMedian(R.djup)/1000, lagst=Math.min(...R.djup)/1000, tunn=S.reduce((a,b)=>b.d<a.d?b:a), mitt=sparBit(tunn.seg), tunna=S.filter(s=>s.d<PIST_TUNT).length;
+    const med=rtkMedian(R.djup)/1000, lagst=Math.min(...R.djup)/1000, hogst=Math.max(...R.djup)/1000, tunn=S.reduce((a,b)=>b.d<a.d?b:a), mitt=sparBit(tunn.seg), tunna=S.filter(s=>s.d<PIST_TUNT).length;
     const var_=mitt&&mitt.length?pistVar(mitt[Math.floor(mitt.length/2)][0],mitt[Math.floor(mitt.length/2)][1]):'';
-    h+=` Snödjup: median <b>${num(med*100,0)} cm</b>, tunnaste sträckan ${num(tunn.d*100,0)} cm ${esc(var_)}, ${tunna} ${tunna===1?'sträcka':'sträckor'} under ${PIST_TUNT*100} cm. Lägsta rutan: ${num(lagst*100,0)} cm.</p>`;
+    h+=` Snödjup: median <b>${num(med*100,0)} cm</b>, tunnaste sträckan ${num(tunn.d*100,0)} cm ${esc(var_)}, ${tunna} ${tunna===1?'sträcka':'sträckor'} under ${PIST_TUNT*100} cm. Lägsta rutan: ${num(lagst*100,0)} cm, högsta: ${num(hogst*100,0)} cm.</p>`;
     if(med<-0.05)varn.push('Snöytan hamnar under marken. Kontrollera antennhöjden.');
     if(lagst<-0.3)varn.push('Någon ruta ligger mer än 30 cm under marken. Låg pucken på marken inom den valda tiden? Flytta tiderna så att den stunden inte kommer med.');
+    if(med>EFTER_DJUP_MEDIAN)varn.push('Snödjupet blir över en och en halv meter i median. Kontrollera antennhöjden: den mäts från snöytan under maskinen upp till pucken.');
+    else if(hogst>EFTER_DJUP_HOGST)varn.push('Någon ruta ligger mer än tre meter över marken. På en snöhög kan det stämma. Annars har pucken lyfts eller fixen varit falsk: flytta tiderna så att den stunden inte kommer med.');
   }
   if(R.hoppa.size)varn.push(`${R.hoppa.size} ${R.hoppa.size===1?'sträcka har':'sträckor har'} redan en nyare mätning sparad och skrivs inte över.`);
   h+=varn.map(v=>`<p class="mt-msg fel">${v}</p>`).join('');
