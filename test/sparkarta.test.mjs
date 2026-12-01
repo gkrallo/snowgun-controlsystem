@@ -163,12 +163,79 @@ test('texten om läget säger vad som är känt, inte mer', () => {
   assert.equal(natt.klass, 'stangt'); assert.match(natt.text, /06–22/);
 });
 
+test('senast spårat och pistat: dagen sägs i svensk tid, och gammalt ser inte färskt ut', () => {
+  const s = sida(), H = 3600000, nu = vinter(12, 20);
+  const ruta = t => s.varde(`senastRuta(${t},${nu})`);
+  assert.deepEqual(ruta(vinter(6, 40)), { varde: 'I dag 06.40', under: 'För 6 tim sedan.', gammal: false });
+  assert.equal(ruta(nu - 25 * 60000).under, 'För 25 min sedan.');
+  assert.equal(ruta(vinter(6, 40) - 24 * H).varde, 'I går 06.40');
+  assert.equal(ruta(vinter(6, 40) - 48 * H).varde, 'I förrgår 06.40');
+  // Strax före midnatt i går är "i går", fast det bara är en dryg timme sedan.
+  assert.equal(s.varde(`senastRuta(${vinter(23, 30) - 24 * H},${vinter(0, 40)})`).varde, 'I går 23.30');
+  // Efter två dygn: tiden står kvar, men rutan säger att den kan vara inaktuell.
+  const gammal = ruta(nu - 3 * 24 * H);
+  assert.equal(gammal.gammal, true); assert.match(gammal.under, /utan att det skrivits in/); assert.match(gammal.varde, /12\.20$/);
+  assert.doesNotMatch(gammal.varde, /i dag|i går/i);
+  // Efter en vecka, utan tid eller med en tid i framtiden: ingen tid alls.
+  for (const t of [nu - 8 * 24 * H, 'null', 'undefined', nu + H, '"i morse"']) assert.deepEqual(ruta(t), { varde: 'Inget registrerat', under: 'Senaste veckan.', gammal: true }, String(t));
+});
+
+test('snötemperaturen: en visas, den senast mätta, och bara från senaste dygnet', () => {
+  const s = sida(), H = 3600000, nu = vinter(12, 0);
+  const ruta = lista => s.varde(`snotempRuta(${JSON.stringify(lista)},${nu})`);
+  const tom = { varde: 'Ingen mätning', under: 'Senaste dygnet.', gammal: true };
+  assert.deepEqual(ruta([{ c: -5.1, brunn: 15, t: nu - 6 * H }, { c: -4.5, brunn: 9, t: nu - 5 * H }, { c: -7, brunn: 3, t: nu - 20 * H }]),
+    { varde: '−4,5 °C', under: 'Vid brunn 9, i dag 07.00.', gammal: false });
+  assert.equal(ruta([{ c: -2, brunn: 4, t: nu - 23.9 * H }]).under, 'Vid brunn 4, i går 12.06.');
+  assert.deepEqual(ruta([{ c: -2, brunn: 4, t: nu - 24.1 * H }]), tom, 'äldre än ett dygn visas inte');
+  assert.deepEqual(ruta([]), tom); assert.deepEqual(s.varde(`snotempRuta(null,${nu})`), tom);
+  // En mätning i framtiden, ett skrivfel eller något som inte är ett tal väljs aldrig.
+  assert.deepEqual(ruta([{ c: -3, brunn: 2, t: nu + H }, { c: 4, brunn: 2, t: nu - H }, { c: -80, brunn: 2, t: nu - H }, { c: 'kallt', t: nu - H }, null]), tom);
+  assert.equal(ruta([{ c: -3, brunn: 2, t: nu + H }, { c: -6.25, brunn: 11, t: nu - 2 * H }]).varde, '−6,3 °C');
+  // Utan brunn går mätningen ändå att visa, och noll blir aldrig "−0".
+  assert.deepEqual(ruta([{ c: -0.04, t: nu - H }]), { varde: '0,0 °C', under: 'Mätt i dag 11.00.', gammal: false });
+});
+
+test('vädret är prognosen, sägs vara det, och visas inte när det är gammalt', () => {
+  const s = sida(), nu = vinter(14, 50), t = vinter(14, 45) / 1000;
+  const svar = { current: { time: t, interval: 900, temperature_2m: -3.4, apparent_temperature: -8.2, wind_speed_10m: 4.4, wind_gusts_10m: 9.6, weather_code: 73 } };
+  const v = s.varde(`vaderUrSvar(${JSON.stringify(svar)})`);
+  assert.deepEqual(v, { t: t * 1000, luft: -3.4, kanns: -8.2, vind: 4.4, byar: 9.6, kod: 73 });
+  const ruta = (v, n = nu) => s.varde(`vaderRuta(${JSON.stringify(v)},${n})`);
+  assert.deepEqual(ruta(v), { varde: '−3 °C', under: 'Snöfall, vind 4 m/s (10 i byarna), känns som −8°. Prognos kl. 14.45.', gammal: false });
+  // Svag vind utan byar, och en kännbar temperatur nära den riktiga: bara det som säger något.
+  assert.equal(ruta({ ...v, luft: 0.4, kanns: -0.3, vind: 1.2, byar: 2, kod: 3 }).under, 'Mulet, vind 1 m/s. Prognos kl. 14.45.');
+  assert.equal(ruta({ ...v, luft: -0.4 }).varde, '0 °C', 'aldrig −0');
+  assert.equal(ruta({ t: t * 1000, luft: 2, kanns: null, vind: null, byar: null, kod: null }).under, 'Prognos kl. 14.45.');
+  // Äldre än två timmar, ur framtiden, ohämtat eller utan temperatur: inget värde.
+  const okant = { varde: 'Okänt', under: 'Prognosen gick inte att hämta.', gammal: true };
+  assert.equal(ruta(v, t * 1000 + 119 * 60000).gammal, false);
+  assert.deepEqual(ruta(v, t * 1000 + 121 * 60000), okant);
+  assert.deepEqual(ruta(v, t * 1000 - 3600000), okant);
+  assert.deepEqual(s.varde(`vaderRuta(null,${nu})`), okant);
+  for (const trasig of [{}, { current: {} }, { current: { time: t } }, { current: { time: 'nu', temperature_2m: 1 } }, null]) assert.equal(s.varde(`vaderUrSvar(${JSON.stringify(trasig)})`), null);
+  for (const [kod, ord] of [[0, 'klart'], [2, 'halvklart'], [45, 'dimma'], [61, 'regn'], [71, 'snöfall'], [85, 'snöbyar'], [95, 'åska'], [-1, ''], [150, '']]) assert.equal(s.kor(`vaderOrd(${kod})`), ord, 'kod ' + kod);
+});
+
+test('sidan hämtar bara prognosen, och skickar inget om besökaren', () => {
+  const s = sida(), u = new URL(s.kor('VADER_URL'));
+  assert.equal(u.origin + u.pathname, 'https://api.open-meteo.com/v1/forecast');
+  assert.deepEqual([...u.searchParams.keys()].sort(), ['current', 'latitude', 'longitude', 'models', 'timeformat', 'wind_speed_unit']);
+  // Samma punkt som Körfönster i appen: spårets mittpunkt.
+  const app = fs.readFileSync(new URL('app/index.html', rot), 'utf8'), m = /centre:\[([\d.]+),([\d.]+)\]/.exec(app);
+  assert.equal(u.searchParams.get('latitude'), (+m[1]).toFixed(4)); assert.equal(u.searchParams.get('longitude'), (+m[2]).toFixed(4));
+  assert.equal(u.searchParams.get('timeformat'), 'unixtime'); assert.equal(u.searchParams.get('wind_speed_unit'), 'ms');
+  assert.deepEqual([...html.matchAll(/fetch\(([^,)]+)/g)].map(x => x[1]), ['VADER_URL'], 'det enda sidan hämtar själv');
+  assert.doesNotMatch(html, /XMLHttpRequest|sendBeacon|document\.cookie/);
+});
+
 test('sidan är ett förslag: påhittat är märkt, inget skrivs och inget ligger under app/', () => {
-  assert.match(html, /Förslag 5/); assert.match(html, /pistmaskinen är påhittad/i);
+  assert.match(html, /Förslag 5 · delvis påhittad data/); assert.match(html, /Pistmaskinen, spårningen, pistningen och snötemperaturen här är påhittade/);
+  // Varje påhittad ruta bär märket, och vädret, som är riktigt, bär det inte.
+  assert.match(html, /\['Senast spårat',senastRuta\(U\.sparat,nu\),true\],\['Senast pistat',senastRuta\(U\.pistat,nu\),true\],\['Väder nu',vaderRuta\(vader,nu\),false\],\['Snötemperatur',snotempRuta\(U\.sno,nu\),true\]/);
   assert.ok(!fs.existsSync(new URL('app/sparkarta.html', rot)), 'förslag läggs aldrig under app/');
   assert.doesNotMatch(html, /firebase|gstatic\.com\/firebasejs|firebasedatabase/i, 'sidan rör inte Firebase');
   assert.doesNotMatch(html, /\b(alert|confirm|prompt)\(/, 'inga inbyggda frågerutor');
-  assert.doesNotMatch(html, /fetch\(|XMLHttpRequest|sendBeacon/, 'sidan skickar ingenting själv');
   // Det enda som sparas är placeringsläget, i den egna webbläsaren.
   assert.deepEqual([...html.matchAll(/localStorage\.setItem\((\w+)/g)].map(m => m[1]), ['LAGER']);
   // Platser vars läge är en gissning är märkta, och sidan säger det.

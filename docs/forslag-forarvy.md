@@ -142,6 +142,21 @@ bastu) för att känna igen sig. Spåret är öppet 06–22.
   på linjen, på knappen i texten ovanför profilen eller på "Med genvägen"
   över kartan visar varvet med genvägen, med egna sträckor och ett märke
   där genvägen går.
+- **Fyra rutor över kartan** (Kristian, 1 december): senast spårat, senast
+  pistat, väder nu och snötemperatur.
+  - *Spårat och pistat* är påhittade i förslaget. På riktigt kommer de ur
+    förarvyns pass (uppdragen Spåra och Pista), som beslutet 28 november om
+    `/publikt` redan täcker. Tiden står med dag ("I dag 06.40"). Efter två
+    dygn säger rutan att det kan ha gjorts senare utan att det skrivits in,
+    och efter en vecka visas ingen tid.
+  - *Vädret* är riktigt redan i förslaget: prognosen från Open-Meteo för
+    spårets mittpunkt, samma punkt som Körfönster. Rutan säger att det är
+    en prognos och från vilket klockslag. Är den äldre än två timmar, eller
+    går den inte att hämta, står det "Okänt".
+  - *Snötemperaturen* är påhittad. Tanken är att förarna rapporterar en
+    mätning vid en eller flera brunnar, och att sidan visar en: den senast
+    mätta, med brunn och tid, och bara om den är från senaste dygnet. En
+    mätning över +1 °C räknas som skrivfel och visas inte.
 - **Pistmaskinen** är påhittad. När den är ute visas var på spåret den är,
   och rubriken säger det. Ett läge äldre än en minut heter "sågs senast",
   och efter en halvtimme visas det inte alls.
@@ -178,6 +193,13 @@ mellan benen) bekräftade Kristian 1 december. Med
   ändras: bara var på spåret maskinen är, per tio meter, utan namn, och
   aldrig utanför spåret. Ungefär `/publikt/maskin = {seg, t, uppdrag}`.
   Inget är byggt och inga regler skrivna. Förarna bör få säga sitt först.
+- **Snötemperaturen.** Inget finns byggt för att rapportera den. Det
+  behövs ett fält i förarvyn (temperatur och brunn), en plats i databasen
+  och en regel för vem som får skriva. Om flera mätningar finns visar sidan
+  den senaste; ska det i stället vara den kallaste, eller en viss brunn?
+- **Vädret.** Sidan visar prognosen, inte kanonernas givare, eftersom den
+  publika delen inte ska innehålla något från styrsystemet. Snökoll självt
+  litar mer på givarna än på prognosen.
 - **Åkriktningen**, och åt vilket håll varvet börjar vid brunn 6. Sidan
   följer spårlinjens ordning: söderut först.
 - **Kartunderlaget.** OpenFreeMap är fritt att använda. Om Esris flygbild

@@ -20,7 +20,10 @@
 
   RIKTIGT: spåret (appens TRACK) och höjdprofilen, som räknas ur vår egen
   inmätning av marken (app/barmark.json) av test/sparkarta-data.mjs.
-  PÅHITTAT: pistmaskinen. Den körs av knapparna "Prova lägena" längst ner.
+  Vädret är också riktigt: prognosen för spårets mittpunkt, som sidan
+  hämtar själv från Open-Meteo (samma punkt som Körfönster i Snökoll).
+  PÅHITTAT: pistmaskinen, när det senast spårades och pistades, och
+  snötemperaturen. De körs av knapparna "Prova lägena" längst ner.
   UNGEFÄRLIGT, ska bekräftas av Kristian: var Råda Vy ligger. Den är märkt
   osaker:true nedan. Värmestugan och Rådåsgården pekade han ut 1 december,
   och parkeringen och genvägen bekräftade han samma dag. Öppna sidan med ?placera i adressen för att dra dem
@@ -82,6 +85,15 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 .lage b{font-size:1.12rem;line-height:1.25}
 .lage span{color:var(--dov);font-size:.94rem;line-height:1.4}
 @keyframes puls{50%{box-shadow:0 0 0 10px transparent}}
+.rutor{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ruta{padding:12px 14px 13px;border-radius:16px;background:var(--yta);border:1px solid var(--kant);min-width:0}
+.ruta small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--dov);font-size:.8rem;font-weight:600}
+.ruta b{display:block;font-size:1.28rem;line-height:1.2;margin-top:4px}
+.ruta span{display:block;color:var(--dov);font-size:.84rem;line-height:1.35;margin-top:3px}
+.ruta.gammal{border-style:dashed}
+.ruta.gammal b{color:var(--dov2)}
+.pah{font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:var(--varnbg);border:1px solid #d9770688;color:var(--varn)}
+@media (max-width:760px){ .rutor{grid-template-columns:repeat(2,1fr)} .ruta b{font-size:1.15rem} }
 
 /* ---------- kortet med karta och profil ---------- */
 .kort{background:var(--yta);border:1px solid var(--kant);border-radius:20px;overflow:hidden}
@@ -181,10 +193,11 @@ footer a{color:inherit}
 <div class="sida">
   <header>
     <div class="klubb"><span>Lidköpings VSK · Sparbanksspåret</span><h1>Spårkartan</h1></div>
-    <span class="proto">Förslag 5 · pistmaskinen är påhittad</span>
+    <span class="proto">Förslag 5 · delvis påhittad data</span>
   </header>
 
   <section class="lage" id="lage" aria-live="polite"></section>
+  <section class="rutor" id="rutor" aria-label="Senaste spårning och pistning, väder och snötemperatur"></section>
 
   <section class="kort">
     <div class="kartram" id="kartram">
@@ -209,8 +222,10 @@ footer a{color:inherit}
 
   <section class="prov" id="prov">
     <h2>Bara i förslaget · prova lägena</h2>
-    <p>Pistmaskinen här är påhittad. Knapparna visar hur sidan ser ut i de olika lägena.</p>
+    <p>Pistmaskinen, spårningen, pistningen och snötemperaturen här är påhittade. Vädret är riktigt. Knapparna visar hur sidan ser ut i de olika lägena.</p>
     <div class="chips" id="chips" role="group" aria-label="Prova lägena"></div>
+    <p style="margin-top:12px">Spårat, pistat och snötemperatur:</p>
+    <div class="chips" id="chips2" role="group" aria-label="Prova färska och gamla uppgifter"></div>
   </section>
 
   <section class="prov" id="placera" hidden>
@@ -418,6 +433,68 @@ function lageText(L,maskin,V){
   if(L.oppet)return {klass:'oppet', rubrik:'Öppettid nu · '+tid, text:'Pistmaskinen står. Åkaren på kartan är en illustration som följer varvet.'};
   return {klass:'stangt', rubrik:'Stängt för natten', text:'Spåret är öppet '+tid+'.'};
 }
+
+/* ---------- uppgifterna över kartan: spårat, pistat, väder, snötemperatur ---------- */
+const DYGN=864e5;
+const VADER_GAMMALT_MS=2*3600000;     // som prognosen i Snökoll: äldre än två timmar visas inte som "nu"
+const SNOTEMP_MAX_MS=DYGN;            // snötemperaturen visas bara om den är mätt senaste dygnet
+/* Vädret är prognosen för spårets mittpunkt, samma punkt som Körfönster i
+   Snökoll. Sidan hämtar den själv. Adressen innehåller bara spårets läge. */
+const VADER_URL='https://api.open-meteo.com/v1/forecast?latitude=58.5045&longitude=13.0881&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,weather_code&wind_speed_unit=ms&timeformat=unixtime&models=best_match';
+const stor=s=>s.charAt(0).toUpperCase()+s.slice(1);
+// Ett tal med decimalkomma och riktigt minustecken. Aldrig "−0".
+const tal=(x,dec=0)=>{const s=Math.abs(x).toFixed(dec); return (x<0&&+s!==0?'−':'')+s.replace('.',',');};
+// Dagens nummer i svensk tid, för att kunna säga "i dag" och "i går".
+function dagSverige(ms){
+  const d={}; for(const p of new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ms)))d[p.type]=+p.value;
+  return Math.round(Date.UTC(d.year,d.month-1,d.day)/DYGN);
+}
+function narText(t,nu){
+  const n=dagSverige(nu)-dagSverige(t);
+  const dag=n===0?'i dag':n===1?'i går':n===2?'i förrgår':new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',weekday:'long',day:'numeric',month:'short'}).format(new Date(t));
+  return dag+' '+klockslag(t);
+}
+const alderText=ms=>{const m=Math.max(0,Math.round(ms/60000)); return m<60?'För '+m+' min sedan.':'För '+Math.round(m/60)+' tim sedan.';};
+/* När det senast spårades eller pistades. t = när passet slutade, eller
+   null. Efter två dygn står det att det kan ha gjorts utan att det skrivits
+   in, efter en vecka visas ingen tid. En tid i framtiden litar vi inte på. */
+function senastRuta(t,nu){
+  if(!Number.isFinite(t)||t>nu+5*60000||nu-t>7*DYGN)return {varde:'Inget registrerat', under:'Senaste veckan.', gammal:true};
+  const gammal=nu-t>2*DYGN;
+  return {varde:stor(narText(t,nu)), under:gammal?'Kan ha gjorts senare utan att det skrivits in.':alderText(nu-t), gammal};
+}
+/* Snötemperaturen: förarna kan rapportera en mätning vid en eller flera
+   brunnar. Sidan visar en, den senast mätta, och bara om den är från
+   senaste dygnet. Snö är aldrig varmare än noll: en mätning över +1 är ett
+   skrivfel och visas inte. */
+function snotempRuta(lista,nu){
+  let b=null;
+  for(const m of lista||[]){
+    if(!m||!Number.isFinite(m.c)||!Number.isFinite(m.t)||m.t>nu+5*60000||nu-m.t>SNOTEMP_MAX_MS||m.c>1||m.c<-40)continue;
+    if(!b||m.t>b.t)b=m;
+  }
+  if(!b)return {varde:'Ingen mätning', under:'Senaste dygnet.', gammal:true};
+  return {varde:tal(b.c,1)+' °C', under:(Number.isInteger(b.brunn)?'Vid brunn '+b.brunn+', ':'Mätt ')+narText(b.t,nu)+'.', gammal:false};
+}
+// WMO:s väderkoder, som Open-Meteo ger dem.
+const VADERKOD=[[0,'klart'],[1,'mest klart'],[2,'halvklart'],[3,'mulet'],[48,'dimma'],[57,'duggregn'],[67,'regn'],[77,'snöfall'],[82,'regnskurar'],[86,'snöbyar'],[99,'åska']];
+const vaderOrd=k=>{if(!Number.isFinite(k)||k<0)return ''; for(const [max,ord] of VADERKOD)if(k<=max)return ord; return '';};
+// Open-Meteos svar (current, tid i sekunder, vind i m/s) → det sidan visar. null om tid eller temperatur saknas.
+function vaderUrSvar(j){
+  const c=j&&j.current; if(!c||!Number.isFinite(c.time)||!Number.isFinite(c.temperature_2m))return null;
+  const t=v=>Number.isFinite(v)?v:null;
+  return {t:c.time*1000, luft:c.temperature_2m, kanns:t(c.apparent_temperature), vind:t(c.wind_speed_10m), byar:t(c.wind_gusts_10m), kod:t(c.weather_code)};
+}
+/* Vädret är en prognos, inte en mätning, och det står i rutan. Är den äldre
+   än två timmar, eller gick den inte att hämta, visas inget värde. */
+function vaderRuta(v,nu){
+  if(!v||!Number.isFinite(v.t)||!Number.isFinite(v.luft)||nu-v.t>VADER_GAMMALT_MS||v.t>nu+30*60000)return {varde:'Okänt', under:'Prognosen gick inte att hämta.', gammal:true};
+  const d=[];
+  if(vaderOrd(v.kod))d.push(stor(vaderOrd(v.kod)));
+  if(v.vind!=null)d.push('vind '+Math.round(v.vind)+' m/s'+(v.byar!=null&&v.byar-v.vind>=3?' ('+Math.round(v.byar)+' i byarna)':''));
+  if(v.kanns!=null&&Math.abs(v.kanns-v.luft)>=2)d.push('känns som '+tal(v.kanns)+'°');
+  return {varde:tal(v.luft)+' °C', under:(d.length?stor(d.join(', '))+'. ':'')+'Prognos kl. '+klockslag(v.t)+'.', gammal:false};
+}
 </script>
 
 <script>
@@ -447,6 +524,7 @@ const kartstil=()=>'https://tiles.openfreemap.org/styles/'+(morkt()?'dark':'libe
 let V=null, VHELA=null, VGEN=null, valt='hela', prov='klocka', provT0=Date.now(), provMaskin=null;
 let karta=null, flyg=PLACERA, markor={}, lopare=null, pekare=null, handtag=[], valdPlats=null;
 let PR=null, fast=null, akD=0, sistBild=0, sistLage='';
+let vader=null, vaderForsok=0, uppg='farska', uppgT0=Date.now(), sistRutor='';
 
 /* ---------- ?placera: det som dragits tidigare i den här webbläsaren ---------- */
 function placeraLas(){
@@ -711,6 +789,41 @@ function bild(t){
   requestAnimationFrame(bild);
 }
 
+/* ---------- uppgifterna över kartan ---------- */
+/* Förslagets påhittade uppgifter. I verkligheten kommer spårat och pistat
+   ur förarvyns pass, och snötemperaturen ur det förarna rapporterar. */
+function provUppgifter(){
+  const t=uppgT0, H=3600000;
+  if(uppg==='gamla')return {sparat:t-3.2*DYGN, pistat:t-9*DYGN, sno:[{c:-3.5,brunn:9,t:t-30*H}]};
+  return {sparat:t-5.5*H, pistat:t-17*H, sno:[{c:-5.1,brunn:15,t:t-6*H},{c:-4.5,brunn:9,t:t-5.2*H}]};
+}
+async function vaderHamta(){
+  vaderForsok=Date.now();
+  // Går det inte att hämta står det gamla kvar tills det är för gammalt: då visar rutan "Okänt".
+  try{const r=await fetch(VADER_URL,{cache:'no-store'}); if(r.ok){const v=vaderUrSvar(await r.json()); if(v)vader=v;}}catch(e){}
+  ritaRutor();
+}
+function ritaRutor(){
+  const nu=Date.now(), U=provUppgifter();
+  const R=[['Senast spårat',senastRuta(U.sparat,nu),true],['Senast pistat',senastRuta(U.pistat,nu),true],['Väder nu',vaderRuta(vader,nu),false],['Snötemperatur',snotempRuta(U.sno,nu),true]];
+  const nyckel=JSON.stringify(R); if(nyckel===sistRutor)return; sistRutor=nyckel;
+  const el=$('rutor'); el.replaceChildren();
+  for(const [namn,r,pahittad] of R){
+    const d=document.createElement('div'), s=document.createElement('small'), b=document.createElement('b'), u=document.createElement('span');
+    d.className='ruta'+(r.gammal?' gammal':''); s.textContent=namn; b.textContent=r.varde; u.textContent=r.under;
+    if(pahittad){const m=document.createElement('i'); m.className='pah'; m.textContent='påhittat'; s.append(' ',m);}
+    d.append(s,b,u); el.append(d);
+  }
+}
+function ritaChips2(){
+  const el=$('chips2'); el.replaceChildren();
+  for(const [id,namn] of [['farska','Färska uppgifter'],['gamla','Gamla uppgifter']]){
+    const b=document.createElement('button'); b.type='button'; b.textContent=namn; b.setAttribute('aria-pressed',id===uppg);
+    b.addEventListener('click',()=>{uppg=id; ritaChips2(); ritaRutor();});
+    el.append(b);
+  }
+}
+
 /* ---------- knapparna ---------- */
 function ritaPlatser(){
   const ul=$('platser'); ul.replaceChildren();
@@ -743,7 +856,8 @@ function ritaChips(){
     el.append(b);
   }
 }
-$('fot').innerHTML='<b>Riktigt:</b> spåret och höjdprofilen. <b>Påhittat:</b> pistmaskinen. <b>Ungefärligt läge</b> (streckad kant, ska bekräftas): '
+$('fot').innerHTML='<b>Riktigt:</b> spåret, höjdprofilen och vädret (prognos från <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>). '
+  +'<b>Påhittat:</b> pistmaskinen, senaste spårning och pistning, och snötemperaturen. <b>Ungefärligt läge</b> (streckad kant, ska bekräftas): '
   +'Råda Vy. Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
   +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap), flygbilden från Esri.';
 
@@ -756,8 +870,12 @@ if(PLACERA){
   $('kopiera').addEventListener('click',async()=>{$('lagen').select(); try{await navigator.clipboard.writeText($('lagen').value); $('kopiera').textContent='Kopierat';}catch(e){$('kopiera').textContent='Markerat, kopiera själv';}});
   $('aterstall').addEventListener('click',()=>{try{localStorage.removeItem(LAGER);}catch(e){} location.reload();});
 }
-ritaPlatser(); ritaChips(); kartaStart(); byggOm(); profilLyssna();
+ritaPlatser(); ritaChips(); ritaChips2(); ritaRutor(); kartaStart(); byggOm(); profilLyssna();
 setInterval(ritaLage,1000);
+// Rutorna ritas om varje halvminut, så att åldrar räknas upp och gamla värden faller bort. Vädret hämtas var 30:e minut.
+setInterval(()=>{ritaRutor(); if(!document.hidden&&Date.now()-vaderForsok>30*60000)vaderHamta();},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-vaderForsok>30*60000)vaderHamta();});
+vaderHamta();
 requestAnimationFrame(bild);
 </script>
 </body>
