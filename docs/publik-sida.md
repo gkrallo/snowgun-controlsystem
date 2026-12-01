@@ -35,7 +35,7 @@ läggs ut.
 | Uppgift | Källa |
 |---|---|
 | Spåret och höjdprofilen | vår egen inmätning, inskriven i `rakna.js` |
-| Pistmaskinen, spårat, pistat, snötemperatur | `/publikt` i Snökolls databas, som förarvyn skriver (`docs/rtk-datamodell.md`) |
+| Pistmaskinen, spårat, snötemperatur | `/publikt` i Snökolls databas, som förarvyn skriver (`docs/rtk-datamodell.md`) |
 | Vädret | prognosen från Open-Meteo för spårets mittpunkt |
 | Kartan | OpenFreeMap (bygger på OpenStreetMap) |
 
@@ -44,6 +44,34 @@ databasens REST-adress): först kommer allt, sedan bara det som ändras. Ingen
 inloggning, ingen nyckel, inget Firebase-bibliotek, och sidan skriver
 ingenting. Läsningen stängs när sidan inte syns.
 
+## Spårat, mot hela anläggningen
+
+Kristian, 1 december: vid premiären är kanske en kilometer spårad, och
+sedan mer för varje kallperiod. Sidan ska visa det som går att åka på utan
+att gömma resten av anläggningen. Pistningen redovisas inte för gästerna,
+bara spårningen: rutan "Senast pistat" är borttagen.
+
+- **På kartan** är hela anläggningen grå, och det som är spårat ritas blått
+  och tjockt ovanpå. Förklaringen står under kartan.
+- **I siffrorna** står "Spårat nu": "0,9 av 2,3 km", "Hela varvet" eller
+  "Inget än".
+- **Under profilen** går ett blått streck där det är spårat.
+- **Rubriken** säger hur mycket som är spårat. **Är inget spårat står det
+  "Inget är spårat just nu"**, vad klockan än är: före premiären ska sidan
+  inte säga "Öppettid nu".
+- **Åkaren** följer hela varvet, så den visas bara när hela varvet är spårat.
+
+En sträcka räknas som spårad i **sju dygn** efter att den senast spårades
+(`SPARAT_MAX_MS`). Sedan vet sidan inte längre, och sträckan blir grå. Det
+är en gissning om hur länge ett spår håller: vid töväder ligger det kvar
+som spårat fast det är borta, och i kyla faller det bort fast det ligger
+kvar. Sidan vet bara det förarvyn skrivit.
+
+**Svagheten:** allt hänger på att den som spårar har förarvyn igång med
+uppdraget Spåra. Körs passet utan den står det "Inget är spårat" fast
+spåret ligger där. Det finns inget sätt att skriva in en spårning för hand
+än, och inget sätt att säga att spåret är stängt.
+
 ## Gamla värden får aldrig se färska ut
 
 - Maskinens ställe heter "sågs senast" efter en minut och visas inte efter
@@ -51,7 +79,7 @@ ingenting. Läsningen stängs när sidan inte syns.
 - Går databasen inte att läsa står det **"Okänt"** i rutorna, inte "Inget
   registrerat". Tappas kontakten efter att något lästs sägs det under
   rutorna att uppgifterna kan vara gamla.
-- Spårat och pistat säger hur mycket av varvet som gjordes ("Hela varvet"
+- Senast spårat säger hur mycket av varvet som gjordes ("Hela varvet"
   eller "0,6 av 2,3 km"), varnar efter två dygn och visar ingen tid efter en
   vecka.
 - Snötemperaturen visas bara om den är mätt senaste dygnet.
@@ -106,6 +134,11 @@ klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 - **Om sidan ska få bäddas in** på klubbens sida. Nu tillåts bara den egna
   adressen (`frame-ancestors 'self'` i `firebase.publik.json`).
 - **Vilken snötemperatur som visas** när flera finns: nu den senast mätta.
+- **Hur länge en spårning gäller.** Nu sju dygn.
+- **Spårning inskriven för hand**, för pass som körs utan förarvyn.
+- **En anslagstavla**: korta meddelanden från snögruppen med ett datum då
+  de tas ned (premiären, kaffe i värmestugan, stängt). Kräver en plats i
+  den publika delen, en regel för vem som får skriva, och en ruta i Snökoll.
 
 ## Inte provat
 

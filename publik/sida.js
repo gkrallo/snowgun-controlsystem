@@ -26,6 +26,8 @@ let PR=null, fast=null, akD=0, sistBild=0, sistLage='';
 let vader=null, vaderForsok=0, uppg='farska', uppgT0=Date.now(), sistRutor='';
 // Det som lästs ur den publika delen, och om läsningen går: 'vantar', 'ja' eller 'nej'.
 let pub=null, kontakt='vantar', strom=null;
+// Vad som är spårat just nu (ur sparatUr), eller null när det inte är känt.
+let sparat=null, sistSparat='';
 
 /* ---------- varvet, siffrorna och tabellen ---------- */
 function byggOm(){
@@ -36,7 +38,8 @@ function byggOm(){
 function ritaFakta(){
   const hogst=Math.max(...V.P.map(p=>p.j)), st=stigning(V);
   const ruta=(a,b)=>`<div><small>${a}</small><b>${b}</b></div>`;
-  $('fakta').innerHTML=ruta('Slinga',valt==='genvag'?'Med genvägen':'Hela varvet')+ruta('Längd',sv(V.langd/1000)+' km')+ruta('Stigning',Math.round(st)+' m')
+  const sp=!sparat?'–':sparat.hela?'Hela varvet':sparat.m>0?sv(sparat.m/1000)+' <i>av '+sv(SPAR_L/1000)+' km</i>':'Inget än';
+  $('fakta').innerHTML=ruta('Spårat nu',sp)+ruta('Slinga',valt==='genvag'?'Med genvägen':'Hela varvet')+ruta('Längd',sv(V.langd/1000)+' km')+ruta('Stigning',Math.round(st)+' m')
     +ruta('Högsta punkt','<i>ca</i> '+Math.round(hogst)+' m <i>ö.h.</i>')+ruta('Öppet',String(OPPET.fran).padStart(2,'0')+'–'+OPPET.till);
   const kort=VHELA.langd-VGEN.langd, mindre=stigning(VHELA)-stigning(VGEN), gen=valt==='genvag';
   // Profilen byts med varvet, så att sträckorna stämmer för den som genar. Knappen finns också här, intill profilen.
@@ -87,6 +90,8 @@ function ritaProfil(){
     +`<line x1="${gx0.toFixed(1)}" y1="${gy0.toFixed(1)}" x2="${gx1.toFixed(1)}" y2="${gy1.toFixed(1)}" stroke="var(--spar)" stroke-width="2" stroke-dasharray="5 4"/><text class="gen" x="${gxm.toFixed(1)}" y="${gtx.toFixed(1)}" text-anchor="middle">Genvägen</text></g>`;
   else s+=`<line x1="${gxm.toFixed(1)}" x2="${gxm.toFixed(1)}" y1="${(gym-5).toFixed(1)}" y2="${Math.min(gym-18,gtx+5).toFixed(1)}" stroke="var(--dov2)"/><text class="gen" x="${gxm.toFixed(1)}" y="${Math.min(gym-23,gtx).toFixed(1)}" text-anchor="middle">Genvägen</text>`;
   s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yb}" y2="${yb}" stroke="var(--axel)"/>`;
+  // Remsan under profilen visar var på varvet det är spårat.
+  if(sparat)for(const [a,b] of sparatIProfil(V,sparat.S))s+=`<line class="sparat" x1="${x(a).toFixed(1)}" x2="${x(b).toFixed(1)}" y1="${yb+4}" y2="${yb+4}" stroke="var(--spar)" stroke-width="5"/>`;
   const steg=W<400&&L>2600?1000:500;
   for(let d=0;d<=L&&x(L)-x(d)>=62;d+=steg)s+=`<text x="${x(d)}" y="${H-6}" text-anchor="${d?'middle':'start'}">${d?sv(d/1000)+' km':'Start'}</text>`;
   s+=`<text x="${x(L)}" y="${H-6}" text-anchor="end">Mål</text>`;
@@ -163,15 +168,18 @@ function stilPutsa(){
 function lagerPa(){
   if(karta.getSource('aktiv'))return;
   stilPutsa();
-  const spar=css('--spar'), kant=css('--sparkant');
-  for(const n of ['hela','genvag','aktiv'])karta.addSource(n,{type:'geojson',data:linjeData([])});
+  // Grått är anläggningen och den valda slingan. Blått är det som är spårat.
+  const spar=css('--spar'), kant=css('--sparkant'), ej=css('--ej');
+  for(const n of ['hela','genvag','aktiv','sparat'])karta.addSource(n,{type:'geojson',data:linjeData([])});
   const rund={'line-cap':'round','line-join':'round'};
   karta.addLayer({id:'hela-kant',type:'line',source:'hela',layout:rund,paint:{'line-color':kant,'line-width':7,'line-opacity':.85}});
-  karta.addLayer({id:'hela',type:'line',source:'hela',layout:rund,paint:{'line-color':spar,'line-width':3.5,'line-opacity':.45}});
+  karta.addLayer({id:'hela',type:'line',source:'hela',layout:rund,paint:{'line-color':ej,'line-width':3,'line-opacity':.8}});
   karta.addLayer({id:'genvag-kant',type:'line',source:'genvag',layout:rund,paint:{'line-color':kant,'line-width':7,'line-opacity':.85}});
-  karta.addLayer({id:'genvag',type:'line',source:'genvag',paint:{'line-color':spar,'line-width':3.5,'line-dasharray':[1.4,1.2]}});
-  karta.addLayer({id:'aktiv-kant',type:'line',source:'aktiv',layout:rund,paint:{'line-color':kant,'line-width':10}});
-  karta.addLayer({id:'aktiv',type:'line',source:'aktiv',layout:rund,paint:{'line-color':spar,'line-width':6.5}});
+  karta.addLayer({id:'genvag',type:'line',source:'genvag',paint:{'line-color':ej,'line-width':3.5,'line-dasharray':[1.4,1.2]}});
+  karta.addLayer({id:'aktiv-kant',type:'line',source:'aktiv',layout:rund,paint:{'line-color':kant,'line-width':9}});
+  karta.addLayer({id:'aktiv',type:'line',source:'aktiv',layout:rund,paint:{'line-color':ej,'line-width':5}});
+  karta.addLayer({id:'sparat-kant',type:'line',source:'sparat',layout:rund,paint:{'line-color':kant,'line-width':11}});
+  karta.addLayer({id:'sparat',type:'line',source:'sparat',layout:rund,paint:{'line-color':spar,'line-width':7}});
   if(karta.hasImage('pil'))karta.removeImage('pil');
   karta.addImage('pil',pilBild(kant),{pixelRatio:2});
   karta.addLayer({id:'pilar',type:'symbol',source:'aktiv',layout:{'symbol-placement':'line','symbol-spacing':90,'icon-image':'pil','icon-size':.8,'icon-padding':6}});
@@ -183,6 +191,8 @@ function kartData(){
   karta.getSource('aktiv').setData(linjeData(V.P.map(ll)));
   const g=genvagS(), a=tillLL(...vidS(g.a)), b=tillLL(...vidS(g.b));
   karta.getSource('genvag').setData(linjeData([[a[1],a[0]],[b[1],b[0]]]));
+  const bitar=sparat?sparatBitar(sparat.S):[];
+  karta.getSource('sparat').setData({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:bitar.map(([s0,s1])=>linjeMellan(s0,s1).map(([la,lo])=>[lo,la]))}});
 }
 function valjPlats(id,flytta){
   valdPlats=valdPlats===id?null:id;
@@ -238,7 +248,7 @@ function lageNu(nu){
   return lage(nu,maskinNu(nu));
 }
 function ritaLage(tvinga){
-  const nu=Date.now(), mk=maskinNu(nu), T=lageText(lageNu(nu),mk,V,DEMO||(!!pub&&kontakt==='ja')), nyckel=T.klass+T.rubrik+T.text;
+  const nu=Date.now(), mk=maskinNu(nu), T=lageText(lageNu(nu),mk,V,DEMO||(!!pub&&kontakt==='ja'),sparat), nyckel=T.klass+T.rubrik+T.text;
   if(!tvinga&&nyckel===sistLage)return; sistLage=nyckel;
   const el=$('lage'); el.className='lage '+T.klass; el.replaceChildren();
   const prick=document.createElement('i'), b=document.createElement('b'), s=document.createElement('span');
@@ -257,7 +267,7 @@ function bild(t){
   const nu=Date.now(), L=lageNu(nu), mk=maskinNu(nu);
   // En maskin som är ute utan känt ställe ritas inte på kartan: rubriken säger att den är ute.
   if(L.maskin!=='ingen'&&Number.isFinite(mk.s)){const [x,y]=vidS(mk.s), [lat,lon]=tillLL(x,y); loparVisa('maskin'+(L.maskin==='nyss'?' tyst':''),'maskin',{lat,lon},dForS(V,mk.s));}
-  else if(L.akare&&!STILLA){
+  else if(L.akare&&sparat&&sparat.hela&&!STILLA){
     // Åkaren tar varvet på drygt en minut, saktare uppför och fortare utför.
     const p=vidD(V,akD); akD=(akD+V.langd/70*Math.max(.45,Math.min(1.9,1-p.lut*7))*dt)%V.langd; loparVisa('akare','akare',p,akD);
   }else loparDolj();
@@ -265,19 +275,33 @@ function bild(t){
 }
 
 /* ---------- uppgifterna över kartan ---------- */
-/* Exempellägets påhittade uppgifter, i samma form som de riktiga: tiden och
-   hur många sträckor som gjordes i samma omgång. */
-function provUppgifter(){
-  const t=uppgT0, H=3600000;
-  if(uppg==='gamla')return {sparat:{t:t-3.2*DYGN,n:ANTAL_SEG}, pistat:{t:t-9*DYGN,n:ANTAL_SEG}, sno:[{c:-3.5,brunn:9,t:t-30*H}]};
-  return {sparat:{t:t-5.5*H,n:ANTAL_SEG}, pistat:{t:t-17*H,n:60}, sno:[{c:-5.1,brunn:15,t:t-6*H},{c:-4.5,brunn:9,t:t-5.2*H}]};
+/* Exempellägets påhittade uppgifter, i samma form som den publika delen av
+   databasen, så att de går samma väg som de riktiga. */
+function demoPub(){
+  const t=uppgT0, H=3600000, strack={};
+  const marka=(a,b,tid)=>{for(let i=a;i<=b;i++)strack[i]={spara:tid-(b-i)*4000};};
+  if(uppg==='farska')marka(45,135,t-5.5*H);                   // södra delen, knappt en kilometer
+  else if(uppg==='hela')marka(0,ANTAL_SEG-1,t-5.5*H);
+  else if(uppg==='gamla')marka(0,ANTAL_SEG-1,t-3.2*DYGN);
+  const gammalt=uppg==='gamla'||uppg==='inget';
+  return {strack, snotemp:gammalt?{9:{c:-3.5,t:t-30*H}}:{15:{c:-5.1,t:t-6*H},9:{c:-4.5,t:t-5.2*H}}};
 }
-/* Det som står i rutorna: ur den publika delen, eller påhittat i
-   exempelläget. null när databasen inte gått att läsa än. */
+// Det sidan vet om spårningen och snötemperaturen: ur den publika delen, eller påhittat i exempelläget. null när databasen inte gått att läsa än.
+const kalla=()=>DEMO?demoPub():pub;
 function uppgifter(nu){
-  if(DEMO)return provUppgifter();
-  if(!pub)return null;
-  return {sparat:senastUr(pub.strack,'spara',nu), pistat:senastUr(pub.strack,'pista',nu), sno:snotempUr(pub.snotemp)};
+  const K=kalla(); if(!K)return null;
+  return {sparat:senastUr(K.strack,'spara',nu), sno:snotempUr(K.snotemp)};
+}
+/* Vad som är spårat ritas om när det ändras: på kartan, i siffrorna, i
+   remsan under profilen och i rubriken. Det räknas om varje halvminut, så
+   att en sträcka som blivit för gammal faller bort av sig själv. */
+function sparatUppdatera(){
+  const K=kalla();
+  sparat=K?sparatUr(K.strack,Date.now()):null;
+  const nyckel=sparat?sparat.S.map(x=>x?1:0).join(''):'okänt';
+  if(nyckel===sistSparat)return; sistSparat=nyckel;
+  if(!V)return;
+  kartData(); ritaFakta(); ritaProfil(); korsDolj(); ritaLage(true);
 }
 async function vaderHamta(){
   vaderForsok=Date.now();
@@ -287,8 +311,9 @@ async function vaderHamta(){
 }
 function ritaRutor(){
   // Går databasen inte att läsa står det "Okänt": det är inte samma sak som att inget är registrerat.
+  sparatUppdatera();
   const nu=Date.now(), U=uppgifter(nu), ok=okandRuta(), kt=kontaktText();
-  const R=[['Senast spårat',U?senastRuta(U.sparat,nu):ok,DEMO],['Senast pistat',U?senastRuta(U.pistat,nu):ok,DEMO],['Väder nu',vaderRuta(vader,nu),false],['Snötemperatur',U?snotempRuta(U.sno,nu):ok,DEMO]];
+  const R=[['Senast spårat',U?senastRuta(U.sparat,nu):ok,DEMO],['Väder nu',vaderRuta(vader,nu),false],['Snötemperatur',U?snotempRuta(U.sno,nu):ok,DEMO]];
   const nyckel=JSON.stringify([R,kt]); if(nyckel===sistRutor)return; sistRutor=nyckel;
   $('kontakt').textContent=kt; $('kontakt').hidden=!kt;
   const el=$('rutor'); el.replaceChildren();
@@ -301,7 +326,7 @@ function ritaRutor(){
 }
 function ritaChips2(){
   const el=$('chips2'); el.replaceChildren();
-  for(const [id,namn] of [['farska','Färska uppgifter'],['gamla','Gamla uppgifter']]){
+  for(const [id,namn] of [['farska','En del spårat'],['hela','Hela varvet spårat'],['gamla','Gamla uppgifter'],['inget','Inget spårat']]){
     const b=document.createElement('button'); b.type='button'; b.textContent=namn; b.setAttribute('aria-pressed',id===uppg);
     b.addEventListener('click',()=>{uppg=id; ritaChips2(); ritaRutor();});
     el.append(b);
@@ -368,8 +393,8 @@ function ritaChips(){
   }
 }
 // Källorna, och vad som inte går att veta. I exempelläget sägs det först av allt.
-$('fot').innerHTML=(DEMO?'<b>Exempeldata:</b> pistmaskinen, spårningen, pistningen och snötemperaturen här är påhittade. ':'')
-  +'Pistmaskinen, spårningen, pistningen och snötemperaturen kommer från pistmaskinförarnas mätning. Kör någon utan den igång syns det inte här. '
+$('fot').innerHTML=(DEMO?'<b>Exempeldata:</b> pistmaskinen, spårningen och snötemperaturen här är påhittade. ':'')
+  +'Pistmaskinen, spårningen och snötemperaturen kommer från pistmaskinförarnas mätning. Kör någon utan den igång syns det inte här. '
   +'Höjdprofilen är vår egen inmätning av marken. Vädret är en prognos från <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>. '
   +'Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
   +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap). Sidan sköts av snögruppen.';

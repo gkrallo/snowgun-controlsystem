@@ -35,7 +35,7 @@
   VAR UPPGIFTERNA KOMMER IFRÅN
   - Spåret och höjdprofilen: vår egen inmätning (rakna.js, som
     test/sparkarta-data.mjs fyller ur app/barmark.json).
-  - Pistmaskinen, spårat, pistat och snötemperatur: den publika delen av
+  - Pistmaskinen, spårat och snötemperatur: den publika delen av
     Snökolls databas (/publikt), som förarvyn skriver. Sidan läser, loggar
     inte in och skriver ingenting.
   - Vädret: prognosen från Open-Meteo för spårets mittpunkt.
@@ -66,6 +66,7 @@
   --kant:#0f1b2d1f; --kant2:#0f1b2d33; --rutn:#e3e7ee; --axel:#b9c0cb;
   --spar:#104281; --sparkant:#ffffff; --upp:#e34948; --ner:#2a78d6;
   --mark:#0f1b2d; --markink:#ffffff; --maskin:#b45309; --varn:#8a5a00; --varnbg:#fff4d6;
+  --ej:#7a8798;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -74,6 +75,7 @@
     --kant:#ffffff24; --kant2:#ffffff3d; --rutn:#243044; --axel:#3a4960;
     --spar:#86b6ef; --sparkant:#0b1320; --upp:#e66767; --ner:#3987e5;
     --mark:#eef3fa; --markink:#0f1b2d; --maskin:#f59e0b; --varn:#fde68a; --varnbg:#42200699;
+    --ej:#8e9bb0;
   }
 }
 *{box-sizing:border-box}
@@ -96,7 +98,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 .lage b{font-size:1.12rem;line-height:1.25}
 .lage span{color:var(--dov);font-size:.94rem;line-height:1.4}
 @keyframes puls{50%{box-shadow:0 0 0 10px transparent}}
-.rutor{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.rutor{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .kontakt{margin:0;padding:10px 14px;border-radius:12px;border:1px dashed var(--kant2);color:var(--dov);font-size:.9rem;line-height:1.45}
 .ruta{padding:12px 14px 13px;border-radius:16px;background:var(--yta);border:1px solid var(--kant);min-width:0}
 .ruta small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--dov);font-size:.8rem;font-weight:600}
@@ -105,7 +107,7 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 .ruta.gammal{border-style:dashed}
 .ruta.gammal b{color:var(--dov2)}
 .pah{font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:var(--varnbg);border:1px solid #d9770688;color:var(--varn)}
-@media (max-width:760px){ .rutor{grid-template-columns:repeat(2,1fr)} .ruta b{font-size:1.15rem} }
+@media (max-width:760px){ .rutor{grid-template-columns:repeat(2,1fr)} .ruta:first-child{grid-column:1/-1} .ruta b{font-size:1.15rem} }
 
 /* ---------- kortet med karta och profil ---------- */
 .kort{background:var(--yta);border:1px solid var(--kant);border-radius:20px;overflow:hidden}
@@ -135,6 +137,11 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 .pekare{width:16px;height:16px;border-radius:50%;background:var(--yta);border:4px solid var(--spar);box-shadow:0 0 0 2px var(--yta);pointer-events:none}
 
 .inne{padding:16px 18px 18px}
+.forkl{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 14px;color:var(--dov);font-size:.88rem}
+.forkl span{display:inline-flex;align-items:center;gap:8px}
+.forkl i{display:inline-block;width:26px;border-radius:3px}
+.forkl .ja{height:7px;background:var(--spar)}
+.forkl .nej{height:4px;background:var(--ej)}
 .fakta{display:flex;flex-wrap:wrap;gap:14px 30px}
 .fakta div{min-width:0}
 .fakta small{display:block;color:var(--dov);font-size:.8rem;font-weight:600}
@@ -203,7 +210,7 @@ footer a{color:inherit}
   </header>
 
   <section class="lage" id="lage" aria-live="polite"></section>
-  <section class="rutor" id="rutor" aria-label="Senaste spårning och pistning, väder och snötemperatur"></section>
+  <section class="rutor" id="rutor" aria-label="Senaste spårning, väder och snötemperatur"></section>
   <p class="kontakt" id="kontakt" role="status" hidden></p>
 
   <section class="kort">
@@ -215,10 +222,11 @@ footer a{color:inherit}
       </div>
     </div>
     <div class="inne">
+      <p class="forkl"><span><i class="ja"></i>Spårat</span><span><i class="nej"></i>Hela anläggningen, inte spårat nu</span></p>
       <div class="fakta" id="fakta"></div>
       <p class="besk" id="besk"></p>
       <div class="profil" id="profil" tabindex="0" role="img" aria-label="Höjdprofil för varvet. Piltangenterna flyttar markören."></div>
-      <p class="not"><i class="nyckel" style="background:var(--upp)"></i>uppför <i class="nyckel" style="background:var(--ner);margin-left:10px"></i>utför. Procenten är backens brantaste 50 meter. Höjderna är ungefärliga meter över havet, ur vår egen inmätning av marken.</p>
+      <p class="not"><i class="nyckel" style="background:var(--upp)"></i>uppför <i class="nyckel" style="background:var(--ner);margin-left:10px"></i>utför. Det blå strecket under profilen visar var det är spårat. Procenten är backens brantaste 50 meter. Höjderna är ungefärliga meter över havet, ur vår egen inmätning av marken.</p>
       <details><summary>Backarna som tabell</summary><div id="tabell"></div></details>
     </div>
     <ul class="platser" id="platser"></ul>
@@ -226,9 +234,9 @@ footer a{color:inherit}
 
   <section class="prov" id="prov" hidden>
     <h2>Exempeldata · prova lägena</h2>
-    <p>Pistmaskinen, spårningen, pistningen och snötemperaturen här är påhittade. Vädret är riktigt. Knapparna visar hur sidan ser ut i de olika lägena.</p>
+    <p>Pistmaskinen, spårningen och snötemperaturen här är påhittade. Vädret är riktigt. Knapparna visar hur sidan ser ut i de olika lägena.</p>
     <div class="chips" id="chips" role="group" aria-label="Prova lägena"></div>
-    <p style="margin-top:12px">Spårat, pistat och snötemperatur:</p>
+    <p style="margin-top:12px">Spårat och snötemperatur:</p>
     <div class="chips" id="chips2" role="group" aria-label="Prova färska och gamla uppgifter"></div>
   </section>
 

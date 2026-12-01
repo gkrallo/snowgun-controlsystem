@@ -365,15 +365,26 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   // Exempeldata syns bara med ?demo, och då läses inte databasen.
   assert.match(html, /<span class="proto" id="exempel" hidden>Exempeldata<\/span>/);
   assert.match(html, /<section class="prov" id="prov" hidden>/);
-  assert.match(html, /Pistmaskinen, spårningen, pistningen och snötemperaturen här är påhittade/);
+  assert.match(html, /Pistmaskinen, spårningen och snötemperaturen här är påhittade/);
   assert.match(sidkod, /const DEMO=new URLSearchParams\(location\.search\)\.has\('demo'\);/);
   assert.match(sidkod, /function pubLyssna\(\)\{\n  if\(DEMO\|\|strom\|\|document\.hidden\)return;/);
   assert.match(sidkod, /function maskinNu\(nu\)\{\n  if\(!DEMO\)return maskinUr\(pub&&pub\.maskin\);/);
   assert.match(sidkod, /if\(DEMO\)\{\$\('exempel'\)\.hidden=false; \$\('prov'\)\.hidden=false;/);
   // Rutorna: märket "påhittat" bara i exempelläget, och "Okänt" när databasen inte gått att läsa.
-  assert.match(sidkod, /\['Senast spårat',U\?senastRuta\(U\.sparat,nu\):ok,DEMO\],\['Senast pistat',U\?senastRuta\(U\.pistat,nu\):ok,DEMO\],\['Väder nu',vaderRuta\(vader,nu\),false\],\['Snötemperatur',U\?snotempRuta\(U\.sno,nu\):ok,DEMO\]/);
-  assert.match(sidkod, /function uppgifter\(nu\)\{\n  if\(DEMO\)return provUppgifter\(\);\n  if\(!pub\)return null;/);
-  assert.match(sidkod, /lageText\(lageNu\(nu\),mk,V,DEMO\|\|\(!!pub&&kontakt==='ja'\)\)/);
+  assert.match(sidkod, /const R=\[\['Senast spårat',U\?senastRuta\(U\.sparat,nu\):ok,DEMO\],\['Väder nu',vaderRuta\(vader,nu\),false\],\['Snötemperatur',U\?snotempRuta\(U\.sno,nu\):ok,DEMO\]\];/);
+  // Pistningen redovisas inte för gästerna (Kristian, 1 december): bara spårningen.
+  assert.doesNotMatch(html + sidkod, /pistat|pistning|'pista'/i);
+  // Riktiga och påhittade uppgifter går samma väg, och utan läst databas är de okända.
+  assert.match(sidkod, /const kalla=\(\)=>DEMO\?demoPub\(\):pub;/);
+  assert.match(sidkod, /function uppgifter\(nu\)\{\n  const K=kalla\(\); if\(!K\)return null;/);
+  assert.match(sidkod, /sparat=K\?sparatUr\(K\.strack,Date\.now\(\)\):null;/);
+  assert.match(sidkod, /lageText\(lageNu\(nu\),mk,V,DEMO\|\|\(!!pub&&kontakt==='ja'\),sparat\)/);
+  // Det spårade ritas för sig, över anläggningen, och åkaren visas bara när hela varvet är spårat.
+  assert.match(sidkod, /for\(const n of \['hela','genvag','aktiv','sparat'\]\)karta\.addSource/);
+  assert.match(sidkod, /\n  karta\.getSource\('sparat'\)\.setData\(\{type:'Feature',properties:\{\},geometry:\{type:'MultiLineString',coordinates:bitar\.map/);
+  assert.match(sidkod, /else if\(L\.akare&&sparat&&sparat\.hela&&!STILLA\)\{/);
+  assert.match(sidkod, /if\(sparat\)for\(const \[a,b\] of sparatIProfil\(V,sparat\.S\)\)/);
+  assert.match(html, /<i class="ja"><\/i>Spårat<\/span><span><i class="nej"><\/i>Hela anläggningen, inte spårat nu/);
   // Tappas kontakten sägs det, i stället för att det gamla står kvar som om inget hänt.
   assert.match(sidkod, /function pubTappad\(\)\{ kontakt='nej'; ritaRutor\(\); ritaLage\(true\); \}/);
   assert.match(sidkod, /Det som står om pistmaskinen, spårningen och snötemperaturen kan vara gammalt\./);
@@ -382,4 +393,85 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.deepEqual(P.filter(p => p.osaker).map(p => p.id), [], 'inget läge är en gissning');
   assert.match(sidkod, /p\.osaker\?' Ungefärligt läge\.'/, 'märkningen finns kvar för nya platser');
   assert.equal(s.kor('!!GENVAG.osaker'), false);
+});
+
+/* ---------- vad som är spårat, mot hela anläggningen ---------- */
+
+test('spårat: en sträcka räknas i sju dygn, och sidan vet hur många meter det är', () => {
+  const s = sida(), H = 3600000, D = 24 * H, nu = vinter(12, 0), antal = s.kor('ANTAL_SEG'), L = s.kor('SPAR_L');
+  const ur = strack => s.varde(`(()=>{const r=sparatUr(${JSON.stringify(strack)},${nu});return {m:r.m,t:r.t,hela:r.hela,ja:r.S.map((x,i)=>x?i:-1).filter(i=>i>=0),antal:r.S.length};})()`);
+  // Hundra sträckor spårade i morse: en kilometer av varvet.
+  const del = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [45 + i, { spara: nu - 5 * H + i * 1000 }]));
+  const r = ur(del);
+  assert.deepEqual([r.m, r.hela, r.antal, r.ja.length, r.ja[0], r.ja[99]], [1000, false, antal, 100, 45, 144]);
+  assert.equal(r.t, nu - 5 * H + 99000, 'den senaste tiden');
+  // Hela varvet: den sista sträckan är kortare, så meterna blir spårets längd och inte ett jämnt tiotal.
+  const alla = Object.fromEntries(Array.from({ length: antal }, (_, i) => [i, { spara: nu - H }]));
+  assert.ok(Math.abs(ur(alla).m - L) < 1e-6 && ur(alla).hela);
+  // Sju dygn gäller en spårning. Sedan vet sidan inte längre, och sträckan faller bort.
+  assert.equal(ur({ 5: { spara: nu - 7 * D + 60000 } }).m, 10);
+  assert.equal(ur({ 5: { spara: nu - 7 * D - 60000 } }).m, 0);
+  // Pistat är inte spårat. En tid i framtiden, en sträcka som inte finns eller skräp räknas inte.
+  assert.deepEqual(ur({ 5: { pista: nu - H }, 6: { spara: nu + H }, [antal]: { spara: nu }, x: { spara: nu }, 7: { spara: 'nyss' }, 8: null }).ja, []);
+  assert.deepEqual(ur({ 5: { spara: nu + 60000 } }).ja, [5], 'besökarens klocka får gå en minut efter');
+  for (const tom of [null, {}, 'x']) assert.deepEqual([ur(tom).m, ur(tom).t, ur(tom).hela], [0, null, false]);
+  // Nästan hela varvet räknas som hela, men inte två tredjedelar.
+  const utan = n => Object.fromEntries(Array.from({ length: antal - n }, (_, i) => [i, { spara: nu - H }]));
+  assert.deepEqual([ur(utan(5)).hela, ur(utan(80)).hela], [true, false]);
+});
+
+test('spårat: bitarna ritas längs spårlinjen, och remsan under profilen följer varvet', () => {
+  const s = sida(), antal = s.kor('ANTAL_SEG'), L = s.kor('SPAR_L');
+  const S = ja => `(()=>{const S=new Array(ANTAL_SEG).fill(false);for(const i of ${JSON.stringify(ja)})S[i]=true;return S;})()`;
+  const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  // Två skilda bitar, och den sista sträckan slutar där spåret slutar.
+  assert.deepEqual(s.varde(`sparatBitar(${S([...span(45, 60), ...span(100, 101), antal - 1])})`), [[450, 610], [1000, 1020], [(antal - 1) * 10, L]]);
+  assert.deepEqual(s.varde(`sparatBitar(${S([])})`), []);
+  assert.deepEqual(s.varde(`sparatBitar(${S(span(0, antal - 1))})`), [[0, L]]);
+  // En bit som linje: börjar och slutar på spårlinjen, och är lika lång som sträckan.
+  const linje = s.varde('linjeMellan(450,610)'), xy = linje.map(([la, lo]) => s.varde(`tillXY(${la},${lo})`));
+  let langd = 0; for (let i = 1; i < xy.length; i++) langd += Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]);
+  assert.ok(Math.abs(langd - 160) < 0.5, 'biten är ' + langd + ' m');
+  const [a, b] = [s.varde('vidS(450)'), s.varde('vidS(610)')];
+  assert.ok(Math.hypot(xy[0][0] - a[0], xy[0][1] - a[1]) < 1e-6 && Math.hypot(xy[xy.length - 1][0] - b[0], xy[xy.length - 1][1] - b[1]) < 1e-6);
+  assert.ok(s.varde(`linjeMellan(${(antal - 1) * 10},${L})`).length >= 2, 'den sista biten går att rita');
+  // Remsan under profilen: samma meter som bitarna, räknat från starten.
+  const s0 = s.kor('varv(false).s0'), seg0 = Math.floor(s0 / 10);
+  const fram = s.varde(`sparatIProfil(varv(false),${S(span(seg0 + 10, seg0 + 29))})`);
+  assert.equal(fram.length, 1);
+  const [d0, d1] = fram[0], start = (seg0 + 10) * 10 - s0, slut = (seg0 + 30) * 10 - s0;
+  assert.ok(Math.abs(d0 - start) <= 5 && Math.abs(d1 - slut) <= 5, `remsan ${d0}–${d1}, sträckorna ${start}–${slut}`);
+  assert.deepEqual(s.varde(`sparatIProfil(varv(false),${S([])})`), []);
+  const hela = s.varde(`sparatIProfil(varv(false),${S(span(0, antal - 1))})`);
+  assert.ok(hela.length === 1 && hela[0][0] === 0 && Math.abs(hela[0][1] - L) < 1e-6, JSON.stringify(hela));
+  // Med genvägen: genvägen själv hör inte till någon sträcka och blir en lucka, också när allt är spårat.
+  const gen = s.varde(`(()=>{const V=varv(true);return {r:sparatIProfil(V,${S(span(0, antal - 1))}),dA:V.gv.dA,len:V.gv.len,L:V.langd};})()`);
+  assert.equal(gen.r.length, 2);
+  assert.ok(Math.abs(gen.r[0][1] - gen.dA) < 1e-6 && Math.abs(gen.r[1][0] - (gen.dA + gen.len)) < 1e-6 && Math.abs(gen.r[1][1] - gen.L) < 1e-6, JSON.stringify(gen));
+});
+
+test('läget säger hur mycket som är spårat, och att inget är öppet när inget är spårat', () => {
+  const s = sida(), dag = vinter(12, 0), natt = vinter(23, 0), L = s.kor('SPAR_L');
+  const text = (nu, sp, kand = true, m = 'null') => s.varde(`lageText(lage(${nu},${m}),${m},varv(false),${kand},${JSON.stringify(sp)})`);
+  // Före premiären: ingenting spårat. Då är det inte öppet, vad klockan än är.
+  for (const nu of [dag, natt]) {
+    const t = text(nu, { m: 0, hela: false });
+    assert.deepEqual([t.klass, t.rubrik], ['stangt', 'Inget är spårat just nu']);
+    assert.doesNotMatch(t.rubrik + t.text, /Öppettid|illustration|06–22/);
+  }
+  // En kilometer spårad: sidan säger hur mycket, och åkaren, som följer hela varvet, nämns inte.
+  const del = text(dag, { m: 1000, hela: false });
+  assert.equal(del.klass, 'oppet'); assert.match(del.rubrik, /Öppettid nu · 06–22/);
+  assert.equal(del.text, '1,0 av 2,3 km är spårat. Ingen pistmaskin syns ute.');
+  // Hela varvet spårat.
+  assert.equal(text(dag, { m: L, hela: true }).text, 'Hela varvet är spårat. Ingen pistmaskin syns ute. Åkaren på kartan är en illustration som följer varvet.');
+  assert.equal(text(natt, { m: 1000, hela: false }).text, '1,0 av 2,3 km är spårat. Spåret är öppet 06–22.');
+  // Har databasen inte gått att läsa påstår sidan ingenting om spårningen, varken att det finns spår eller att det saknas.
+  for (const sp of [null, { m: 0, hela: false }]) {
+    const okant = text(dag, sp, false);
+    assert.equal(okant.text, 'Om pistmaskinen är ute går inte att se just nu.'); assert.equal(okant.klass, 'oppet');
+  }
+  // Maskinen är ute och drar de första spåren: det går före "inget är spårat".
+  const forsta = text(dag, { m: 0, hela: false }, true, `{s:900,t:${dag},uppdrag:'spara'}`);
+  assert.equal(forsta.klass, 'kor'); assert.match(forsta.rubrik, /ute och drar spår/);
 });

@@ -332,7 +332,11 @@ kodgranskningen" nedan.
   kväll; 21:14 pekade namnet rätt, men Firebase hade inte utfärdat
   certifikatet än, så adressen är inte sedd fungera. Så här är den gjord:
   `publik/`, gjord ur förslag 5 (spårkartan). Karta, höjdprofil, var
-  pistmaskinen är, senast spårat och pistat, väder och snötemperatur. Den
+  pistmaskinen är, vad som är spårat (blått på kartan, mot hela
+  anläggningen i grått; en spårning gäller i sju dygn; är inget spårat står
+  det "Inget är spårat just nu" och inte "Öppettid"), väder och
+  snötemperatur. Pistningen redovisas inte för gästerna (Kristian,
+  1 december). Den
   läser `/publikt` med en öppen läsning utan inloggning och skriver
   ingenting. Går databasen inte att läsa står det "Okänt", aldrig "Inget
   registrerat". `?demo` visar påhittade värden, märkta. Den ska ligga på en

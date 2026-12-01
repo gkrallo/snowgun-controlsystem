@@ -189,19 +189,27 @@ function lage(nu,maskin){
   const o=oppet(nu);
   return {maskin:m, oppet:o, akare:o&&m==='ingen'};
 }
-// kand = om den publika delen gått att läsa. Annars vet sidan inte om maskinen är ute.
-function lageText(L,maskin,V,kand=true){
+/* kand = om den publika delen gått att läsa. Annars vet sidan inte om
+   maskinen är ute. sp = {m, hela} ur sparatUr(): hur mycket som är spårat,
+   eller null när det inte är känt. */
+function lageText(L,maskin,V,kand=true,sp=null){
   const tid=String(OPPET.fran).padStart(2,'0')+'–'+OPPET.till;
   if(L.maskin==='kor'){
     const gor=UPPDRAG[maskin.uppdrag]||'kör', harStalle=Number.isFinite(maskin.s), d=harStalle?dForS(V,maskin.s):null;
     return {klass:'kor', rubrik:'Pistmaskinen är ute och '+gor, text:(!harStalle?'Var på spåret den är syns inte just nu.':d==null?'Den är i norra slingan just nu.':'Den är '+km(d)+' från starten just nu.')+' Ge den plats när den kommer.'};
   }
   if(L.maskin==='nyss')return {klass:'nyss', rubrik:'Pistmaskinen sågs senast '+klockslag(maskin.t), text:'Läget har inte uppdaterats sedan dess. Den kan fortfarande vara ute.'};
-  if(L.oppet)return {klass:'oppet', rubrik:'Öppettid nu · '+tid, text:(kand?'Ingen pistmaskin syns ute.':'Om pistmaskinen är ute går inte att se just nu.')+' Åkaren på kartan är en illustration som följer varvet.'};
-  return {klass:'stangt', rubrik:'Stängt för natten', text:'Spåret är öppet '+tid+'.'};
+  // Är inget spårat finns inget att åka i, vad klockan än är.
+  const vet=kand&&!!sp;
+  if(vet&&!(sp.m>0))return {klass:'stangt', rubrik:'Inget är spårat just nu', text:'Kartan visar hela anläggningen. Här står det så snart det finns spår att åka i.'};
+  const del=vet?(sp.hela?'Hela varvet är spårat. ':tal(sp.m/1000,1)+' av '+tal(SPAR_L/1000,1)+' km är spårat. '):'';
+  // Åkaren följer hela varvet, så den visas och nämns bara när hela varvet är spårat.
+  const akare=(sp?sp.hela:kand)?' Åkaren på kartan är en illustration som följer varvet.':'';
+  if(L.oppet)return {klass:'oppet', rubrik:'Öppettid nu · '+tid, text:del+(kand?'Ingen pistmaskin syns ute.':'Om pistmaskinen är ute går inte att se just nu.')+akare};
+  return {klass:'stangt', rubrik:'Stängt för natten', text:del+'Spåret är öppet '+tid+'.'};
 }
 
-/* ---------- uppgifterna över kartan: spårat, pistat, väder, snötemperatur ---------- */
+/* ---------- uppgifterna över kartan: spårat, väder, snötemperatur ---------- */
 const DYGN=864e5;
 const VADER_GAMMALT_MS=2*3600000;     // som prognosen i Snökoll: äldre än två timmar visas inte som "nu"
 const SNOTEMP_MAX_MS=DYGN;            // snötemperaturen visas bara om den är mätt senaste dygnet
@@ -336,3 +344,50 @@ function snotempUr(snotemp){
 }
 // Det som står i en ruta när databasen inte gått att nå: okänt är inte samma sak som inget.
 const okandRuta=()=>({varde:'Okänt', under:'Uppgiften gick inte att hämta.', gammal:true});
+
+/* ---------- vad som är spårat ----------
+   Kartan visar hela anläggningen, men allt är inte spårat från första dagen
+   (Kristian, 1 december: vid premiären kanske en kilometer, sedan mer för
+   varje kallperiod). Det som är spårat ritas starkt, resten svagt, och
+   sidan säger hur mycket det är. En sträcka räknas som spårad i sju dygn
+   efter att den senast spårades: sedan vet sidan inte längre. */
+const SPARAT_MAX_MS=7*DYGN;
+const segLangd=i=>Math.min(SPAR_L,(i+1)*SEG_M)-i*SEG_M;
+// S[i] = om sträcka i är spårad, m = meter spårat, t = senaste tiden, hela = om det är hela varvet.
+function sparatUr(strack,nu){
+  const S=new Array(ANTAL_SEG).fill(false); let m=0, t=null;
+  for(const [k,v] of Object.entries(strack&&typeof strack==='object'?strack:{})){
+    const x=v&&v.spara;
+    if(!/^[0-9]{1,4}$/.test(k)||+k>=ANTAL_SEG||!Number.isFinite(x)||x>nu+KLOCKFEL_MS||nu-x>SPARAT_MAX_MS)continue;
+    S[+k]=true; m+=segLangd(+k); if(t==null||x>t)t=x;
+  }
+  return {S, m, t, hela:m>=SPAR_L*.95};
+}
+// De sammanhängande spårade bitarna längs spårlinjen, som [från, till] i meter.
+function sparatBitar(S){
+  const ut=[]; let a=null;
+  for(let i=0;i<=S.length;i++){
+    if(i<S.length&&S[i]){if(a==null)a=i;}
+    else if(a!=null){ut.push([a*SEG_M,Math.min(SPAR_L,i*SEG_M)]); a=null;}
+  }
+  return ut;
+}
+// Spårlinjen mellan två ställen (meter längs den), som latitud och longitud: ändarna och linjens brytpunkter emellan.
+function linjeMellan(s0,s1){
+  const ut=[tillLL(...vidS(s0))];
+  for(const p of SPAR)if(p.s>s0&&p.s<s1)ut.push(tillLL(p.x,p.y));
+  ut.push(tillLL(...vidS(Math.min(s1,SPAR_L-.001))));
+  return ut;
+}
+/* Var på ett varv det är spårat, som [från, till] i meter från starten: för
+   remsan under profilen. Genvägen själv hör inte till någon sträcka och
+   räknas aldrig som spårad. */
+function sparatIProfil(V,S){
+  const ut=[];
+  for(let i=1;i<V.P.length;i++){
+    const p=V.P[i-1], q=V.P[i];
+    if(p.s==null||q.s==null||q.g||!S[Math.min(ANTAL_SEG-1,Math.floor(p.s/SEG_M))])continue;
+    if(ut.length&&Math.abs(ut[ut.length-1][1]-p.d)<1e-6)ut[ut.length-1][1]=q.d; else ut.push([p.d,q.d]);
+  }
+  return ut;
+}
