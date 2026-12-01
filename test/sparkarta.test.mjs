@@ -385,6 +385,9 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.match(sidkod, /else if\(L\.akare&&sparat&&sparat\.hela&&!STILLA\)\{/);
   assert.match(sidkod, /if\(sparat\)for\(const \[a,b\] of sparatIProfil\(V,sparat\.S\)\)/);
   assert.match(html, /<i class="ja"><\/i>Spårat<\/span><span><i class="nej"><\/i>Hela anläggningen, inte spårat nu/);
+  // Kartan passas in efter spåret också när rutan ändrar storlek, men aldrig efter att besökaren själv flyttat den.
+  assert.match(sidkod, /karta\.on\(h,e=>\{if\(e\.originalEvent\)kartRord=true;\}\);\n  karta\.on\('resize',\(\)=>\{if\(!kartRord\)karta\.fitBounds\(granser\(\),\{padding:KARTKANT,duration:0\}\);\}\);/);
+  assert.equal((sidkod.match(/kartRord=true/g) || []).length, 3, 'egna drag, ett valt ställe och genvägen räknas som att besökaren flyttat kartan');
   // Tappas kontakten sägs det, i stället för att det gamla står kvar som om inget hänt.
   assert.match(sidkod, /function pubTappad\(\)\{ kontakt='nej'; ritaRutor\(\); ritaLage\(true\); \}/);
   assert.match(sidkod, /Det som står om pistmaskinen, spårningen och snötemperaturen kan vara gammalt\./);

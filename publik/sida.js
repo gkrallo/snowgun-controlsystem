@@ -22,6 +22,9 @@ const kartstil=()=>'https://tiles.openfreemap.org/styles/'+(morkt()?'dark':'libe
 
 let V=null, VHELA=null, VGEN=null, valt='hela', prov='klocka', provT0=Date.now(), provMaskin=null;
 let karta=null, markor={}, lopare=null, pekare=null, valdPlats=null;
+// Kartans luft runt spåret, och om besökaren själv har flyttat kartan.
+const KARTKANT={top:70,bottom:46,left:44,right:56};
+let kartRord=false;
 let PR=null, fast=null, akD=0, sistBild=0, sistLage='';
 let vader=null, vaderForsok=0, uppg='farska', uppgT0=Date.now(), sistRutor='';
 // Det som lästs ur den publika delen, och om läsningen går: 'vantar', 'ja' eller 'nej'.
@@ -198,11 +201,11 @@ function valjPlats(id,flytta){
   valdPlats=valdPlats===id?null:id;
   for(const p of PLATSER){const e=markor[p.id]&&markor[p.id].getElement(); if(e){e.classList.toggle('vald',p.id===valdPlats); e.style.zIndex=p.id===valdPlats?5:'';}}
   const p=plats(valdPlats);
-  if(p&&karta&&flytta){karta.easeTo({center:ll(p),duration:500}); $('kartram').scrollIntoView({block:'nearest',behavior:STILLA?'auto':'smooth'});}
+  if(p&&karta&&flytta){kartRord=true; karta.easeTo({center:ll(p),duration:500}); $('kartram').scrollIntoView({block:'nearest',behavior:STILLA?'auto':'smooth'});}
 }
 function kartaStart(){
   if(!window.maplibregl){$('karta').innerHTML='<p class="kartfel">Kartan kunde inte laddas. Profilen och uppgifterna nedan gäller ändå.</p>';return;}
-  karta=new maplibregl.Map({container:'karta',style:kartstil(),bounds:granser(),fitBoundsOptions:{padding:{top:70,bottom:46,left:44,right:56}},
+  karta=new maplibregl.Map({container:'karta',style:kartstil(),bounds:granser(),fitBoundsOptions:{padding:KARTKANT},
     attributionControl:false,cooperativeGestures:true,maxZoom:19,minZoom:10,
     locale:{'CooperativeGesturesHandler.WindowsHelpText':'Håll Ctrl och rulla för att zooma i kartan','CooperativeGesturesHandler.MacHelpText':'Håll ⌘ och rulla för att zooma i kartan',
       'CooperativeGesturesHandler.MobileHelpText':'Använd två fingrar för att flytta kartan','NavigationControl.ZoomIn':'Zooma in','NavigationControl.ZoomOut':'Zooma ut',
@@ -212,6 +215,11 @@ function kartaStart(){
   karta.addControl(new maplibregl.ScaleControl({unit:'metric',maxWidth:90}),'bottom-left');
   karta.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');
   karta.on('style.load',lagerPa);
+  /* Kartan passas in efter spåret när den skapas. Ändrar rutan storlek
+     efteråt (telefonen vrids, eller sidan öppnades i en flik som inte
+     syntes) passas den in igen, tills besökaren själv har flyttat kartan. */
+  for(const h of ['dragstart','zoomstart','rotatestart','pitchstart'])karta.on(h,e=>{if(e.originalEvent)kartRord=true;});
+  karta.on('resize',()=>{if(!kartRord)karta.fitBounds(granser(),{padding:KARTKANT,duration:0});});
   // Källorna står hopfällda bakom i-knappen, så att de inte täcker kartan på en telefon.
   karta.once('load',()=>{const a=$('karta').querySelector('.maplibregl-ctrl-attrib'); if(a){a.removeAttribute('open'); a.classList.remove('maplibregl-compact-show');}});
   karta.on('click',e=>{
@@ -372,7 +380,7 @@ function ritaPlatser(){
   }
   const li=document.createElement('li');
   li.innerHTML='<button type="button"><span class="linje"><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><path d="M2 4h26" stroke="var(--spar)" stroke-width="3.5" stroke-dasharray="6 5"/></svg></span><span><b>Genvägen</b><span>I norra vändslingan, förbi backen.</span></span></button>';
-  li.firstChild.addEventListener('click',()=>{valjVarv('genvag'); if(karta){const g=genvagS(), a=tillLL(...vidS(g.a)); karta.easeTo({center:[a[1],a[0]],zoom:Math.max(karta.getZoom(),16),duration:600}); $('kartram').scrollIntoView({block:'nearest',behavior:STILLA?'auto':'smooth'});}});
+  li.firstChild.addEventListener('click',()=>{valjVarv('genvag'); if(karta){kartRord=true; const g=genvagS(), a=tillLL(...vidS(g.a)); karta.easeTo({center:[a[1],a[0]],zoom:Math.max(karta.getZoom(),16),duration:600}); $('kartram').scrollIntoView({block:'nearest',behavior:STILLA?'auto':'smooth'});}});
   ul.append(li);
 }
 function valjVarv(v){

@@ -46,6 +46,16 @@ ingenting. Läsningen stängs när sidan inte syns.
 
 ## Spårat, mot hela anläggningen
 
+Utlagt 1 december 21:44 efter Kristians ja, kontrollerat utifrån på båda
+adresserna: filerna är samma som i repot, sidan säger "Inget är spårat just
+nu" mot den tomma publika delen, och Snökoll är orörd.
+
+Vid den kontrollen var kartan för långt utzoomad: sidan hade öppnats i en
+ruta som bytte storlek efteråt, och kartan passades bara in efter spåret
+när den skapades. Nu passas den in igen när rutan ändrar storlek, tills
+besökaren själv flyttat kartan. **Den rättningen är incheckad men inte
+utlagd.**
+
 Kristian, 1 december: vid premiären är kanske en kilometer spårad, och
 sedan mer för varje kallperiod. Sidan ska visa det som går att åka på utan
 att gömma resten av anläggningen. Pistningen redovisas inte för gästerna,
