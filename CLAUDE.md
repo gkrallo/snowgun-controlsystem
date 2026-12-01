@@ -435,6 +435,15 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
 - **Inga inbyggda frågerutor** (`alert`, `confirm`, `prompt`): de visas
   inte i installerade appar. Använd två tryck (`tvaTryck`, `memAsk`).
 - **`?demo` rör aldrig riktig data** och säger EXEMPELDATA.
+- **Nya vyer och rutor mäts i telefonbredd innan de läggs ut.** 1 december
+  lades tre rutor i Pist-vyn ut osedda i telefonbredd, och ett långt
+  meddelande på anslagstavlan gjorde vyn 1 180 punkter bred i Kristians
+  mobil (rättat och utlagt samma kväll, 22:50). `.mt-tab td:first-child`
+  bryter inte rad: en lista med löpande text i första kolumnen ska ha
+  klassen `fri` (`mt-tab fri`). Mät i en `iframe` med fast bredd (320,
+  360, 375, 412) på den lokala sidan och jämför `scrollWidth` med
+  `innerWidth`; förhandsvisningens telefonläge gäller inte när rutan är
+  gömd. Prova med långa texter och ord utan mellanslag.
 - **Prov före varje incheckning**, från repots rot:
 
       node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs
