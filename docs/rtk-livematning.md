@@ -260,6 +260,8 @@ räknad). Det går:
 
 - Pucken ansluts med knappen "Anslut pucken" i förarvyn (eller med Starta,
   som ansluter också). Lamporna visar puckens läge redan före start.
+  Utlagt 1 december 22:37, kontrollerat utifrån. Knappen är inte provad
+  med den riktiga pucken.
 - Utan korrektioner ger pucken ett läge på någon meter när. Det räcker för
   att säga vilken sträcka om tio meter maskinen är på. **Snödjupet mäts
   inte**: det kräver fix, och kommer ur dygnsfilen efteråt.
