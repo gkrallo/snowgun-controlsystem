@@ -320,8 +320,9 @@ kodgranskningen" nedan.
   `snotemp/{brunn}` = grader och tid, utan vem som mätte;
   `anslag/{id}` = anslagstavlans meddelanden med start- och sluttid, som
   bara administratörer skriver (rutan Anslagstavlan i vyn Pist; text från
-  användare visas alltid som text; utlagt 1 december 22:04, inte provat
-  inloggad). En spårning kan också skrivas in för hand (rutan "Skriv in en
+  användare visas alltid som text; utlagt 1 december 22:04; Kristian satte
+  upp de två första meddelandena samma kväll).
+  En spårning kan också skrivas in för hand (rutan "Skriv in en
   spårning" i vyn Pist: hela varvet eller från brunn till brunn, åt båda
   hållen; `handSegment`, `sparHandSpara`; utlagt 1 december 22:26, inte
   provat inloggad). Förarvyn skriver
@@ -443,7 +444,8 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   klassen `fri` (`mt-tab fri`). Mät i en `iframe` med fast bredd (320,
   360, 375, 412) på den lokala sidan och jämför `scrollWidth` med
   `innerWidth`; förhandsvisningens telefonläge gäller inte när rutan är
-  gömd. Prova med långa texter och ord utan mellanslag.
+  gömd. Prova med långa texter och ord utan mellanslag. Kristian såg efter
+  rättningen att Pist-vyn ser bra ut i mobilen igen.
 - **Prov före varje incheckning**, från repots rot:
 
       node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs
@@ -521,8 +523,9 @@ Från repots rot, med Firebase-verktyget inloggat. Kör proven först (se
     firebase deploy --only database     (reglerna)
     firebase deploy --only functions    (pushlarmen)
 
-Den publika sidan läggs ut för sig, på sin egen webbplats, och först när
-"site" i `firebase.publik.json` är ifyllt (`docs/publik-sida.md`):
+Den publika sidan läggs ut för sig, på sin egen webbplats
+(`skidspar-lidkoping`, som står under "site" i `firebase.publik.json`; se
+`docs/publik-sida.md`):
 
     firebase deploy --only hosting --config firebase.publik.json
 
@@ -593,7 +596,8 @@ de gamla exempelsiffrorna.
   (`regler.test.mjs`). `sparkarta-data.mjs` räknar den publika sidans
   höjdprofil ur barmarken (in i `publik/rakna.js`), och
   `sparkarta.test.mjs` provar sidans räkning och fälls om sidan och barmarken går
-  isär. Ligger utanför `app/` och läggs aldrig ut.
+  isär. `delningsbild.mjs` och `ikoner.mjs` ritar den publika sidans
+  länkbild och ikoner. Ligger utanför `app/` och läggs aldrig ut.
 - `functions/vakt.js` — vaktens ordning (läs, bedöm, spara, skicka) utan
   Firebase; `functions/index.js` är bara kopplingen till Firebase.
 

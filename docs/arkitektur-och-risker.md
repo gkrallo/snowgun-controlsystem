@@ -89,7 +89,11 @@ medvetet tänka om hela säkerhetsbilden.
    läsa eller mata in falska värden. Sedan 25 november får medlemmar också
    skriva under `/damm`, men bara sina egna avläsningar av vattenmätaren och
    måttbandet, med fälten kontrollerade av reglerna. Det är sådant de själva
-   läst av, inte driftdata, och det kan inte styra något.
+   läst av, inte driftdata, och det kan inte styra något. Sedan 28 november
+   skriver pistmaskinens förare sina mätningar under `/pist`, och sedan
+   1 december finns den publika delen `/publikt`, som alla får läsa men
+   bara förare och administratörer skriver (`docs/rtk-datamodell.md`).
+   Varje gren har prov mot emulatorn i `test/regler.test.mjs`.
 
 ### Mot vilseledande data
 9. **Varje mätvärde ska bära en tidsstämpel, och appen ska varna för gammal

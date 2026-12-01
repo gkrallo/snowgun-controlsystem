@@ -26,6 +26,12 @@ inloggning i samma flik på telefon kräver att den är samma som appens egen.
 Den gamla adressen fungerar fortfarande. En installerad app hör till sin
 adress, så den som vill ha den nya lägger till appen på hemskärmen därifrån.
 
+**Den publika sidan för gästerna har en egen adress,
+https://skidspar.pettersson.app** (sedan 1 december 2026), på en egen
+webbplats i samma Firebase-projekt. Den loggar inte in, så den behöver bara
+steg 1 ovan och en CNAME hos Cloudflare, inte steg 2–4. Se
+[`publik-sida.md`](publik-sida.md).
+
 **Appen låg först på https://snoprognos.firebaseapp.com**, från 16 november 2026
 (Firebase Hosting, mappen `app`). Den adressen fungerar fortfarande. Lägg ut en ny version från repots rot med
 `firebase deploy --only hosting`, och reglerna med
@@ -210,6 +216,11 @@ Inte provat: inloggning inifrån den installerade appen på en riktig telefon.
   anläggningen.
 
 ## Reglerna
+
+**Reglerna nedan är grunden från 15 november.** De som gäller står i
+`firebase/database.rules.json`, och läggs ut därifrån. Sedan dess har de
+fått `/vattenTimme`, `/notis`, `/larmlage`, `/damm`, `/pist` och den
+publika delen `/publikt`, som är det enda som går att läsa utan inloggning.
 
 Klistras in under Realtime Database → Rules. `BRYGGANS_UID` byts mot
 bryggkontots användar-id (Authentication → Users → kolumnen User UID).

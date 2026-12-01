@@ -17,8 +17,8 @@ läsningen av den publika delen fungerar utan fel i konsolen.
 ## Vad den är
 
 `publik/` är en egen liten webbplats för gästerna: karta och höjdprofil för
-Sparbanksspåret, var pistmaskinen är, när det senast spårades och pistades,
-vädret och snötemperaturen. Den ligger i det här repot därför att den hänger
+Sparbanksspåret, var pistmaskinen är, vad som är spårat, meddelanden från
+snögruppen, vädret och snötemperaturen. Den ligger i det här repot därför att den hänger
 ihop med Snökoll: samma spårlinje, samma sträckor om tio meter, höjdprofilen
 ur `app/barmark.json`, och reglerna för det den läser. Bara mappen `publik/`
 läggs ut.
@@ -133,9 +133,13 @@ hans ja: reglerna först, sedan appen, sedan den publika sidan.
 Kontrollerat utifrån: tavlan går att läsa men inte skriva eller ta bort i
 utan inloggning, alla andra grenar ger 401 som förut, bryggan skrev
 vidare, Snökoll och den publika sidan är samma filer som i repot på alla
-adresserna, och den publika sidan öppnas utan fel i konsolen. **Ingen har
-provat inloggad**: inget meddelande har satts upp på riktigt än, och rutan
-är inte sedd i telefonbredd. Korta meddelanden från
+adresserna, och den publika sidan öppnas utan fel i konsolen. **Kristian
+satte upp de två första meddelandena samma kväll** (22:08 och 22:11:
+säsongsöppningen torsdag 06:00, och kaffe och lussekatt i värmestugan
+18–20), och de står i den publika delen. Rutan fick först inte plats på
+bredden i mobilen: listan bröt inte rad, och ett långt meddelande tryckte ut
+hela Pist-vyn. Det rättades och lades ut 22:50, och Kristian såg sedan att
+vyn ser bra ut igen. Korta meddelanden från
 snögruppen visas överst på sidan, under rubriken "Från snögruppen", från
 den tid de börjar gälla tills de tas ned. Sedan försvinner de av sig
 själva: sidan ritar om tavlan varje halvminut.
@@ -191,18 +195,18 @@ samma som i repot, säkerhetshuvudena finns, ingenting annat ur repot går
 att hämta där, kartan och läsningen av den publika delen fungerar utan fel
 i konsolen, och Snökoll är orörd (samma sida som lades ut 17:40).
 
-Det som återstår:
+Två saker till hör till utläggningen, och båda är gjorda:
 
-5. **Egen adress** (Kristian): i Firebase-konsolen, Hosting → webbplatsen
-   `skidspar-lidkoping` → Add custom domain → `skidspar.pettersson.app`.
-   Hos Cloudflare en CNAME `skidspar` → `skidspar-lidkoping.web.app`,
-   **grått moln**, som för `snow`. Inloggningens fyra ställen behövs inte:
-   sidan loggar inte in. Certifikatet kan ta en stund.
-6. **Länkens bild i Facebook** finns: `publik/delning.png` (slingan och
-   höjdprofilen), ritad av `node test/delningsbild.mjs`. Adressen står hel
-   i `og:url` och `og:image`. Första gången länken delas hämtar Facebook
-   bilden; har den hunnit spara en äldre går den att hämta om i Facebooks
-   "Sharing Debugger".
+- **Den egna adressen** (Kristian, 1 december): i Firebase-konsolen, Hosting
+  → webbplatsen `skidspar-lidkoping` → Add custom domain →
+  `skidspar.pettersson.app`. Hos Cloudflare en CNAME `skidspar` →
+  `skidspar-lidkoping.web.app`, **grått moln**, som för `snow`.
+  Inloggningens fyra ställen behövs inte: sidan loggar inte in.
+  Certifikatet tog drygt en halvtimme.
+- **Länkens bild i Facebook**: `publik/delning.png` (slingan och
+  höjdprofilen), ritad av `node test/delningsbild.mjs`. Adressen står hel
+  i `og:url` och `og:image`. Har Facebook hunnit spara en äldre bild går
+  den att hämta om i Facebooks "Sharing Debugger".
 
 När klubbens webbfolk är med kan de länka hit, eller peka en adress under
 klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
@@ -223,7 +227,11 @@ klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 
 ## Inte provat
 
-Sidan är provad lokalt med inmatade händelser, och utlagd mot den riktiga,
-tomma publika delen, också på den egna adressen. Den är inte provad på en
-telefon, inte i Facebooks inbyggda webbläsare, och inte
-under ett riktigt pass. Hur länken ser ut i Facebook är inte sett.
+Sidan är provad lokalt med inmatade händelser, och utlagd mot den riktiga
+publika delen på den egna adressen. Kristian har sett länken i ett privat
+Facebookinlägg (bilden och rubriken kom med) och satt upp två meddelanden
+på anslagstavlan.
+
+Inte provat: att öppna sidan i Facebooks inbyggda webbläsare, att lägga den
+på hemskärmen på en telefon, och allt som kräver ett riktigt pass:
+maskinens sträcka, det spårade på kartan och en spårning inskriven för hand.
