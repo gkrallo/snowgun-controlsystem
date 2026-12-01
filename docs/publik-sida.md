@@ -7,12 +7,12 @@ natursnö, ryms de på samma adress. Inget sådant är aktuellt nu.
 
 **Utlagd 1 december 20:07** på webbplatsen `skidspar-lidkoping` i
 Firebase-projektet, https://skidspar-lidkoping.web.app. **Adressen
-skidspar.pettersson.app kopplade Kristian samma kväll.** Kontrollerat
-21:14: namnet pekar rätt (CNAME till `skidspar-lidkoping.web.app`) och
-svarar hos Firebase, men Firebase hade inte hunnit utfärda adressens eget
-certifikat, så webbläsaren varnar tills det är klart. Det brukar ta från
-några minuter till ett dygn, och går inte att skynda på. **Kontrollera
-adressen igen innan länken delas.**
+skidspar.pettersson.app kopplade Kristian samma kväll, och den fungerar
+sedan 21:40**, när Firebase hade utfärdat adressens certifikat (det tog
+drygt en halvtimme). Kontrollerat utifrån: sidan, skripten och bilden för
+länken hämtas på adressen, sidan är densamma som på
+`skidspar-lidkoping.web.app`, `http` leds om till `https`, och kartan och
+läsningen av den publika delen fungerar utan fel i konsolen.
 
 ## Vad den är
 
@@ -143,7 +143,6 @@ klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 ## Inte provat
 
 Sidan är provad lokalt med inmatade händelser, och utlagd mot den riktiga,
-tomma publika delen. Den är inte provad på den egna adressen (certifikatet
-var inte klart), inte på en telefon, inte i Facebooks inbyggda webbläsare, och inte
-under ett riktigt pass. Länkens bild i Facebook går att se först när
-adressen fungerar.
+tomma publika delen, också på den egna adressen. Den är inte provad på en
+telefon, inte i Facebooks inbyggda webbläsare, och inte
+under ett riktigt pass. Hur länken ser ut i Facebook är inte sett.

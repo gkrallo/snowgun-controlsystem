@@ -328,9 +328,9 @@ kodgranskningen" nedan.
 - **Den publika sidan för gästerna är utlagd sedan 1 december 20:07**, på
   en egen webbplats i samma Firebase-projekt (`skidspar-lidkoping`,
   https://skidspar-lidkoping.web.app), kontrollerad utifrån; Snökoll var
-  orörd efteråt. Adressen skidspar.pettersson.app kopplade Kristian samma
-  kväll; 21:14 pekade namnet rätt, men Firebase hade inte utfärdat
-  certifikatet än, så adressen är inte sedd fungera. Så här är den gjord:
+  orörd efteråt. Adressen **https://skidspar.pettersson.app** kopplade
+  Kristian samma kväll, och den fungerar sedan 21:40 (kontrollerad
+  utifrån). Så här är den gjord:
   `publik/`, gjord ur förslag 5 (spårkartan). Karta, höjdprofil, var
   pistmaskinen är, vad som är spårat (blått på kartan, mot hela
   anläggningen i grått; en spårning gäller i sju dygn; är inget spårat står
