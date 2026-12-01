@@ -314,7 +314,8 @@ och Swepos-filen finns redan där, så kedjan går att prova utan en ny logg.
   Inläsningen varnade när snöytan hamnade under marken, men inte när djupet
   blev orimligt stort. Den varningen lades till samma kväll (över en och en
   halv meter i median, eller en ruta över tre meter), och den högsta rutan
-  står nu i sammanfattningen. **En puck som bärs för hand en meter över
+  står nu i sammanfattningen. Utlagt 1 december 20:10 (bara appen; reglerna
+  är oförändrade), kontrollerat utifrån. **En puck som bärs för hand en meter över
   marken fångas inte av varningen**: 85 cm i median och 170 cm som mest går
   inte att skilja från en snöhög. Det syns bara i siffrorna, och gäller den
   som mäter till fots, inte maskinen.
