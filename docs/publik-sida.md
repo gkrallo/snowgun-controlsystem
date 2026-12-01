@@ -84,7 +84,8 @@ kvar. Sidan vet bara det förarvyn skrivit.
 
 **Två vägar in.** Det som är spårat kommer antingen ur ett pass som körs
 med förarvyn igång och uppdraget Spåra, eller skrivs in för hand i
-Snökoll: vyn Pist, rutan **Skriv in en spårning** (byggd 1 december). Där
+Snökoll: vyn Pist, rutan **Skriv in en spårning** (byggd 1 december,
+utlagd 22:26 samma kväll, kontrollerad utifrån, inte provad inloggad). Där
 väljer den som får mäta "Hela varvet" eller från en brunn till en annan,
 och när det var klart. Reglerna är desamma som för passen: bara den som
 får mäta skriver, och en tid kan bara gå framåt.
