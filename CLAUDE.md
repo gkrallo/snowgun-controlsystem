@@ -328,8 +328,9 @@ kodgranskningen" nedan.
 - **Den publika sidan för gästerna är utlagd sedan 1 december 20:07**, på
   en egen webbplats i samma Firebase-projekt (`skidspar-lidkoping`,
   https://skidspar-lidkoping.web.app), kontrollerad utifrån; Snökoll var
-  orörd efteråt. Adressen skidspar.pettersson.app kopplar Kristian själv
-  (konsolen och Cloudflare) och är inte provad än. Så här är den gjord:
+  orörd efteråt. Adressen skidspar.pettersson.app kopplade Kristian samma
+  kväll; 21:14 pekade namnet rätt, men Firebase hade inte utfärdat
+  certifikatet än, så adressen är inte sedd fungera. Så här är den gjord:
   `publik/`, gjord ur förslag 5 (spårkartan). Karta, höjdprofil, var
   pistmaskinen är, senast spårat och pistat, väder och snötemperatur. Den
   läser `/publikt` med en öppen läsning utan inloggning och skriver
@@ -357,7 +358,7 @@ kodgranskningen" nedan.
 - `http://localhost:8000` — lokalt prov. Måste vara just port 8000.
 - `https://skidspar.pettersson.app` — den publika sidan för gästerna
   (`publik/`), webbplatsen `skidspar-lidkoping` (också
-  https://skidspar-lidkoping.web.app). **Adressen är inte kopplad än.** Den loggar inte in, så den behöver bara
+  https://skidspar-lidkoping.web.app). Den loggar inte in, så den behöver bara
   Firebase Hosting och en CNAME hos Cloudflare, inte de fyra ställena nedan.
 
 En ny adress måste in på fyra ställen, annars fungerar inte inloggningen:

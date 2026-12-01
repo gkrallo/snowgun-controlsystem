@@ -326,8 +326,9 @@ och Swepos-filen finns redan där, så kedjan går att prova utan en ny logg.
   den ska med en mätning äldre än ett dygn. **Antennhöjden blev 0,2 i
   stället för 0,02**, så alla djup ligger 18 cm för lågt och flera sträckor
   hamnade under marken (−14 till +45 cm). Ingen varning slog till: felet är
-  för litet för dem. Att läsa in filen igen med 0,02 byter rutorna och
-  sträckorna.
+  för litet för dem. Kristian läste in filen igen med 0,02: rutorna och
+  sträckorna byttes (nu 4 till 63 cm, ingen under marken, samma tal som
+  provet utan att spara gav), och båda passen står kvar i loggen.
 
 ## Ordningen framåt
 

@@ -7,8 +7,12 @@ natursnö, ryms de på samma adress. Inget sådant är aktuellt nu.
 
 **Utlagd 1 december 20:07** på webbplatsen `skidspar-lidkoping` i
 Firebase-projektet, https://skidspar-lidkoping.web.app. **Adressen
-skidspar.pettersson.app är inte kopplad än**: det gör Kristian i
-Firebase-konsolen och hos Cloudflare (steg 5 nedan).
+skidspar.pettersson.app kopplade Kristian samma kväll.** Kontrollerat
+21:14: namnet pekar rätt (CNAME till `skidspar-lidkoping.web.app`) och
+svarar hos Firebase, men Firebase hade inte hunnit utfärda adressens eget
+certifikat, så webbläsaren varnar tills det är klart. Det brukar ta från
+några minuter till ett dygn, och går inte att skynda på. **Kontrollera
+adressen igen innan länken delas.**
 
 ## Vad den är
 
@@ -106,7 +110,7 @@ klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 ## Inte provat
 
 Sidan är provad lokalt med inmatade händelser, och utlagd mot den riktiga,
-tomma publika delen. Den är inte provad på den egna adressen (inte kopplad
-än), inte på en telefon, inte i Facebooks inbyggda webbläsare, och inte
+tomma publika delen. Den är inte provad på den egna adressen (certifikatet
+var inte klart), inte på en telefon, inte i Facebooks inbyggda webbläsare, och inte
 under ett riktigt pass. Länkens bild i Facebook går att se först när
 adressen fungerar.
