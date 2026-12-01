@@ -2127,7 +2127,7 @@ test('efterberäknat: sträckorna maskinen körde på spåret märks med mätnin
 
 test('publikt: bara maskinens ställe, sträckornas tider och snötemperaturen kan skrivas härifrån', () => {
   // Kopplingen till Firebase kontrollerar adresserna innan något skickas.
-  assert.match(appHtml, /window\.pubSkriv = [\s\S]{0,200}\/\^\(maskin\\\/\[a-z0-9-\]\{1,20\}\|snotemp\\\/\(\[1-9\]\|1\[0-9\]\|20\)\)\$\/\.test\(path\)/);
+  assert.match(appHtml, /window\.pubSkriv = [\s\S]{0,200}\/\^\(maskin\\\/\[a-z0-9-\]\{1,20\}\|snotemp\\\/\(\[1-9\]\|1\[0-9\]\|20\)\|anslag\\\/\[A-Za-z0-9_-\]\{1,40\}\)\$\/\.test\(path\)/);
   assert.match(appHtml, /window\.pubSkicka = [\s\S]{0,200}\/\^strack\\\/\[0-9\]\{1,4\}\\\/\(spara\|pista\)\$\/\.test\(k\)/);
   // Inloggningssidan lovar inte längre att inget visas publikt.
   assert.match(appHtml, /Driftdatan kräver inloggning\./);
@@ -2162,4 +2162,125 @@ test('efterberäknat: ett orimligt stort snödjup varnar, men en vanlig snöhög
   const hog = medEfter(kor(133.00, [{ t: KVALL + 7000, n: 7.5, h: 135.20 }]));
   assert.deepEqual(varning(hog), []);
   assert.match(hog.main(), /högsta: 250 cm\./);
+});
+
+/* ---------- anslagstavlan ---------- */
+
+// En inloggad administratör, med den publika delen läst och tom.
+function medAnslag(val) {
+  const app = medPist(val);
+  app.kor('setAdmin(true,"admin@example,com")');
+  app.kor('applyPub')({});
+  return Object.assign(app, { dt: ms => app.kor('toLocalDT')(ms), fyll: (text, fran, till) => app.kor(`anslagForm.text=${JSON.stringify(text)};anslagForm.fran=${JSON.stringify(fran)};anslagForm.till=${JSON.stringify(till)}`) });
+}
+const DYGN_MS = 864e5;
+
+test('anslagstavlan: en administratör sätter upp ett meddelande med två tider, och databasen sätter klockan', async () => {
+  const app = medAnslag(), nu = app.nu();
+  const html = app.visa('pist');
+  assert.match(html, /id="pistanslag"[\s\S]*<textarea id="an_text" maxlength="240"[\s\S]*id="an_fran"[\s\S]*id="an_till"[\s\S]*>Sätt upp<\/button>/);
+  assert.match(html, /det som skrivs här kan vem som helst läsa/);
+  // Det som inte går att sätta upp, och varför.
+  for (const [text, fran, till, fel] of [['', '', app.dt(nu + DYGN_MS), /Skriv meddelandet\./], ['   ', '', app.dt(nu + DYGN_MS), /Skriv meddelandet\./],
+    ['x'.repeat(241), '', app.dt(nu + DYGN_MS), /Meddelandet är 241 tecken\. Högst 240 får plats\./], ['Hej', '', '', /Välj när meddelandet ska tas ned\./],
+    ['Hej', '', 'i morgon', /Välj när meddelandet ska tas ned\./], ['Hej', '', app.dt(nu - 3600e3), /Tiden då meddelandet tas ned har redan varit\./],
+    ['Hej', app.dt(nu + 2 * DYGN_MS), app.dt(nu + DYGN_MS), /Meddelandet måste tas ned efter att det börjat visas\./],
+    ['Hej', 'snart', app.dt(nu + DYGN_MS), /Välj när meddelandet ska börja visas/], ['Hej', '', app.dt(nu + 400 * DYGN_MS), /Ett meddelande kan visas i högst ett år\./]]) {
+    app.fyll(text, fran, till);
+    await app.kor('anslagSpara()');
+    assert.match(app.main(), fel, JSON.stringify([text.slice(0, 10), fran, till]));
+    assert.match(app.main(), /class="mt-msg fel"/);
+  }
+  assert.deepEqual(app.pubSkrivet, []);
+  // Ett meddelande som visas nu och tas ned om två dygn.
+  app.fyll('  Premiär på torsdag.\nSpåret är öppet 06–22.  ', '', app.dt(nu + 2 * DYGN_MS));
+  await app.kor('anslagSpara()');
+  const [adress, data] = app.pubSkrivet.pop();
+  assert.match(adress, /^anslag\/a[a-z0-9]{6,20}$/);
+  assert.deepEqual(data, { text: 'Premiär på torsdag.\nSpåret är öppet 06–22.', fran: nu, till: nu + 2 * DYGN_MS, t: SERVERTID }, 'tiden det skrevs sätts av databasen, och inget namn följer med');
+  assert.match(app.main(), /Sparat\. Meddelandet visas nu och tas ned /);
+  assert.deepEqual(app.varde('[anslagForm.text,anslagForm.fran,anslagForm.till,anslagForm.id]'), ['', '', '', ''], 'fälten töms');
+  // Ett som börjar visas senare.
+  app.fyll('Kaffe och lussekatt i värmestugan 18–20.', app.dt(nu + DYGN_MS), app.dt(nu + 2 * DYGN_MS));
+  await app.kor('anslagSpara()');
+  assert.deepEqual([app.pubSkrivet[0][1].fran, app.pubSkrivet[0][1].till], [nu + DYGN_MS, nu + 2 * DYGN_MS]);
+  assert.match(app.main(), /Sparat\. Meddelandet visas från /);
+  assert.notEqual(app.pubSkrivet.pop()[0], adress, 'varje nytt meddelande får ett eget id');
+  // Säger databasen nej står texten kvar.
+  app.svaraPubMed(NEJ);
+  app.fyll('Stängt i dag', '', app.dt(nu + DYGN_MS));
+  await app.kor('anslagSpara()');
+  assert.match(app.main(), /Kunde inte spara: databasen sa nej/);
+  assert.equal(app.kor('anslagForm.text'), 'Stängt i dag');
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('anslagstavlan: listan säger vad som gäller, och ett meddelande ändras eller tas bort med två tryck', async () => {
+  const app = medAnslag(), nu = app.nu(), H = 3600e3;
+  const pubkort = () => /id="pist_pub">([\s\S]*?)<\/div>\s*<p class="muted small"/.exec(app.visa('pist'))[1];
+  assert.match(pubkort(), /<b>Anslag<\/b> <span class="muted small">inget visas just nu<\/span>/);
+  assert.match(app.main(), /id="pist_anslag"><p class="muted small"[^>]*>Inga meddelanden\./);
+  app.kor('applyPub')({ anslag: { a1: { text: 'Premiär på torsdag', fran: nu - H, till: nu + H, t: nu }, a2: { text: 'Kaffe i värmestugan', fran: nu + H, till: nu + 2 * H, t: nu },
+    a3: { text: 'Gammalt', fran: nu - 3 * H, till: nu - 2 * H, t: nu }, a5: { text: '<img src=x onerror=alert(1)>', fran: nu - 1000, till: nu + H, t: nu },
+    "x');alert(1);('": { text: 'Elak nyckel', fran: nu - H, till: nu + H, t: nu }, a6: { text: '   ', fran: nu - H, till: nu + H }, a7: { text: 'Bakvänt', fran: nu, till: nu - 1 }, a8: { text: 5, fran: nu - H, till: nu + H }, a9: null } });
+  const html = app.visa('pist'), lista = /id="pist_anslag">([\s\S]*?)<\/table>/.exec(html)[1];
+  assert.deepEqual([...lista.matchAll(/<b>(Visas nu|Kommer|Har tagits ned)<\/b><br>([^<]*)/g)].map(m => [m[1], m[2]]),
+    [['Visas nu', 'Premiär på torsdag'], ['Visas nu', '&lt;img src=x onerror=alert(1)&gt;'], ['Kommer', 'Kaffe i värmestugan'], ['Har tagits ned', 'Gammalt']], 'det som visas först; felformat och elaka nycklar är inte med');
+  assert.doesNotMatch(html, /<img src=x/, 'text i ett meddelande blir aldrig kod');
+  // Knapparna bär bara meddelandets id, och det går genom jsArg.
+  const knappar = onclick(lista);
+  assert.deepEqual(knappar, ['a1', 'a5', 'a2', 'a3'].flatMap(id => [`anslagAndra("${id}")`, `anslagBort("${id}")`]));
+  for (const k of knappar) assert.deepEqual(korOnclick(k, ['anslagAndra', 'anslagBort']).intrang, []);
+  // Kortet "Det allmänheten ser" visar bara det som gäller nu.
+  const kort = pubkort();
+  assert.match(kort, /<b>Anslag<\/b> <span class="muted small">Premiär på torsdag · tas ned /);
+  assert.doesNotMatch(kort, /Kaffe i värmestugan|Gammalt|<img/);
+  // Ändra: fälten fylls, och meddelandet behåller sitt id.
+  app.kor('anslagAndra("a2")');
+  assert.match(app.visa('pist'), />Spara ändringen<\/button><button class="linkbtn" onclick="anslagAvbryt\(\)">Avbryt<\/button>/);
+  assert.deepEqual(app.varde('[anslagForm.id,anslagForm.text,anslagForm.fran,anslagForm.till]'), ['a2', 'Kaffe i värmestugan', app.dt(nu + H), app.dt(nu + 2 * H)]);
+  app.kor("anslagForm.text='Kaffe och lussekatt i värmestugan'");
+  await app.kor('anslagSpara()');
+  assert.deepEqual(app.pubSkrivet.pop(), ['anslag/a2', { text: 'Kaffe och lussekatt i värmestugan', fran: nu + H, till: nu + 2 * H, t: SERVERTID }]);
+  app.kor('anslagAndra("a2")'); app.kor('anslagAvbryt()');
+  assert.equal(app.kor('anslagForm.id'), '');
+  // Ta bort: första trycket frågar, andra tar bort.
+  await app.kor('anslagBort("a1")');
+  assert.deepEqual(app.pubSkrivet, []);
+  assert.match(app.main(), /Ta bort meddelandet\? Tryck en gång till\.[\s\S]*Tryck igen/);
+  await app.kor('anslagBort("a1")');
+  assert.deepEqual(app.pubSkrivet.pop(), ['anslag/a1', null]);
+  await app.kor(`anslagBort("x');alert(1);('")`); await app.kor(`anslagBort("x');alert(1);('")`);
+  assert.deepEqual(app.pubSkrivet, [], 'ett id som inte är ett id skickas aldrig');
+  // Tiden går: det som skulle komma visas, och det som visades har tagits ned.
+  app.fram(61);
+  const senare = /id="pist_anslag">([\s\S]*?)<\/table>/.exec(app.visa('pist'))[1];
+  assert.deepEqual([...senare.matchAll(/<b>(Visas nu|Kommer|Har tagits ned)<\/b><br>([^<]*)/g)].map(m => [m[1], m[2]]).filter(x => /Premiär|Kaffe/.test(x[1])),
+    [['Visas nu', 'Kaffe i värmestugan'], ['Har tagits ned', 'Premiär på torsdag']]);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('anslagstavlan: bara administratörer ser rutan och kan skriva, och ?demo sparar ingenting', async () => {
+  // En medlem som får mäta, men inte är administratör.
+  const medlem = medPist();
+  medlem.kor('applyPub')({ anslag: { a1: { text: 'Premiär', fran: medlem.nu() - 1000, till: medlem.nu() + 3600e3, t: 1 } } });
+  assert.doesNotMatch(medlem.visa('pist'), /id="pistanslag"/);
+  assert.match(medlem.main(), /<b>Anslag<\/b> <span class="muted small">Premiär · tas ned /, 'men alla ser vad som står på tavlan');
+  medlem.kor(`anslagForm.text='Hej';anslagForm.till=${JSON.stringify(medlem.kor('toLocalDT')(medlem.nu() + 864e5))}`);
+  await medlem.kor('anslagSpara()');
+  assert.equal(medlem.kor('anslagForm.msg'), 'Bara administratörer skriver på anslagstavlan.');
+  await medlem.kor('anslagBort("a1")'); await medlem.kor('anslagBort("a1")');
+  assert.deepEqual(medlem.pubSkrivet, []);
+  // Utloggning tömmer det halvskrivna.
+  medlem.kor('pistRensa()');
+  assert.equal(medlem.kor('anslagForm.text'), '');
+  // ?demo: ingen blir administratör där, och inget sparas.
+  const demo = medKlocka(undefined, { search: '?demo' }), anrop = [];
+  demo.ctx.pubSkriv = (...a) => { anrop.push(a); return Promise.resolve(); };
+  demo.kor('setAdmin(true,"admin@example,com")');
+  assert.doesNotMatch(demo.visa('pist'), /id="pistanslag"/);
+  demo.kor(`anslagForm.text='Hej';anslagForm.till=${JSON.stringify(demo.kor('toLocalDT')(demo.nu() + 864e5))}`);
+  await demo.kor('anslagSpara()');
+  assert.equal(demo.kor('anslagForm.msg'), 'I ?demo sparas ingenting.');
+  assert.deepEqual(anrop, []);
 });

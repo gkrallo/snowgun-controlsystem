@@ -313,11 +313,14 @@ kodgranskningen" nedan.
   Kristians beslut samma dag: pistmaskinen får visas för allmänheten (den
   som inte vill synas startar inte passet), och snötemperaturen rapporteras
   från förarvyn. Det är det enda i databasen som går att läsa utan
-  inloggning, och där står bara tre saker: `maskin/{maskin}` = sträckans
+  inloggning, och där står bara fyra saker: `maskin/{maskin}` = sträckans
   nummer (tio meter) och uppdraget medan ett pass går, **aldrig ett läge**;
   `strack/{nr}` = när sträckan senast spårades och pistades (bara uppdragen
   Spåra och Pista, och bara inom tio meter från spårlinjen, `PUB_SPAR_M`);
-  `snotemp/{brunn}` = grader och tid, utan vem som mätte. Förarvyn skriver
+  `snotemp/{brunn}` = grader och tid, utan vem som mätte;
+  `anslag/{id}` = anslagstavlans meddelanden med start- och sluttid, som
+  bara administratörer skriver (rutan Anslagstavlan i vyn Pist; text från
+  användare visas alltid som text). Förarvyn skriver
   det (`pubMaskinSand`, `pubMarkera`, `snotempSpara`) och visar det i
   kortet "Det allmänheten ser". **Inget av det publika läggs i kön med
   mätningarna**: säger databasen nej till det publika får mätningen aldrig

@@ -341,6 +341,7 @@ canvas{max-width:100%}
   border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 11px;font-size:.9rem}
 .dam-ctrl input[type=datetime-local]{color-scheme:dark}
 .dam-ctrl select{width:100%;background:#0c1626;border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 11px;font-size:.9rem;color-scheme:dark}
+.dam-ctrl textarea{width:100%;background:#0c1626;border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 11px;font:inherit;font-size:.9rem;line-height:1.45;resize:vertical}
 /* Mätprov: värden från en puck som tystnat ska inte se färska ut. */
 .readout.rtk-gammal div b{color:#6f7f96}
 /* Förarvyn: en stor siffra och en stor knapp, läsbara i ögonvrån och med handskar. */
@@ -4034,12 +4035,12 @@ const PUB_NYSS_MS=60000, PUB_BORTA_MS=30*60000;      // äldre än en minut är 
 const PUB_OMGANG_MS=6*3600e3;   // sträckor gjorda inom sex timmar före den senaste hör till samma omgång
 const SNOTEMP_MAX_MS=864e5, SNOTEMP_VARM=1, SNOTEMP_KALL=-40;
 const BRUNN_NR=/^([1-9]|1[0-9]|20)$/;
-const pubTom=()=>({maskin:{},strack:{},snotemp:{},laddad:false,nekad:false});
+const pubTom=()=>({maskin:{},strack:{},snotemp:{},anslag:{},laddad:false,nekad:false});
 let pub=pubTom();
 function applyPub(v,nekad){
   if(!real)return;
   const o=v&&typeof v==='object'?v:{}, del=x=>x&&typeof x==='object'?x:{};
-  pub={maskin:del(o.maskin),strack:del(o.strack),snotemp:del(o.snotemp),laddad:!nekad,nekad:!!nekad};
+  pub={maskin:del(o.maskin),strack:del(o.strack),snotemp:del(o.snotemp),anslag:del(o.anslag),laddad:!nekad,nekad:!!nekad};
   if(current==='pist')pistRita();
 }
 const pubSegMax=seg=>Math.max(0,Math.min(sparAntalSeg()-1,seg));
@@ -4130,6 +4131,8 @@ function pubHTML(){
   for(const u of Object.keys(PUB_UPPDRAG))h+=rad('Senast '+PUB_UPPDRAG[u].toLowerCase(),pubSenastText(u));
   const L=snotempLista();
   h+=rad('Snötemperatur',L.length?num(L[0].c,1)+' °C vid brunn '+L[0].brunn+' · '+narKort(L[0].t):'ingen mätning senaste dygnet');
+  const A=anslagLista().filter(a=>a.lage==='visas');
+  h+=A.length?A.map(a=>rad('Anslag',esc(a.text)+' · tas ned '+narKort(a.till))).join(''):rad('Anslag','inget visas just nu');
   return h+nej;
 }
 
@@ -4182,6 +4185,79 @@ function snotempHTML(){
     <div class="row" style="margin-top:12px"><button class="linkbtn fram" onclick="snotempSpara()">Spara</button></div>
     ${f.msg?`<p class="mt-msg ${f.err?'fel':''}">${esc(f.msg)}</p>`:''}
     <div id="pist_st">${snotempListaHTML()}</div>`;
+}
+
+/* ---------- anslagstavlan ----------
+   Korta meddelanden från snögruppen till gästerna (Kristian, 1 december:
+   premiären, kaffe i värmestugan). De ligger i den publika delen, visas
+   överst på den publika sidan mellan två tider och försvinner sedan av sig
+   själva. Bara administratörer skriver. Inget namn sparas: det som står här
+   kan vem som helst läsa. */
+const ANSLAG_MAX=240, ANSLAG_LANGST_MS=366*864e5, ANSLAG_ID=/^[A-Za-z0-9_-]{1,40}$/;
+const ANSLAG_LAGE={visas:'Visas nu',kommer:'Kommer',slut:'Har tagits ned'};
+const anslagTom=()=>({id:'',text:'',fran:'',till:'',msg:'',err:false});
+let anslagForm=anslagTom();
+// Alla meddelanden: de som visas nu först, sedan de som kommer, sist de som tagits ned.
+function anslagLista(){
+  const nu=Date.now(), ordn={visas:0,kommer:1,slut:2};
+  return Object.entries(pub.anslag).filter(([id,a])=>ANSLAG_ID.test(id)&&a&&typeof a.text==='string'&&a.text.trim()&&Number.isFinite(a.fran)&&Number.isFinite(a.till)&&a.till>a.fran)
+    .map(([id,a])=>({id,text:a.text.trim().slice(0,ANSLAG_MAX),fran:a.fran,till:a.till,lage:nu<a.fran?'kommer':nu<a.till?'visas':'slut'}))
+    .sort((a,b)=>ordn[a.lage]-ordn[b.lage]||a.fran-b.fran||(a.id<b.id?-1:1));
+}
+const anslagSag=(t,err)=>{anslagForm.msg=t;anslagForm.err=!!err;if(current==='pist')render();};
+// Ett datum-och-tid-fält som millisekunder. NaN om det inte går att tolka.
+const anslagTid=s=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(s||''))?new Date(String(s)).getTime():NaN;
+async function anslagSpara(){
+  const f=anslagForm, text=String(f.text||'').trim(), nu=Date.now(), fran=f.fran?anslagTid(f.fran):nu, till=anslagTid(f.till);
+  if(!real)return anslagSag('I ?demo sparas ingenting.');
+  if(!isAdmin)return anslagSag('Bara administratörer skriver på anslagstavlan.',true);
+  if(!text)return anslagSag('Skriv meddelandet.',true);
+  if(text.length>ANSLAG_MAX)return anslagSag('Meddelandet är '+text.length+' tecken. Högst '+ANSLAG_MAX+' får plats.',true);
+  if(!Number.isFinite(fran))return anslagSag('Välj när meddelandet ska börja visas, eller lämna fältet tomt för att visa det nu.',true);
+  if(!Number.isFinite(till))return anslagSag('Välj när meddelandet ska tas ned.',true);
+  if(till<=nu)return anslagSag('Tiden då meddelandet tas ned har redan varit.',true);
+  if(till<=fran)return anslagSag('Meddelandet måste tas ned efter att det börjat visas.',true);
+  if(till-nu>ANSLAG_LANGST_MS)return anslagSag('Ett meddelande kan visas i högst ett år.',true);
+  if(!window.pubSkriv)return anslagSag('Inte inloggad.',true);
+  // Ändras ett meddelande behåller det sin plats. Ett nytt får ett eget id.
+  const id=ANSLAG_ID.test(f.id)?f.id:'a'+nu.toString(36)+Math.random().toString(36).slice(2,6);
+  try{
+    await window.pubSkriv('anslag/'+id,{text,fran,till,t:{'.sv':'timestamp'}});
+    anslagForm=anslagTom();
+    anslagSag('Sparat. Meddelandet visas '+(fran<=nu?'nu':'från '+narKort(fran))+' och tas ned '+narKort(till)+'.');
+  }catch(e){anslagSag('Kunde inte spara: '+felText(e),true);}
+}
+function anslagAndra(id){
+  const a=anslagLista().find(x=>x.id===String(id)); if(!a)return;
+  anslagForm={id:a.id,text:a.text,fran:toLocalDT(a.fran),till:toLocalDT(a.till),msg:'',err:false};
+  if(current==='pist')render();
+}
+function anslagAvbryt(){anslagForm=anslagTom(); if(current==='pist')render();}
+async function anslagBort(id){
+  id=String(id); if(!real||!isAdmin||!ANSLAG_ID.test(id)||!window.pubSkriv)return;
+  if(!tvaTryck('anslag:'+id,()=>{anslagForm.msg='';}))return anslagSag('Ta bort meddelandet? Tryck en gång till.',true);
+  try{await window.pubSkriv('anslag/'+id,null); if(anslagForm.id===id)anslagForm=anslagTom(); anslagSag('Borttaget.');}
+  catch(e){anslagSag('Kunde inte ta bort: '+felText(e),true);}
+}
+function anslagListaHTML(){
+  const L=anslagLista();
+  if(!L.length)return '<p class="muted small" style="margin:12px 0 0">Inga meddelanden.</p>';
+  return `<table class="kron-tab mt-tab" style="margin-top:12px">${L.map(a=>`<tr${a.lage==='slut'?' style="opacity:.55"':''}><td><b>${ANSLAG_LAGE[a.lage]}</b><br>${esc(a.text)}<br><span class="muted small">${narKort(a.fran)} – ${narKort(a.till)}</span></td>
+    <td class="r"><button class="linkbtn" onclick="anslagAndra(${jsArg(a.id)})">Ändra</button> <button class="linkbtn"${armad('anslag:'+a.id)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="anslagBort(${jsArg(a.id)})">${armad('anslag:'+a.id)?'Tryck igen':'Ta bort'}</button></td></tr>`).join('')}</table>`;
+}
+function anslagHTML(){
+  const f=anslagForm;
+  return `<h3>${icon('bell','#7dd3fc',15)} Anslagstavlan</h3>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Korta meddelanden till gästerna. De visas överst på den publika sidan mellan de två tiderna och försvinner sedan av sig själva. Bara administratörer ser den här rutan, men det som skrivs här kan vem som helst läsa.</p>
+    <label for="an_text">Meddelande (högst ${ANSLAG_MAX} tecken)</label>
+    <textarea id="an_text" maxlength="${ANSLAG_MAX}" rows="4" oninput="anslagForm.text=this.value">${esc(f.text)}</textarea>
+    <label for="an_fran">Visas från (tomt betyder nu)</label>
+    <input type="datetime-local" id="an_fran" value="${esc(f.fran)}" onchange="anslagForm.fran=this.value">
+    <label for="an_till">Tas ned</label>
+    <input type="datetime-local" id="an_till" value="${esc(f.till)}" onchange="anslagForm.till=this.value">
+    <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px"><button class="linkbtn fram" onclick="anslagSpara()">${f.id?'Spara ändringen':'Sätt upp'}</button>${f.id?'<button class="linkbtn" onclick="anslagAvbryt()">Avbryt</button>':''}</div>
+    ${f.msg?`<p class="mt-msg ${f.err?'fel':''}">${esc(f.msg)}</p>`:''}
+    <div id="pist_anslag">${anslagListaHTML()}</div>`;
 }
 
 /* ---------- framför maskinen ----------
@@ -4502,7 +4578,7 @@ function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?
 function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(current==='pist')pistRita(); if(current==='map'){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
 function applyPistNat(b){pist.nat=!!b; if(b){pistSand();pubStrackSand();} if(current==='pist')pistRita();}
 // Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
-function pistRensa(){pist=pistTom();pistKo=[];efter=efterTom();pub=pubTom();}
+function pistRensa(){pist=pistTom();pistKo=[];efter=efterTom();pub=pubTom();anslagForm=anslagTom();}
 
 /* ---------- administratören: maskinen och vilka som får mäta ---------- */
 const talTeck=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.').replace('−','-');return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN;};
@@ -4682,6 +4758,7 @@ function pistRita(){
   if(b)b.innerHTML=pistNuHTML();
   if(c)c.innerHTML=pubHTML();
   if(d)d.innerHTML=snotempListaHTML();
+  const an=document.getElementById('pist_anslag'); if(an)an.innerHTML=anslagListaHTML();
 }
 function vPist(){
   if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();
@@ -4713,12 +4790,13 @@ function vPist(){
      <div class="card" id="pistpub">
        <h3>${icon('map','#7dd3fc',15)} Det allmänheten ser</h3>
        <div id="pist_pub">${pubHTML()}</div>
-       <p class="muted small" style="margin:12px 0 0;line-height:1.5">Det här går att läsa utan inloggning: var på spåret maskinen är medan ett pass går (per tio meter, aldrig var telefonen är annars), när det senast spårades och pistades, och snötemperaturen. Inga namn. Bara uppdragen Spåra och Pista räknas som spårat och pistat. Den som inte startar passet syns inte.</p>
+       <p class="muted small" style="margin:12px 0 0;line-height:1.5">Det här går att läsa utan inloggning: var på spåret maskinen är medan ett pass går (per tio meter, aldrig var telefonen är annars), när det senast spårades och pistades, snötemperaturen och anslagen. Inga namn. Bara uppdragen Spåra och Pista räknas som spårat och pistat. Den som inte startar passet syns inte.</p>
      </div>
    </div>
    ${svar}
    ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistsnotemp">${snotempHTML()}</div>`}
    ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistefter">${efterHTML()}</div>`}
+   ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistanslag">${anslagHTML()}</div>`:''}
    ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistadmin">${pistAdminHTML()}</div>`:''}
   </div>`;
 }
@@ -4973,10 +5051,10 @@ window.pistNu = (maskin, data) => {
 /* Den publika delen (/publikt): det enda som går att läsa utan inloggning.
    Reglerna avgör vem som får skriva: bara konton som får mäta. Adresserna
    kontrolleras också här, så att inget annat än maskinens ställe, sträckornas
-   tider och snötemperaturen kan hamna där härifrån. */
+   tider, snötemperaturen och anslagen kan hamna där härifrån. */
 window.pubSkriv = (path, data) => {
   if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
-  if (!/^(maskin\/[a-z0-9-]{1,20}|snotemp\/([1-9]|1[0-9]|20))$/.test(path)) return Promise.reject(new Error('Ogiltig adress'));
+  if (!/^(maskin\/[a-z0-9-]{1,20}|snotemp\/([1-9]|1[0-9]|20)|anslag\/[A-Za-z0-9_-]{1,40})$/.test(path)) return Promise.reject(new Error('Ogiltig adress'));
   const r = fb.dbm.ref(fb.db, 'publikt/' + path);
   return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
 };
@@ -5209,7 +5287,7 @@ if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/nu'), s => window.applyPistNu(s.val()), () => window.applyPistNu(null)),
       // Snödjupet per tio meter spår: drygt tvåhundra små poster, cirka 11 kB.
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/strack'), s => window.applyPistStrack(s.val()), () => window.applyPistStrack(null)),
-      // Det allmänheten ser: maskinens ställe, sträckornas tider och snötemperaturen, drygt 10 kB.
+      // Det allmänheten ser: maskinens ställe, sträckornas tider, snötemperaturen och anslagen, drygt 10 kB.
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'publikt'), s => window.applyPub(s.val()), () => window.applyPub(null, true)),
       fb.dbm.onValue(fb.dbm.ref(fb.db, '.info/connected'), s => window.applyPistNat(s.val() === true))
     ];

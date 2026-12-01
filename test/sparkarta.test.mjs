@@ -478,3 +478,31 @@ test('läget säger hur mycket som är spårat, och att inget är öppet när in
   const forsta = text(dag, { m: 0, hela: false }, true, `{s:900,t:${dag},uppdrag:'spara'}`);
   assert.equal(forsta.klass, 'kor'); assert.match(forsta.rubrik, /ute och drar spår/);
 });
+
+/* ---------- anslagstavlan ---------- */
+
+test('anslagstavlan: bara det som gäller just nu visas, och alltid som text', () => {
+  const s = sida(), H = 3600000, nu = vinter(12, 0);
+  const ur = a => s.varde(`anslagUr(${JSON.stringify(a)},${nu})`);
+  const db = { a2: { text: 'Kaffe och lussekatt i värmestugan 18–20.', fran: nu - H, till: nu + 2 * H, t: 1 }, a1: { text: '  Premiär på torsdag.\nSpåret är öppet 06–22.  ', fran: nu - 2 * H, till: nu + H, t: 1 },
+    a3: { text: 'Kommer i morgon', fran: nu + H, till: nu + 2 * H }, a4: { text: 'Redan nedtaget', fran: nu - 3 * H, till: nu - H }, a5: { text: '   ', fran: nu - H, till: nu + H },
+    a6: { text: 5, fran: nu - H, till: nu + H }, a7: { text: 'Utan sluttid', fran: nu - H }, 'a b': { text: 'Fel nyckel', fran: nu - H, till: nu + H }, a8: null, a9: 'text' };
+  assert.deepEqual(ur(db), [{ id: 'a1', text: 'Premiär på torsdag.\nSpåret är öppet 06–22.', fran: nu - 2 * H, till: nu + H }, { id: 'a2', text: 'Kaffe och lussekatt i värmestugan 18–20.', fran: nu - H, till: nu + 2 * H }], 'det som sattes upp först står överst');
+  // På minuten: det visas från och med starttiden, och är borta på sluttiden.
+  assert.equal(ur({ a: { text: 'x', fran: nu, till: nu + 1 } }).length, 1);
+  assert.equal(ur({ a: { text: 'x', fran: nu - H, till: nu } }).length, 0);
+  assert.equal(ur({ a: { text: 'x', fran: nu + 1, till: nu + H } }).length, 0);
+  // Ett för långt meddelande kortas, och högst fem visas.
+  assert.equal(ur({ a: { text: 'x'.repeat(300), fran: nu - H, till: nu + H } })[0].text.length, 240);
+  assert.equal(ur(Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['a' + i, { text: 'nr ' + i, fran: nu - H + i, till: nu + H }]))).length, 5);
+  for (const tom of [null, {}, 'x', 5]) assert.deepEqual(ur(tom), []);
+  // Kod i ett meddelande förblir text: räkningen rör den inte, och sidan sätter den som text.
+  assert.equal(ur({ a: { text: '<img src=x onerror=alert(1)>', fran: nu - H, till: nu + H } })[0].text, '<img src=x onerror=alert(1)>');
+  assert.match(sidkod, /for\(const a of A\)\{const p=document\.createElement\('p'\); p\.textContent=a\.text; el\.append\(p\);\}/);
+  assert.doesNotMatch(sidkod, /innerHTML[^\n]*\ba\.text/);
+  // Tavlan är gömd när den är tom, och läses samma väg som resten: okänt när databasen inte gått att läsa.
+  assert.match(html, /<section class="anslag" id="anslag" aria-label="Meddelanden från snögruppen" hidden><\/section>\s*<section class="lage" id="lage"/);
+  assert.match(sidkod, /const K=kalla\(\), A=K\?anslagUr\(K\.anslag,Date\.now\(\)\):\[\], nyckel=JSON\.stringify\(A\);/);
+  assert.match(sidkod, /el\.replaceChildren\(\); el\.hidden=!A\.length;/);
+  assert.match(sidkod, /sparatUppdatera\(\); ritaAnslag\(\);/, 'tavlan ritas om med rutorna, så att ett meddelande tas ned när tiden gått ut');
+});

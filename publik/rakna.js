@@ -342,6 +342,20 @@ function snotempUr(snotemp){
     if(/^([1-9]|1[0-9]|20)$/.test(b)&&v&&typeof v==='object')ut.push({c:v.c, t:v.t, brunn:+b});
   return ut;
 }
+/* Anslagen ur /publikt/anslag som gäller just nu: mellan tiden de börjar
+   visas och tiden de tas ned. Texten visas som text, aldrig som kod. Högst
+   fem åt gången, det äldsta först. */
+const ANSLAG_MAX=240;
+function anslagUr(anslag,nu){
+  const ut=[];
+  for(const [id,a] of Object.entries(anslag&&typeof anslag==='object'?anslag:{})){
+    if(!/^[A-Za-z0-9_-]{1,40}$/.test(id)||!a||typeof a.text!=='string'||!Number.isFinite(a.fran)||!Number.isFinite(a.till))continue;
+    const text=a.text.trim().slice(0,ANSLAG_MAX);
+    if(!text||!(a.fran<=nu&&nu<a.till))continue;
+    ut.push({id,text,fran:a.fran,till:a.till});
+  }
+  return ut.sort((x,y)=>x.fran-y.fran||(x.id<y.id?-1:1)).slice(0,5);
+}
 // Det som står i en ruta när databasen inte gått att nå: okänt är inte samma sak som inget.
 const okandRuta=()=>({varde:'Okänt', under:'Uppgiften gick inte att hämta.', gammal:true});
 

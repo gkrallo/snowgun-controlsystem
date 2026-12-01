@@ -36,6 +36,7 @@ läggs ut.
 |---|---|
 | Spåret och höjdprofilen | vår egen inmätning, inskriven i `rakna.js` |
 | Pistmaskinen, spårat, snötemperatur | `/publikt` i Snökolls databas, som förarvyn skriver (`docs/rtk-datamodell.md`) |
+| Anslagen | `/publikt/anslag`, som en administratör skriver i Snökoll |
 | Vädret | prognosen från Open-Meteo för spårets mittpunkt |
 | Kartan | OpenFreeMap (bygger på OpenStreetMap) |
 
@@ -82,6 +83,29 @@ kvar. Sidan vet bara det förarvyn skrivit.
 uppdraget Spåra. Körs passet utan den står det "Inget är spårat" fast
 spåret ligger där. Det finns inget sätt att skriva in en spårning för hand
 än, och inget sätt att säga att spåret är stängt.
+
+## Anslagstavlan
+
+Byggd 1 december efter Kristians "Ja, bygg". Korta meddelanden från
+snögruppen visas överst på sidan, under rubriken "Från snögruppen", från
+den tid de börjar gälla tills de tas ned. Sedan försvinner de av sig
+själva: sidan ritar om tavlan varje halvminut.
+
+- De skrivs i Snökoll, vyn Pist, rutan **Anslagstavlan**, som bara
+  administratörer ser: meddelande (högst 240 tecken), "Visas från" (tomt
+  betyder nu) och "Tas ned". Listan under visar vad som visas nu, vad som
+  kommer och vad som tagits ned, med Ändra och Ta bort.
+- Kortet "Det allmänheten ser" visar de meddelanden som gäller just nu,
+  för alla medlemmar.
+- Texten visas som text, aldrig som kod, både på sidan och i Snökoll.
+  Radbrytningar behålls.
+- **Det som skrivs kan vem som helst läsa**, också innan det börjar visas
+  och efter att det tagits ned (det ligger kvar i databasen tills någon
+  tar bort det). Skriv inga telefonnummer eller namn som inte ska vara
+  offentliga.
+
+Tavlan säger inte att spåret är öppet eller stängt: rubriken om läget
+kommer fortfarande bara ur vad som är spårat.
 
 ## Gamla värden får aldrig se färska ut
 
@@ -147,9 +171,7 @@ klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 - **Vilken snötemperatur som visas** när flera finns: nu den senast mätta.
 - **Hur länge en spårning gäller.** Nu sju dygn.
 - **Spårning inskriven för hand**, för pass som körs utan förarvyn.
-- **En anslagstavla**: korta meddelanden från snögruppen med ett datum då
-  de tas ned (premiären, kaffe i värmestugan, stängt). Kräver en plats i
-  den publika delen, en regel för vem som får skriva, och en ruta i Snökoll.
+- **Vem som får skriva på anslagstavlan.** Nu administratörer.
 
 ## Inte provat
 

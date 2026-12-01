@@ -30,7 +30,7 @@ let vader=null, vaderForsok=0, uppg='farska', uppgT0=Date.now(), sistRutor='';
 // Det som lästs ur den publika delen, och om läsningen går: 'vantar', 'ja' eller 'nej'.
 let pub=null, kontakt='vantar', strom=null;
 // Vad som är spårat just nu (ur sparatUr), eller null när det inte är känt.
-let sparat=null, sistSparat='';
+let sparat=null, sistSparat='', sistAnslag='';
 
 /* ---------- varvet, siffrorna och tabellen ---------- */
 function byggOm(){
@@ -292,7 +292,9 @@ function demoPub(){
   else if(uppg==='hela')marka(0,ANTAL_SEG-1,t-5.5*H);
   else if(uppg==='gamla')marka(0,ANTAL_SEG-1,t-3.2*DYGN);
   const gammalt=uppg==='gamla'||uppg==='inget';
-  return {strack, snotemp:gammalt?{9:{c:-3.5,t:t-30*H}}:{15:{c:-5.1,t:t-6*H},9:{c:-4.5,t:t-5.2*H}}};
+  const anslag={a1:{text:'Premiär på torsdag. Spåret är öppet 06–22.',fran:t-H,till:t+2*DYGN},
+    a2:{text:'På torsdag kväll 18–20 bjuder vi på kaffe och lussekatt i värmestugan.\nKom förbi och träffa våra funktionärer.',fran:t-H/2,till:t+2*DYGN}};
+  return {strack, anslag, snotemp:gammalt?{9:{c:-3.5,t:t-30*H}}:{15:{c:-5.1,t:t-6*H},9:{c:-4.5,t:t-5.2*H}}};
 }
 // Det sidan vet om spårningen och snötemperaturen: ur den publika delen, eller påhittat i exempelläget. null när databasen inte gått att läsa än.
 const kalla=()=>DEMO?demoPub():pub;
@@ -317,9 +319,21 @@ async function vaderHamta(){
   try{const r=await fetch(VADER_URL,{cache:'no-store'}); if(r.ok){const v=vaderUrSvar(await r.json()); if(v)vader=v;}}catch(e){}
   ritaRutor();
 }
+/* Anslagstavlan: meddelanden från snögruppen som gäller just nu. Texten
+   sätts som text (textContent), så att inget i ett meddelande kan bli kod. */
+function ritaAnslag(){
+  const K=kalla(), A=K?anslagUr(K.anslag,Date.now()):[], nyckel=JSON.stringify(A);
+  if(nyckel===sistAnslag)return; sistAnslag=nyckel;
+  const el=$('anslag'); el.replaceChildren(); el.hidden=!A.length;
+  if(!A.length)return;
+  const r=document.createElement('h2'); r.textContent='Från snögruppen';
+  if(DEMO){const m=document.createElement('i'); m.className='pah'; m.textContent='påhittat'; r.append(' ',m);}
+  el.append(r);
+  for(const a of A){const p=document.createElement('p'); p.textContent=a.text; el.append(p);}
+}
 function ritaRutor(){
   // Går databasen inte att läsa står det "Okänt": det är inte samma sak som att inget är registrerat.
-  sparatUppdatera();
+  sparatUppdatera(); ritaAnslag();
   const nu=Date.now(), U=uppgifter(nu), ok=okandRuta(), kt=kontaktText();
   const R=[['Senast spårat',U?senastRuta(U.sparat,nu):ok,DEMO],['Väder nu',vaderRuta(vader,nu),false],['Snötemperatur',U?snotempRuta(U.sno,nu):ok,DEMO]];
   const nyckel=JSON.stringify([R,kt]); if(nyckel===sistRutor)return; sistRutor=nyckel;

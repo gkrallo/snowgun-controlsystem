@@ -234,6 +234,17 @@
           "t": { ".validate": "newData.isNumber() && newData.val() === now" },
           "$annat": { ".validate": false }
         }
+      },
+      "anslag": {
+        "$id": {
+          ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+          ".validate": "$id.matches(/^[A-Za-z0-9_-]{1,40}$/) && newData.hasChildren(['text', 'fran', 'till', 't']) && newData.child('till').val() > newData.child('fran').val()",
+          "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 240" },
+          "fran": { ".validate": "newData.isNumber() && newData.val() > 1735689600000 && newData.val() < now + 31622400000" },
+          "till": { ".validate": "newData.isNumber() && newData.val() > 1735689600000 && newData.val() < now + 31622400000" },
+          "t":    { ".validate": "newData.isNumber() && newData.val() === now" },
+          "$annat": { ".validate": false }
+        }
       }
     },
 

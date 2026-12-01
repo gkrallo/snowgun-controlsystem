@@ -834,3 +834,71 @@ test('publikt: en medlem som tagits bort ur medlemslistan skriver inte längre i
   await far(satt('publikt/snotemp/4', MEDLEM, snotemp()), 'medlemmen skriver igen');
   await far(satt('publikt/maskin/pb100', MASKIN, stalle()), 'den fasta enheten går som förut');
 });
+
+/* ---------- anslagstavlan (/publikt/anslag) ----------
+   Meddelanden från snögruppen till gästerna. Alla läser, bara
+   administratörer skriver. */
+
+const anslag = (x = {}) => Object.assign({ text: 'Premiär på torsdag. Spåret är öppet 06–22.', fran: NU - 60000, till: NU + 2 * 86400e3, t: SV }, x);
+
+test('anslagstavlan: administratörer sätter upp, ändrar och tar ned, och alla läser', async () => {
+  await saMaskiner();
+  await far(satt('pist/konton/uid-medlem', ADMIN, 'pb100'), 'en medlem som får mäta');
+  await far(satt('publikt/anslag/a1', ADMIN, anslag()), 'administratören sätter upp ett meddelande');
+  const a = (await far(las('publikt/anslag/a1', null), 'vem som helst läser det')).val;
+  assert.ok(a.text.startsWith('Premiär') && Math.abs(a.t - Date.now()) < 60000, JSON.stringify(a));
+  assert.deepEqual(Object.keys(a).sort(), ['fran', 't', 'text', 'till'], 'inget om vem som skrev');
+  await far(satt('publikt/anslag/a1', ADMIN, anslag({ text: 'Premiär på torsdag, från klockan 06.' })), 'administratören ändrar det');
+  await far(satt('publikt/anslag/a2', ADMIN, anslag({ text: 'x'.repeat(240), fran: NU + 86400e3 })), 'ett på 240 tecken som börjar visas i morgon');
+  // Ingen annan skriver: inte den som får mäta, inte maskinen, inte bryggan.
+  for (const [vem, tok] of [['utan inloggning', null], ['en utomstående', UTANFOR], ['en medlem som får mäta', MEDLEM], ['en annan medlem', ANNAN], ['maskinen', MASKIN], ['bryggan', BRYGGAN], ['ett okänt lösenordskonto', OKANT], ['en administratör med obekräftad adress', token('uid-admin', 'admin@example.com', { email_verified: false })]]) {
+    await nekas(satt('publikt/anslag/a3', tok, anslag()), vem + ' sätter upp ett meddelande');
+    await nekas(satt('publikt/anslag/a1/text', tok, 'kapat'), vem + ' ändrar ett meddelande');
+    await nekas(tabort('publikt/anslag/a1', tok), vem + ' tar ned ett meddelande');
+    await far(las('publikt/anslag', tok), vem + ' läser tavlan');
+  }
+  // Bara de fyra fälten, med rimliga värden.
+  const fel = { 'tom text': { text: '' }, '241 tecken': { text: 'x'.repeat(241) }, 'text som tal': { text: 5 }, 'tas ned innan det visas': { fran: NU, till: NU - 1 }, 'samma tid': { fran: NU, till: NU },
+    'egen klocka': { t: NU - 3600e3 }, 'ett namn': { namn: 'Kalle' }, 'vem som skrev': { uid: 'uid-admin' }, 'tas ned om två år': { till: NU + 2 * 366 * 86400e3 },
+    'tider i sekunder': { fran: SEK - 60, till: SEK + 3600 }, 'starttid i sekunder': { fran: SEK - 60 }, 'tid som text': { till: 'i morgon' }, 'börjar om två år': { fran: NU + 2 * 366 * 86400e3, till: NU + 2 * 366 * 86400e3 + 1 } };
+  for (const [vad, x] of Object.entries(fel)) await nekas(satt('publikt/anslag/a3', ADMIN, anslag(x)), vad);
+  for (const bort of ['text', 'fran', 'till', 't']) { const d = anslag(); delete d[bort]; await nekas(satt('publikt/anslag/a3', ADMIN, d), 'utan ' + bort); }
+  await nekas(satt('publikt/anslag/a3', ADMIN, 'Premiär på torsdag'), 'bara en text');
+  for (const id of [ELAK, 'a b', 'a=b', 'x'.repeat(41)]) await nekas(satt('publikt/anslag/' + id, ADMIN, anslag()), 'id:t ' + id);
+  // Ett meddelande som redan tagits ned går att spara (för att rätta det), och att ta bort.
+  await far(satt('publikt/anslag/a4', ADMIN, anslag({ fran: NU - 2 * 86400e3, till: NU - 86400e3 })), 'ett som redan gått ut');
+  await far(tabort('publikt/anslag/a4', ADMIN), 'administratören tar bort det');
+  await far(tabort('publikt/anslag/a1', ADMIN), 'och tar ned det första');
+  assert.deepEqual(Object.keys((await las('publikt/anslag', null)).val), ['a2']);
+});
+
+test('anslagstavlan: det appen skriver godtas av reglerna, och den publika sidan visar det', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  const app = laddaApp(), skrivet = [];
+  app.ctx.pubSkriv = (p, d) => { skrivet.push([p, d && JSON.parse(JSON.stringify(d))]); return Promise.resolve(); };
+  app.kor('setAdmin(true,"admin@example,com")');
+  app.kor('applyPub')({});
+  const imorgon = app.kor('toLocalDT')(Date.now() + 86400e3);
+  app.kor(`anslagForm.text=${JSON.stringify('Premiär på torsdag.\nSpåret är öppet 06–22. <b>Välkomna!</b>')};anslagForm.till=${JSON.stringify(imorgon)}`);
+  await app.kor('anslagSpara()');
+  assert.equal(skrivet.length, 1, app.kor('anslagForm.msg'));
+  const [adress, data] = skrivet[0];
+  await nekas(satt('publikt/' + adress, MEDLEM, data), 'en medlem skickar samma meddelande');
+  await nekas(satt('publikt/' + adress, null, data), 'någon utan inloggning skickar samma meddelande');
+  await far(satt('publikt/' + adress, ADMIN, data), 'administratörens meddelande, som appen skrev det');
+  // Den publika sidan läser tavlan med sin egen räkning (publik/rakna.js).
+  const tavla = (await far(las('publikt/anslag', null), 'läsa tavlan utan inloggning')).val;
+  const vm = await import('node:vm'), sidan = { Intl, Math, console };
+  vm.createContext(sidan); vm.runInContext(fs.readFileSync(new URL('../publik/rakna.js', import.meta.url), 'utf8'), sidan);
+  const pa = k => JSON.parse(vm.runInContext(`JSON.stringify(${k})`, sidan));
+  const visas = pa(`anslagUr(${JSON.stringify(tavla)},${Date.now() + 1000})`);
+  assert.deepEqual(visas.map(a => a.text), ['Premiär på torsdag.\nSpåret är öppet 06–22. <b>Välkomna!</b>'], 'texten kommer fram som den skrevs, och visas som text');
+  assert.deepEqual(pa(`anslagUr(${JSON.stringify(tavla)},${Date.now() + 2 * 86400e3})`), [], 'i övermorgon är det nedtaget');
+  // Appen läser tillbaka det och tar bort det.
+  app.kor('applyPub')({ anslag: tavla });
+  const id = adress.split('/')[1];
+  await app.kor(`anslagBort(${JSON.stringify(id)})`); await app.kor(`anslagBort(${JSON.stringify(id)})`);
+  assert.deepEqual(skrivet[1], [adress, null]);
+  await far(tabort('publikt/' + adress, ADMIN), 'administratören tar ned det');
+  assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
+});

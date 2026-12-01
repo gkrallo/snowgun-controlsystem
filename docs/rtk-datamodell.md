@@ -115,6 +115,7 @@ står där bara det som ska synas.
 | `maskin/{maskin}` | Vilken sträcka maskinen är på just nu | Den som mäter åt maskinen, skrivs över | Alla |
 | `strack/{nr}/spara`, `…/pista` | När sträckan senast spårades och pistades | Den som får mäta, bara nyare tider | Alla |
 | `snotemp/{brunn}` | Senaste snötemperaturen vid brunnen | Den som får mäta, skrivs över | Alla |
+| `anslag/{id}` | Meddelanden från snögruppen till gästerna | Administratörer | Alla |
 
 - **`maskin/pb100`**: `{ t, uppdrag, seg }`. `seg` är sträckans nummer, samma
   tio meter som i `pist/strack`. Aldrig latitud och longitud, inget namn,
@@ -140,6 +141,16 @@ står där bara det som ska synas.
   skriver över den gamla, och en felskriven går att ta bort (den som får
   mäta, eller en administratör). En sida som visar snötemperaturen ska ta
   den senast mätta och bara om den är från senaste dygnet.
+- **`anslag/a1mxyz`**: `{ text, fran, till, t }`. Anslagstavlan (Kristian,
+  1 december: premiären, kaffe i värmestugan). `text` är högst 240 tecken,
+  `fran` och `till` är när meddelandet börjar visas och när det tas ned
+  (millisekunder, `till` efter `fran`, högst ett år fram), och `t` är
+  molnets klocka när det skrevs. Inget om vem som skrev. Bara
+  administratörer skriver, ändrar och tar bort: varken den som får mäta
+  eller maskinens konto. Skrivs i rutan Anslagstavlan i vyn Pist. Den
+  publika sidan visar de meddelanden som gäller just nu, högst fem, det
+  äldsta först, och alltid som text. Ett meddelande som gått ut ligger kvar
+  i databasen tills en administratör tar bort det, men visas inte.
 
 ### Varför det ser ut så
 

@@ -35,7 +35,7 @@
   VAR UPPGIFTERNA KOMMER IFRÅN
   - Spåret och höjdprofilen: vår egen inmätning (rakna.js, som
     test/sparkarta-data.mjs fyller ur app/barmark.json).
-  - Pistmaskinen, spårat och snötemperatur: den publika delen av
+  - Pistmaskinen, spårat, snötemperatur och anslagen: den publika delen av
     Snökolls databas (/publikt), som förarvyn skriver. Sidan läser, loggar
     inte in och skriver ingenting.
   - Vädret: prognosen från Open-Meteo för spårets mittpunkt.
@@ -88,6 +88,12 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 .klubb h1{margin:2px 0 0;font-size:1.75rem;line-height:1.1;letter-spacing:-.01em}
 .proto{flex:0 0 auto;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border-radius:999px;
   background:var(--varnbg);border:1px solid #d9770688;color:var(--varn);text-align:center;line-height:1.3;max-width:11em}
+
+/* ---------- anslagstavlan ---------- */
+.anslag{padding:14px 16px;border-radius:16px;background:var(--yta);border:1px solid var(--kant);border-left:5px solid var(--spar)}
+.anslag h2{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 6px;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dov);font-weight:700}
+.anslag p{margin:0;font-size:1.02rem;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+.anslag p+p{margin-top:10px;padding-top:10px;border-top:1px solid var(--kant)}
 
 /* ---------- läget just nu ---------- */
 .lage{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--yta);border:1px solid var(--kant)}
@@ -209,6 +215,7 @@ footer a{color:inherit}
     <span class="proto" id="exempel" hidden>Exempeldata</span>
   </header>
 
+  <section class="anslag" id="anslag" aria-label="Meddelanden från snögruppen" hidden></section>
   <section class="lage" id="lage" aria-live="polite"></section>
   <section class="rutor" id="rutor" aria-label="Senaste spårning, väder och snötemperatur"></section>
   <p class="kontakt" id="kontakt" role="status" hidden></p>
