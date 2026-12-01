@@ -157,7 +157,7 @@ test('sidan är ett förslag: påhittat är märkt, inget skrivs och inget ligge
   assert.deepEqual([...html.matchAll(/localStorage\.setItem\((\w+)/g)].map(m => m[1]), ['LAGER']);
   // Platser vars läge är en gissning är märkta, och sidan säger det.
   const s = sida(), P = s.varde('PLATSER');
-  assert.deepEqual(P.filter(p => !p.osaker).map(p => p.id), ['start'], 'bara brunn 6 är inmätt');
+  assert.deepEqual(P.filter(p => p.osaker).map(p => p.id), ['parkering', 'radavy'], 'det som inte är inmätt eller utpekat av Kristian är märkt');
   assert.match(html, /Ungefärligt läge/); assert.match(html, /Ungefärliga lägen/);
   assert.equal(s.varde('GENVAG').osaker, true);
   // Startsidan för förslagen länkar hit.

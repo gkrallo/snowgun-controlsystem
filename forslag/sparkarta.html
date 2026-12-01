@@ -21,9 +21,9 @@
   RIKTIGT: spåret (appens TRACK) och höjdprofilen, som räknas ur vår egen
   inmätning av marken (app/barmark.json) av test/sparkarta-data.mjs.
   PÅHITTAT: pistmaskinen. Den körs av knapparna "Prova lägena" längst ner.
-  UNGEFÄRLIGT, ska bekräftas av Kristian: var värmestugan, parkeringen,
-  Rådåsgården och Råda Vy ligger, och var genvägen går. De är märkta
-  osaker:true nedan. Öppna sidan med ?placera i adressen för att dra dem
+  UNGEFÄRLIGT, ska bekräftas av Kristian: var parkeringen och Råda Vy
+  ligger, och var genvägen går. De är märkta osaker:true nedan.
+  Värmestugan och Rådåsgården pekade han ut 1 december. Öppna sidan med ?placera i adressen för att dra dem
   rätt och kopiera lägena.
 
   Sidan loggar inte in och skriver ingenting någonstans.
@@ -231,12 +231,14 @@ const SPARDATA={"geoid":33.28,"steg":10,"linje":[[58.506845,13.08698],[58.506848
 /* DATA-END */
 
 /* Platserna. osaker:true betyder att läget är en gissning ur flygbilden
-   eller OpenStreetMap och ska bekräftas (dra dem rätt med ?placera). */
+   eller OpenStreetMap och ska bekräftas (dra dem rätt med ?placera).
+   Värmestugan (pistmaskingaraget) och Rådåsgården ligger där Kristian pekade
+   ut dem på kartan 1 december. */
 const PLATSER=[
   {id:'start', namn:'Start och mål', text:'Vid brunn 6.', lat:58.5031421, lon:13.0880276, ikon:'flagga'},
-  {id:'stuga', namn:'Värmestuga och toalett', text:'I samma byggnad som pistmaskingaraget.', lat:58.503865, lon:13.086598, ikon:'hus', osaker:true},
-  {id:'parkering', namn:'Parkering', text:'Stora ytan vid pistmaskingaraget.', lat:58.503636, lon:13.086201, ikon:'p', osaker:true},
-  {id:'radasgarden', namn:'Rådåsgården', text:'LVSK:s klubbstuga. Dusch, omklädningsrum och bastu.', lat:58.506413, lon:13.078243, ikon:'dusch', osaker:true},
+  {id:'stuga', namn:'Värmestuga och toalett', text:'I samma byggnad som pistmaskingaraget.', lat:58.5034296, lon:13.0877233, ikon:'hus'},
+  {id:'parkering', namn:'Parkering', text:'Stora ytan vid pistmaskingaraget.', lat:58.503277, lon:13.087357, ikon:'p', osaker:true},
+  {id:'radasgarden', namn:'Rådåsgården', text:'LVSK:s klubbstuga. Dusch, omklädningsrum och bastu.', lat:58.4978707, lon:13.0894464, ikon:'dusch'},
   {id:'radavy', namn:'Råda Vy', text:'Utkiksplats.', lat:58.499282, lon:13.090056, ikon:'utsikt', osaker:true},
 ];
 /* Genvägen i norra vändslingan: mellan spårets två ben, så att man slipper
@@ -720,7 +722,7 @@ function ritaChips(){
   }
 }
 $('fot').innerHTML='<b>Riktigt:</b> spåret och höjdprofilen. <b>Påhittat:</b> pistmaskinen. <b>Ungefärliga lägen</b> (streckad kant, ska bekräftas): '
-  +'värmestugan, parkeringen, Rådåsgården, Råda Vy och genvägen. Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
+  +'parkeringen, Råda Vy och genvägen. Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
   +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap), flygbilden från Esri.';
 
 placeraLas();

@@ -153,12 +153,16 @@ https://snoprognos--forslag-j8293s4x.web.app/sparkarta.html (gäller till
 och startsidan är samma filer som i repot, kartan och profilen visas, och
 snow.pettersson.app är orörd (ingen `sparkarta.html` där).
 
+**Utpekat av Kristian 1 december** (kartlänkar): pistmaskingaraget med
+värmestuga och toalett ligger intill spåret strax norr om brunn 6, och
+Rådåsgården ligger söder om spåret, cirka 250 m söder om brunn 1. Min
+första gissning för Rådåsgården, byggnaden 560 m väster om spåret, var fel.
+
 **Lägen som är gissade** och ska bekräftas av Kristian (streckad kant på
-kartan, `osaker:true` i sidan): värmestugan och parkeringen (byggnaden och
-grusplanen väster om spåret vid brunn 6, ur flygbilden), Rådåsgården
-(byggnaden 560 m väster om spåret, den enda OpenStreetMap har där), Råda Vy
-(utsiktsplatsen i OpenStreetMap, sydost om brunn 1) och genvägen (rakt över
-halsen på norra slingan, där barmarken har mätt mark mellan benen). Med
+kartan, `osaker:true` i sidan): parkeringen (grusplanen väster om
+garaget, ur flygbilden), Råda Vy (utsiktsplatsen i OpenStreetMap, sydost om
+brunn 1) och genvägen (rakt över halsen på norra slingan, där barmarken
+har mätt mark mellan benen). Med
 `?placera` i adressen går märkena att dra rätt, och lägena att kopiera.
 
 **Att bestämma (Kristian):**
