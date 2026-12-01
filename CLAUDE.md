@@ -495,8 +495,11 @@ de gamla exempelsiffrorna.
   `pist-mobil.html` (förslag 2, med uppdrag och pass), `planering.html`
   (förslag 3, när ska vi schakta, pista och spåra, efter SLF:s handbok),
   `sparkarta.html` (förslag 5, spårkarta med höjdprofil för gästerna,
-  1 december; platsernas lägen är gissade tills Kristian bekräftat dem) och
-  startsidan `forslag.html`. **Ligger inte under `app/` och läggs aldrig på
+  1 december; platsernas lägen och åkriktningen är bekräftade av Kristian)
+  och startsidan `forslag.html`. Kristian bestämde 1 december att
+  pistmaskinen får visas för allmänheten (den som inte vill synas startar
+  inte GPS:en) och att snötemperaturen rapporteras från förarnas vyer;
+  inget av det är byggt (`docs/forslag-forarvy.md`). **Ligger inte under `app/` och läggs aldrig på
   snow.pettersson.app** (Kristian, 28 november): bara på förhandslänken, med
   `firebase hosting:channel:deploy forslag --expires 30d --config
   firebase.forslag.json` (`docs/forslag-forarvy.md`). Skriver inget till

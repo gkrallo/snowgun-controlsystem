@@ -238,10 +238,12 @@ test('sidan är ett förslag: påhittat är märkt, inget skrivs och inget ligge
   assert.doesNotMatch(html, /\b(alert|confirm|prompt)\(/, 'inga inbyggda frågerutor');
   // Det enda som sparas är placeringsläget, i den egna webbläsaren.
   assert.deepEqual([...html.matchAll(/localStorage\.setItem\((\w+)/g)].map(m => m[1]), ['LAGER']);
-  // Platser vars läge är en gissning är märkta, och sidan säger det.
+  // Alla lägen är utpekade eller bekräftade av Kristian (Råda Vy sist, 1 december),
+  // så inget är märkt som gissat. En plats som läggs till på en gissning ska märkas.
   const s = sida(), P = s.varde('PLATSER');
-  assert.deepEqual(P.filter(p => p.osaker).map(p => p.id), ['radavy'], 'det som inte är inmätt eller utpekat av Kristian är märkt');
-  assert.match(html, /Ungefärligt läge\./); assert.match(html, /Ungefärligt läge<\/b> \(streckad kant/);
+  assert.deepEqual(P.filter(p => p.osaker).map(p => p.id), [], 'inget läge är en gissning längre');
+  assert.match(html, /p\.osaker\?' Ungefärligt läge\.'/, 'märkningen finns kvar för nya platser');
+  assert.doesNotMatch(html, /ska bekräftas/, 'sidan säger inte längre att något väntar på besked');
   assert.equal(s.kor('!!GENVAG.osaker'), false, 'genvägen bekräftades av Kristian 1 december');
   // Startsidan för förslagen länkar hit.
   assert.match(fs.readFileSync(new URL('forslag/forslag.html', rot), 'utf8'), /href="\.\/sparkarta\.html"/);

@@ -24,23 +24,27 @@
   hämtar själv från Open-Meteo (samma punkt som Körfönster i Snökoll).
   PÅHITTAT: pistmaskinen, när det senast spårades och pistades, och
   snötemperaturen. De körs av knapparna "Prova lägena" längst ner.
-  UNGEFÄRLIGT, ska bekräftas av Kristian: var Råda Vy ligger. Den är märkt
-  osaker:true nedan. Värmestugan och Rådåsgården pekade han ut 1 december,
-  och parkeringen och genvägen bekräftade han samma dag. Öppna sidan med ?placera i adressen för att dra dem
-  rätt och kopiera lägena.
+  LÄGENA är Kristians: värmestugan och Rådåsgården pekade han ut 1 december,
+  och parkeringen, genvägen och Råda Vy bekräftade han samma dag. En plats
+  som läggs till på en gissning märks osaker:true nedan. Öppna sidan med
+  ?placera i adressen för att dra märkena och kopiera lägena.
 
   Sidan loggar inte in och skriver ingenting någonstans.
 
-  ATT BESTÄMMA (Kristian)
-  - Pistmaskinen för allmänheten. Beslutet 28 november för den publika delen
-    (/publikt, förslag 4) var "ingen maskin i realtid". Det här förslaget
-    visar hur det skulle se ut om det ändras: bara var på spåret maskinen är,
-    per tio meter, utan namn, och aldrig utanför spåret (förarvyn skickar
-    redan inget läge mer än 60 m från spårlinjen). Ungefär:
+  BESTÄMT (Kristian, 1 december)
+  - Pistmaskinen får visas för allmänheten. Det ändrar beslutet 28 november
+    för den publika delen (/publikt, förslag 4), som var "ingen maskin i
+    realtid". Den som inte vill synas startar inte GPS:en. Här visas bara
+    var på spåret maskinen är, per tio meter, utan namn, och aldrig utanför
+    spåret (förarvyn skickar redan inget läge mer än 60 m från spårlinjen).
+    Ungefär:
       /publikt/maskin   {seg, t, uppdrag}
     Inget är byggt, och inga regler är skrivna.
-  - Åkriktningen och åt vilket håll varvet börjar vid brunn 6. Här följer
-    det spårlinjens ordning: söderut först.
+  - Snötemperaturen rapporteras från pistmaskinförarnas vyer. Inget är byggt.
+  - Åkriktningen stämmer: varvet börjar söderut från brunn 6, som
+    spårlinjens ordning.
+
+  ATT BESTÄMMA (Kristian)
   - Kartunderlaget. Kartan kommer från OpenFreeMap (fri att använda, bygger
     på OpenStreetMap). Flygbilden är Esris, och om den får ligga på en publik
     sida är inte kontrollerat.
@@ -249,15 +253,16 @@ const SPARDATA={"geoid":33.28,"steg":10,"linje":[[58.506845,13.08698],[58.506848
 /* DATA-END */
 
 /* Platserna. osaker:true betyder att läget är en gissning ur flygbilden
-   eller OpenStreetMap och ska bekräftas (dra dem rätt med ?placera).
-   Värmestugan (pistmaskingaraget) och Rådåsgården ligger där Kristian pekade
-   ut dem på kartan 1 december, och parkeringen bekräftade han samma dag. */
+   eller OpenStreetMap (streckad kant, "Ungefärligt läge"); ingen plats är
+   det nu. Värmestugan (pistmaskingaraget) och Rådåsgården ligger där
+   Kristian pekade ut dem på kartan 1 december, och parkeringen och Råda Vy
+   bekräftade han samma dag. */
 const PLATSER=[
   {id:'start', namn:'Start och mål', text:'Vid brunn 6.', lat:58.5031421, lon:13.0880276, ikon:'flagga'},
   {id:'stuga', namn:'Värmestuga och toalett', text:'I samma byggnad som pistmaskingaraget.', lat:58.5034296, lon:13.0877233, ikon:'hus'},
   {id:'parkering', namn:'Parkering', text:'Stora ytan vid pistmaskingaraget.', lat:58.503277, lon:13.087357, ikon:'p'},
   {id:'radasgarden', namn:'Rådåsgården', text:'LVSK:s klubbstuga. Dusch, omklädningsrum och bastu.', lat:58.4978707, lon:13.0894464, ikon:'dusch'},
-  {id:'radavy', namn:'Råda Vy', text:'Utkiksplats.', lat:58.499282, lon:13.090056, ikon:'utsikt', osaker:true},
+  {id:'radavy', namn:'Råda Vy', text:'Utkiksplats.', lat:58.499282, lon:13.090056, ikon:'utsikt'},
 ];
 /* Genvägen i norra vändslingan: mellan spårets två ben, så att man slipper
    backen ned och upp. Ändarna läggs på närmaste ställe på spårlinjen. */
@@ -857,8 +862,8 @@ function ritaChips(){
   }
 }
 $('fot').innerHTML='<b>Riktigt:</b> spåret, höjdprofilen och vädret (prognos från <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>). '
-  +'<b>Påhittat:</b> pistmaskinen, senaste spårning och pistning, och snötemperaturen. <b>Ungefärligt läge</b> (streckad kant, ska bekräftas): '
-  +'Råda Vy. Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
+  +'<b>Påhittat:</b> pistmaskinen, senaste spårning och pistning, och snötemperaturen. '
+  +'Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
   +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap), flygbilden från Esri.';
 
 placeraLas();

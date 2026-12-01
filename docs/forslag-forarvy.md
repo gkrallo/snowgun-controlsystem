@@ -181,29 +181,36 @@ värmestuga och toalett ligger intill spåret strax norr om brunn 6, och
 Rådåsgården ligger söder om spåret, cirka 250 m söder om brunn 1. Min
 första gissning för Rådåsgården, byggnaden 560 m väster om spåret, var fel.
 
-**Gissat läge** som ska bekräftas av Kristian (streckad kant på kartan,
-`osaker:true` i sidan): Råda Vy (utsiktsplatsen i OpenStreetMap, sydost om
-brunn 1). Parkeringen (grusplanen väster om garaget, ur flygbilden) och
-genvägen (rakt över halsen på norra slingan, där barmarken har mätt mark
-mellan benen) bekräftade Kristian 1 december. Med
-`?placera` i adressen går märkena att dra rätt, och lägena att kopiera.
+**Bekräftat av Kristian 1 december:** parkeringen (grusplanen väster om
+garaget, ur flygbilden), genvägen (rakt över halsen på norra slingan, där
+barmarken har mätt mark mellan benen), Råda Vy (utsiktsplatsen i
+OpenStreetMap, sydost om brunn 1) och åkriktningen (varvet börjar söderut
+från brunn 6, som spårlinjens ordning). Inget läge är en gissning längre.
+En plats som läggs till på en gissning märks `osaker:true` i sidan och får
+streckad kant. Med `?placera` i adressen går märkena att dra, och lägena
+att kopiera.
+
+**Bestämt av Kristian 1 december:**
+
+- **Pistmaskinen får visas för allmänheten.** Det ändrar beslutet
+  28 november för `/publikt`, som var "ingen maskin i realtid". Den som
+  inte vill synas startar inte GPS:en. Förslaget visar bara var på spåret
+  maskinen är, per tio meter, utan namn, och aldrig utanför spåret. Ungefär
+  `/publikt/maskin = {seg, t, uppdrag}`. Inget är byggt och inga regler
+  skrivna. Följden av valet: den som kör utan GPS lämnar inte heller någon
+  tid för "senast spårat" eller något snödjup, eftersom allt det kommer ur
+  samma pass.
+- **Snötemperaturen rapporteras från pistmaskinförarnas vyer.** Inget är
+  byggt. Det behövs ett fält i förarvyn (temperatur och brunn), en plats i
+  databasen och en regel för vem som får skriva. Sidan visar en mätning,
+  den senast mätta; om det i stället ska vara den kallaste eller en viss
+  brunn är inte bestämt.
 
 **Att bestämma (Kristian):**
 
-- **Pistmaskinen för allmänheten.** Beslutet 28 november för `/publikt` var
-  "ingen maskin i realtid". Förslaget visar hur det skulle se ut om det
-  ändras: bara var på spåret maskinen är, per tio meter, utan namn, och
-  aldrig utanför spåret. Ungefär `/publikt/maskin = {seg, t, uppdrag}`.
-  Inget är byggt och inga regler skrivna. Förarna bör få säga sitt först.
-- **Snötemperaturen.** Inget finns byggt för att rapportera den. Det
-  behövs ett fält i förarvyn (temperatur och brunn), en plats i databasen
-  och en regel för vem som får skriva. Om flera mätningar finns visar sidan
-  den senaste; ska det i stället vara den kallaste, eller en viss brunn?
 - **Vädret.** Sidan visar prognosen, inte kanonernas givare, eftersom den
   publika delen inte ska innehålla något från styrsystemet. Snökoll självt
   litar mer på givarna än på prognosen.
-- **Åkriktningen**, och åt vilket håll varvet börjar vid brunn 6. Sidan
-  följer spårlinjens ordning: söderut först.
 - **Kartunderlaget.** OpenFreeMap är fritt att använda. Om Esris flygbild
   får ligga på en publik sida är inte kontrollerat.
 - **Hur sidan hör ihop med förslag 4** (spårläget med 3D-bilden), som
