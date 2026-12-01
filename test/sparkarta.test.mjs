@@ -64,6 +64,22 @@ test('med genvägen: kortare, mindre stigning, och biten i slingan hoppas över'
   assert.ok(Math.abs(s.kor(`dForS(varv(true),${G.s0}-1)`) - (G.langd - 1)) < 1e-6);
 });
 
+test('genvägen i profilen: en linje över dalen på hela varvet, och genvägen själv på det korta', () => {
+  const s = sida(), H = s.varde('varv(false)'), G = s.varde('varv(true)');
+  const pH = s.varde('genvagIProfil(varv(false),varv(true))'), pG = s.varde('genvagIProfil(varv(true),varv(true))');
+  // Hela varvet: linjen börjar och slutar på profilen, och spänner över biten som genvägen hoppar över.
+  assert.ok(Math.abs((pH.d1 - pH.d0) - G.gv.len - (H.langd - G.langd)) < 1e-6, 'linjen täcker det överhoppade');
+  assert.ok(Math.abs(pH.h0 - s.kor(`vidD(varv(false),${pH.d0}).h`)) < 1e-9 && Math.abs(pH.h1 - s.kor(`vidD(varv(false),${pH.d1}).h`)) < 1e-9);
+  // Varvets lägsta punkt, dalen, ligger under linjen.
+  const lagst = H.P.reduce((a, p) => p.j < a.j ? p : a);
+  assert.ok(lagst.d > pH.d0 && lagst.d < pH.d1, 'dalen ligger mellan ändarna');
+  assert.ok(lagst.j < Math.min(pH.h0, pH.h1) - 4, 'linjen går över dalen, inte genom den');
+  // Varvet med genvägen: märket står på genvägen, som är kort.
+  assert.ok(Math.abs((pG.d1 - pG.d0) - G.gv.len) < 1e-6);
+  for (const p of G.P.filter(p => p.d > pG.d0 && p.d < pG.d1)) assert.equal(p.g, true, 'punkten vid ' + p.d + ' hör till genvägen');
+  assert.ok(G.P.filter(p => p.g).length >= 2);
+});
+
 test('backarna: lutning, höjdskillnad och brantaste 50 meter', () => {
   const s = sida();
   // 200 m plant, 150 m uppför 4 % med 50 m på 10 % i mitten, plant, 100 m utför 8 %, en knöl på en meter, 300 m svagt uppför (1 %).
@@ -157,9 +173,9 @@ test('sidan är ett förslag: påhittat är märkt, inget skrivs och inget ligge
   assert.deepEqual([...html.matchAll(/localStorage\.setItem\((\w+)/g)].map(m => m[1]), ['LAGER']);
   // Platser vars läge är en gissning är märkta, och sidan säger det.
   const s = sida(), P = s.varde('PLATSER');
-  assert.deepEqual(P.filter(p => p.osaker).map(p => p.id), ['parkering', 'radavy'], 'det som inte är inmätt eller utpekat av Kristian är märkt');
-  assert.match(html, /Ungefärligt läge/); assert.match(html, /Ungefärliga lägen/);
-  assert.equal(s.varde('GENVAG').osaker, true);
+  assert.deepEqual(P.filter(p => p.osaker).map(p => p.id), ['radavy'], 'det som inte är inmätt eller utpekat av Kristian är märkt');
+  assert.match(html, /Ungefärligt läge\./); assert.match(html, /Ungefärligt läge<\/b> \(streckad kant/);
+  assert.equal(s.kor('!!GENVAG.osaker'), false, 'genvägen bekräftades av Kristian 1 december');
   // Startsidan för förslagen länkar hit.
   assert.match(fs.readFileSync(new URL('forslag/forslag.html', rot), 'utf8'), /href="\.\/sparkarta\.html"/);
 });

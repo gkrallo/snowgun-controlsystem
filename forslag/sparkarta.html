@@ -21,9 +21,9 @@
   RIKTIGT: spåret (appens TRACK) och höjdprofilen, som räknas ur vår egen
   inmätning av marken (app/barmark.json) av test/sparkarta-data.mjs.
   PÅHITTAT: pistmaskinen. Den körs av knapparna "Prova lägena" längst ner.
-  UNGEFÄRLIGT, ska bekräftas av Kristian: var parkeringen och Råda Vy
-  ligger, och var genvägen går. De är märkta osaker:true nedan.
-  Värmestugan och Rådåsgården pekade han ut 1 december. Öppna sidan med ?placera i adressen för att dra dem
+  UNGEFÄRLIGT, ska bekräftas av Kristian: var Råda Vy ligger. Den är märkt
+  osaker:true nedan. Värmestugan och Rådåsgården pekade han ut 1 december,
+  och parkeringen och genvägen bekräftade han samma dag. Öppna sidan med ?placera i adressen för att dra dem
   rätt och kopiera lägena.
 
   Sidan loggar inte in och skriver ingenting någonstans.
@@ -121,10 +121,12 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 .fakta b{display:block;font-size:1.28rem;line-height:1.2;margin-top:2px;white-space:nowrap}
 .fakta b i{font-style:normal;font-size:.8rem;font-weight:600;color:var(--dov)}
 .besk{margin:12px 0 0;color:var(--dov);font-size:.95rem;line-height:1.45}
+.besk button{padding:0;border:0;background:none;color:var(--spar);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .profil{position:relative;margin-top:14px;outline-offset:4px;touch-action:pan-y}
 .profil svg{display:block;width:100%;overflow:visible}
 .profil text{font-family:inherit;fill:var(--dov2);font-size:11.5px}
 .profil .proc{fill:var(--text);font-weight:700}
+.profil .gen{fill:var(--text);font-weight:600}
 .tips{position:absolute;top:0;left:0;pointer-events:none;background:var(--yta);border:1px solid var(--kant2);border-radius:10px;padding:6px 10px;font-size:.82rem;line-height:1.35;
   white-space:nowrap;box-shadow:0 6px 18px #0003;color:var(--dov)}
 .tips b{color:var(--text);font-size:.95rem}
@@ -142,6 +144,7 @@ th{color:var(--dov);font-weight:600}
 .platser .ik.start{background:var(--spar);color:var(--sparkant)}
 .platser b{display:block;font-size:.96rem}
 .platser span{display:block;color:var(--dov);font-size:.84rem;line-height:1.35}
+.platser .pbok{color:inherit;font-size:1.05rem}
 .platser .linje{width:34px;height:34px;display:grid;place-items:center}
 
 /* ---------- bara i förslaget ---------- */
@@ -233,17 +236,17 @@ const SPARDATA={"geoid":33.28,"steg":10,"linje":[[58.506845,13.08698],[58.506848
 /* Platserna. osaker:true betyder att läget är en gissning ur flygbilden
    eller OpenStreetMap och ska bekräftas (dra dem rätt med ?placera).
    Värmestugan (pistmaskingaraget) och Rådåsgården ligger där Kristian pekade
-   ut dem på kartan 1 december. */
+   ut dem på kartan 1 december, och parkeringen bekräftade han samma dag. */
 const PLATSER=[
   {id:'start', namn:'Start och mål', text:'Vid brunn 6.', lat:58.5031421, lon:13.0880276, ikon:'flagga'},
   {id:'stuga', namn:'Värmestuga och toalett', text:'I samma byggnad som pistmaskingaraget.', lat:58.5034296, lon:13.0877233, ikon:'hus'},
-  {id:'parkering', namn:'Parkering', text:'Stora ytan vid pistmaskingaraget.', lat:58.503277, lon:13.087357, ikon:'p', osaker:true},
+  {id:'parkering', namn:'Parkering', text:'Stora ytan vid pistmaskingaraget.', lat:58.503277, lon:13.087357, ikon:'p'},
   {id:'radasgarden', namn:'Rådåsgården', text:'LVSK:s klubbstuga. Dusch, omklädningsrum och bastu.', lat:58.4978707, lon:13.0894464, ikon:'dusch'},
   {id:'radavy', namn:'Råda Vy', text:'Utkiksplats.', lat:58.499282, lon:13.090056, ikon:'utsikt', osaker:true},
 ];
 /* Genvägen i norra vändslingan: mellan spårets två ben, så att man slipper
    backen ned och upp. Ändarna läggs på närmaste ställe på spårlinjen. */
-const GENVAG={fran:{lat:58.506819,lon:13.089330}, till:{lat:58.507150,lon:13.089300}, osaker:true};
+const GENVAG={fran:{lat:58.506819,lon:13.089330}, till:{lat:58.507150,lon:13.089300}};   // läget bekräftat av Kristian 1 december
 const OPPET={fran:6, till:22};            // öppet 06–22, svensk tid
 const MASKIN_FARSK_MS=60000;              // äldre läge än så visas inte som "kör nu"
 const MASKIN_NYSS_MS=30*60000;            // och efter en halvtimme inte alls
@@ -325,6 +328,14 @@ const lutning50=(V,d)=>{const a=Math.max(0,d-25), b=Math.min(V.langd,d+25); retu
 function dForS(V,s){
   const d=varvS(s-V.s0); if(!V.gv)return d;
   if(d<=V.gv.dA)return d; if(d>=V.gv.dB)return V.gv.dA+V.gv.len+(d-V.gv.dB); return null;
+}
+/* Var genvägen syns i profilen, som sträcka (d0–d1) och höjd i ändarna.
+   På hela varvet är det en rak linje över dalen, från stället där genvägen
+   lämnar spåret till stället där den kommer tillbaka. På varvet med
+   genvägen är det genvägen själv. VG = varvet med genvägen. */
+function genvagIProfil(V,VG){
+  const g=VG.gv, d1=V.gv?g.dA+g.len:g.dB;
+  return {d0:g.dA, d1, h0:vidD(V,g.dA).h, h1:vidD(V,d1).h};
 }
 /* Vändpunkterna i profilen: toppar och bottnar som skiljer minst tr meter
    från nästa. Början och slutet är alltid med. */
@@ -433,7 +444,7 @@ const LAGER='sparkartaPlacera';
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const kartstil=()=>'https://tiles.openfreemap.org/styles/'+(morkt()?'dark':'liberty');
 
-let V=null, VHELA=null, valt='hela', prov='klocka', provT0=Date.now(), provMaskin=null;
+let V=null, VHELA=null, VGEN=null, valt='hela', prov='klocka', provT0=Date.now(), provMaskin=null;
 let karta=null, flyg=PLACERA, markor={}, lopare=null, pekare=null, handtag=[], valdPlats=null;
 let PR=null, fast=null, akD=0, sistBild=0, sistLage='';
 
@@ -457,7 +468,7 @@ function placeraSpara(){
 
 /* ---------- varvet, siffrorna och tabellen ---------- */
 function byggOm(){
-  VHELA=varv(false); V=valt==='genvag'?varv(true):VHELA;
+  VHELA=varv(false); VGEN=varv(true); V=valt==='genvag'?VGEN:VHELA;
   akD=Math.min(akD,V.langd); fast=null;
   ritaFakta(); ritaProfil(); ritaTabell(); kartData(); ritaLage(true);
 }
@@ -466,10 +477,13 @@ function ritaFakta(){
   const ruta=(a,b)=>`<div><small>${a}</small><b>${b}</b></div>`;
   $('fakta').innerHTML=ruta('Slinga',valt==='genvag'?'Med genvägen':'Hela varvet')+ruta('Längd',sv(V.langd/1000)+' km')+ruta('Stigning',Math.round(st)+' m')
     +ruta('Högsta punkt','<i>ca</i> '+Math.round(hogst)+' m <i>ö.h.</i>')+ruta('Öppet',String(OPPET.fran).padStart(2,'0')+'–'+OPPET.till);
-  const kort=VHELA.langd-varv(true).langd, mindre=stigning(VHELA)-stigning(varv(true));
-  $('besk').textContent=valt==='genvag'
+  const kort=VHELA.langd-VGEN.langd, mindre=stigning(VHELA)-stigning(VGEN), gen=valt==='genvag';
+  // Profilen byts med varvet, så att sträckorna stämmer för den som genar. Knappen finns också här, intill profilen.
+  const kn=document.createElement('button'); kn.type='button'; kn.textContent=gen?'Visa hela varvet':'Visa profilen med genvägen';
+  kn.addEventListener('click',()=>valjVarv(gen?'hela':'genvag'));
+  $('besk').replaceChildren((gen
     ?`Med genvägen i norra vändslingan slipper du backen ned och upp. Varvet blir ${Math.round(kort/10)*10} meter kortare, med ${Math.round(mindre)} meter mindre stigning.`
-    :`Start och mål vid brunn 6. Genvägen i norra vändslingan gör varvet ${Math.round(kort/10)*10} meter kortare, utan backen ned och upp.`;
+    :`Start och mål vid brunn 6. Den streckade linjen i profilen är genvägen i norra vändslingan: varvet blir ${Math.round(kort/10)*10} meter kortare, utan backen ned och upp.`)+' ',kn);
 }
 function ritaTabell(){
   const B=backar(V), t=document.createElement('table');
@@ -504,6 +518,13 @@ function ritaProfil(){
     if(yb-y(vidD(V,(b.d0+b.d1)/2).h)<20||skyltar.some(o=>Math.abs(o.xm-xm)<(o.bredd+bredd)/2+2))continue;
     skyltar.push({xm,bredd}); s+=`<text class="proc" x="${xm.toFixed(1)}" y="${yb-6}" text-anchor="middle">${sv(b.brant,0)} %</text>`;
   }
+  // Genvägen: på hela varvet en streckad linje över dalen (ett tryck visar varvet med genvägen), annars ett märke där den går.
+  const gp=genvagIProfil(V,VGEN), gx0=x(gp.d0), gx1=x(gp.d1), gy0=y(gp.h0), gy1=y(gp.h1), gxm=Math.max(m.l+32,Math.min(W-m.r-32,(gx0+gx1)/2)), gym=Math.min(gy0,gy1);
+  // Texten står ovanför profilen där den är som högst under ordet, så att linjen inte går genom den.
+  const gtx=Math.min(gym,...P.filter(p=>Math.abs(x(p.d)-gxm)<36).map(p=>y(p.j)))-8;
+  if(!V.genvag)s+=`<g id="pgen" style="cursor:pointer"><title>Visa profilen med genvägen</title><rect x="${Math.min(gx0,gxm-34)}" y="${gtx-18}" width="${Math.max(gx1,gxm+34)-Math.min(gx0,gxm-34)}" height="${Math.max(gy0,gy1)-gtx+26}" fill="transparent"/>`
+    +`<line x1="${gx0.toFixed(1)}" y1="${gy0.toFixed(1)}" x2="${gx1.toFixed(1)}" y2="${gy1.toFixed(1)}" stroke="var(--spar)" stroke-width="2" stroke-dasharray="5 4"/><text class="gen" x="${gxm.toFixed(1)}" y="${gtx.toFixed(1)}" text-anchor="middle">Genvägen</text></g>`;
+  else s+=`<line x1="${gxm.toFixed(1)}" x2="${gxm.toFixed(1)}" y1="${(gym-5).toFixed(1)}" y2="${Math.min(gym-18,gtx+5).toFixed(1)}" stroke="var(--dov2)"/><text class="gen" x="${gxm.toFixed(1)}" y="${Math.min(gym-23,gtx).toFixed(1)}" text-anchor="middle">Genvägen</text>`;
   s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yb}" y2="${yb}" stroke="var(--axel)"/>`;
   const steg=W<400&&L>2600?1000:500;
   for(let d=0;d<=L&&x(L)-x(d)>=62;d+=steg)s+=`<text x="${x(d)}" y="${H-6}" text-anchor="${d?'middle':'start'}">${d?sv(d/1000)+' km':'Start'}</text>`;
@@ -512,6 +533,7 @@ function ritaProfil(){
   s+=`<g id="pdot" visibility="hidden"><circle r="7" fill="var(--yta)"/><circle id="pdotfyll" r="5"/></g>`;
   s+='</svg><div class="tips" id="tips" hidden></div>';
   el.innerHTML=s;
+  if($('pgen'))$('pgen').addEventListener('click',e=>{e.stopPropagation();valjVarv('genvag');});
   PR={W,H,m,L,x,y,yb,B};
 }
 function korsVisa(d){
@@ -700,7 +722,7 @@ function ritaPlatser(){
     li.append(b); ul.append(li);
   }
   const li=document.createElement('li');
-  li.innerHTML='<button type="button"><span class="linje"><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><path d="M2 4h26" stroke="var(--spar)" stroke-width="3.5" stroke-dasharray="6 5"/></svg></span><span><b>Genvägen</b><span>I norra vändslingan, förbi backen. Ungefärligt läge.</span></span></button>';
+  li.innerHTML='<button type="button"><span class="linje"><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><path d="M2 4h26" stroke="var(--spar)" stroke-width="3.5" stroke-dasharray="6 5"/></svg></span><span><b>Genvägen</b><span>I norra vändslingan, förbi backen.</span></span></button>';
   li.firstChild.addEventListener('click',()=>{valjVarv('genvag'); if(karta){const g=genvagS(), a=tillLL(...vidS(g.a)); karta.easeTo({center:[a[1],a[0]],zoom:Math.max(karta.getZoom(),16),duration:600}); $('kartram').scrollIntoView({block:'nearest',behavior:STILLA?'auto':'smooth'});}});
   ul.append(li);
 }
@@ -721,8 +743,8 @@ function ritaChips(){
     el.append(b);
   }
 }
-$('fot').innerHTML='<b>Riktigt:</b> spåret och höjdprofilen. <b>Påhittat:</b> pistmaskinen. <b>Ungefärliga lägen</b> (streckad kant, ska bekräftas): '
-  +'parkeringen, Råda Vy och genvägen. Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
+$('fot').innerHTML='<b>Riktigt:</b> spåret och höjdprofilen. <b>Påhittat:</b> pistmaskinen. <b>Ungefärligt läge</b> (streckad kant, ska bekräftas): '
+  +'Råda Vy. Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
   +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap), flygbilden från Esri.';
 
 placeraLas();

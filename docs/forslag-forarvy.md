@@ -136,6 +136,12 @@ bastu) för att känna igen sig. Spåret är öppet 06–22.
   Backarna (minst 2 % lutning och tre meters höjdskillnad) färgas, med den
   brantaste biten om 50 meter i procent: ned i norra slingan är 8 %, upp
   ur den 7 %.
+- **Genvägen i profilen** (Kristian, 1 december): på hela varvet går en
+  streckad linje över dalen där genvägen går. Sträckorna efter dalen
+  stämmer inte för den som genar, så profilen byts med varvet: ett tryck
+  på linjen, på knappen i texten ovanför profilen eller på "Med genvägen"
+  över kartan visar varvet med genvägen, med egna sträckor och ett märke
+  där genvägen går.
 - **Pistmaskinen** är påhittad. När den är ute visas var på spåret den är,
   och rubriken säger det. Ett läge äldre än en minut heter "sågs senast",
   och efter en halvtimme visas det inte alls.
@@ -158,11 +164,11 @@ värmestuga och toalett ligger intill spåret strax norr om brunn 6, och
 Rådåsgården ligger söder om spåret, cirka 250 m söder om brunn 1. Min
 första gissning för Rådåsgården, byggnaden 560 m väster om spåret, var fel.
 
-**Lägen som är gissade** och ska bekräftas av Kristian (streckad kant på
-kartan, `osaker:true` i sidan): parkeringen (grusplanen väster om
-garaget, ur flygbilden), Råda Vy (utsiktsplatsen i OpenStreetMap, sydost om
-brunn 1) och genvägen (rakt över halsen på norra slingan, där barmarken
-har mätt mark mellan benen). Med
+**Gissat läge** som ska bekräftas av Kristian (streckad kant på kartan,
+`osaker:true` i sidan): Råda Vy (utsiktsplatsen i OpenStreetMap, sydost om
+brunn 1). Parkeringen (grusplanen väster om garaget, ur flygbilden) och
+genvägen (rakt över halsen på norra slingan, där barmarken har mätt mark
+mellan benen) bekräftade Kristian 1 december. Med
 `?placera` i adressen går märkena att dra rätt, och lägena att kopiera.
 
 **Att bestämma (Kristian):**
