@@ -197,13 +197,13 @@ att kopiera.
   inte vill synas startar inte GPS:en. Förslaget visar bara var på spåret
   maskinen är, per tio meter, utan namn, och aldrig utanför spåret. Ungefär
   `/publikt/maskin = {seg, t, uppdrag}`. Byggt 1 december i förarvyn och
-  reglerna (`docs/rtk-datamodell.md`, "Den publika delen"), inte utlagt.
+  reglerna (`docs/rtk-datamodell.md`, "Den publika delen"), utlagt 17:40.
   Spårkartan läser det inte än. Följden av valet: den som kör utan GPS lämnar inte heller någon
   tid för "senast spårat" eller något snödjup, eftersom allt det kommer ur
   samma pass.
 - **Snötemperaturen rapporteras från pistmaskinförarnas vyer.** Byggt
   1 december: ett kort i förarvyn (grader och brunn), sparat i
-  `/publikt/snotemp`. Inte utlagt. Sidan visar en mätning, den senast
+  `/publikt/snotemp`. Utlagt 17:40. Sidan visar en mätning, den senast
   mätta; om det i stället ska vara den kallaste eller en viss brunn är
   inte bestämt.
 

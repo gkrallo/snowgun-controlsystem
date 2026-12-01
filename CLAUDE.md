@@ -303,7 +303,11 @@ kodgranskningen" nedan.
   05:37 (reglerna först), kontrollerat utifrån, och Kristian såg att
   inloggningen fungerar och att det står "Live"; ingen har läst in en fil
   inloggad än. Ordningen på maskinen står i `docs/rtk-livematning.md`.
-- **Den publika delen, `/publikt`, är byggd men inte utlagd** (1 december).
+- **Den publika delen, `/publikt`, är utlagd sedan 1 december 17:40**
+  (reglerna först, sedan appen), kontrollerat utifrån: utan inloggning går
+  `/publikt` att läsa men inte skriva, allt annat ger 401, sidan är samma
+  fil som i repot och bryggan skrev vidare. Ingen har provat inloggad än:
+  varken en snötemperatur eller ett pass har skrivits dit på riktigt.
   Kristians beslut samma dag: pistmaskinen får visas för allmänheten (den
   som inte vill synas startar inte passet), och snötemperaturen rapporteras
   från förarvyn. Det är det enda i databasen som går att läsa utan
@@ -318,7 +322,7 @@ kodgranskningen" nedan.
   stanna. Maskinens ställe köas aldrig; sträckornas tider väntar i minnet
   och bär mätningens tid. Lägg aldrig något från styrsystemet, ett namn
   eller ett läge under `/publikt`. Spårkartan (förslag 5) läser det inte än:
-  var den publika sidan ska bo är inte bestämt. Reglerna ska ut före appen.
+  var den publika sidan ska bo är inte bestämt.
   Se `docs/rtk-datamodell.md`, "Den publika delen".
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.

@@ -164,6 +164,13 @@ står där bara det som ska synas.
   cirka 20 MB, mot 360 MB per dygn i gratiskvoten. Budgetlarmet finns, men ingenting begränsar hur
   många som läser.
 
+**Utlagt 1 december 17:40**, reglerna först och sedan appen. Kontrollerat
+utifrån: utan inloggning går `/publikt` att läsa (den är tom) men inte
+skriva eller ta bort i, alla andra grenar ger 401, den utlagda sidan är
+samma fil som i repot, och bryggans hjärtslag gick vidare efter regelbytet.
+Ingen har provat inloggad: varken en snötemperatur eller ett pass har
+skrivits dit på riktigt.
+
 Appen läser hela `/publikt` för inloggade (kortet i förarvyn). Spårkartan
 (förslag 5) läser den inte än; var den publika sidan ska bo är inte bestämt.
 
