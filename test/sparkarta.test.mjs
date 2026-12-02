@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import { sparData, sidansData } from './sparkarta-data.mjs';
 
 const rot = new URL('../', import.meta.url);
@@ -344,17 +345,29 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.doesNotMatch(las('forslag/forslag.html'), /sparkarta\.html/);
   // Skripten ligger i egna filer, och sidans regler (CSP) tillåter inget skript i själva sidan.
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>/g)].map(m => (/src="([^"]+)"/.exec(m[1]) || [])[1]),
-    ['https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js', './rakna.js', './sida.js']);
+    ['./maplibre-gl-4.7.1.min.js', './rakna.js', './sida.js']);
   assert.doesNotMatch(html, /\son[a-z]+="/, 'inga händelser i attribut');
   const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1], del = n => csp.split(';').map(x => x.trim()).find(x => x.startsWith(n + ' ')) || '';
   assert.equal(del('default-src'), "default-src 'self'");
-  assert.equal(del('script-src'), "script-src 'self' https://cdnjs.cloudflare.com");
+  // Inget skript och ingen stil hämtas utifrån: med en hel CDN i listan kunde införd HTML ladda vilket bibliotek som helst därifrån.
+  assert.equal(del('script-src'), "script-src 'self'");
+  assert.equal(del('style-src'), "style-src 'self' 'unsafe-inline'");
+  assert.doesNotMatch(html, /<script\b[^>]*\bsrc="(?:https?:)?\/\//, 'inget skript utifrån');
+  assert.doesNotMatch(html, /<link\b[^>]*rel="stylesheet"[^>]*\bhref="(?:https?:)?\/\//, 'ingen stil utifrån');
+  assert.doesNotMatch(csp, /cdnjs|unpkg|jsdelivr|'unsafe-eval'|script-src[^;]*'unsafe-inline'/);
   assert.equal(del('connect-src'), "connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app");
   for (const d of ["object-src 'none'", "base-uri 'none'", "form-action 'none'"]) assert.ok(csp.includes(d), d);
-  // Biblioteket från CDN har kontrollsumma och låst version.
-  const taggar = [...html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="https:\/\/cdnjs\.cloudflare\.com[^"]*"[^>]*>/g)].map(m => m[0]);
-  assert.equal(taggar.length, 2);
-  for (const t of taggar) { assert.match(t, /integrity="sha512-[A-Za-z0-9+/]{86}=="/, t); assert.match(t, /crossorigin="anonymous"/, t); assert.match(t, /\/\d+\.\d+\.\d+\//, t); }
+  // Kartbiblioteket ligger hos oss, byte för byte som cdnjs lämnar ut MapLibre 4.7.1: filerna har de kontrollsummor
+  // som står i sidan, och de är de kända. Ändras filen, eller filen och sidan tillsammans, fälls provet.
+  const sum = f => 'sha512-' + crypto.createHash('sha512').update(fs.readFileSync(new URL('publik/' + f, rot))).digest('base64');
+  const lib = [...html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="\.\/(maplibre-gl-[^"]+)"[^>]*>/g)];
+  assert.deepEqual(lib.map(m => m[1]), ['maplibre-gl-4.7.1.min.css', 'maplibre-gl-4.7.1.min.js']);
+  for (const m of lib) assert.equal((/integrity="([^"]+)"/.exec(m[0]) || [])[1], sum(m[1]), m[1] + ' har kontrollsumman som står i sidan');
+  assert.equal(sum('maplibre-gl-4.7.1.min.css'), 'sha512-qN/uDg9bS3IAldWq4lswyC+9ZSoShtfyNDp+FaJhdtXJqdgubHA+s4nB8BajW0m90Y0+RBGbqu2anzbxiQYdHA==');
+  assert.equal(sum('maplibre-gl-4.7.1.min.js'), 'sha512-dXgoFR02YHJ9Fa29P3D/1umNaZ0EXS2N0w29Lm3b/1BK8UDLMdLWDFwuujIyJJdU27/PLuk3dmS1V9NO8ABX1A==');
+  // Git gör annars om radsluten till CRLF i arbetskopian, och då laddas inte kartan efter nästa utläggning.
+  assert.match(las('.gitattributes'), /^publik\/maplibre-gl-\*\.min\.\* -text$/m);
+  assert.match(las('publik/maplibre-LICENSE.txt'), /MapLibre contributors[\s\S]*Redistribution and use/);
   // Databasen läses med en enda öppen läsning. Ingen inloggning, och ingenting skrivs.
   assert.deepEqual([...sidkod.matchAll(/new EventSource\(([^)]+)\)/g)].map(m => m[1]), ['PUB_URL']);
   assert.doesNotMatch(html + kod + sidkod, /gstatic\.com\/firebasejs|initializeApp|apiKey|method\s*:|\.send\(/);

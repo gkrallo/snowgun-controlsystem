@@ -583,7 +583,11 @@ de gamla exempelsiffrorna.
   Firebase. Nya förslag läggs här, aldrig i `app/`.
 - `publik/` — den publika sidan för gästerna (`index.html`, `rakna.js`,
   `sida.js`, `robots.txt`, och `manifest.json` med ikonerna `skidakare-*.png` som gör
-  att den går att lägga på hemskärmen; ingen service worker, med flit). Läggs ut med `firebase.publik.json` på en egen webbplats,
+  att den går att lägga på hemskärmen; ingen service worker, med flit).
+  Kartbiblioteket (`maplibre-gl-4.7.1.min.*`) ligger där sedan 2 december,
+  byte för byte som cdnjs lämnar ut det: git får inte göra om radsluten
+  (`.gitattributes`), och sidan får bara köra egna skript. Spärrlistan (CSP)
+  står både i sidan och i `firebase.publik.json`; ändra alltid båda. Läggs ut med `firebase.publik.json` på en egen webbplats,
   aldrig under `app/`. Inga driftdata, ingen inloggning, och inget skript i
   själva sidan (sidans CSP tillåter det inte). Se `docs/publik-sida.md`.
 - `bridge/` — bryggan och autostarten. Samma krav på UTF-8 med BOM som

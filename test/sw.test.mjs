@@ -180,7 +180,7 @@ test('S3: förslagens sw.js tar bara bort den gamla service workern', () => {
 /* ---------- den publika sidan har en egen webbplats ---------- */
 
 test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplats, skild från Snökoll', () => {
-  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['delning.png', 'index.html', 'manifest.json', 'rakna.js', 'robots.txt', 'sida.js', 'skidakare-192.png', 'skidakare-512.png', 'skidakare-apple.png', 'skidakare-maskable-512.png']);
+  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['delning.png', 'index.html', 'manifest.json', 'maplibre-LICENSE.txt', 'maplibre-gl-4.7.1.min.css', 'maplibre-gl-4.7.1.min.js', 'rakna.js', 'robots.txt', 'sida.js', 'skidakare-192.png', 'skidakare-512.png', 'skidakare-apple.png', 'skidakare-maskable-512.png']);
   const h = JSON.parse(las('firebase.publik.json')).hosting;
   assert.equal(h.public, 'publik');
   // Utan "site" hamnar utläggningen på projektets förvalda webbplats, och skriver över Snökoll.
@@ -189,8 +189,11 @@ test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplat
   assert.equal(H['Cache-Control'], 'no-cache');
   assert.equal(H['X-Content-Type-Options'], 'nosniff');
   assert.equal(H['Referrer-Policy'], 'strict-origin-when-cross-origin');
-  // Får inte bäddas in på andras sidor förrän det är bestämt vilka.
-  assert.equal(H['Content-Security-Policy'], "frame-ancestors 'self'");
+  // Spärrlistan (CSP) står i serverns svar, och är samma som i sidan. Bara i svaret går det att säga vem som får
+  // bädda in sidan: inte på andras sidor förrän det är bestämt vilka.
+  const metaCsp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(las('publik/index.html'))[1];
+  assert.equal(H['Content-Security-Policy'], metaCsp + "; frame-ancestors 'self'");
+  assert.match(metaCsp, /(^|; )script-src 'self'(;|$)/, 'bara egna skript');
   // Snökolls egen inställning pekar inte hit, och den publika sidans filer ligger inte under app/.
   const snokoll = JSON.parse(las('firebase.json')).hosting;
   assert.deepEqual([snokoll.public, snokoll.site], ['app', undefined]);

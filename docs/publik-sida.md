@@ -250,13 +250,25 @@ Kontrollerat utifrån och i koden, på Kristians fråga:
   som spårade eller anger en snötemperatur. Ett kapat administratörskonto
   kan sätta upp falska meddelanden, och kommer också åt Snökoll.
 
+Skärpt samma dag (Kristian sa ja):
+
+- **Kartbiblioteket ligger hos oss**, i `publik/maplibre-gl-4.7.1.min.js`
+  och `.css`, med licensen i `maplibre-LICENSE.txt`. Förut hämtades det
+  från cdnjs, och sidan tillät skript från hela cdnjs: en känd väg runt
+  spärrlistan om någon hittar ett sätt att föra in HTML (inget sådant sätt
+  hittades). Nu får bara sidans egna skript köras (`script-src 'self'`).
+  Filerna är byte för byte de som cdnjs lämnar ut; sidan kontrollerar dem
+  mot samma kontrollsummor som förut, och ett prov har summorna inskrivna.
+  **Git får inte göra om radsluten i dem** (`.gitattributes`, `-text`):
+  då stämmer inte summan och kartan laddas inte. En ny version av
+  biblioteket hämtas från cdnjs, kontrolleras mot deras summa och får ett
+  nytt filnamn.
+- **Spärrlistan (CSP) står i serverns svar** (`firebase.publik.json`), inte
+  bara i sidan. Den i sidan finns kvar för lokalt prov. Ett prov håller dem
+  lika; ändra alltid båda.
+
 Kvar, inte gjort:
 
-- **Kartbiblioteket hos oss** i stället för på cdnjs. Sidan tillåter nu
-  skript från hela cdnjs; det är en känd väg runt spärrlistan om någon
-  hittar ett sätt att föra in HTML. Inget sådant sätt hittades. Med filen i
-  `publik/` räcker `script-src 'self'`.
-- **Spärrlistan (CSP) i serverns svar**, inte bara i sidan.
 - Det bara Kristian ser: tvåstegsinloggning på Google-kontot, Cloudflare och
   GitHub; att budgetlarmet finns; att webbnyckeln bara får användas för de
   tjänster appen behöver.

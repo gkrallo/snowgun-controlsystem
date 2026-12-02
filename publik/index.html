@@ -19,9 +19,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Sparbanksspårets slinga och höjdprofil">
 <meta name="twitter:card" content="summary_large_image">
-<!-- Vad sidan får hämta och köra. Skripten ligger i egna filer, så inget skript i själva sidan körs.
-     Kartan (MapLibre) behöver blob: för sina arbetare och bilder. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app; worker-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Vad sidan får hämta och köra. Skripten ligger i egna filer hos oss, också kartbiblioteket, så inget
+     skript i själva sidan körs och inget hämtas utifrån. Kartan (MapLibre) behöver blob: för sina arbetare
+     och bilder. Samma lista står i serverns svar (firebase.publik.json); ett prov håller dem lika. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app; worker-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1320" media="(prefers-color-scheme: dark)">
 <!-- Sidan går att lägga på hemskärmen. Ikonerna ritas av test/ikoner.mjs. Ingen service worker: sidan ska alltid hämtas färsk. -->
@@ -58,12 +59,12 @@
   Adressen är skidspar.pettersson.app (Kristian, 1 december). Den säger
   inte vilket spår: vill klubben ha med fler skidspår ryms de där.
 
-  ATT BESTÄMMA (Kristian): om sökmotorer ska få hitta sidan, och
-  om flygbilden ska tillbaka (Esris villkor är inte kontrollerade, så den är
-  borttagen).
+  ATT BESTÄMMA (Kristian): om flygbilden ska tillbaka (Esris villkor är inte
+  kontrollerade, så den är borttagen).
 -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css" integrity="sha512-qN/uDg9bS3IAldWq4lswyC+9ZSoShtfyNDp+FaJhdtXJqdgubHA+s4nB8BajW0m90Y0+RBGbqu2anzbxiQYdHA==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js" integrity="sha512-dXgoFR02YHJ9Fa29P3D/1umNaZ0EXS2N0w29Lm3b/1BK8UDLMdLWDFwuujIyJJdU27/PLuk3dmS1V9NO8ABX1A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<!-- MapLibre GL JS 4.7.1, samma filer som cdnjs lämnar ut (kontrollsummorna är deras). Licensen ligger i maplibre-LICENSE.txt. -->
+<link rel="stylesheet" href="./maplibre-gl-4.7.1.min.css" integrity="sha512-qN/uDg9bS3IAldWq4lswyC+9ZSoShtfyNDp+FaJhdtXJqdgubHA+s4nB8BajW0m90Y0+RBGbqu2anzbxiQYdHA==">
+<script src="./maplibre-gl-4.7.1.min.js" integrity="sha512-dXgoFR02YHJ9Fa29P3D/1umNaZ0EXS2N0w29Lm3b/1BK8UDLMdLWDFwuujIyJJdU27/PLuk3dmS1V9NO8ABX1A=="></script>
 <style>
 :root{
   color-scheme:light;
