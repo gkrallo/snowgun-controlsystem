@@ -274,6 +274,9 @@ canvas{max-width:100%}
 /* ---------- karta (Leaflet) ---------- */
 #opsmap{height:min(72vh,720px);width:100%;background:#0a111e}
 .leaflet-container{background:#0a111e;font-family:inherit}
+.sno3d{height:62vh;min-height:320px;max-height:720px;background:#0a111e}
+.sno3d-ktrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.sno3d .maplibregl-ctrl-attrib{font-size:.7rem}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel-solid);color:var(--text);border:1px solid var(--border-hi);box-shadow:var(--shadow)}
 .leaflet-popup-content{margin:9px 12px;font-size:.82rem;line-height:1.5}
 .leaflet-popup-content b{color:#fff}
@@ -912,10 +915,11 @@ const agoHTML=(t,abs)=>`<span class="ago" title="${esc(abs||'')}">${icon('clock'
 const histSeg=()=>real?`<div class="histbar"><div class="seg sm">${HIST_RANGES.map(r=>`<button class="${histRange===r.h?'on':''}" onclick="setHistRange(${r.h})">${r.t}</button>`).join('')}</div>${histInfo?`<span class="muted small">${histInfo}</span>`:''}</div>`:'';
 // Ny data ritar om vyn, men inte medan någon skriver i ett fält (dammen) och
 // inte kartan, som annars hoppar tillbaka till utgångsläget.
+const KARTVY=v=>v==='map'||v==='sno3d';
 function liveRefresh(){
   if(document.getElementById('app').classList.contains('hidden'))return;
   const typing=document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
-  if(current!=='map'&&!typing)safeRender(true);
+  if(!KARTVY(current)&&!typing)safeRender(true);
   else{refreshLive(); if(current==='map')drawMapUnits();}
 }
 
@@ -1150,7 +1154,7 @@ let current=location.hash==='#larm'?'alarms':'map', charts={};
 function go(id){current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
 function buildNav(){
   const a=activeAlarms().length;
-  const cur=current==='unit'?backTo:current;      // i enhetsvyn lyser vyn man kom ifrån
+  const cur=current==='unit'?backTo:current==='sno3d'?'map':current;      // i enhetsvyn lyser vyn man kom ifrån
   document.getElementById('nav').innerHTML=NAV.filter(n=>n.id!=='members'||isAdmin).map(n=>`<a class="${n.id===cur?'active':''}" onclick="go('${n.id}')">${icon(n.icon)}<span>${n.label}</span>${n.id==='alarms'&&a?`<span class="badge">${a}</span>`:''}</a>`).join('');
   // Telefonens rad rymmer sex knappar. Kanoner och lansar delar därför på en
   // ("Enheter", med växel i vyn); rådgivaren nås från Vatten och körfönstret
@@ -2515,6 +2519,7 @@ function vMap(){
      <span class="row"><i style="background:#0e5a7a;border:2px solid #22d3ee;border-radius:2px"></i><span class="muted small">Dammens krön</span></span>
    </div>
    <div class="map-legend" id="snoLegend">${snoLegendHTML()}</div>
+   <div class="row" style="margin-top:10px"><button class="linkbtn" style="flex:0 0 auto" onclick="go('sno3d')">${icon('map','currentColor',14)} Snödjupet i 3D</button></div>
    ${real&&!cannons.some(c=>c.brunn)?missing('<b>Enheterna ritas inte ut än.</b> Brunnen varje enhet står vid saknas i datan från bryggan. Kartan visar spåret och brunnarna.'):''}
    <div class="note" style="margin-top:12px">Vid varje enhet står <b>våttemperaturen</b> från enhetens egen givare (blå under enhetens startgräns i styrsystemet, gul över) och <b>flödet</b> i m³/h. Flödet är styrsystemets beräknade, ingen kanon mäter det. Står två enheter vid samma brunn visas den som är aktiv; den andra står i rutan. Vid dammen står summan av enheternas flöde och dammens nivå i procent; flödesmätaren FT01, rättad, står i rutan när man trycker. Utzoomat syns bara ikonerna. Tryck för detaljer. Spårlinjen är medellinjen ur drygt sex varv med klocka, och brunnarna och dammens krön är inmätta med pucken. Brunn 17 och 18 ligger en bit från linjen: gatan är 15–20 m bred längst ner i stora slingan, och varven gick på andra sidan. Kartan speglar styrsystemet — appen visar bara, styr aldrig.</div>
   </div>`;
@@ -3422,6 +3427,7 @@ async function barLadda(){
   }catch(e){bar.fel='Barmarken gick inte att hämta. Punkterna går att spara ändå, och jämförs när barmarken finns.';}
   bar.hamtar=false;
   if(current==='rtk')liveRefresh();
+  if(current==='sno3d'){sno3dData();sno3dInfo();}
 }
 function barOm(){bar.fel='';barLadda();render();}
 // ?demo: en påhittad, svagt lutande mark, så att inget riktigt behöver hämtas.
@@ -3515,15 +3521,24 @@ function puckMata(text){
     }
   }
 }
+/* Osäkerheten i sidled (meter) ur GST-raden. Raden kommer oftast efter
+   GGA-raden: tills den kommit gäller den förra, som ändras långsamt.
+   Över PIST_OSAKER_M är läget för osäkert att visa var på spåret maskinen
+   är. Vid garaget efter premiären 2 december var den 8–36 m, och läget
+   hamnade upp till 108 m fel. */
+const PIST_OSAKER_M=5;
+function puckSdh(g){return g&&Number.isFinite(g.sdh)?g.sdh:puck.gst&&Number.isFinite(puck.gst.sdh)?puck.gst.sdh:null;}
+const puckOsaker=g=>{const s=puckSdh(g); return s!=null&&s>PIST_OSAKER_M;};
 // ingen = inte ansluten, bruten = Bluetooth föll bort, vantar = inget har
-// kommit än, tyst = gamla värden, utan = ingen position, grov = position
-// utan korrektioner, float, fix.
+// kommit än, tyst = gamla värden, utan = ingen position, osaker = position
+// men för osäker, grov = position utan korrektioner, float, fix.
 function puckLage(){
   if(!puck.dev)return 'ingen';
   if(puck.bruten)return 'bruten';
   if(!puck.gga)return 'vantar';
   if(Date.now()-puck.at>PUCK_TYST_MS)return 'tyst';
   const q=puck.gga.q;
+  if(q!==0&&puckOsaker(puck.gga))return 'osaker';
   return q===4?'fix':q===5?'float':q===0?'utan':'grov';
 }
 async function puckKoppla(dev){
@@ -3593,16 +3608,29 @@ function sparLinje(){
     sparXY=P.map((p,i)=>{if(i)s+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]);return {x:p[0],y:p[1],s};});}
   return sparXY;
 }
-// Närmaste ställe på spårlinjen: d = meter dit, s = meter längs varvet.
-function sparNarmast(lat,lon){
-  const S=sparLinje(), [x,y]=barXY(lat,lon); let b={d:Infinity,s:0};
+/* Närmaste ställe på spårlinjen: d = meter dit, s = meter längs varvet.
+   Gatan körs åt båda hållen, och de två benen ligger 5–8 meter isär. Utan
+   korrektioner hamnade läget ibland närmare fel ben: på premiären
+   2 december bytte det ben 82 gånger, fast maskinen flyttade sig under en
+   meter, och för gästerna hoppade den en kilometer längs varvet. Med
+   `forra` (förra stället, {s}) stannar läget på samma ben så länge det
+   inte är mer än BEN_MARGINAL meter längre bort än det närmaste. Kör
+   maskinen runt vändningen följer stället med längs linjen; byter den ben
+   tvärs över blir det andra benet snart så mycket närmare att läget byter. */
+const BEN_MARGINAL=4, BEN_FONSTER_M=60, BEN_FARSK_MS=30000;
+function sparNarmast(lat,lon,forra){
+  const S=sparLinje(), [x,y]=barXY(lat,lon), L=S[S.length-1].s, folj=forra&&Number.isFinite(forra.s);
+  let b={d:Infinity,s:0}, f=null;
   for(let i=1;i<S.length;i++){
     const a=S[i-1], c=S[i], dx=c.x-a.x, dy=c.y-a.y, t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
-    const d=Math.hypot(x-a.x-t*dx,y-a.y-t*dy);
-    if(d<b.d)b={d,s:a.s+t*(c.s-a.s)};
+    const d=Math.hypot(x-a.x-t*dx,y-a.y-t*dy), s=a.s+t*(c.s-a.s);
+    if(d<b.d)b={d,s};
+    if(folj){let ds=Math.abs(s-forra.s)%L; if(ds>L/2)ds=L-ds; if(ds<=BEN_FONSTER_M&&(!f||d<f.d))f={d,s};}
   }
-  return b;
+  return f&&f.d<=b.d+BEN_MARGINAL?f:b;
 }
+// Maskinens förra ställe på spåret, om det är färskt nog att följa.
+const pistBen=()=>pist.ben&&Date.now()-pist.ben.t<=BEN_FARSK_MS?pist.ben:null;
 const sparAvst=(lat,lon)=>sparNarmast(lat,lon).d;
 /* Spåret delat i sträckor om tio meter längs varvet, numrerade från spårets
    första punkt. Gatan mellan brunn 1 och 16 körs åt båda hållen, och de två
@@ -3748,10 +3776,10 @@ function rtkStatusHTML(){
   const l=puckLage(), g=puck.gga;
   const lampa=(ok,txt)=>`<span class="chip ${ok===true?'s-run':ok===false?'s-off':'s-limit'}"><span class="d"></span>${txt}</span>`;
   const bt=l==='ingen'?lampa(false,'Pucken inte ansluten'):l==='bruten'?lampa(null,'Bluetooth bröts'):lampa(true,real?'Pucken ansluten':'Låtsaspuck');
-  const fix={fix:lampa(true,'RTK-fix'),float:lampa(null,'RTK float'),grov:lampa(false,'Ingen korrektion'),utan:lampa(false,'Ingen position'),
+  const fix={fix:lampa(true,'RTK-fix'),float:lampa(null,'RTK float'),grov:lampa(false,'Ingen korrektion'),utan:lampa(false,'Ingen position'),osaker:lampa(false,'Osäkert läge'),
     vantar:lampa(null,'Väntar på position'),tyst:lampa(null,'Tyst i '+Math.round((Date.now()-puck.at)/1000)+' s')}[l]||'';
   let h=`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">${bt}${fix}</div>`;
-  if(g&&['fix','float','grov','utan','tyst'].includes(l)){
+  if(g&&['fix','float','grov','osaker','utan','tyst'].includes(l)){
     // Gamla värden får inte se färska ut: nedtonade, och texten säger det.
     h+=`<div class="readout${l==='tyst'?' rtk-gammal':''}">
       <div><b>${g.sats}</b><span>satelliter</span></div>
@@ -3768,6 +3796,7 @@ function rtkStatusHTML(){
     const fork={grov:'Pucken har en position men får inga korrektioner. Kontrollera att den är ansluten till wifi och till onocoy (NTRIP Client på puckens inställningssida).',
       float:'Korrektionerna kommer fram, men pucken har inte låst sig än. Vänta, och ge den fri himmel.',
       utan:'Pucken ser inte tillräckligt många satelliter för en position.',
+      osaker:'Läget är osäkert, ±'+num(puckSdh(g)||0,1)+' m i sidled. Pucken ser för lite av himlen, eller står skymd.',
       tyst:'Inget har kommit från pucken på '+Math.round((Date.now()-puck.at)/1000)+' s. Värdena ovan är gamla.'}[l];
     if(fork)h+=`<p class="muted small" style="margin:8px 0 0;line-height:1.5">${fork}</p>`;
   }
@@ -3897,7 +3926,7 @@ const KO_NYCKEL='snokollPistKo', PASS_NYCKEL='snokollPistPass';
 /* konto: 'vantar' tills databasen svarat, 'ja' om kontot står under
    /pist/konton, 'nej' om det inte gör det, 'nekad' om läsningen nekades. */
 const pistTom=()=>Object.assign({konto:'vantar',maskin:null,maskiner:{},konton:null,nu:{},nat:null,aterta:false,annans:0,
-  pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),seg:new Map(),strack:{},s:null,forr:null,kurs:null,spar:[],
+  pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),seg:new Map(),strack:{},s:null,forr:null,kurs:null,spar:[],ben:null,
   skickar:false,nekad:false,senast:0,fel:'',tick:0,uppdrag:'pista',svarFor:null,msg:'',err:false,form:null,uidIn:'',
   // Det publika: sträckor som väntar på att skickas, maskinens senast skickade ställe, och snötemperaturens formulär.
   pubVantar:new Map(),pubSist:null,pubSkickar:false,pubNekad:false,pubNej:0,st:{c:'',brunn:'',msg:'',err:false},
@@ -4080,7 +4109,7 @@ const pubSegMax=seg=>Math.max(0,Math.min(sparAntalSeg()-1,seg));
 function pubMaskinData(){
   const P=pist.pass, g=puck.gga, d={t:{'.sv':'timestamp'},uppdrag:P.uppdrag};
   if(!g||!['fix','float','grov'].includes(puckLage()))return d;
-  const p=pistRatta(g), n=sparNarmast(p.lat,p.lon);
+  const p=pistRatta(g), n=sparNarmast(p.lat,p.lon,pistBen());
   if(n.d<=PIST_NARA_M)d.seg=pubSegMax(Math.floor(n.s/SEG_M));
   return d;
 }
@@ -4412,9 +4441,11 @@ function sparHandHTML(){
 const PIST_FRAM_N=15;   // sträckor framåt, alltså 150 meter
 function pistSparLage(g){
   if(!g.q||!Number.isFinite(g.lat)){return;}
-  const p=pistRatta(g), n=sparNarmast(p.lat,p.lon), [x,y]=barXY(p.lat,p.lon);
+  // Ett osäkert läge (mer än PIST_OSAKER_M i sidled) räknas inte: inget markeras, och remsan väntar.
+  if(puckOsaker(g)){pist.s=null;pist.forr=null;return;}
+  const p=pistRatta(g), n=sparNarmast(p.lat,p.lon,pistBen()), [x,y]=barXY(p.lat,p.lon);
   if(n.d>PIST_NARA_M){pist.s=null;pist.forr=null;return;}
-  pist.s=n.s;
+  pist.s=n.s; pist.ben={s:n.s,t:Date.now()};
   pistSparPunkt(x,y);
   if(pist.pass&&n.d<=PUB_SPAR_M){
     pubMarkera(Math.floor(n.s/SEG_M),pist.pass.uppdrag,g.t);
@@ -4471,10 +4502,10 @@ function pistSparPunkt(x,y){
 // Puckens läge för kartan. Samma rättning som när sträckan räknas ut. En tyst puck ger sitt senaste läge, märkt som gammalt.
 function pistKartLage(){
   const l=puckLage(), g=puck.gga;
-  if(!g||!g.q||!Number.isFinite(g.lat)||!['fix','float','grov','tyst'].includes(l))return {l,pos:false};
-  const p=pistRatta(g), n=sparNarmast(p.lat,p.lon), [x,y]=barXY(p.lat,p.lon);
-  return {l,pos:true,x,y,d:n.d,gammal:l==='tyst',alder:Date.now()-g.t,sats:g.sats,sdh:Number.isFinite(g.sdh)?g.sdh:null,
-    farg:l==='tyst'?'#6b7b92':l==='fix'?'#34d399':l==='float'?'#fbbf24':'#7dd3fc'};
+  if(!g||!g.q||!Number.isFinite(g.lat)||!['fix','float','grov','osaker','tyst'].includes(l))return {l,pos:false};
+  const p=pistRatta(g), n=sparNarmast(p.lat,p.lon), [x,y]=barXY(p.lat,p.lon), sdh=puckSdh(g);
+  return {l,pos:true,x,y,d:n.d,gammal:l==='tyst',osaker:l==='osaker',alder:Date.now()-g.t,sats:g.sats,sdh,
+    farg:l==='tyst'||l==='osaker'?'#6b7b92':l==='fix'?'#34d399':l==='float'?'#fbbf24':'#7dd3fc'};
 }
 // Det som inte ändras: spårlinjen och brunnarna, i meter med norr uppåt (y vänds, för i en bild växer y nedåt).
 let pkGrund=null;
@@ -4488,7 +4519,7 @@ function pistKortD(T){const r=v=>Math.round(v*10)/10; let d=''; for(const [x,y,n
 function pistKartaHTML(){
   const G=pistKartGrund(), K=pistKartLage(), T=pist.spar, r=v=>Math.round(v*10)/10;
   const kort=T.length>1?`<path class="pk-kort" d="${pistKortD(T)}"/>`:'';
-  const iHela=K.pos&&K.x>=G.x0&&K.x<=G.x1&&K.y>=G.y0&&K.y<=G.y1, jag=K.pos?'pk-jag'+(K.gammal?' gammal':''):'';
+  const iHela=K.pos&&K.x>=G.x0&&K.x<=G.x1&&K.y>=G.y0&&K.y<=G.y1, jag=K.pos?'pk-jag'+(K.gammal||K.osaker?' gammal':''):'';
   const hela=`<svg class="pk-hela" viewBox="${r(G.x0)} ${r(-G.y1)} ${r(G.x1-G.x0)} ${r(G.y1-G.y0)}" role="img" aria-label="Hela spåret, norr uppåt"><polyline class="pk-spar" points="${G.linje}"/>`
     +G.W.map(w=>`<circle class="pk-brunn" cx="${w.x}" cy="${-w.y}" r="5"/>`+([1,7,13,19].includes(w.no)?`<text x="${r(w.x+16)}" y="${r(-w.y+14)}">${w.no}</text>`:'')).join('')
     +kort
@@ -4499,7 +4530,7 @@ function pistKartaHTML(){
     text=K.l==='ingen'?'Ingen position än. Anslut pucken, så syns var du är.':K.l==='utan'?'Pucken har ingen position än. Den behöver se himlen.':K.l==='bruten'?'Bluetooth bröts. Läget visas igen när pucken hörs.':'Väntar på pucken.';
     nara=`<div class="pk-nara tom"><span>Närbilden visas när pucken har en position.</span></div>`;
   }else{
-    const cx=K.x, cy=-K.y, vx=cx-PK_NARA, vy=cy-PK_NARA, B=2*PK_NARA, kurs=pist.gar&&pist.kurs&&!K.gammal?pist.kurs:null;
+    const cx=K.x, cy=-K.y, vx=cx-PK_NARA, vy=cy-PK_NARA, B=2*PK_NARA, kurs=pist.gar&&pist.kurs&&!K.gammal&&!K.osaker?pist.kurs:null;
     // Pilen pekar dit maskinen rör sig. Den finns först efter ett par meters rörelse, och inte för ett gammalt läge.
     const pil=kurs?(()=>{const ux=kurs[0], uy=-kurs[1], sp=[cx+ux*7.5,cy+uy*7.5], a=[cx+ux*3.6-uy*2.2,cy+uy*3.6+ux*2.2], b=[cx+ux*3.6+uy*2.2,cy+uy*3.6-ux*2.2];
       return `<polygon class="pk-pil" points="${[sp,a,b].map(p=>r(p[0])+','+r(p[1])).join(' ')}" fill="${K.farg}"/>`;})():'';
@@ -4517,6 +4548,7 @@ function pistKartaHTML(){
     if(K.sdh!=null)delar.push('osäkerhet ±'+num(K.sdh,K.sdh<1?2:1)+' m i sidled');
     text=delar.join(' · ')+'.';
     if(K.gammal)text=`<span class="ago">${icon('clock','currentColor',12)} Pucken är tyst: läget är ${Math.round(K.alder/1000)} s gammalt.</span> `+text;
+    else if(K.osaker)text='<b style="color:#f87171">Osäkert läge.</b> '+text+' Läget skickas inte och markerar inget som spårat.';
     else if(K.l==='grov')text+=' Utan korrektioner är läget rätt på några meter när: det räcker för att se var du är, inte för att mäta snödjup.';
     else if(K.l==='float')text+=' Pucken får korrektioner men har inte låst än.';
   }
@@ -4544,7 +4576,7 @@ async function pistStarta(){
   }
   pist.gar=true; pist.tick=0; pist.nekad=false; pist.svarFor=null; pist.msg=''; pist.err=false;
   pist.pubNekad=false; pist.pubNej=0; pist.pubSist=null;
-  pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.pubSegs.clear(); pist.s=pist.forr=pist.kurs=null;
+  pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.pubSegs.clear(); pist.s=pist.forr=pist.kurs=pist.ben=null;
   pistPassSpara();
   if(current==='pist')render();
 }
@@ -4876,7 +4908,7 @@ function pistLiveHTML(){
   const l=puckLage(), P=pist.pass, g=puck.gga, dj=pist.gar?pistDjup():null;
   const lampa=(ok,txt)=>`<span class="chip ${ok===true?'s-run':ok===false?'s-off':'s-limit'}"><span class="d"></span>${txt}</span>`;
   const lp=lampa(l==='ingen'?false:['bruten','tyst','vantar'].includes(l)?null:true,real?'Pucken':'Låtsaspuck');
-  const lf=l==='fix'?lampa(true,'RTK-fix'):l==='float'?lampa(null,'RTK float'):l==='grov'?lampa(null,'GPS utan RTK'):lampa(false,'Ingen position');
+  const lf=l==='fix'?lampa(true,'RTK-fix'):l==='float'?lampa(null,'RTK float'):l==='grov'?lampa(null,'GPS utan RTK'):l==='osaker'?lampa(false,'Osäkert läge'):lampa(false,'Ingen position');
   const ln=!real?lampa(null,'Exempel · inget skickas'):pist.nekad?lampa(false,'Nekad'):pist.nat===false?lampa(false,'Inget nät'):pist.nat?lampa(true,'Nät'):lampa(null,'Nät?');
   const klass=dj==null?' tom':dj<PIST_TUNT?' tunt':dj>PIST_OVER?' over':' bra';
   const borta=pist.gar&&g&&g.q&&['fix','float','grov'].includes(l)&&(()=>{const p=pistRatta(g);return sparAvst(p.lat,p.lon)>PIST_NARA_M;})();
@@ -4884,6 +4916,7 @@ function pistLiveHTML(){
   if(!pist.gar)under=P?'Passet är pausat. Tryck Fortsätt för att mäta vidare.':puck.dev?'Pucken är ansluten. Tryck Starta när du ger dig ut.':'Anslut pucken, och tryck Starta när du ger dig ut.';
   else if(borta)under='Långt från spåret. Inget mäts, och var du är skickas inte.';
   else if(l!=='fix')under={float:'Väntar på RTK-fix. Snödjupet mäts inte just nu, men var du kör syns.',grov:'Pucken får inga korrektioner. Snödjupet mäts inte, men var du kör syns.',utan:'Pucken har ingen position. Inget mäts.',
+    osaker:'Läget är osäkert just nu, ±'+num(puckSdh(g)||0,0)+' m. Inget skickas och inget markeras som spårat förrän det blir bättre.',
     tyst:'Pucken är tyst. Inget mäts.',vantar:'Väntar på pucken.',bruten:'Bluetooth bröts. Försöker igen.',ingen:'Pucken är inte ansluten. Inget mäts.'}[l];
   else if(dj==null)under=g&&!matBra(g)?'Höjden är för osäker just nu. Inget mäts.':'Snöytan mäts. Barmarken är inte känd just här, så djupet visas inte.';
   else under=dj<PIST_TUNT?'Tunt':dj>PIST_OVER?'Överskott':'Bra';
@@ -4985,6 +5018,208 @@ function drawMapMaskiner(){
 }
 // Maskinens läge åldras också när inget nytt kommer.
 setInterval(()=>{if(current==='map'&&Object.keys(pist.nu||{}).length)drawMapMaskiner();},5000);
+/* ---------- snödjupet i 3D ----------
+   Varje mätt kvadratmeter av spåret som en stapel på flygbilden: höjden är
+   snödjupet, överdrivet så att centimetrarna syns, och färgen samma tre
+   steg som på kartan. Snöytan (pist/yta) hämtas EN gång när vyn öppnas, och
+   sedan bara när man trycker på Hämta igen: hela rutnätet är runt 0,7 MB,
+   och ingen vy får lyssna på det. Djupet är snöytan minus barmarken, mätt
+   eller framräknad mellan de körda linjerna; där barmarken inte är känd
+   ritas ingen stapel. Kartbiblioteket (MapLibre, samma version och samma
+   kontrollsummor som den publika sidan) hämtas först när vyn öppnas. */
+const SNO3D_LIB={
+  js:{src:'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js',integrity:'sha512-dXgoFR02YHJ9Fa29P3D/1umNaZ0EXS2N0w29Lm3b/1BK8UDLMdLWDFwuujIyJJdU27/PLuk3dmS1V9NO8ABX1A=='},
+  css:{src:'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css',integrity:'sha512-qN/uDg9bS3IAldWq4lswyC+9ZSoShtfyNDp+FaJhdtXJqdgubHA+s4nB8BajW0m90Y0+RBGbqu2anzbxiQYdHA=='}};
+const SNO3D_OVER=[1,5,10,20], SNO3D_KEY=/^-?[0-9]{1,5},-?[0-9]{1,5}$/;
+const SNO3D_FLYG='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+let sno3d={yta:null,hamtad:0,hamtar:false,fel:'',over:10,tid:'allt',map:null,snurr:0,glfel:false,msg:'',kamera:null};
+const barLatLon=(x,y)=>[BAR_ORIGO.lat+y/BAR_M.lat,BAR_ORIGO.lon+x/BAR_M.lon];
+const snoFarg=d=>d<PIST_TUNT?'#fbbf24':d>PIST_OVER?'#c084fc':'#2dd4bf';
+// Rutorna med känt djup. sedan = ms; äldre mätningar räknas bara.
+function sno3dCeller(yta,sedan){
+  const celler=[]; let utanMark=0, aldre=0;
+  for(const [k,v] of Object.entries(yta&&typeof yta==='object'?yta:{})){
+    if(!SNO3D_KEY.test(k)||!v||!Number.isFinite(v.h)||!Number.isFinite(v.t))continue;
+    if(sedan&&v.t*1000<sedan){aldre++;continue;}
+    const [gx,gy]=k.split(',').map(Number), m=barHojdRuta(gx,gy);
+    if(m==null){utanMark++;continue;}
+    celler.push({gx,gy,d:v.h/1000-m,t:v.t*1000});
+  }
+  return {celler,utanMark,aldre};
+}
+// En kvadrat per ruta. Höjden räknas i kartan (d gånger överhöjningen), så att den går att byta utan att datan byggs om.
+function sno3dGeo(celler){
+  return {type:'FeatureCollection',features:celler.map(c=>{
+    const [a0,a1]=barLatLon(c.gx,c.gy), [b0,b1]=barLatLon(c.gx+1,c.gy+1);
+    return {type:'Feature',properties:{d:Math.max(0,Math.round(c.d*1000)/1000),farg:snoFarg(c.d)},
+      geometry:{type:'Polygon',coordinates:[[[a1,a0],[b1,a0],[b1,b0],[a1,b0],[a1,a0]]]}};})};
+}
+function sno3dSammanfattning(celler){
+  if(!celler.length)return null;
+  const n=celler.length, t=celler.map(c=>c.t);
+  return {n,median:rtkMedian(celler.map(c=>c.d)),tunt:celler.filter(c=>c.d<PIST_TUNT).length/n,over:celler.filter(c=>c.d>PIST_OVER).length/n,
+    fran:Math.min(...t),till:Math.max(...t)};
+}
+// ?demo: påhittad snö längs hela spåret, fem meter bred, ur den påhittade marken. Rör aldrig databasen.
+function sno3dDemo(){
+  const S=sparLinje(), y={}, t=Math.round(Date.now()/1000)-3600;
+  for(let i=1;i<S.length;i++){
+    const a=S[i-1], c=S[i], L=Math.hypot(c.x-a.x,c.y-a.y)||1, nx=-(c.y-a.y)/L, ny=(c.x-a.x)/L;
+    for(let s=0;s<L;s++)for(let w=-2;w<=2;w++){
+      const x=a.x+(c.x-a.x)*s/L+nx*w, yy=a.y+(c.y-a.y)*s/L+ny*w, gx=Math.floor(x), gy=Math.floor(yy), sp=a.s+s;
+      const d=0.32+0.22*Math.sin(sp/90)+0.1*Math.sin(sp/23+w)-0.03*Math.abs(w);
+      y[gx+','+gy]={h:Math.round((barHojdRuta(gx,gy)+d)*1000),t};
+    }
+  }
+  return y;
+}
+const sno3dAktuella=()=>sno3dCeller(sno3d.yta,sno3d.tid==='dygn'?Date.now()-864e5:0);
+function sno3dHamta(om){
+  if(sno3d.hamtar)return;
+  sno3d.msg='';
+  if(!real){sno3d.yta=sno3dDemo();sno3d.hamtad=Date.now();if(om){sno3dData();sno3dInfo();}return;}
+  if(!window.pistYtaHamta){sno3d.fel='Appen är inte ansluten till databasen än.';sno3dInfo();return;}
+  sno3d.hamtar=true; sno3d.fel=''; sno3dInfo();
+  window.pistYtaHamta().then(v=>{sno3d.yta=v&&typeof v==='object'?v:{};sno3d.hamtad=Date.now();})
+    .catch(e=>{sno3d.fel='Snöytan gick inte att hämta: '+(e&&e.message||e);})
+    .finally(()=>{sno3d.hamtar=false;if(current==='sno3d'){sno3dData();sno3dInfo();}});
+}
+let sno3dLadd=null;
+function sno3dLib(){
+  if(window.maplibregl)return Promise.resolve();
+  if(sno3dLadd)return sno3dLadd;
+  const tagg=(t,a)=>{const e=document.createElement(t);e.crossOrigin='anonymous';e.referrerPolicy='no-referrer';return Object.assign(e,a);};
+  sno3dLadd=new Promise((ok,nej)=>{
+    if(!document.querySelector('link[data-sno3d]')){const l=tagg('link',{rel:'stylesheet',href:SNO3D_LIB.css.src,integrity:SNO3D_LIB.css.integrity});l.setAttribute('data-sno3d','1');document.head.appendChild(l);}
+    const s=tagg('script',{src:SNO3D_LIB.js.src,integrity:SNO3D_LIB.js.integrity});
+    s.onload=()=>window.maplibregl?ok():nej(new Error('tomt'));
+    s.onerror=()=>{s.remove();nej(new Error('nätet'));};
+    document.head.appendChild(s);
+  }).catch(e=>{sno3dLadd=null;throw e;});
+  return sno3dLadd;
+}
+function sno3dStang(){
+  sno3dSnurraAv(true);
+  if(sno3d.map){try{sno3d.map.remove();}catch(e){} sno3d.map=null;}
+}
+async function sno3dInit(){
+  const el=document.getElementById('sno3d'); if(!el)return;
+  if(sno3d.map&&sno3d.map.getContainer()===el)return;
+  sno3dStang();
+  try{await sno3dLib();}catch(e){sno3d.msg='Kartbiblioteket gick inte att hämta. Kontrollera nätet och öppna vyn igen.';sno3dInfo();return;}
+  if(document.getElementById('sno3d')!==el||current!=='sno3d')return;
+  const k=sno3d.kamera;
+  let map;
+  try{
+    map=new maplibregl.Map({container:el,preserveDrawingBuffer:true,maxPitch:75,attributionControl:{compact:true},
+      style:{version:8,sources:{flyg:{type:'raster',tiles:[SNO3D_FLYG],tileSize:256,maxzoom:17,attribution:'Flygbild © Esri'}},layers:[{id:'flyg',type:'raster',source:'flyg'}]},
+      center:k?k.center:[TRACK.centre[1],TRACK.centre[0]],zoom:k?k.zoom:15.6,pitch:k?k.pitch:0,bearing:k?k.bearing:-25});
+  }catch(e){sno3d.glfel=true;sno3dInfo();return;}
+  sno3d.map=map; sno3d.glfel=false;
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
+  const stopp=()=>sno3dSnurraAv();
+  el.addEventListener('pointerdown',stopp); el.addEventListener('wheel',stopp,{passive:true});
+  map.on('moveend',()=>{if(sno3d.map===map)sno3d.kamera={center:map.getCenter().toArray(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()};});
+  map.on('load',()=>{
+    map.addSource('spar',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:TRACK.pts.map(([la,lo])=>[lo,la])}}});
+    map.addLayer({id:'spar',type:'line',source:'spar',paint:{'line-color':'#38bdf8','line-width':2,'line-opacity':.7}});
+    map.addSource('sno',{type:'geojson',data:sno3dGeo([])});
+    map.addLayer({id:'sno',type:'fill-extrusion',source:'sno',paint:{'fill-extrusion-color':['get','farg'],'fill-extrusion-height':['*',['get','d'],sno3d.over],'fill-extrusion-base':0,'fill-extrusion-opacity':.92}});
+    sno3dData();
+    // Hela spåret från början, snett ovanifrån. Kameran räknas rakt ovanifrån och lutas sedan.
+    if(!k){const la=TRACK.pts.map(p=>p[0]), lo=TRACK.pts.map(p=>p[1]);
+      const c=map.cameraForBounds([[Math.min(...lo),Math.min(...la)],[Math.max(...lo),Math.max(...la)]],{padding:24,bearing:-25});
+      if(c)map.jumpTo({center:c.center,zoom:c.zoom+0.4,bearing:-25,pitch:55});}
+  });
+}
+function sno3dData(){
+  const m=sno3d.map, src=m&&m.getSource&&m.getSource('sno');
+  if(src)src.setData(sno3dGeo(sno3dAktuella().celler));
+}
+function sno3dSnurraAv(tyst){
+  if(!sno3d.snurr)return;
+  cancelAnimationFrame(sno3d.snurr); sno3d.snurr=0;
+  if(!tyst)sno3dKtrl();
+}
+// Kameran går runt spåret tills någon rör kartan.
+function sno3dSnurra(){
+  if(sno3d.snurr){const v=sno3d.lage; sno3dSnurraAv(); if(v==='snurr')return;}
+  const m=sno3d.map; if(!m)return;
+  let f=performance.now();
+  const steg=n=>{if(!sno3d.snurr||sno3d.map!==m)return; m.setBearing(m.getBearing()+(n-f)*0.006); f=n; sno3d.snurr=requestAnimationFrame(steg);};
+  sno3d.lage='snurr'; sno3d.snurr=requestAnimationFrame(steg); sno3dKtrl();
+}
+// Kameran åker längs spåret, lågt och framåtlutad, med blicken fyrtio meter fram. Ett varv tar en dryg minut.
+const SNO3D_AK=30;   // meter i sekunden
+function sno3dAk(){
+  if(sno3d.snurr){const v=sno3d.lage; sno3dSnurraAv(); if(v==='ak')return;}
+  const m=sno3d.map; if(!m)return;
+  const S=sparLinje(), L=S[S.length-1].s;
+  const pa=s=>{s=((s%L)+L)%L; let i=1; while(i<S.length-1&&S[i].s<s)i++; const a=S[i-1], c=S[i], t=(s-a.s)/((c.s-a.s)||1); return [a.x+t*(c.x-a.x),a.y+t*(c.y-a.y)];};
+  const cc=m.getCenter(); let s=sparNarmast(cc.lat,cc.lng).s, f=performance.now(), br=null;
+  const steg=n=>{
+    if(!sno3d.snurr||sno3d.map!==m)return;
+    s+=Math.min(100,n-f)/1000*SNO3D_AK; f=n;
+    const [x,y]=pa(s), [fx,fy]=pa(s+40), mal=Math.atan2(fx-x,fy-y)*180/Math.PI;
+    br=br==null?mal:br+((((mal-br)%360)+540)%360-180)*0.05;
+    const [la,lo]=barLatLon(x,y);
+    m.jumpTo({center:[lo,la],bearing:br,zoom:18,pitch:68});
+    sno3d.snurr=requestAnimationFrame(steg);
+  };
+  sno3d.lage='ak'; sno3d.snurr=requestAnimationFrame(steg); sno3dKtrl();
+}
+function sno3dBild(){
+  const m=sno3d.map; if(!m)return;
+  try{
+    const a=document.createElement('a');
+    a.href=m.getCanvas().toDataURL('image/png');
+    a.download='snodjup-'+new Date().toLocaleDateString('sv-SE')+'.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    sno3d.msg='';
+  }catch(e){sno3d.msg='Bilden gick inte att spara här. Ta en skärmbild i stället.';}
+  sno3dInfo();
+}
+function sno3dOver(o){
+  if(!SNO3D_OVER.includes(o))return;
+  sno3d.over=o;
+  const m=sno3d.map; if(m&&m.getLayer&&m.getLayer('sno'))m.setPaintProperty('sno','fill-extrusion-height',['*',['get','d'],o]);
+  sno3dKtrl(); sno3dInfo();
+}
+function sno3dTid(t){sno3d.tid=t==='dygn'?'dygn':'allt'; sno3dData(); sno3dKtrl(); sno3dInfo();}
+function sno3dKtrlHTML(){
+  return `<div class="seg sm">${SNO3D_OVER.map(o=>`<button class="${sno3d.over===o?'on':''}" onclick="sno3dOver(${o})">×${o}</button>`).join('')}</div>
+    <div class="seg sm"><button class="${sno3d.tid==='allt'?'on':''}" onclick="sno3dTid('allt')">Allt</button><button class="${sno3d.tid==='dygn'?'on':''}" onclick="sno3dTid('dygn')">Senaste dygnet</button></div>
+    <button class="linkbtn" onclick="sno3dAk()">${sno3d.snurr&&sno3d.lage==='ak'?'Stanna':'Åk längs spåret'}</button>
+    <button class="linkbtn" onclick="sno3dSnurra()">${sno3d.snurr&&sno3d.lage==='snurr'?'Stanna':'Snurra'}</button>
+    <button class="linkbtn" onclick="sno3dBild()">Spara bild</button>
+    <button class="linkbtn" onclick="sno3dHamta(true)"${sno3d.hamtar?' disabled':''}>Hämta igen</button>`;
+}
+function sno3dInfoHTML(){
+  const lg=(c,t)=>`<span class="row"><i style="background:${c};border:1px solid #0a111e"></i><span class="muted small">${t}</span></span>`;
+  const msg=sno3d.msg?missing(esc(sno3d.msg)):'';
+  if(sno3d.glfel)return missing('<b>Den här webbläsaren kan inte rita 3D</b> (WebGL saknas eller är avstängt). Kartan visar snödjupet per tio meter.');
+  if(sno3d.fel)return msg+missing(esc(sno3d.fel));
+  if(!sno3d.yta)return msg+'<p class="muted small" style="margin:12px 0 0">Hämtar snöytan …</p>';
+  if(real&&!bar.rutor)return msg+(bar.fel?missing(esc(bar.fel)):'<p class="muted small" style="margin:12px 0 0">Hämtar barmarken …</p>');
+  const {celler,utanMark,aldre}=sno3dAktuella(), s=sno3dSammanfattning(celler);
+  const hamtad=real?` Snöytan hämtad ${narKort(sno3d.hamtad,true)}.`:'';
+  if(!s)return msg+`<p class="muted small" style="margin:12px 0 0;line-height:1.6">${aldre?`Inget är mätt det senaste dygnet (${aldre.toLocaleString('sv-SE')} äldre rutor finns under Allt).`:'Ingen snöyta är mätt än. När ett pass med pucken har räknats fram och lästs in under Pist syns det här.'}${hamtad}</p>`;
+  const pct=x=>Math.round(x*100);
+  return msg+`<div class="map-legend">${lg('#fbbf24','Under '+PIST_TUNT*100+' cm')+lg('#2dd4bf',PIST_TUNT*100+'–'+PIST_OVER*100+' cm')+lg('#c084fc','Över '+PIST_OVER*100+' cm')}</div>
+    <p class="muted small" style="margin:10px 0 0;line-height:1.6">${!real?'<b>Påhittade värden.</b> ':''}<b>${s.n.toLocaleString('sv-SE')} kvadratmeter</b> med snödjup, median <b>${num(s.median*100,0)} cm</b>. ${pct(s.tunt)} % är under ${PIST_TUNT*100} cm och ${pct(s.over)} % över ${PIST_OVER*100} cm. Mätt ${narKort(s.fran)}${s.till-s.fran>6e4?' – '+narKort(s.till):''}.${hamtad}</p>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.6">Varje stapel är en kvadratmeter. Höjden är snödjupet ${sno3d.over===1?'i verklig skala':`<b>överdrivet ${sno3d.over} gånger</b>`}, och färgen samma steg som på kartan. Djupet är den senaste snöytan minus barmarken${utanMark?`; ${utanMark.toLocaleString('sv-SE')} ${utanMark===1?'ruta ligger':'rutor ligger'} där barmarken inte är känd och visas inte`:''}. Dra för att flytta, två fingrar för att vrida och luta.</p>`;
+}
+function sno3dKtrl(){const e=document.getElementById('sno3d_ktrl'); if(e)e.innerHTML=sno3dKtrlHTML();}
+function sno3dInfo(){const e=document.getElementById('sno3d_info'); if(e)e.innerHTML=sno3dInfoHTML();}
+function vSno3d(){
+  if(!sno3d.yta&&!sno3d.hamtar&&!sno3d.fel)sno3dHamta();
+  if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();
+  return topbar('Snödjup','Snödjupet i 3D',`<button class="linkbtn" style="flex:0 0 auto" onclick="go('map')">Kartan</button>`)+`<div class="view">
+   <div class="card" style="padding:0;overflow:hidden"><div id="sno3d" class="sno3d"></div></div>
+   <div class="sno3d-ktrl" id="sno3d_ktrl">${sno3dKtrlHTML()}</div>
+   <div id="sno3d_info">${sno3dInfoHTML()}</div>
+  </div>`;
+}
 function pistRita(){
   if(current!=='pist')return;
   const a=document.getElementById('pist_live'), b=document.getElementById('pist_nu'), c=document.getElementById('pist_pub'), d=document.getElementById('pist_st');
@@ -5024,6 +5259,7 @@ function vPist(){
      <div class="card">
        <h3>${icon('map','#7dd3fc',15)} Det medlemmarna ser</h3>
        <div id="pist_nu">${pistNuHTML()}</div>
+       <div class="row" style="margin-top:10px"><button class="linkbtn" style="flex:0 0 auto" onclick="go('sno3d')">${icon('map','currentColor',14)} Snödjupet i 3D</button></div>
        <p class="muted small" style="margin:12px 0 0;line-height:1.5">Utan RTK-fix mäts ingenting, men läget skickas ändå så att det syns att maskinen är ute. Djupet visas där barmarken är mätt eller framräknad mellan de körda linjerna; snöytan sparas överallt.</p>
      </div>
      <div class="card" id="pistpub">
@@ -5065,15 +5301,17 @@ function render(soft){
   else if(current==='members')m.innerHTML=vMembers();
   else if(current==='rtk')m.innerHTML=vRtk();
   else if(current==='pist')m.innerHTML=vPist();
+  else if(current==='sno3d')m.innerHTML=vSno3d();
   // Grafer och karta som hör till en vy man lämnat ska bort, annars ligger de
   // kvar i minnet mot en canvas som inte längre finns.
   for(const k in charts){if(!document.getElementById(k)){charts[k].destroy();delete charts[k];}}
   if(current!=='map'&&mapInst){try{mapInst.remove();}catch(e){} mapInst=null;}
+  if(current!=='sno3d')sno3dStang();
   // Bara EN väntande ritning åt gången. setTimeout och inte
   // requestAnimationFrame: den senare körs inte alls när sidan inte syns
   // (dold flik, inbäddad panel), och då blev graferna aldrig ritade.
   clearTimeout(drawTimer);
-  drawTimer=setTimeout(()=>{drawCharts();if(current==='map')initMap();},0);
+  drawTimer=setTimeout(()=>{drawCharts();if(current==='map')initMap();if(current==='sno3d')sno3dInit();},0);
 }
 let drawTimer=0;
 /* Går något snett när en vy byggs (ett värde av oväntad sort i datan) ska det
@@ -5112,7 +5350,7 @@ setInterval(()=>{
   // om när ingen skriver i dem — annars försvinner det man håller på med.
   // Kartan ritas inte om; den skulle hoppa tillbaka till utgångsläget.
   const typing=document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
-  if(current!=='map'&&!typing) safeRender(true);
+  if(!KARTVY(current)&&!typing) safeRender(true);
   else{refreshLive(); if(current==='map')drawMapUnits();}
 },5000);
 // Stämpeln ska åldras även om inga nya värden kommer — det är hela poängen.
@@ -5144,6 +5382,7 @@ function clearApp(){
     calForm={cm:'',ts:'',edit:null,msg:'',err:false};mtForm={m3:'',ts:'',typ:'avl',edit:null,msg:'',err:false,sparar:false};loggAlla=false;
     larmlage={};notisSt={pa:false,laddad:false,arbetar:false,msg:'',err:false};}
   rtkRensa(); pistRensa();
+  sno3dStang(); sno3d=Object.assign(sno3d,{yta:null,hamtad:0,fel:'',msg:'',kamera:null});
   isAdmin=false;myKey='';members=null;memMsg='';memForm={email:'',name:'',role:'viewer'};
   if(current==='members')current='overview';
 }
@@ -5282,6 +5521,11 @@ window.kontrollWrite = (id, data) => {
 window.pistSkicka = paths => {
   if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
   return fb.dbm.update(fb.dbm.ref(fb.db, 'pist'), paths);
+};
+// Hela snöytan (pist/yta), en gång, för 3D-vyn. Aldrig en lyssnare: rutnätet är runt 0,7 MB.
+window.pistYtaHamta = () => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  return fb.dbm.get(fb.dbm.ref(fb.db, 'pist/yta')).then(s => s.val());
 };
 window.pistNu = (maskin, data) => {
   if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));

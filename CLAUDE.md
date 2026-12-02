@@ -292,7 +292,17 @@ kodgranskningen" nedan.
   (`pistKartaHTML`). Det körda i passet ritas ur telefonens minne
   (`pist.spar`) och får aldrig sparas eller skickas. Lampan säger "GPS
   utan RTK" när pucken har ett läge utan korrektioner. Utlagt 2 december
-  18:07, kontrollerat utifrån; inte provat med den riktiga pucken. Barmarken, kartan och
+  18:07, kontrollerat utifrån; inte provat med den riktiga pucken.
+  **Efter premiären 2 december** (`docs/rtk-livematning.md`, "Premiären"):
+  i gatan går spåret åt båda hållen med benen 5–8 m isär, och läget
+  hoppade mellan dem, så att gästerna såg maskinen "2,1 km från starten".
+  Den publika texten har inget avstånd längre, läget håller sig till sitt
+  ben (`sparNarmast` med `pist.ben`, byter först vid 4 m skillnad), och
+  över ±5 m i sidled (`PIST_OSAKER_M`) är läget "Osäkert läge": inget
+  skickas eller markeras. Ingen dödräkning. **Snödjupet i 3D** är vyn
+  `sno3d` (MapLibre från cdnjs med kontrollsumma, laddas först i vyn):
+  `pist/yta` hämtas en gång när vyn öppnas, aldrig med en lyssnare.
+  Byggt 3 december, inte utlagt. Barmarken, kartan och
   remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat
   med påhittade värden, inte med riktiga mätningar.
   **Utan korrektioner mäts passet i efterhand** (30 november, inför

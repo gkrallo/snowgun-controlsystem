@@ -135,6 +135,24 @@ test('S4: bibliotek från CDN har kontrollsumma', () => {
   }
 });
 
+test('S4: kartbiblioteket för 3D-vyn hämtas med kontrollsumma, samma filer som den publika sidan har hos sig', async () => {
+  const html = las('app/index.html');
+  const m = /const SNO3D_LIB=(\{[\s\S]*?\}\});/.exec(html);
+  assert.ok(m, 'SNO3D_LIB finns');
+  const L = vm.runInNewContext('(' + m[1] + ')');
+  const { createHash } = await import('node:crypto');
+  const sum = f => 'sha512-' + createHash('sha512').update(fs.readFileSync(new URL(f, rot))).digest('base64');
+  for (const [typ, fil] of [['js', 'publik/maplibre-gl-4.7.1.min.js'], ['css', 'publik/maplibre-gl-4.7.1.min.css']]) {
+    assert.match(L[typ].src, /^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/maplibre-gl\/4\.7\.1\/maplibre-gl\.min\.(js|css)$/);
+    assert.equal(L[typ].integrity, sum(fil), typ);
+  }
+  // Det laddas bara när vyn öppnas, med kontrollsumman och utan att skicka varifrån.
+  assert.match(html, /e\.crossOrigin='anonymous';e\.referrerPolicy='no-referrer';return Object\.assign\(e,a\);/);
+  assert.match(html, /tagg\('script',\{src:SNO3D_LIB\.js\.src,integrity:SNO3D_LIB\.js\.integrity\}\)/);
+  assert.match(html, /tagg\('link',\{rel:'stylesheet',href:SNO3D_LIB\.css\.src,integrity:SNO3D_LIB\.css\.integrity\}\)/);
+  assert.doesNotMatch(html, /<script[^>]*maplibre/);
+});
+
 test('reglerna är giltig JSON och stängda i roten', () => {
   const r = JSON.parse(las('firebase/database.rules.json')).rules;
   assert.equal(r['.read'], false);

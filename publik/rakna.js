@@ -194,9 +194,11 @@ function lage(nu,maskin){
    eller null när det inte är känt. */
 function lageText(L,maskin,V,kand=true,sp=null){
   const tid=String(OPPET.fran).padStart(2,'0')+'–'+OPPET.till;
+  // Inget avstånd i texten: "2,1 km från starten" lästes som 2,1 km från spåret (premiären 2 december),
+  // och i gatan, där benen ligger några meter isär, kunde siffran hoppa en kilometer. Kartan visar var den är.
   if(L.maskin==='kor'){
     const gor=UPPDRAG[maskin.uppdrag]||'kör', harStalle=Number.isFinite(maskin.s), d=harStalle?dForS(V,maskin.s):null;
-    return {klass:'kor', rubrik:'Pistmaskinen är ute och '+gor, text:(!harStalle?'Var på spåret den är syns inte just nu.':d==null?'Den är i norra slingan just nu.':'Den är '+km(d)+' från starten just nu.')+' Ge den plats när den kommer.'};
+    return {klass:'kor', rubrik:'Pistmaskinen är ute och '+gor, text:(!harStalle?'Var på spåret den är syns inte just nu.':d==null?'Den är i norra slingan just nu.':'Den syns på kartan och i höjdprofilen.')+' Ge den plats när den kommer.'};
   }
   if(L.maskin==='nyss')return {klass:'nyss', rubrik:'Pistmaskinen sågs senast '+klockslag(maskin.t), text:'Läget har inte uppdaterats sedan dess. Den kan fortfarande vara ute.'};
   // Är inget spårat finns inget att åka i, vad klockan än är.

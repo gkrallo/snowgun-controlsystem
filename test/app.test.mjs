@@ -2659,3 +2659,210 @@ test('pist: kartan visar aldrig ett gammalt läge som färskt, och säger när d
   assert.match(appHtml, /\.pist-karta \.pk-hela\{display:block;flex:0 0 28%;width:28%;min-width:0;height:auto\}/);
   assert.match(appHtml, /\.pist-karta \.pk-nara\{display:block;flex:1 1 0;min-width:0;height:auto;aspect-ratio:1\}/);
 });
+
+/* ---------- Pist: benen i gatan, och osäkra lägen (premiären 2 december) ---------- */
+
+// Ett läge i barmarkens meter, som pucken skickar det (maskinens rättning, 0,4 norr och 0,6 öst, läggs på).
+const pistXY = (app, x, y) => { const [bx, by] = app.kor('barXY')(B4.lat, B4.lon); return { n: y - by + 0.4, o: x - bx + 0.6 }; };
+// Vid 175 m längs varvet ligger det andra benet (cirka 1 614 m) 8,3 meter bort.
+function benen(app) {
+  const S = app.varde('sparLinje().map(p=>[p.x,p.y,p.s])');
+  const pa = s => { for (let i = 1; i < S.length; i++) if (S[i][2] >= s) { const a = S[i - 1], c = S[i], t = (s - a[2]) / (c[2] - a[2]); return [a[0] + t * (c[0] - a[0]), a[1] + t * (c[1] - a[1])]; } };
+  const A = pa(175);
+  // Det andra benet: närmaste punkt på linjen långt från 175 m.
+  let B = null;
+  for (let i = 1; i < S.length; i++) {
+    const a = S[i - 1], c = S[i], dx = c[0] - a[0], dy = c[1] - a[1], t = Math.max(0, Math.min(1, ((A[0] - a[0]) * dx + (A[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+    const s = a[2] + t * (c[2] - a[2]), d = Math.hypot(A[0] - a[0] - t * dx, A[1] - a[1] - t * dy);
+    if (Math.abs(s - 175) > 300 && (!B || d < B.d)) B = { d, s, x: a[0] + t * dx, y: a[1] + t * dy };
+  }
+  const mellan = f => [A[0] + f * (B.x - A[0]), A[1] + f * (B.y - A[1])];
+  return { A, B, mellan };
+}
+
+test('pist: i gatan stannar läget på sitt ben, och byter först när maskinen verkligen är på det andra', async () => {
+  const app = medPist(), { A, B, mellan } = benen(app);
+  assert.ok(B.d > 7 && B.d < 9 && B.s > 1550 && B.s < 1700, JSON.stringify(B));
+  app.kor("pistUppdrag('spara')");
+  await app.kor('pistStarta()'); await vanta();
+  app.prov(Object.assign({ q: 1 }, pistXY(app, ...A)));
+  assert.ok(Math.abs(app.kor('pist.s') - 175) < 1);
+  // Utan korrektioner hamnar läget 60 % över mot det andra benet: det benet är närmast, men bara med 1,7 m.
+  for (let i = 0; i < 5; i++) { app.fram(1 / 60); app.prov(Object.assign({ q: 1 }, pistXY(app, ...mellan(0.6)))); }
+  assert.ok(Math.abs(app.kor('pist.s') - 175) < 10, 'läget ska stanna på sitt ben, inte hoppa till ' + app.kor('pist.s'));
+  assert.equal(app.varde('pubMaskinData()').seg, 17, 'gästerna ser samma sträcka');
+  assert.equal(app.kor('sparNarmast')(...(() => { const p = pistXY(app, ...mellan(0.6)); const v = app.vid(p.n - 0.4, p.o - 0.6); return [v.lat, v.lon]; })()).s > 1500, true, 'utan förra stället är det andra benet närmast');
+  // Maskinen kör över till det andra benet: där är det 8 m närmare, och läget byter.
+  app.fram(1 / 60); app.prov(Object.assign({ q: 1 }, pistXY(app, B.x, B.y)));
+  assert.ok(Math.abs(app.kor('pist.s') - B.s) < 1, 'på det andra benet ska läget byta: ' + app.kor('pist.s'));
+  assert.equal(app.varde('pubMaskinData()').seg, Math.floor(B.s / 10));
+  // Och stannar där när läget slår tillbaka mot mitten.
+  app.fram(1 / 60); app.prov(Object.assign({ q: 1 }, pistXY(app, ...mellan(0.4))));
+  assert.ok(Math.abs(app.kor('pist.s') - B.s) < 10, String(app.kor('pist.s')));
+  // Det som markerats som spårat är bara det ena benet åt gången, aldrig båda för ett och samma läge.
+  const segs = app.varde('[...pist.pubSegs]').sort((a, b) => a - b);
+  assert.ok(segs.length <= 3, JSON.stringify(segs));
+});
+
+test('pist: ett gammalt ställe, eller ett från förra passet, följs inte', async () => {
+  const app = medPist(), { A, mellan } = benen(app);
+  await app.kor('pistStarta()'); await vanta();
+  app.prov(Object.assign({ q: 1 }, pistXY(app, ...A)));
+  assert.ok(app.kor('pist.ben'));
+  // En halv minut utan läge: då vet vi inte längre vilket ben maskinen är på, och det närmaste gäller.
+  app.fram(31 / 60);
+  app.prov(Object.assign({ q: 1 }, pistXY(app, ...mellan(0.6))));
+  assert.ok(app.kor('pist.s') > 1500, String(app.kor('pist.s')));
+  // Ett nytt pass börjar utan ben.
+  app.kor('pistStoppa()');
+  app.kor('puck.dev={gatt:{}};puck.vill=true');   // Stoppa kopplar från pucken
+  app.fram(1);
+  await app.kor('pistStarta()'); await vanta();
+  assert.equal(app.kor('pist.ben'), null);
+});
+
+test('pist: ett osäkert läge skickas inte och markerar inget, och föraren ser varför', async () => {
+  const app = medPist();
+  app.kor("pistUppdrag('spara')");
+  await app.kor('pistStarta()'); await vanta();
+  // Bra läge på spåret vid brunn 4.
+  app.prov({ q: 1 });
+  assert.equal(app.kor('puckLage()'), 'grov');
+  assert.ok(app.kor('pist.s') != null);
+  assert.ok(Number.isFinite(app.varde('pubMaskinData()').seg));
+  const fore = app.varde('[...pist.pubSegs]').length;
+  // Sedan ±6,4 m i sidled (GST fält 6 och 7), tjugo meter längre fram.
+  const v = app.vid(20.4, 0.6);
+  for (let i = 0; i < 3; i++) {
+    const kl = '1210' + String(i).padStart(2, '0') + '.00'; app.fram(1 / 60);
+    mata(app, [nmea(`GNGST,${kl},0.9,,,,5.0,4.0,9.0`), gga(Object.assign({ kl, q: 1 }, v))]);
+  }
+  assert.equal(app.kor('puckLage()'), 'osaker');
+  assert.equal(app.kor('pist.s'), null, 'remsan väntar');
+  assert.equal(app.varde('pubMaskinData()').seg, undefined, 'gästerna får ingen sträcka');
+  assert.equal(app.varde('[...pist.pubSegs]').length, fore, 'inget nytt markeras som spårat');
+  const vy = app.visa('pist');
+  assert.match(vy, /<span class="chip s-off"><span class="d"><\/span>Osäkert läge<\/span>/);
+  assert.match(vy, /Läget är osäkert just nu, ±6 m\. Inget skickas och inget markeras som spårat förrän det blir bättre\./);
+  // Kartan ritar läget grått, utan pil, och säger att det inte används.
+  const html = app.kor('pistKartaHTML()'), p = pkPrick(html, 'pk-nara');
+  assert.deepEqual([p.klass, p.farg], ['pk-jag gammal', '#6b7b92']);
+  assert.doesNotMatch(html, /pk-pil/);
+  assert.match(html, /<b style="color:#f87171">Osäkert läge\.<\/b>[\s\S]*Läget skickas inte och markerar inget som spårat\./);
+  // Läget som sparas för medlemmarna (pistNuData) är tomt, som utan position.
+  assert.equal(app.varde('pistNuData()').lat, undefined);
+  // Mätprov säger samma sak.
+  assert.match(app.kor('rtkStatusHTML()'), /Osäkert läge[\s\S]*Läget är osäkert, ±6,4 m i sidled\./);
+  // Blir det bra igen räknas det som vanligt.
+  for (let i = 0; i < 2; i++) { const kl = '1220' + String(i).padStart(2, '0') + '.00'; app.fram(1 / 60); mata(app, [nmea(`GNGST,${kl},0.9,,,,0.3,0.3,0.5`), gga(Object.assign({ kl, q: 1 }, v))]); }
+  assert.equal(app.kor('puckLage()'), 'grov');
+  assert.ok(app.kor('pist.s') != null);
+  // Ingen position (q = 0) är fortfarande "ingen position", också med stor osäkerhet.
+  mata(app, [nmea('GNGST,123000.00,0.9,,,,50,50,90'), gga({ kl: '123000.00', q: 0 })]);
+  assert.equal(app.kor('puckLage()'), 'utan');
+});
+
+/* ---------- Snödjupet i 3D ---------- */
+
+// En inloggad app med barmark i tre rutor vid brunn 4 (130,000 m), och en databas som räknar hur ofta snöytan hämtas.
+function med3d(yta) {
+  const app = medKlocka(), hamtat = [];
+  const [gx, gy] = app.kor('barXY')(B4.lat, B4.lon).map(Math.floor);
+  app.kor('barTaEmot')(BARFIL([[gx, gy, 130000, 3, 10], [gx + 1, gy, 130000, 3, 10], [gx + 2, gy, 130000, 3, 10]]));
+  app.ctx.pistYtaHamta = () => { hamtat.push(app.nu()); return Promise.resolve(typeof yta === 'function' ? yta(gx, gy) : yta); };
+  return Object.assign(app, { gx, gy, hamtat });
+}
+
+test('3d: djupet är snöytan minus barmarken, och bara rutor med känd mark och rätt nyckel räknas', () => {
+  const app = med3d(), { gx, gy } = app, sek = Math.round(app.nu() / 1000);
+  const yta = {
+    [`${gx},${gy}`]: { h: 130150, t: sek - 60 },          // 15 cm
+    [`${gx + 1},${gy}`]: { h: 130350, t: sek - 60 },      // 35 cm
+    [`${gx + 2},${gy}`]: { h: 130620, t: sek - 3 * 86400 },  // 62 cm, tre dygn gammal
+    [`${gx + 5},${gy}`]: { h: 130500, t: sek },           // ingen barmark där
+    'x,1': { h: 1, t: sek }, [`${gx},${gy + 1}`]: { h: 'djupt', t: sek }, '1,2,3': { h: 1, t: sek }, [`${gx},${gy - 1}`]: null
+  };
+  const Y = JSON.stringify(yta);
+  let r = app.varde('sno3dCeller(' + Y + ', 0)');
+  assert.deepEqual(r.celler.map(c => [c.gx - gx, Math.round(c.d * 1000)]), [[0, 150], [1, 350], [2, 620]]);
+  assert.deepEqual([r.utanMark, r.aldre], [1, 0]);
+  // Senaste dygnet: den gamla rutan räknas bara.
+  r = app.varde('sno3dCeller(' + Y + ', ' + (app.nu() - 864e5) + ')');
+  assert.deepEqual([r.celler.length, r.aldre], [2, 1]);
+  // Kvadraterna är en meter, i rätt ruta, med färgen som på kartan. Under barmarken blir höjden noll, inte negativ.
+  const geo = app.varde(`sno3dGeo(${JSON.stringify([{ gx, gy, d: 0.15 }, { gx: gx + 1, gy, d: 0.35 }, { gx: gx + 2, gy, d: 0.62 }, { gx, gy: gy + 1, d: -0.04 }])})`);
+  assert.deepEqual(geo.features.map(f => [f.properties.d, f.properties.farg]), [[0.15, '#fbbf24'], [0.35, '#2dd4bf'], [0.62, '#c084fc'], [0, '#fbbf24']]);
+  const [ring] = geo.features[0].geometry.coordinates, [x0, y0] = app.kor('barXY')(ring[0][1], ring[0][0]), [x2, y2] = app.kor('barXY')(ring[2][1], ring[2][0]);
+  assert.ok(Math.abs(x0 - gx) < 1e-6 && Math.abs(y0 - gy) < 1e-6 && Math.abs(x2 - gx - 1) < 1e-6 && Math.abs(y2 - gy - 1) < 1e-6, JSON.stringify([x0, y0, x2, y2]));
+  assert.equal(ring.length, 5);
+  assert.deepEqual(ring[0], ring[4]);
+});
+
+test('3d: snöytan hämtas en gång när vyn öppnas, aldrig med en lyssnare, och sammanfattas', async () => {
+  const sek = Math.round(Date.UTC(2026, 10, 28, 11, 0, 0) / 1000);
+  const app = med3d((gx, gy) => ({ [`${gx},${gy}`]: { h: 130150, t: sek - 7200 }, [`${gx + 1},${gy}`]: { h: 130350, t: sek - 3600 }, [`${gx + 2},${gy}`]: { h: 130620, t: sek - 3600 }, [`${gx + 9},${gy}`]: { h: 130620, t: sek } }));
+  let html = app.visa('sno3d');
+  assert.match(html, /Snödjupet i 3D[\s\S]*<div id="sno3d" class="sno3d"><\/div>/);
+  assert.match(html, /Hämtar snöytan …/);
+  assert.equal(app.hamtat.length, 1);
+  await vanta();
+  html = app.kor('sno3dInfoHTML()');
+  assert.match(html, /<b>3 kvadratmeter<\/b> med snödjup, median <b>35 cm<\/b>\. 33 % är under 20 cm och 33 % över 50 cm\. Mätt 10:00 – 11:00\./);
+  assert.match(html, /1 ruta ligger där barmarken inte är känd och visas inte/);
+  assert.match(html, /<b>överdrivet 10 gånger<\/b>/);
+  // Ny data och tiden som går ritar inte om vyn: kartan skulle börja om. Och ingen ny hämtning.
+  app.kor('document.getElementById("main").innerHTML+="<i id=kvar></i>"');
+  app.kor('liveRefresh()'); app.tick();
+  assert.match(app.main(), /<i id=kvar><\/i>/);
+  app.kor('render()');
+  assert.equal(app.hamtat.length, 1, 'en omritning hämtar inte igen');
+  // Hämta igen gör det.
+  app.kor('sno3dHamta(true)'); await vanta();
+  assert.equal(app.hamtat.length, 2);
+  // Överhöjningen och tiden byts utan att vyn byggs om.
+  app.kor('sno3dOver(20)');
+  assert.match(app.kor('sno3dKtrlHTML()'), /<button class="on" onclick="sno3dOver\(20\)">×20<\/button>/);
+  assert.match(app.kor('sno3dInfoHTML()'), /överdrivet 20 gånger/);
+  app.kor('sno3dOver(7)');
+  assert.equal(app.kor('sno3d.over'), 20, 'bara de fyra stegen');
+  app.kor('sno3dOver(1)');
+  assert.match(app.kor('sno3dInfoHTML()'), /snödjupet i verklig skala/);
+  app.fram(60 * 26);
+  app.kor("sno3dTid('dygn')");
+  assert.match(app.kor('sno3dInfoHTML()'), /Inget är mätt det senaste dygnet \(4 äldre rutor finns under Allt\)\./);
+  // Knapparna anropar bara vyns egna funktioner.
+  for (const k of onclick(app.kor('sno3dKtrlHTML()'))) assert.match(k, /^sno3d(Over\([0-9]+\)|Tid\('(allt|dygn)'\)|Ak\(\)|Snurra\(\)|Bild\(\)|Hamta\(true\))$/, k);
+  // Utloggning: snöytan ligger inte kvar i minnet.
+  app.kor('clearApp()');
+  assert.equal(app.kor('sno3d.yta'), null);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('3d: vyn säger vad som saknas, och nås från kartan och Pist', async () => {
+  // Inget mätt än.
+  const tom = med3d(null);
+  tom.visa('sno3d'); await vanta();
+  assert.match(tom.kor('sno3dInfoHTML()'), /Ingen snöyta är mätt än\. När ett pass med pucken har räknats fram och lästs in under Pist syns det här\./);
+  // Databasen svarar nej.
+  const nej = medKlocka();
+  nej.ctx.pistYtaHamta = () => Promise.reject(new Error('Permission denied'));
+  nej.visa('sno3d'); await vanta();
+  assert.match(nej.kor('sno3dInfoHTML()'), /Snöytan gick inte att hämta: Permission denied/);
+  // Kartan och Pist har en knapp dit, och i menyn lyser Karta.
+  const app = medPist();
+  for (const vy of ['map', 'pist']) assert.ok(onclick(app.visa(vy)).includes("go('sno3d')"), vy);
+  app.visa('sno3d');
+  assert.match(app.kor('document.getElementById("nav").innerHTML'), /<a class="active" onclick="go\('map'\)">/);
+  assert.match(app.kor('document.getElementById("botnav").innerHTML'), /<a class="active" onclick="go\('map'\)">/);
+});
+
+test('3d: ?demo visar påhittad snö längs spåret och rör aldrig databasen', () => {
+  const demo = laddaApp({ search: '?demo' });
+  let hamtat = 0; demo.ctx.pistYtaHamta = () => { hamtat++; return Promise.resolve({}); };
+  const html = demo.visa('sno3d');
+  assert.equal(hamtat, 0);
+  assert.match(html, /EXEMPELDATA/);
+  assert.match(html, /<b>Påhittade värden\.<\/b> <b>[0-9\s]+ kvadratmeter<\/b> med snödjup/);
+  assert.ok(demo.kor('sno3dAktuella().celler.length') > 5000);
+  assert.doesNotMatch(html, /undefined|NaN/);
+});

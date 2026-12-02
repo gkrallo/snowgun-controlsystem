@@ -157,7 +157,9 @@ test('texten om läget säger vad som är känt, inte mer', () => {
   const s = sida(), nu = vinter(19, 0);
   const text = (alder, varv = 'false', pos = 'varv(false).s0+800') => s.varde(`(()=>{const m={s:${pos},t:${nu - alder},uppdrag:'spara'};return lageText(lage(${nu},m),m,varv(${varv}));})()`);
   const kor = text(0);
-  assert.equal(kor.klass, 'kor'); assert.match(kor.rubrik, /ute och drar spår/); assert.match(kor.text, /0,80 km från starten/);
+  assert.equal(kor.klass, 'kor'); assert.match(kor.rubrik, /ute och drar spår/); assert.equal(kor.text, 'Den syns på kartan och i höjdprofilen. Ge den plats när den kommer.');
+  // Inget avstånd: "2,1 km från starten" lästes som avståndet från spåret.
+  for (const pos of ['varv(false).s0+800', 'varv(false).s0+2100', 'varv(false).s0+50']) assert.doesNotMatch(text(0, 'false', pos).text, /km|från starten|[0-9]/);
   const nyss = text(4 * 60000);
   assert.equal(nyss.klass, 'nyss'); assert.match(nyss.rubrik, /sågs senast 18\.56/); assert.doesNotMatch(nyss.rubrik + nyss.text, /just nu|är ute/);
   // Med genvägen vald och maskinen i den överhoppade slingan: säg var den är, inte ett avstånd som inte finns.

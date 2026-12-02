@@ -43,6 +43,14 @@ läggs ut.
 | Vädret | prognosen från Open-Meteo för spårets mittpunkt |
 | Kartan | OpenFreeMap (bygger på OpenStreetMap) |
 
+**Pistmaskinen beskrivs utan avstånd** (3 december). Förut stod det "Den
+är 2,1 km från starten", och under premiären läste en kollega det som att
+maskinen var 2,1 km från spåret. I gatan, där spåret går åt båda hållen,
+kunde siffran dessutom hoppa över en kilometer när läget bytte ben. Nu
+står det "Den syns på kartan och i höjdprofilen. Ge den plats när den
+kommer." Snökoll skickar inte heller längre ett läge som är osäkrare än
+±5 m, och håller sig till rätt ben (`docs/rtk-livematning.md`).
+
 Sidan läser `/publikt` med en enda öppen läsning (`EventSource` mot
 databasens REST-adress): först kommer allt, sedan bara det som ändras. Ingen
 inloggning, ingen nyckel, inget Firebase-bibliotek, och sidan skriver

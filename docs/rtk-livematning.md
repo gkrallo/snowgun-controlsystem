@@ -246,6 +246,50 @@ ett eget Google-konto, som läggs till som medlem och får mäta åt maskinen,
 precis som en telefon. Reglerna tillåter också ett konto med lösenord för
 maskinen, men appen har ingen inloggning för det.
 
+## Premiären 2 december, och det som ändrades efter den
+
+Pucken loggade hela kvällen (`SFE_Facet_261202_192158.ubx` i Snöprognos
+matdata): marken och taket bredvid spåret mellan garaget och brunn 7,
+schaktning 20:28–21:57, stopp vid garaget, och spårning av ett varv
+22:04–22:14. Läget utan korrektioner (SBAS, kvalitet 2) var bra under hela
+passet: 12 satelliter, ±0,2 m i sidled, 0–3 m från spårlinjen. Ingen
+position tappades. Först vid garaget efteråt (22:18–22:24) blev det dåligt:
+±8–36 m och upp till 108 m fel.
+
+**"2,1 km från spåret"** som en kollega såg var den publika sidans "Den är
+X km från starten". Start och mål ligger i gatan, där spåret går åt båda
+hållen med benen 5–8 m isär. Läget hamnade växelvis närmast det ena och
+det andra benet: 82 byten, fast maskinen flyttade sig under en meter, och
+för gästerna hoppade den upp till 1,4 km längs varvet. Spårningspasset
+markerade ändå rätt sträckor, eftersom båda benen kördes.
+
+Ändrat 3 december (Kristian: "Alla fyra"):
+
+- **Den publika sidan säger inget avstånd.** "Den syns på kartan och i
+  höjdprofilen. Ge den plats när den kommer." (`publik/rakna.js`)
+- **Läget håller sig till sitt ben** (`sparNarmast` med förra stället,
+  `pist.ben`): det byter ben först när det andra benet är mer än 4 m
+  närmare (`BEN_MARGINAL`), och följer bara ett ställe som är högst 30 s
+  gammalt och inom 60 m längs varvet. Ett nytt pass börjar utan ben. Gäller
+  remsan, gästernas sträcka och markeringen av spårat. Den efterberäknade
+  filen och djupet per sträcka räknas som förut, ruta för ruta.
+- **Ett osäkert läge räknas inte**: över ±5 m i sidled (`PIST_OSAKER_M`, ur
+  GST-raden) säger lampan "Osäkert läge" i rött, kartan ritar pricken grå
+  utan pil, och inget skickas till gästerna eller markeras som spårat. Det
+  som sparas för medlemmarna är som utan position. Ingen dödräkning: ett
+  gissat läge som ser färskt ut är värre än inget.
+- **Snödjupet i 3D**, en ny vy (`sno3d`), nådd från Kartan och Pist: varje
+  mätt kvadratmeter som en stapel på flygbilden, höjden överdriven (×1, ×5,
+  ×10, ×20), färgerna som på kartan. "Åk längs spåret" flyger kameran ett
+  varv lågt över spåret, "Snurra" vrider runt, och "Spara bild" ger en
+  bild att visa. Snöytan (`pist/yta`) hämtas en gång när vyn öppnas och
+  med "Hämta igen", aldrig med en lyssnare. Djupet är snöytan minus
+  barmarken (mätt eller framräknad); utan känd barmark ritas ingen stapel.
+  Kartbiblioteket MapLibre 4.7.1 hämtas från cdnjs först när vyn öppnas,
+  med samma kontrollsummor som filerna den publika sidan har hos sig.
+  Provat med `?demo` och mätt i telefonbredd (320–412), inte med riktiga
+  mätningar.
+
 ## Efterberäknat pass (byggt 30 november, utlagt 1 december)
 
 Reglerna och appen lades ut 1 december 05:37 (reglerna först) och är
