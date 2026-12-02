@@ -250,7 +250,11 @@ Kontrollerat utifrån och i koden, på Kristians fråga:
   som spårade eller anger en snötemperatur. Ett kapat administratörskonto
   kan sätta upp falska meddelanden, och kommer också åt Snökoll.
 
-Skärpt samma dag (Kristian sa ja):
+Skärpt samma dag (Kristian sa ja), utlagt 2 december 06:39 och kontrollerat
+utifrån på båda adresserna: filerna är de i repot, biblioteket har rätt
+kontrollsumma, spärrlistan står i svaret, och Snökoll var orörd. Den riktiga
+sidan öppnad i en webbläsare efteråt: kartan laddas, databasen läses, och
+konsolen har inga fel.
 
 - **Kartbiblioteket ligger hos oss**, i `publik/maplibre-gl-4.7.1.min.js`
   och `.css`, med licensen i `maplibre-LICENSE.txt`. Förut hämtades det
