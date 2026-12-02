@@ -348,8 +348,10 @@ kodgranskningen" nedan.
   läser `/publikt` med en öppen läsning utan inloggning och skriver
   ingenting. Går databasen inte att läsa står det "Okänt", aldrig "Inget
   registrerat". `?demo` visar påhittade värden, märkta. Sökmotorer får
-  hitta sidan (Kristian, 2 december: inget `noindex`), men
-  `publik/robots.txt` håller `?demo` utanför. Den ska ligga på en
+  hitta sidan (Kristian, 2 december: inget `noindex`; utlagt 06:20,
+  kontrollerat utifrån), men `publik/robots.txt` håller `?demo` utanför.
+  Säkerhetsgenomgången samma dag, och det som är kvar att skärpa, står i
+  `docs/publik-sida.md`. Den ska ligga på en
   **egen webbplats i Firebase, skild från Snökoll**, med en egen underadress
   till pettersson.app tills klubbens webb tar över. **Lägg aldrig ut den
   utan "site" i `firebase.publik.json`: då skrivs Snökoll över.** Där står

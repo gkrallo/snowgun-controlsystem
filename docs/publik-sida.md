@@ -215,7 +215,9 @@ klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 
 Sökmotorer får hitta sidan (Kristian, 2 december). Till dess stod `noindex`
 både i sidan och i `firebase.publik.json`; ett prov i `test/sw.test.mjs`
-vakar över att det inte kommer tillbaka av misstag.
+vakar över att det inte kommer tillbaka av misstag. Utlagt 2 december 06:20
+och kontrollerat utifrån på båda adresserna: ingen spärr i sidan eller i
+svaret, `robots.txt` svarar, och Snökoll var orörd.
 
 - Rubriken och beskrivningen i sidans huvud är det en sökträff visar. De
   säger vad sidan är och var spåret ligger.
@@ -228,6 +230,38 @@ vakar över att det inte kommer tillbaka av misstag.
   långsamt.
 - **Flyttar sidan till klubbens webb** ska den gamla adressen peka vidare en
   tid, annars leder sökträffarna fel.
+
+## Säkerhetsläget (genomgång 2 december)
+
+Kontrollerat utifrån och i koden, på Kristians fråga:
+
+- Utan inloggning går bara `/publikt` att läsa i databasen. Allt annat,
+  också reglerna, svarar nej. Att skriva utan inloggning provades utifrån
+  1 december och har prov mot emulatorn; det provades inte om 2 december.
+- Sidan tar inte emot något från besökaren: ingen inloggning, inga
+  formulär, inga kakor, inget sparas i telefonen.
+- Text ur databasen (anslagstavlan) sätts in som text. Det sidan bygger som
+  HTML är dess egna tal och fasta ord.
+- http skickas vidare till https, inga filer utanför `publik/` ligger ute,
+  och mappen innehåller inga nycklar. `/__/firebase/init.json` visar
+  projektets webbnyckel, som Firebase gör på varje webbplats; det är samma
+  nyckel som står i Snökolls sida, och den ger ingen åtkomst i sig.
+- Värsta fallet: ett konto som får mäta kapas, och någon markerar sträckor
+  som spårade eller anger en snötemperatur. Ett kapat administratörskonto
+  kan sätta upp falska meddelanden, och kommer också åt Snökoll.
+
+Kvar, inte gjort:
+
+- **Kartbiblioteket hos oss** i stället för på cdnjs. Sidan tillåter nu
+  skript från hela cdnjs; det är en känd väg runt spärrlistan om någon
+  hittar ett sätt att föra in HTML. Inget sådant sätt hittades. Med filen i
+  `publik/` räcker `script-src 'self'`.
+- **Spärrlistan (CSP) i serverns svar**, inte bara i sidan.
+- Det bara Kristian ser: tvåstegsinloggning på Google-kontot, Cloudflare och
+  GitHub; att budgetlarmet finns; att webbnyckeln bara får användas för de
+  tjänster appen behöver.
+- **Tas webbplatsen bort i Firebase ska CNAME-raden hos Cloudflare bort
+  samtidigt**, annars kan någon annan ta över adressen.
 
 ## Att bestämma (Kristian)
 
