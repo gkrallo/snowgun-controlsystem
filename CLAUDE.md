@@ -286,7 +286,12 @@ kodgranskningen" nedan.
   **Kartan visar snödjupet** per tio meter spår (`snoSegment`, ur
   `pist/strack`, som förarvyn skriver) och pistmaskinen (`pist/nu`).
   Sträckor äldre än ett dygn ritas streckade. Förarvyn har remsan "Framför
-  dig" (femton rutor om tio meter i färdriktningen). Barmarken, kartan och
+  dig" (femton rutor om tio meter i färdriktningen), och sedan 2 december
+  kortet "Var du är": hela spåret och en närbild med puckens läge, ritade
+  utan bakgrundskarta, också före start och utan korrektioner
+  (`pistKartaHTML`). Det körda i passet ritas ur telefonens minne
+  (`pist.spar`) och får aldrig sparas eller skickas. Lampan säger "GPS
+  utan RTK" när pucken har ett läge utan korrektioner. Barmarken, kartan och
   remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat
   med påhittade värden, inte med riktiga mätningar.
   **Utan korrektioner mäts passet i efterhand** (30 november, inför

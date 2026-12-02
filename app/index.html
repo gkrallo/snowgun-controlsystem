@@ -368,6 +368,26 @@ canvas{max-width:100%}
 .pist-knapp.stopp{border-color:#f87171;background:#3a1620}
 .pist-nu{margin-top:10px;line-height:1.6;overflow-wrap:anywhere}
 .pist-nu.gammal{opacity:.55}
+/* Förarvyns karta: hela spåret och en närbild, ritade utan bakgrundskarta. Måtten i bilderna är meter. */
+.pist-karta{display:flex;gap:10px;margin-top:12px;align-items:flex-start}
+.pist-karta svg,.pist-karta .pk-nara.tom{background:#0a111e;border:1px solid var(--border);border-radius:10px}
+.pist-karta .pk-hela{display:block;flex:0 0 28%;width:28%;min-width:0;height:auto}
+.pist-karta .pk-nara{display:block;flex:1 1 0;min-width:0;height:auto;aspect-ratio:1}
+.pist-karta .pk-nara.tom{display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:var(--muted2);font-size:.85rem;line-height:1.4}
+.pk-spar{fill:none;stroke:#7088a8;stroke-width:2px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.pk-bana{fill:none;stroke:#1c2b44;stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+.pk-mitt{fill:none;stroke:#7088a8;stroke-width:1.5px;vector-effect:non-scaling-stroke;stroke-dasharray:4 4}
+.pk-kort{fill:none;stroke:#e2e8f0;stroke-width:2.5px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round;opacity:.85}
+.pk-brunn{fill:#0a111e;stroke:#93a4bd;stroke-width:1px;vector-effect:non-scaling-stroke}
+.pk-hela text{font-size:40px;fill:#93a4bd}
+.pk-nara text{font-size:4.6px;fill:#93a4bd}
+.pist-karta text.pk-norr{fill:#6f7f96}
+.pk-ruta{fill:none;stroke:#e2e8f0;stroke-width:1px;vector-effect:non-scaling-stroke;opacity:.6}
+.pk-jag{stroke:#fff;stroke-width:2px;vector-effect:non-scaling-stroke}
+.pk-jag.gammal{stroke:#93a4bd;stroke-dasharray:3 3;fill-opacity:.45}
+.pk-osaker{fill-opacity:.16;stroke:none}
+.pk-pil{stroke:#fff;stroke-width:1px;vector-effect:non-scaling-stroke}
+.pk-skala{stroke:#93a4bd;stroke-width:2px;vector-effect:non-scaling-stroke}
 .seg button:disabled{opacity:.55;cursor:default}
 .dam-ctrl input[type=checkbox]{width:18px;height:18px;vertical-align:-3px;margin-right:6px;accent-color:var(--ice)}
 .dam-ctrl input:disabled{opacity:.45}
@@ -3471,15 +3491,17 @@ function puckMata(text){
     const f=rad.slice(0,rad.indexOf('*')).split(','), typ=f[0].slice(3);
     if(typ==='GST'){
       // Höjdens osäkerhet (fält 8). Hör ihop med GGA-raden med samma klockslag.
-      const s=parseFloat(f[8]); puck.gst={tag:f[1],sdu:Number.isFinite(s)?s:null};
-      if(puck.gga&&puck.gga.tag===f[1])puck.gga.sdu=puck.gst.sdu;
+      // Fält 6 och 7 är osäkerheten i nord och öst; tillsammans osäkerheten i sidled, som förarvyns karta visar.
+      const s=parseFloat(f[8]), sn=parseFloat(f[6]), se=parseFloat(f[7]);
+      puck.gst={tag:f[1],sdu:Number.isFinite(s)?s:null,sdh:Number.isFinite(sn)&&Number.isFinite(se)?Math.hypot(sn,se):null};
+      if(puck.gga&&puck.gga.tag===f[1]){puck.gga.sdu=puck.gst.sdu;puck.gga.sdh=puck.gst.sdh;}
       if(puck.kvar&&puck.kvar.tag===f[1]){pistProv(puck.kvar);puck.kvar=null;}
     }else if(typ==='GGA'){
       const alt=parseFloat(f[9]), sep=parseFloat(f[11]), ald=parseFloat(f[13]);
       // Barmarken är höjd över ellipsoiden. GGA ger höjd över havet och
       // geoidens höjd var för sig; utan båda går höjden inte att använda.
       const g={tag:f[1],q:+f[6]||0,sats:+f[7]||0,hdop:parseFloat(f[8]),lat:nmeaDeg(f[2],f[3]),lon:nmeaDeg(f[4],f[5]),
-        h:alt+sep, kalder:Number.isFinite(ald)?ald:null, sdu:puck.gst&&puck.gst.tag===f[1]?puck.gst.sdu:null, t:Date.now()};
+        h:alt+sep, kalder:Number.isFinite(ald)?ald:null, sdu:puck.gst&&puck.gst.tag===f[1]?puck.gst.sdu:null, sdh:puck.gst&&puck.gst.tag===f[1]?puck.gst.sdh:null, t:Date.now()};
       if(![g.lat,g.lon,g.h].every(Number.isFinite))g.q=0;
       puck.gga=g; puck.at=g.t; puck.bruten=false;
       if(mat.pa)mat.prov.push(g);
@@ -3875,7 +3897,7 @@ const KO_NYCKEL='snokollPistKo', PASS_NYCKEL='snokollPistPass';
 /* konto: 'vantar' tills databasen svarat, 'ja' om kontot står under
    /pist/konton, 'nej' om det inte gör det, 'nekad' om läsningen nekades. */
 const pistTom=()=>Object.assign({konto:'vantar',maskin:null,maskiner:{},konton:null,nu:{},nat:null,aterta:false,annans:0,
-  pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),seg:new Map(),strack:{},s:null,forr:null,kurs:null,
+  pass:null,gar:false,rutor:new Map(),andrade:new Set(),passRutor:new Set(),seg:new Map(),strack:{},s:null,forr:null,kurs:null,spar:[],
   skickar:false,nekad:false,senast:0,fel:'',tick:0,uppdrag:'pista',svarFor:null,msg:'',err:false,form:null,uidIn:'',
   // Det publika: sträckor som väntar på att skickas, maskinens senast skickade ställe, och snötemperaturens formulär.
   pubVantar:new Map(),pubSist:null,pubSkickar:false,pubNekad:false,pubNej:0,st:{c:'',brunn:'',msg:'',err:false},
@@ -4393,6 +4415,7 @@ function pistSparLage(g){
   const p=pistRatta(g), n=sparNarmast(p.lat,p.lon), [x,y]=barXY(p.lat,p.lon);
   if(n.d>PIST_NARA_M){pist.s=null;pist.forr=null;return;}
   pist.s=n.s;
+  pistSparPunkt(x,y);
   if(pist.pass&&n.d<=PUB_SPAR_M){
     pubMarkera(Math.floor(n.s/SEG_M),pist.pass.uppdrag,g.t);
     if(real&&PUB_UPPDRAG[pist.pass.uppdrag])pist.pubSegs.add(pubSegMax(Math.floor(n.s/SEG_M)));
@@ -4428,6 +4451,80 @@ function pistFramatHTML(){
     <span class="${tunn?'tunt':''}">${text}</span><small>närmast dig till vänster · ${PIST_FRAM_N*SEG_M} m framåt</small></div>`;
 }
 
+/* ---------- kartan i förarvyn ----------
+   En skiss av spåret med puckens läge, ritad i appen: ingen bakgrundskarta
+   och inget bibliotek, så den fungerar utan nät vid spåret. Till vänster hela
+   spåret, till höger en närbild där det syns hur långt från spårlinjen pucken
+   är. Utan korrektioner är läget rätt på några meter när: det räcker för att
+   se att pucken vet var maskinen är, men inte för att mäta snödjup.
+   Det körda i passet ritas ur minnet i telefonen och skickas aldrig. Ett läge
+   från en puck som tystnat ritas grått och streckat, med åldern utskriven:
+   gammalt får inte se färskt ut. */
+const PK_STEG=5, PK_MAX=2000, PK_GLAPP=30;   // meter mellan punkterna i det körda, högst så många punkter, och ett glapp som bryter linjen
+const PK_NARA=40;                            // närbilden visar så många meter åt varje håll
+function pistSparPunkt(x,y){
+  const T=pist.spar, f=T.length?T[T.length-1]:null, d=f?Math.hypot(x-f[0],y-f[1]):Infinity;
+  if(d<PK_STEG)return;
+  T.push([x,y,d>PK_GLAPP?1:0]);   // 1 = en ny linje börjar här: passets början, eller ett glapp
+  if(T.length>PK_MAX)T.splice(0,T.length-PK_MAX);
+}
+// Puckens läge för kartan. Samma rättning som när sträckan räknas ut. En tyst puck ger sitt senaste läge, märkt som gammalt.
+function pistKartLage(){
+  const l=puckLage(), g=puck.gga;
+  if(!g||!g.q||!Number.isFinite(g.lat)||!['fix','float','grov','tyst'].includes(l))return {l,pos:false};
+  const p=pistRatta(g), n=sparNarmast(p.lat,p.lon), [x,y]=barXY(p.lat,p.lon);
+  return {l,pos:true,x,y,d:n.d,gammal:l==='tyst',alder:Date.now()-g.t,sats:g.sats,sdh:Number.isFinite(g.sdh)?g.sdh:null,
+    farg:l==='tyst'?'#6b7b92':l==='fix'?'#34d399':l==='float'?'#fbbf24':'#7dd3fc'};
+}
+// Det som inte ändras: spårlinjen och brunnarna, i meter med norr uppåt (y vänds, för i en bild växer y nedåt).
+let pkGrund=null;
+function pistKartGrund(){
+  if(pkGrund)return pkGrund;
+  const S=sparLinje(), xs=S.map(p=>p.x), ys=S.map(p=>p.y), r=v=>Math.round(v*10)/10;
+  const W=WELLS.filter(w=>!w.spare).map(w=>{const [x,y]=barXY(w.lat,w.lon);return {no:w.no,x:r(x),y:r(y)};});
+  return pkGrund={x0:Math.min(...xs)-25,x1:Math.max(...xs)+75,y0:Math.min(...ys)-20,y1:Math.max(...ys)+20,linje:S.map(p=>r(p.x)+','+r(-p.y)).join(' '),W};
+}
+function pistKortD(T){const r=v=>Math.round(v*10)/10; let d=''; for(const [x,y,ny] of T)d+=(ny||!d?'M':'L')+r(x)+' '+r(-y); return d;}
+function pistKartaHTML(){
+  const G=pistKartGrund(), K=pistKartLage(), T=pist.spar, r=v=>Math.round(v*10)/10;
+  const kort=T.length>1?`<path class="pk-kort" d="${pistKortD(T)}"/>`:'';
+  const iHela=K.pos&&K.x>=G.x0&&K.x<=G.x1&&K.y>=G.y0&&K.y<=G.y1, jag=K.pos?'pk-jag'+(K.gammal?' gammal':''):'';
+  const hela=`<svg class="pk-hela" viewBox="${r(G.x0)} ${r(-G.y1)} ${r(G.x1-G.x0)} ${r(G.y1-G.y0)}" role="img" aria-label="Hela spåret, norr uppåt"><polyline class="pk-spar" points="${G.linje}"/>`
+    +G.W.map(w=>`<circle class="pk-brunn" cx="${w.x}" cy="${-w.y}" r="5"/>`+([1,7,13,19].includes(w.no)?`<text x="${r(w.x+16)}" y="${r(-w.y+14)}">${w.no}</text>`:'')).join('')
+    +kort
+    +(iHela?`<rect class="pk-ruta" x="${r(K.x-PK_NARA)}" y="${r(-K.y-PK_NARA)}" width="${2*PK_NARA}" height="${2*PK_NARA}"/><circle class="${jag}" cx="${r(K.x)}" cy="${r(-K.y)}" r="22" fill="${K.farg}"/>`:'')
+    +`<text class="pk-norr" x="${r(G.x0+8)}" y="${r(-G.y1+44)}">N↑</text></svg>`;
+  let nara, text;
+  if(!K.pos){
+    text=K.l==='ingen'?'Ingen position än. Anslut pucken, så syns var du är.':K.l==='utan'?'Pucken har ingen position än. Den behöver se himlen.':K.l==='bruten'?'Bluetooth bröts. Läget visas igen när pucken hörs.':'Väntar på pucken.';
+    nara=`<div class="pk-nara tom"><span>Närbilden visas när pucken har en position.</span></div>`;
+  }else{
+    const cx=K.x, cy=-K.y, vx=cx-PK_NARA, vy=cy-PK_NARA, B=2*PK_NARA, kurs=pist.gar&&pist.kurs&&!K.gammal?pist.kurs:null;
+    // Pilen pekar dit maskinen rör sig. Den finns först efter ett par meters rörelse, och inte för ett gammalt läge.
+    const pil=kurs?(()=>{const ux=kurs[0], uy=-kurs[1], sp=[cx+ux*7.5,cy+uy*7.5], a=[cx+ux*3.6-uy*2.2,cy+uy*3.6+ux*2.2], b=[cx+ux*3.6+uy*2.2,cy+uy*3.6-ux*2.2];
+      return `<polygon class="pk-pil" points="${[sp,a,b].map(p=>r(p[0])+','+r(p[1])).join(' ')}" fill="${K.farg}"/>`;})():'';
+    nara=`<svg class="pk-nara" viewBox="${r(vx)} ${r(vy)} ${B} ${B}" role="img" aria-label="Närbild, ${B} meter tvärs över, norr uppåt"><polyline class="pk-bana" points="${G.linje}"/><polyline class="pk-mitt" points="${G.linje}"/>`
+      +G.W.filter(w=>Math.abs(w.x-K.x)<PK_NARA+5&&Math.abs(w.y-K.y)<PK_NARA+5).map(w=>`<circle class="pk-brunn" cx="${w.x}" cy="${-w.y}" r="1.3"/><text x="${r(w.x+2.4)}" y="${r(-w.y+1.7)}">${w.no}</text>`).join('')
+      +kort
+      +(K.sdh!=null&&K.sdh>=0.3&&!K.gammal?`<circle class="pk-osaker" cx="${r(cx)}" cy="${r(cy)}" r="${r(Math.min(K.sdh,PK_NARA))}" fill="${K.farg}"/>`:'')
+      +pil+`<circle class="${jag}" cx="${r(cx)}" cy="${r(cy)}" r="1.8" fill="${K.farg}"/>`
+      +`<line class="pk-skala" x1="${r(vx+4)}" y1="${r(vy+B-4)}" x2="${r(vx+14)}" y2="${r(vy+B-4)}"/><text x="${r(vx+16)}" y="${r(vy+B-2.5)}">10 m</text>`
+      +`<text class="pk-norr" x="${r(vx+B-11)}" y="${r(vy+6.5)}">N↑</text></svg>`;
+    const m=d=>d<10?num(d,1)+' m':d<1000?Math.round(d)+' m':num(d/1000,1)+' km';
+    const delar=[`<b>${m(K.d)} från spårlinjen</b>`];
+    if(!iHela)delar.push('utanför kartan över spåret');
+    if(K.sats)delar.push(K.sats+' satelliter');
+    if(K.sdh!=null)delar.push('osäkerhet ±'+num(K.sdh,K.sdh<1?2:1)+' m i sidled');
+    text=delar.join(' · ')+'.';
+    if(K.gammal)text=`<span class="ago">${icon('clock','currentColor',12)} Pucken är tyst: läget är ${Math.round(K.alder/1000)} s gammalt.</span> `+text;
+    else if(K.l==='grov')text+=' Utan korrektioner är läget rätt på några meter när: det räcker för att se var du är, inte för att mäta snödjup.';
+    else if(K.l==='float')text+=' Pucken får korrektioner men har inte låst än.';
+  }
+  return `<div class="pist-karta">${hela}${nara}</div>
+    <p class="muted small" style="margin:10px 0 0;line-height:1.6">${text}</p>
+    <p class="muted small" style="margin:6px 0 0;line-height:1.5;color:var(--muted2)">Till vänster hela spåret, till höger en närbild, ${2*PK_NARA} m tvärs över. Norr är uppåt.${kort?' Den ljusa linjen är det du kört i det här passet.':''} Kartan finns bara i telefonen.</p>`;
+}
+
 /* ---------- passet ---------- */
 async function pistStarta(){
   const c=pistConf();
@@ -4439,6 +4536,7 @@ async function pistStarta(){
     const nu=Date.now(), d=new Date(nu), p2=n=>String(n).padStart(2,'0');
     const id=d.getUTCFullYear()+p2(d.getUTCMonth()+1)+p2(d.getUTCDate())+'T'+p2(d.getUTCHours())+p2(d.getUTCMinutes())+p2(d.getUTCSeconds());
     pist.pass={id,start:nu,uppdrag:pist.uppdrag,forr:0,sistN:-1};
+    pist.spar=[];   // kartans linje börjar om med ett nytt pass
     // Antennhöjden och rättningen som gällde följer med passet, så att det går att räkna om.
     const post={start:nu,uppdrag:pist.uppdrag,antenn:c.antenn};
     for(const f of ['dh','dn','de'])if(Number.isFinite(c[f]))post[f]=c[f];
@@ -4778,7 +4876,7 @@ function pistLiveHTML(){
   const l=puckLage(), P=pist.pass, g=puck.gga, dj=pist.gar?pistDjup():null;
   const lampa=(ok,txt)=>`<span class="chip ${ok===true?'s-run':ok===false?'s-off':'s-limit'}"><span class="d"></span>${txt}</span>`;
   const lp=lampa(l==='ingen'?false:['bruten','tyst','vantar'].includes(l)?null:true,real?'Pucken':'Låtsaspuck');
-  const lf=l==='fix'?lampa(true,'RTK-fix'):l==='float'?lampa(null,'RTK float'):lampa(false,'Ingen fix');
+  const lf=l==='fix'?lampa(true,'RTK-fix'):l==='float'?lampa(null,'RTK float'):l==='grov'?lampa(null,'GPS utan RTK'):lampa(false,'Ingen position');
   const ln=!real?lampa(null,'Exempel · inget skickas'):pist.nekad?lampa(false,'Nekad'):pist.nat===false?lampa(false,'Inget nät'):pist.nat?lampa(true,'Nät'):lampa(null,'Nät?');
   const klass=dj==null?' tom':dj<PIST_TUNT?' tunt':dj>PIST_OVER?' over':' bra';
   const borta=pist.gar&&g&&g.q&&['fix','float','grov'].includes(l)&&(()=>{const p=pistRatta(g);return sparAvst(p.lat,p.lon)>PIST_NARA_M;})();
@@ -4891,6 +4989,7 @@ function pistRita(){
   if(current!=='pist')return;
   const a=document.getElementById('pist_live'), b=document.getElementById('pist_nu'), c=document.getElementById('pist_pub'), d=document.getElementById('pist_st');
   if(a)a.innerHTML=pistLiveHTML();
+  const k=document.getElementById('pist_karta'); if(k)k.innerHTML=pistKartaHTML();
   if(b)b.innerHTML=pistNuHTML();
   if(c)c.innerHTML=pubHTML();
   if(d)d.innerHTML=snotempListaHTML();
@@ -4918,6 +5017,10 @@ function vPist(){
        <div id="pist_live">${pistLiveHTML()}</div>`}
        ${medd}
      </div>
+     ${hinder?'':`<div class="card" id="pistkarta">
+       <h3>${icon('map','#7dd3fc',15)} Var du är</h3>
+       <div id="pist_karta">${pistKartaHTML()}</div>
+     </div>`}
      <div class="card">
        <h3>${icon('map','#7dd3fc',15)} Det medlemmarna ser</h3>
        <div id="pist_nu">${pistNuHTML()}</div>

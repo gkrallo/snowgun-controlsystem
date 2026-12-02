@@ -213,6 +213,25 @@ egen telefon. Vad som sparas står i `docs/rtk-datamodell.md`.
   sparade. Där inget är mätt är rutan grå och texten säger det. Riktningen
   tas ur rörelsen på marken (minst två meter), så att mätbrus när maskinen
   står still inte vänder remsan.
+- **Var du är** (2 december, Kristian bad om det inför första provpasset):
+  ett kort med två bilder, ritade i appen utan bakgrundskarta och utan
+  bibliotek, så att de fungerar utan nät. Till vänster hela spåret, till
+  höger en närbild, 80 m tvärs över, med brunnarna, en skalstreck och norr
+  uppåt. Pricken är puckens läge med maskinens rättning avdragen: grön med
+  RTK-fix, gul med float, ljusblå utan korrektioner. Under står avståndet
+  till spårlinjen, antalet satelliter och osäkerheten i sidled (ur
+  GST-raden, fält 6 och 7), som också ritas som en ring när den är över
+  0,3 m. Kartan visar läget redan före start, så fort pucken är ansluten.
+  Medan passet går ritas det körda som en ljus linje (en punkt var femte
+  meter, högst 2 000, bruten vid glapp över 30 m) och en pil visar
+  färdriktningen. **Linjen finns bara i telefonens minne**: den sparas
+  inte och skickas inte, läggs inte till längre än 60 m från spårlinjen,
+  och börjar om med ett nytt pass. En puck som tystnat ger en grå, streckad
+  prick med åldern utskriven. Lampan säger nu "GPS utan RTK" i gult när
+  pucken har ett läge utan korrektioner, och "Ingen position" i rött när
+  den inget har; förut stod det "Ingen fix" i rött i båda fallen. Provat
+  med låtsaspucken och mätt i telefonbredd (320–412), inte med den riktiga
+  pucken.
 - **Administratören** lägger upp maskinen (namn, antennhöjd, rättning) och
   vilka konton som får mäta, i samma vy.
 - `?demo` kör en låtsaspuck längs spåret och skickar ingenting.
@@ -265,6 +284,13 @@ räknad). Det går:
 - Utan korrektioner ger pucken ett läge på någon meter när. Det räcker för
   att säga vilken sträcka om tio meter maskinen är på. **Snödjupet mäts
   inte**: det kräver fix, och kommer ur dygnsfilen efteråt.
+- Kortet "Var du är" i förarvyn visar läget på en skiss av spåret, också
+  utan korrektioner: det är kvittot på att pucken vet var maskinen är.
+- **Wifi behövs inte utan korrektioner.** Pucken pratar med telefonen över
+  Bluetooth (BLE) och loggar rådata på sitt minneskort. Wifi behöver den
+  först när den ska hämta korrektioner själv (NTRIP-klienten), och då från
+  telefonens internetdelning eller en router i maskinen. Telefonen behöver
+  nät för att skicka till Snökoll, men mätningen köas om nätet faller bort.
 - Medlemmarna ser maskinen på kartan i Snökoll. Gästerna ser vilken sträcka
   den är på, och med uppdraget **Spåra** märks sträckorna som spårade medan
   maskinen kör. Förarvyn säger hur långt som står som spårat för gästerna.

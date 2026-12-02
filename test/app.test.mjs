@@ -2475,7 +2475,7 @@ test('pist: pucken går att ansluta för sig, innan passet startas', async () =>
   mata(med, [gga({ kl: '150000.00', q: 1 }), gst('150000.00')]);
   html = med.visa('pist');
   assert.match(html, /Pucken är ansluten\. Tryck Starta när du ger dig ut\./);
-  assert.match(html, /class="chip s-run"><span class="d"><\/span>Pucken<\/span><span class="chip s-off"><span class="d"><\/span>Ingen fix/);
+  assert.match(html, /class="chip s-run"><span class="d"><\/span>Pucken<\/span><span class="chip s-limit"><span class="d"><\/span>GPS utan RTK/);
   assert.match(html, /<button class="linkbtn" onclick="pistAnslut\(\)">Koppla från pucken<\/button>/);
   await med.kor('pistAnslut()');
   assert.equal(med.kor('puckLage()'), 'ingen');
@@ -2537,4 +2537,125 @@ test('pist: vyn får plats på bredden i en telefon, också med långa meddeland
   }
   // Valet i "Skriv in en spårning" får brytas på en smal skärm.
   assert.match(html, /id="pistsparhand"[\s\S]*?<div class="seg" style="margin-top:12px;flex-wrap:wrap">/);
+});
+
+/* ---------- förarvyn: kartan ---------- */
+
+// Prickens läge i en av kartans två bilder (pk-hela eller pk-nara), och bildens utsnitt.
+const pkBild = (html, bild) => (new RegExp('<svg class="' + bild + '"[\\s\\S]*?</svg>').exec(html) || [''])[0];
+const pkPrick = (html, bild) => { const m = /<circle class="(pk-jag[^"]*)" cx="([-\d.]+)" cy="([-\d.]+)" r="[\d.]+" fill="(#[0-9a-f]+)"/.exec(pkBild(html, bild)); return m && { klass: m[1], x: +m[2], y: +m[3], farg: m[4] }; };
+
+test('pist: kartan visar var pucken är, också utan korrektioner och före start', () => {
+  const app = medPist(), [bx, by] = app.kor('barXY')(B4.lat, B4.lon);
+  // Tjugo meter norr om brunn 4 (maskinens rättning, 0,4 norr och 0,6 öst, dras av), utan korrektioner (q = 1).
+  const var20 = app.vid(20.4, 0.6);
+  mata(app, [gga(Object.assign({ kl: '150000.00', q: 1 }, var20)), gst('150000.00')]);
+  const vy = app.visa('pist');
+  assert.equal(vy.split('id="pistkarta"').length - 1, 1, 'kartans kort finns i vyn');
+  assert.match(vy, /Var du är<\/h3>\s*<div id="pist_karta"><div class="pist-karta"><svg class="pk-hela"/);
+  // Lampan säger vad det är: en position, men inte en att mäta med. Inte rött "ingen fix".
+  assert.match(vy, /<span class="chip s-limit"><span class="d"><\/span>GPS utan RTK<\/span>/);
+  const html = app.kor('pistKartaHTML()');
+  // Norr är uppåt: tjugo meter norrut är tjugo meter uppåt i bilden, alltså mindre y.
+  for (const bild of ['pk-hela', 'pk-nara']) {
+    const p = pkPrick(html, bild);
+    assert.ok(p, bild + ' har en prick');
+    assert.ok(Math.abs(p.x - bx) < 0.15 && Math.abs(p.y - (-(by + 20))) < 0.15, bild + ': ' + JSON.stringify(p) + ' mot ' + [bx, -(by + 20)]);
+    assert.equal(p.klass, 'pk-jag'); assert.equal(p.farg, '#7dd3fc');
+  }
+  // Närbilden är åttio meter tvärs över, med pricken i mitten.
+  const [vx, vy0, vb, vh] = /viewBox="([-\d. ]+)"/.exec(pkBild(html, 'pk-nara'))[1].split(' ').map(Number);
+  assert.deepEqual([vb, vh], [80, 80]);
+  assert.ok(Math.abs(vx + 40 - bx) < 0.15 && Math.abs(vy0 + 40 + by + 20) < 0.15);
+  assert.match(pkBild(html, 'pk-nara'), /<text x="[-\d.]+" y="[-\d.]+">4<\/text>/, 'brunn 4 syns i närbilden');
+  // Avståndet till spårlinjen är det appen räknar med, och det står vad läget duger till.
+  const d = app.kor('sparNarmast')(var20.lat - 0.4 / app.M.lat, var20.lon - 0.6 / app.M.lon).d;
+  assert.ok(html.includes('<b>' + (d < 10 ? d.toFixed(1).replace('.', ',') : Math.round(d)) + ' m från spårlinjen</b>'), html.slice(-700));
+  assert.match(html, /24 satelliter · osäkerhet ±0,01 m i sidled\. Utan korrektioner är läget rätt på några meter när: det räcker för att se var du är, inte för att mäta snödjup\./);
+  // Före start finns ingen linje och ingen pil, och ingenting har skickats.
+  assert.doesNotMatch(html, /pk-kort|pk-pil/);
+  assert.equal(app.kor('pist.spar.length'), 0);
+  assert.deepEqual([app.skickat, app.lagen, app.pubSkrivet, app.pubSant], [[], [], [], []]);
+  // Osäkerheten i sidled ritas som en ring när den är stor nog att synas.
+  mata(app, [gga(Object.assign({ kl: '150001.00', q: 1 }, var20)), nmea('GNGST,150001.00,0.9,,,,1.2,0.9,2.1')]);
+  const ring = app.kor('pistKartaHTML()');
+  assert.match(ring, /<circle class="pk-osaker" cx="[-\d.]+" cy="[-\d.]+" r="1\.5" fill="#7dd3fc"\/>/);
+  assert.match(ring, /osäkerhet ±1,5 m i sidled/);
+});
+
+test('pist: kartan ritar det körda i passet, bara i telefonen, och börjar om med ett nytt pass', async () => {
+  const app = medPist();
+  await app.kor('pistStarta()'); await vanta();
+  // Tio lägen norrut från brunn 4, tre meter isär, utan korrektioner: en punkt var femte meter.
+  for (let i = 0; i < 10; i++) app.prov({ n: 0.4 + 3 * i, o: 0.6, q: 1 });
+  assert.deepEqual(app.varde('pist.spar.map(p=>p[2])'), [1, 0, 0, 0, 0], 'fem punkter, den första börjar linjen');
+  let html = app.kor('pistKartaHTML()');
+  assert.equal(html.split('<path class="pk-kort" d="M').length - 1, 2, 'linjen finns i båda bilderna');
+  assert.match(html, /Den ljusa linjen är det du kört i det här passet\./);
+  // Pilen pekar dit maskinen rör sig: norrut, alltså uppåt i bilden.
+  const p = pkPrick(html, 'pk-nara'), spets = /<polygon class="pk-pil" points="([-\d.]+),([-\d.]+) /.exec(html);
+  assert.ok(spets && Math.abs(+spets[1] - p.x) < 0.3 && Math.abs(+spets[2] - (p.y - 7.5)) < 0.3, JSON.stringify([spets && spets.slice(1), p]));
+  // Ett glapp (hundra meter på en gång) bryter linjen i stället för att dra ett streck tvärs över.
+  app.prov({ n: 100.4, o: 0.6, q: 1 });
+  assert.deepEqual(app.varde('pist.spar.map(p=>p[2])'), [1, 0, 0, 0, 0, 1]);
+  assert.equal(/<path class="pk-kort" d="([^"]+)"/.exec(app.kor('pistKartaHTML()'))[1].split('M').length - 1, 2);
+  // Långt från spåret (tre hundra meter österut) läggs ingen punkt till. Närbilden visar läget, kartan över spåret inte.
+  app.prov({ n: 100.4, o: 300.6, q: 1 });
+  assert.equal(app.kor('pist.spar.length'), 6);
+  html = app.kor('pistKartaHTML()');
+  assert.equal(pkPrick(html, 'pk-hela'), null);
+  assert.ok(pkPrick(html, 'pk-nara'));
+  assert.match(html, /<b>\d+ m från spårlinjen<\/b> · utanför kartan över spåret/);
+  // Det körda ligger bara i minnet: inte i det som sparas i telefonen, och inte i något som skickas.
+  app.sekunder(20); await vanta();
+  assert.doesNotMatch([...app.lager.values()].join(''), /"spar"/);
+  assert.doesNotMatch(JSON.stringify([app.skickat, app.lagen, app.pubSkrivet, app.pubSant]), /spar"/);
+  // Ett pausat pass som fortsätter (som efter att sidan laddats om) behåller linjen.
+  const passet = app.kor('pist.pass.id');
+  app.kor('pist.gar=false');
+  await app.kor('pistStarta()'); await vanta();
+  assert.deepEqual([app.kor('pist.pass.id'), app.kor('pist.gar'), app.kor('pist.spar.length')], [passet, true, 6], 'samma pass: linjen är kvar');
+  // Efter Stoppa står linjen kvar att titta på. Ett nytt pass börjar om.
+  app.kor('pistStoppa()');
+  assert.deepEqual([app.kor('pist.pass'), app.kor('pist.spar.length')], [null, 6]);
+  app.kor('puck.dev={gatt:{}};puck.vill=true');   // Stoppa kopplar från pucken
+  app.fram(1);
+  await app.kor('pistStarta()'); await vanta();
+  assert.notEqual(app.kor('pist.pass.id'), passet);
+  assert.equal(app.kor('pist.spar.length'), 0, 'nytt pass: linjen börjar om');
+});
+
+test('pist: kartan visar aldrig ett gammalt läge som färskt, och säger när den inget vet', async () => {
+  const app = medPist();
+  await app.kor('pistStarta()'); await vanta();
+  for (let i = 0; i < 4; i++) app.prov({ n: 0.4 + 3 * i, o: 0.6 });
+  let html = app.kor('pistKartaHTML()');
+  assert.deepEqual([pkPrick(html, 'pk-nara').klass, pkPrick(html, 'pk-nara').farg], ['pk-jag', '#34d399'], 'RTK-fix: grön prick');
+  assert.match(html, /pk-pil/);
+  // Pucken tystnar. Efter tio sekunder är pricken grå och streckad, åldern står utskriven, och pilen och ringen är borta.
+  app.fram(10 / 60);
+  assert.equal(app.kor('puckLage()'), 'tyst');
+  html = app.kor('pistKartaHTML()');
+  for (const bild of ['pk-hela', 'pk-nara']) assert.deepEqual([pkPrick(html, bild).klass, pkPrick(html, bild).farg], ['pk-jag gammal', '#6b7b92'], bild);
+  assert.match(html, /<span class="ago">.*Pucken är tyst: läget är 10 s gammalt\.<\/span>/);
+  assert.doesNotMatch(html, /pk-pil|pk-osaker|Utan korrektioner/);
+  // Ingen position alls (q = 0): ingen prick, och det står varför.
+  mata(app, [gga({ kl: '160000.00', q: 0 }), gst('160000.00')]);
+  html = app.kor('pistKartaHTML()');
+  assert.doesNotMatch(html, /pk-jag/);
+  assert.match(html, /Pucken har ingen position än\. Den behöver se himlen\./);
+  assert.match(html, /<div class="pk-nara tom"><span>Närbilden visas när pucken har en position\.<\/span><\/div>/);
+  assert.match(app.visa('pist'), /<span class="chip s-off"><span class="d"><\/span>Ingen position<\/span>/);
+  // Ingen puck ansluten: spåret ritas ändå, utan prick.
+  const utan = medPist();
+  utan.kor('puckNer()');
+  html = utan.kor('pistKartaHTML()');
+  assert.match(html, /<svg class="pk-hela"[^>]*><polyline class="pk-spar" points="/);
+  assert.doesNotMatch(html, /pk-jag/);
+  assert.match(html, /Ingen position än\. Anslut pucken, så syns var du är\./);
+  // En telefon som inte får mäta har ingen karta.
+  assert.doesNotMatch(medPist(undefined, { maskin: null }).visa('pist'), /id="pistkarta"/);
+  // Måtten i kartans stil hänger ihop med koden: närbildens text och prick är i meter.
+  assert.match(appHtml, /\.pist-karta \.pk-hela\{display:block;flex:0 0 28%;width:28%;min-width:0;height:auto\}/);
+  assert.match(appHtml, /\.pist-karta \.pk-nara\{display:block;flex:1 1 0;min-width:0;height:auto;aspect-ratio:1\}/);
 });
