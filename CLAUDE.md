@@ -291,7 +291,8 @@ kodgranskningen" nedan.
   utan bakgrundskarta, också före start och utan korrektioner
   (`pistKartaHTML`). Det körda i passet ritas ur telefonens minne
   (`pist.spar`) och får aldrig sparas eller skickas. Lampan säger "GPS
-  utan RTK" när pucken har ett läge utan korrektioner. Barmarken, kartan och
+  utan RTK" när pucken har ett läge utan korrektioner. Utlagt 2 december
+  18:07, kontrollerat utifrån; inte provat med den riktiga pucken. Barmarken, kartan och
   remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat
   med påhittade värden, inte med riktiga mätningar.
   **Utan korrektioner mäts passet i efterhand** (30 november, inför

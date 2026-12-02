@@ -231,7 +231,8 @@ egen telefon. Vad som sparas står i `docs/rtk-datamodell.md`.
   pucken har ett läge utan korrektioner, och "Ingen position" i rött när
   den inget har; förut stod det "Ingen fix" i rött i båda fallen. Provat
   med låtsaspucken och mätt i telefonbredd (320–412), inte med den riktiga
-  pucken.
+  pucken. Utlagt 2 december 18:07 och kontrollerat utifrån: samma fil som
+  i repot, huvudena som i `firebase.json`, den publika sidan orörd.
 - **Administratören** lägger upp maskinen (namn, antennhöjd, rättning) och
   vilka konton som får mäta, i samma vy.
 - `?demo` kör en låtsaspuck längs spåret och skickar ingenting.
