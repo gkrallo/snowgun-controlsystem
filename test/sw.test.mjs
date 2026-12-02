@@ -180,7 +180,7 @@ test('S3: förslagens sw.js tar bara bort den gamla service workern', () => {
 /* ---------- den publika sidan har en egen webbplats ---------- */
 
 test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplats, skild från Snökoll', () => {
-  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['delning.png', 'index.html', 'manifest.json', 'rakna.js', 'sida.js', 'skidakare-192.png', 'skidakare-512.png', 'skidakare-apple.png', 'skidakare-maskable-512.png']);
+  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['delning.png', 'index.html', 'manifest.json', 'rakna.js', 'robots.txt', 'sida.js', 'skidakare-192.png', 'skidakare-512.png', 'skidakare-apple.png', 'skidakare-maskable-512.png']);
   const h = JSON.parse(las('firebase.publik.json')).hosting;
   assert.equal(h.public, 'publik');
   // Utan "site" hamnar utläggningen på projektets förvalda webbplats, och skriver över Snökoll.
@@ -218,4 +218,21 @@ test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplat
   assert.doesNotMatch(sidan + las('publik/sida.js') + las('publik/rakna.js'), /serviceWorker/);
   // Det sidan länkar till hos sig själv finns.
   for (const l of las('publik/index.html').matchAll(/(?:href|src)="\.\/([\w.-]+)"/g)) assert.ok(fs.existsSync(new URL('publik/' + l[1], rot)), 'sidan länkar till ' + l[1]);
+});
+
+test('den publika sidan får hittas av sökmotorer, men inte exempelläget', () => {
+  const sidan = las('publik/index.html'), h = JSON.parse(las('firebase.publik.json')).hosting;
+  // Kristian, 2 december: sidan ska gå att söka fram. Inget noindex, varken i sidan eller i serverns svar.
+  assert.doesNotMatch(sidan, /name=["']?robots/i, 'sidan stänger inte ute sökmotorer');
+  assert.doesNotMatch(JSON.stringify(h.headers), /x-robots-tag/i, 'serverns svar stänger inte ute sökmotorer');
+  // Rubriken och beskrivningen är det sökträffen visar: de säger vad och var, och får plats.
+  const titel = /<title>([^<]*)<\/title>/.exec(sidan)[1], besk = /<meta name="description" content="([^"]*)">/.exec(sidan)[1];
+  for (const ord of [/Sparbanksspåret/, /Lidköping/]) { assert.match(titel, ord); assert.match(besk, ord); }
+  assert.match(besk, /skidspår/i);
+  assert.ok(titel.length <= 60, 'rubriken är ' + titel.length + ' tecken');
+  assert.ok(besk.length <= 160, 'beskrivningen är ' + besk.length + ' tecken');
+  // Exempelläget visar påhittade uppgifter och ska inte gå att söka fram. Inget annat stängs ute.
+  const rader = las('publik/robots.txt').split(/\r?\n/).map(r => r.trim()).filter(r => r && !r.startsWith('#'));
+  assert.deepEqual(rader, ['User-agent: *', 'Disallow: /*?demo']);
+  assert.match(las('publik/sida.js'), /const DEMO=new URLSearchParams\(location\.search\)\.has\('demo'\)/, 'exempelläget slås på med ?demo, som robots.txt stänger ute');
 });

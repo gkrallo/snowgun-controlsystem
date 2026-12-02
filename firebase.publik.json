@@ -28,10 +28,6 @@
           {
             "key": "Permissions-Policy",
             "value": "geolocation=(), camera=(), microphone=()"
-          },
-          {
-            "key": "X-Robots-Tag",
-            "value": "noindex"
           }
         ]
       }

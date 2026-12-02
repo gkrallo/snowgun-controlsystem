@@ -347,7 +347,9 @@ kodgranskningen" nedan.
   1 december). Den
   läser `/publikt` med en öppen läsning utan inloggning och skriver
   ingenting. Går databasen inte att läsa står det "Okänt", aldrig "Inget
-  registrerat". `?demo` visar påhittade värden, märkta. Den ska ligga på en
+  registrerat". `?demo` visar påhittade värden, märkta. Sökmotorer får
+  hitta sidan (Kristian, 2 december: inget `noindex`), men
+  `publik/robots.txt` håller `?demo` utanför. Den ska ligga på en
   **egen webbplats i Firebase, skild från Snökoll**, med en egen underadress
   till pettersson.app tills klubbens webb tar över. **Lägg aldrig ut den
   utan "site" i `firebase.publik.json`: då skrivs Snökoll över.** Där står
@@ -578,7 +580,7 @@ de gamla exempelsiffrorna.
   firebase.forslag.json` (`docs/forslag-forarvy.md`). Skriver inget till
   Firebase. Nya förslag läggs här, aldrig i `app/`.
 - `publik/` — den publika sidan för gästerna (`index.html`, `rakna.js`,
-  `sida.js`, och `manifest.json` med ikonerna `skidakare-*.png` som gör
+  `sida.js`, `robots.txt`, och `manifest.json` med ikonerna `skidakare-*.png` som gör
   att den går att lägga på hemskärmen; ingen service worker, med flit). Läggs ut med `firebase.publik.json` på en egen webbplats,
   aldrig under `app/`. Inga driftdata, ingen inloggning, och inget skript i
   själva sidan (sidans CSP tillåter det inte). Se `docs/publik-sida.md`.

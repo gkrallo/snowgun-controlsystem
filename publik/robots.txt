@@ -1,0 +1,3 @@
+# Sökmotorer får läsa sidan. Exempelläget (?demo) visar påhittade uppgifter och hålls utanför.
+User-agent: *
+Disallow: /*?demo

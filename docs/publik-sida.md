@@ -211,10 +211,26 @@ Två saker till hör till utläggningen, och båda är gjorda:
 När klubbens webbfolk är med kan de länka hit, eller peka en adress under
 klubbens domän mot samma webbplats. Båda adresserna kan gälla samtidigt.
 
+## Sökmotorer
+
+Sökmotorer får hitta sidan (Kristian, 2 december). Till dess stod `noindex`
+både i sidan och i `firebase.publik.json`; ett prov i `test/sw.test.mjs`
+vakar över att det inte kommer tillbaka av misstag.
+
+- Rubriken och beskrivningen i sidans huvud är det en sökträff visar. De
+  säger vad sidan är och var spåret ligger.
+- `publik/robots.txt` håller exempelläget `?demo` utanför: påhittade
+  uppgifter ska inte gå att söka fram.
+- `canonical` pekar på `skidspar.pettersson.app`, så att
+  `skidspar-lidkoping.web.app` inte blir en egen träff.
+- Det tar dagar till veckor innan en sökmotor visar sidan. Den är inte
+  anmäld till Google Search Console; det kan Kristian göra om det går för
+  långsamt.
+- **Flyttar sidan till klubbens webb** ska den gamla adressen peka vidare en
+  tid, annars leder sökträffarna fel.
+
 ## Att bestämma (Kristian)
 
-- **Om sökmotorer ska få hitta sidan.** Nu står `noindex` i sidan och i
-  `firebase.publik.json`.
 - **Avsändaren.** Rubriken säger "Lidköpings VSK · Sparbanksspåret" och
   sidfoten "Sidan sköts av snögruppen".
 - **Flygbilden** är borttagen: Esris villkor för en publik sida är inte
