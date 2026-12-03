@@ -302,7 +302,9 @@ kodgranskningen" nedan.
   skickas eller markeras. Ingen dödräkning. **Snödjupet i 3D** är vyn
   `sno3d` (MapLibre från cdnjs med kontrollsumma, laddas först i vyn):
   `pist/yta` hämtas en gång när vyn öppnas, aldrig med en lyssnare.
-  Byggt 3 december, inte utlagt. Barmarken, kartan och
+  Appen och den publika sidan utlagda 3 december 06:10, kontrollerade
+  utifrån (samma filer som i repot); inte provat med riktiga mätningar.
+  Barmarken, kartan och
   remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat
   med påhittade värden, inte med riktiga mätningar.
   **Utan korrektioner mäts passet i efterhand** (30 november, inför

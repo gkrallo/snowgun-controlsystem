@@ -290,6 +290,21 @@ markerade ändå rätt sträckor, eftersom båda benen kördes.
   Provat med `?demo` och mätt i telefonbredd (320–412), inte med riktiga
   mätningar.
 
+Appen och den publika sidan lades ut 3 december 06:10 och är kontrollerade
+utifrån: samma filer som i repot, databasen stängd för oinloggade.
+
+**Efterberäknat mot Swepos** (dygn 336, 3 december): 88,5 % fix i passet
+(forward/backward), 94 % framåt och 92 % bakåt var för sig. Taket hade fix
+(128,258 m, ±1,5 cm), men pucken på snön intill bandet fick bara float,
+med höjder som vandrade över en meter: maskinen skymde halva himlen.
+Antennhöjden gick därför inte att mäta ur stoppen. Måttbandets 2,59 m
+stämmer med passet: strax efter start var antenn plus snö 2,88 m över
+barmarken, alltså 29 cm snö. Räknat med 2,59 m (bara fix, senaste besöket
+per ruta) blev det 2 704 kvadratmeter med median 34 cm, 10 % under 10 cm
+och 10 % över 60 cm, 0 cm vid garaget. Det är en förhandsräkning; det som
+gäller är inläsningen i appen. **Nästa gång: ställ pucken på marken en bit
+från maskinen**, inte intill bandet.
+
 ## Efterberäknat pass (byggt 30 november, utlagt 1 december)
 
 Reglerna och appen lades ut 1 december 05:37 (reglerna först) och är
