@@ -305,6 +305,11 @@ och 10 % över 60 cm, 0 cm vid garaget. Det är en förhandsräkning; det som
 gäller är inläsningen i appen. **Nästa gång: ställ pucken på marken en bit
 från maskinen**, inte intill bandet.
 
+Kristian läste in passet 3 december på morgonen (antenn 2,59 m, 20:28–22:15,
+uppdraget Schakta). 3D-vyn visade 2 802 kvadratmeter, median 33 cm: samma
+som förhandsräkningen. Den publika delen var orörd efteråt. Första riktiga
+mätningen av snödjupet med appen, och första gången 3D-vyn visade riktig data.
+
 ## Efterberäknat pass (byggt 30 november, utlagt 1 december)
 
 Reglerna och appen lades ut 1 december 05:37 (reglerna först) och är
