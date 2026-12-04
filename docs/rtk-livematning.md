@@ -246,7 +246,7 @@ ett eget Google-konto, som läggs till som medlem och får mäta åt maskinen,
 precis som en telefon. Reglerna tillåter också ett konto med lösenord för
 maskinen, men appen har ingen inloggning för det.
 
-### Telefonen i pistmaskinen (byggt 4 december, inte utlagt)
+### Telefonen i pistmaskinen (byggt och utlagt 4 december)
 
 Kristian: "det behöver vara väldigt enkelt och utan strul annars kommer de
 nog inte använda den", och föraren ska se om pucken behöver laddas. Det
@@ -286,8 +286,8 @@ byggda:
 
 1. Ett eget Google-konto för telefonen, inte en persons. En administratör
    lägger till det som medlem och under maskinens konton i vyn Pist.
-   Kontot kan då läsa allt i Snökoll, som alla medlemmar; se "Inte
-   bestämt" nedan.
+   Kontot kan då läsa allt i Snökoll, som alla medlemmar. Det är
+   godkänt (Kristian, 4 december).
 2. Logga in i Chrome och öppna https://snow.pettersson.app. Installera
    appen (Chromes meny → "Installera app" eller "Lägg till på
    startskärmen"). Logga in i appen med telefonens konto. Förarna loggar
@@ -313,10 +313,10 @@ byggda:
 9. Puckens batteri: titta på puckens skärm före passet, och ladda den
    mellan dagarna.
 
-**Inte bestämt:** om telefonens konto ska få läsa hela Snökoll (som nu,
-eftersom det är en medlem), eller om maskinen ska logga in med ett eget
-konto med lösenord som bara får mäta. Det senare kräver en inloggning i
-appen som inte finns.
+**Beslutat (Kristian, 4 december):** telefonens Google-konto blir medlem
+och får läsa hela Snökoll, som alla medlemmar ("ja det är OK"). Den som
+sitter i hytten kan alltså se driftdatan. Ett eget konto med lösenord som
+bara får mäta behövs inte, och appen får ingen inloggning för det.
 
 ## Premiären 2 december, och det som ändrades efter den
 
