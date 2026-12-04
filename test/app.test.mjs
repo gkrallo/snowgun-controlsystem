@@ -2612,10 +2612,11 @@ test('pist: telefonens batteri syns i förarvyn, och puckens sägs finnas på pu
   assert.deepEqual(chip(), ['s-alarm', '19 % · ladda nu']);
   b.charging = true; lyss.chargingchange();
   assert.deepEqual(chip(), ['s-run', '19 % · laddar']);
-  // Puckens batteri går inte att läsa: det står var det syns, före start men inte medan passet går.
-  assert.match(app.main(), /puckens batteri syns bara på puckens egen skärm/);
+  // Puckens batteri går inte att läsa: föraren påminns om puckens skärm före start, men inte medan passet går.
+  assert.match(app.main(), /<p class="pist-paminn">Före start: titta på puckens skärm att batteriet räcker\. Det syns inte i telefonen\.<\/p>\s*<button class="pist-knapp" onclick="pistStarta\(\)">Starta/);
+  assert.match(appHtml, /\.pist-paminn\{[^}]*color:var\(--text\)/, 'påminnelsen är vanlig text, inte nedtonad');
   await app.kor('pistStarta()'); await vanta();
-  assert.doesNotMatch(app.main(), /puckens batteri/);
+  assert.doesNotMatch(app.main(), /puckens skärm/);
   assert.deepEqual(chip(), ['s-run', '19 % · laddar'], 'telefonens batteri syns också under passet');
   // Utan getBattery (iPhone) visas inget batteri alls, och inget fel.
   const utan = medPist();

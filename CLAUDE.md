@@ -310,7 +310,9 @@ kodgranskningen" nedan.
   den riktiga pucken), och telefonens batteri står bland lamporna
   (`battHTML`). **Puckens batteri går inte att läsa** med SparkFun RTK
   Firmware v4.4: Bluetooth bär bara GNSS-strömmen, och wifi-sidan, som
-  visar batteriet, stänger av Bluetooth. Det syns bara på puckens skärm.
+  visar batteriet, stänger av Bluetooth. Det syns bara på puckens skärm,
+  och förarvyn påminner om det ovanför Starta. Pucken stannar på v4.4
+  (Kristian, 4 december).
   Uppsättningen av telefonen står i `docs/rtk-livematning.md`.
   Barmarken, kartan och
   remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat

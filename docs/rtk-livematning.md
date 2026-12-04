@@ -275,10 +275,12 @@ byggda:
   (korrektioner). Wifi-sidan visar batteriet, men pucken stänger av
   Bluetooth innan den startar wifi-sidan, så den går inte att läsa under ett
   pass. Det finns också ett inställningsläge över Bluetooth (tre
-  escape-tecken), men då slutar GNSS-strömmen. Förarvyn säger därför
-  "puckens batteri syns bara på puckens egen skärm". RTK Everywhere, som
-  har ett kommando för batteriet, görs för de nyare mottagarna (Facet v2,
-  Torch, EVK, Postcard); SparkFun listar inte den första Facet bland dem.
+  escape-tecken), men då slutar GNSS-strömmen. Förarvyn påminner därför
+  ovanför Starta: "Före start: titta på puckens skärm att batteriet räcker.
+  Det syns inte i telefonen." RTK Everywhere, som har ett kommando för
+  batteriet, görs för de nyare mottagarna (Facet v2, Torch, EVK, Postcard);
+  SparkFun listar inte den första Facet bland dem. **Kristian bestämde
+  4 december att pucken stannar på v4.4** ("ok, vi kör med v4.4 då").
 
 **Så ställs telefonen i ordning, en gång:**
 

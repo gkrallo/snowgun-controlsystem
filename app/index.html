@@ -368,6 +368,7 @@ canvas{max-width:100%}
 .pist-fram span.tunt{color:#fbbf24;font-weight:700}
 .pist-fram small{display:block;color:var(--muted2);font-size:.72rem;margin-top:2px}
 .pist-knapp{display:block;width:100%;margin-top:16px;padding:20px;border-radius:14px;border:2px solid #38bdf8;background:#13304d;color:var(--text);font-size:1.4rem;font-weight:700;cursor:pointer}
+.pist-paminn{margin:14px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--border);color:var(--text);font-size:.92rem;line-height:1.45}
 .pist-knapp.stopp{border-color:#f87171;background:#3a1620}
 .pist-nu{margin-top:10px;line-height:1.6;overflow-wrap:anywhere}
 .pist-nu.gammal{opacity:.55}
@@ -5011,8 +5012,6 @@ function pistLiveHTML(){
   if(real&&P&&P.uppdrag==='spara'&&pist.pubSegs.size)rader.push('står som spårat för gästerna: '+num(pist.pubSegs.size*SEG_M/1000,2)+' km');
   if(real&&pistKo.length)rader.push(pistKo.length+(pistKo.length===1?' sändning väntar':' sändningar väntar'));
   if(real&&pist.senast)rader.push('skickat '+narKort(pist.senast,true));
-  // Puckens batteri går inte att läsa över Bluetooth med pucken som finns (se battHTML).
-  if(real&&!pist.gar)rader.push('puckens batteri syns bara på puckens egen skärm');
   if(rader.length)h+=`<p class="muted small" style="margin:10px 0 0;line-height:1.6">${rader.join(' · ')}</p>`;
   if(pist.fel)h+=`<p class="mt-msg fel">${esc(pist.fel)}</p>`;
   if(puck.fel)h+=`<p class="mt-msg${puck.fel==='Ansluter …'?'':' fel'}">${esc(puck.fel)}</p>`;
@@ -5020,7 +5019,10 @@ function pistLiveHTML(){
   else if(P)h+=`<button class="pist-knapp" onclick="pistStarta()">Fortsätt</button><div class="row" style="margin-top:10px"><button class="linkbtn" onclick="pistStoppa()">Avsluta passet</button></div>`;
   // En knapp: Starta ansluter pucken och startar passet (4 december). Att
   // ansluta pucken för sig, för att se lamporna först, finns kvar som länk.
-  else h+=`<button class="pist-knapp" onclick="pistStarta()">Starta</button>
+  // Puckens batteri går inte att läsa över Bluetooth med RTK Firmware v4.4 (se
+  // battHTML), så föraren påminns om att titta på puckens skärm före start.
+  else h+=`<p class="pist-paminn">Före start: titta på puckens skärm att batteriet räcker. Det syns inte i telefonen.</p>
+    <button class="pist-knapp" onclick="pistStarta()">Starta</button>
     <div class="row" style="margin-top:10px"><button class="linkbtn" onclick="pistAnslut()">${puck.dev?'Koppla från pucken':real?'Anslut bara pucken':'Starta bara låtsaspucken'}</button></div>`;
   return h;
 }
