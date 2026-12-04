@@ -446,6 +446,7 @@ canvas{max-width:100%}
 .mt-msg{margin:10px 0 0;font-size:.8rem;color:var(--accent)}
 .mt-msg.fel{color:#f87171}
 .linkbtn.fram{background:#13304d;border-color:#38bdf8;color:var(--text)}
+.pist-genvag{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 14px;padding:14px 16px;font-size:1rem;font-weight:700}
 .linkbtn:disabled{opacity:.5}
 </style>
 </head>
@@ -1151,7 +1152,18 @@ function activeAlarms(){return alarms.filter(a=>!a.ack)}
    ROUTER
    ============================================================ */
 // En notis öppnar appen på #larm (functions/index.js).
-let current=location.hash==='#larm'?'alarms':'map', charts={};
+// Startvyn ställs per telefon i Pist ("Den här telefonen"): telefonen i
+// pistmaskinen öppnar i förarvyn. En larmnotis öppnar ändå larmen.
+const START_NYCKEL='snokollStart';
+function startVy(){try{return localStorage.getItem(START_NYCKEL)==='pist'?'pist':'map';}catch(e){return 'map';}}
+function startSatt(v){try{if(v==='pist')localStorage.setItem(START_NYCKEL,'pist');else localStorage.removeItem(START_NYCKEL);}catch(e){} if(current==='pist')render();}
+function startHTML(){const p=startVy()==='pist';
+  return `<h3>${icon('track','#7dd3fc',15)} Den här telefonen</h3>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Vyn appen öppnas i på den här telefonen. Välj Pist på telefonen i pistmaskinen. En larmnotis öppnar ändå larmen.</p>
+    <div class="seg" style="margin-top:12px"><button class="${p?'':'on'}" onclick="startSatt('map')">Karta</button><button class="${p?'on':''}" onclick="startSatt('pist')">Pist</button></div>`;}
+// Pist står överst på Översikt: på telefonen finns den inte i raden längst ner.
+const pistGenvag=()=>`<button class="linkbtn fram pist-genvag" onclick="go('pist')">${icon('track','#7dd3fc',18)} Pist — mät medan du kör</button>`;
+let current=location.hash==='#larm'?'alarms':startVy(), charts={};
 function go(id){if(id==='pist'&&current!=='pist'){puckAuto=true;puckTystSist=0;}current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
 function buildNav(){
   const a=activeAlarms().length;
@@ -1204,7 +1216,7 @@ function vOverview(){
   const banner = aa.length
     ? `<div class="banner">${icon('bell','#f87171')}<div style="flex:1"><b>${aa.length} aktiva larm</b> <span class="muted small">· allvarligast: ${esc(aa.find(a=>a.sev==='crit')?.title||aa[0].title)}</span></div><button class="linkbtn" onclick="go('alarms')">Visa larm</button></div>`
     : `<div class="banner ok">${icon('bell','#34d399')}<div style="flex:1"><b>Inga aktiva larm</b> <span class="muted small">· allt rullar på</span></div></div>`;
-  return topbar('Driftövervakning','Översikt')+ `<div class="view">${banner}
+  return topbar('Driftövervakning','Översikt')+ `<div class="view">${banner}${pistGenvag()}
   <div class="grid g-kpi">
     <div class="card kpi"><h3>${icon('fan','#7dd3fc',15)} I drift</h3><div class="val">${run}<small> / ${cannons.length} enheter</small></div><div class="foot">${cannons.filter(c=>c.state==='limit').length} strypta · ${nOff} ${nOff===1?'avstängd':'avstängda'}</div></div>
     <div class="card kpi" style="cursor:pointer" onclick="go('water')"><h3>${icon('drop','#7dd3fc',15)} Vattenuttag</h3><div class="val">${totalWater()}<small> / ${PUMP_TARGET} m³/h</small></div><div class="bar ${ps==='over'||ps==='at'?'red':ps==='near'?'amber':''}"><i style="width:${Math.min(100,wpct)}%"></i></div><div class="foot ${ps==='ok'?'':ps==='near'?'warn':'down'}">${PUMP_TXT[ps]} · tak ${PUMP_MAX}</div></div>
@@ -1375,7 +1387,7 @@ function twKort(n){
 function vOverviewR(){
   const con=running().length, nu=twNu();
   const p1=pumps&&pumps.dep11||{}, p2=pumps&&pumps.dep12||{};
-  return topbar('Driftövervakning','Översikt')+`<div class="view">${alarmBanner()}
+  return topbar('Driftövervakning','Översikt')+`<div class="view">${alarmBanner()}${pistGenvag()}
   <div class="grid g-kpi">
     <div class="card kpi${dataOld()?' old':''}"><h3>${icon('fan','#7dd3fc',15)} Med kontakt</h3><div class="val">${con}<small> / ${cannons.length} enheter</small></div><div class="foot">${dataOld()?agoHTML(dataTid(),gammalText()):cannons.filter(c=>mapUnitState(c).kor).length+' kör just nu'}</div></div>
     <div class="card kpi${dataOld()?' old':''}${HC}"${histAttr('tryckUt','Tryck efter högtryckspumpen (PT02)','bar')}><h3>${icon('gauge','#7dd3fc',15)} Tryck ut i ledningarna</h3><div class="val">${num(p2.tryckUt)}<small> bar</small></div><div class="foot">${dataOld()?agoHTML(dataTid(),gammalText()):'efter högtryckspumpen · FT01 '+num(ft01(p2.k125))+' m³/h'+(cannons.some(c=>Number.isFinite(c.q)&&c.state==='conn')?' · kanonerna '+num(sum(cannons.filter(c=>c.state==='conn'&&Number.isFinite(c.q)),c=>c.q))+' m³/h':'')}</div></div>
@@ -1398,7 +1410,6 @@ function vOverviewR(){
   <div class="section-title">Enheter</div>
   ${cannons.length?`<div class="grid g-units">${cannons.map(unitCard).join('')}</div>`:'<p class="muted small">Inga enheter i datan än.</p>'}
   <div class="row" style="margin-top:18px;flex-wrap:wrap;gap:10px">
-  <button class="linkbtn" style="display:inline-flex;align-items:center;gap:8px" onclick="go('pist')">${icon('track','#7dd3fc',15)} Pist — mät medan du kör</button>
   <button class="linkbtn" style="display:inline-flex;align-items:center;gap:8px" onclick="go('rtk')">${icon('track','#7dd3fc',15)} Mätprov — pucken mot barmarken</button>
   ${isAdmin?`<button class="linkbtn" style="display:inline-flex;align-items:center;gap:8px" onclick="go('members')">${icon('users','#7dd3fc',15)} Medlemmar och åtkomst</button>`:''}
   </div>
@@ -5360,6 +5371,7 @@ function vPist(){
    ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistsparhand">${sparHandHTML()}</div>`}
    ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistsnotemp">${snotempHTML()}</div>`}
    ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistefter">${efterHTML()}</div>`}
+   <div class="card dam-ctrl" style="margin-top:14px" id="piststart">${startHTML()}</div>
    ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistanslag">${anslagHTML()}</div>`:''}
    ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistadmin">${pistAdminHTML()}</div>`:''}
   </div>`;

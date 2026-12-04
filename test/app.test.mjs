@@ -1561,9 +1561,45 @@ test('pist: ?demo kör låtsaspucken längs spåret och skickar ingenting', asyn
 test('pist: nås från menyn och från översikten', () => {
   const app = medKlocka();
   app.kor('applyLive')(liveVid(app.nu()));
-  assert.match(app.visa('overview'), /onclick="go\('pist'\)"[^>]*>[\s\S]*?Pist — mät medan du kör/);
+  // Överst på Översikt, före korten, som en stor knapp: på telefonen finns Pist inte i raden längst ner.
+  const html = app.visa('overview');
+  assert.match(html, /<div class="view">(<div class="banner[\s\S]*?)?<button class="linkbtn fram pist-genvag" onclick="go\('pist'\)">[\s\S]*?Pist — mät medan du kör<\/button>\s*<div class="grid g-kpi">/);
+  assert.equal(html.split("go('pist')").length, 2, 'en knapp, inte två');
   assert.match(app.kor("document.getElementById('nav').innerHTML"), /go\('pist'\)/);
   assert.doesNotMatch(app.kor("document.getElementById('botnav').innerHTML"), /go\('pist'\)/);
+  const demo = medKlocka(undefined, { search: '?demo' }).visa('overview');
+  assert.ok(demo.indexOf('class="linkbtn fram pist-genvag" onclick="go(\'pist\')"') > 0, 'också i ?demo');
+  assert.ok(demo.indexOf('pist-genvag') < demo.indexOf('class="grid g-kpi"'), 'före korten');
+});
+
+test('pist: telefonen kan öppna appen i Pist, och inställningen gäller bara den telefonen', async () => {
+  // Utan inställning öppnas kartan.
+  const app = medPist();
+  assert.equal(app.kor('current'), 'map');
+  let html = app.visa('pist');
+  assert.match(html, /Den här telefonen<\/h3>[\s\S]*?<div class="seg"[^>]*><button class="on" onclick="startSatt\('map'\)">Karta<\/button><button class="" onclick="startSatt\('pist'\)">Pist<\/button><\/div>/);
+  // Välj Pist: sparas i telefonen, och knappen lyser.
+  app.kor("startSatt('pist')");
+  assert.equal(app.lager.get('snokollStart'), 'pist');
+  assert.match(app.main(), /<button class="" onclick="startSatt\('map'\)">Karta<\/button><button class="on" onclick="startSatt\('pist'\)">Pist<\/button>/);
+  // Nästa gång appen öppnas står den i Pist, och telefonen letar efter pucken direkt.
+  const nasta = medPist({ lagrat: { snokollStart: 'pist', snokollPuck: 'p1' } });
+  assert.equal(nasta.kor('current'), 'pist');
+  nasta.kor('puckNer()');
+  const bt = bluetooth(nasta, { kanda: true });
+  nasta.kor('showApp()'); await vanta(); await vanta();
+  assert.match(nasta.main(), /Pist — mät medan du kör/);
+  assert.equal(nasta.kor('puck.dev'), bt.dev);
+  // Tillbaka till Karta: inställningen tas bort.
+  nasta.kor("startSatt('map')");
+  assert.equal(nasta.lager.has('snokollStart'), false);
+  // Ett okänt värde ger kartan, aldrig en vy som inte finns.
+  assert.equal(medKlocka(undefined, { lagrat: { snokollStart: 'members' } }).kor('current'), 'map');
+  // Inställningen syns också för en telefon som inte får mäta (den gäller bara startvyn).
+  const inte = medPist(undefined, { maskin: null });
+  assert.match(inte.visa('pist'), /id="piststart"/);
+  assert.deepEqual(utanNat(app.fel), []);
+  assert.deepEqual(utanNat(nasta.fel), []);
 });
 
 /* ---------- efterberäknat pass (.pos från RTKLIB) ---------- */

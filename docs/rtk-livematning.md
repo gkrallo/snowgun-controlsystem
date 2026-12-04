@@ -260,7 +260,14 @@ byggda:
   Då slipper föraren väljaren. Efter Stoppa eller "Koppla från pucken"
   ansluter den inte själv förrän vyn öppnas igen eller skärmen tänds igen.
   Finns inte `getDevices()` i telefonens Chrome händer ingenting, och Starta
-  visar väljaren som förut. **Inte provat med den riktiga pucken.**
+  visar väljaren som förut. **Provat med den riktiga pucken 4 december
+  kväll** (Kristian): utan flaggan i steg 5 nedan kom väljaren varje gång,
+  med flaggan på fungerar det.
+- **Pist som startvy** (4 december). I rutan "Den här telefonen" längst ner
+  i Pist väljs vilken vy appen öppnas i på just den telefonen, Karta eller
+  Pist (`snokollStart` i telefonen). En larmnotis öppnar ändå larmen.
+  Pist står också som en stor knapp överst på Översikt, eftersom den inte
+  ryms i telefonens rad längst ner.
 - **Telefonens batteri** står bland lamporna: grönt när den laddar, grått
   när den inte laddar, gult under 50 % utan laddning, rött under 20 %
   ("ladda nu"). Telefonen i hytten ska sitta på laddning, så "laddar inte"
@@ -298,8 +305,9 @@ byggda:
 4. Öppna Pist, tryck Starta och välj pucken (A772) en gång. Stoppa.
 5. Prova att pucken hittas av sig själv: stäng appen, starta pucken, öppna
    appen och Pist. Blir lampan Pucken grön utan något tryck fungerar det.
-   Gör den inte det: öppna `chrome://flags` i Chrome, sök på "Web Bluetooth
-   new permissions backend", sätt den till Enabled och starta om Chrome.
+   Gör den inte det (så var det på Kristians telefon): öppna `chrome://flags`
+   i Chrome, sök på "Web Bluetooth new permissions backend", sätt den till
+   Enabled och starta om Chrome.
    Finns inte inställningen alls, och lampan ändå inte blir grön, får
    föraren välja pucken i väljaren vid varje start.
 6. Ström från 12 V med en USB-laddare i hytten. Lampan ska säga "laddar".
@@ -312,6 +320,8 @@ byggda:
    Fäst. Då kan föraren inte råka lämna appen.
 9. Puckens batteri: titta på puckens skärm före passet, och ladda den
    mellan dagarna.
+10. Längst ner i Pist, "Den här telefonen": välj Pist. Då öppnas appen
+    direkt i förarvyn.
 
 **Beslutat (Kristian, 4 december):** telefonens Google-konto blir medlem
 och får läsa hela Snökoll, som alla medlemmar ("ja det är OK"). Den som
@@ -603,4 +613,5 @@ där (RTKLIB, `ppk-lidk.conf`) och läggs sedan in i `app/barmark.json` här.
 - Trycket "Anslut pucken" krävs varje gång sidan öppnas (Web Bluetooth).
   Om sidan ansluter själv igen efter ett avbrott är inte provat. Sedan
   4 december ansluter förarvyn själv till en puck den känner, om Chrome har
-  `getDevices()`; inte provat med den riktiga pucken.
+  `getDevices()`. Provat 4 december med den riktiga pucken: fungerar med
+  flaggan i Chrome (steg 5 i uppsättningen).

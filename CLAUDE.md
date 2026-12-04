@@ -306,8 +306,9 @@ kodgranskningen" nedan.
   utifrån (samma filer som i repot); inte provat med riktiga mätningar.
   **Telefonen i pistmaskinen** (4 december): Starta ansluter
   pucken och startar passet i ett tryck, förarvyn ansluter själv till en
-  puck telefonen redan känner (`puckTyst`, `getDevices()`; inte provat med
-  den riktiga pucken), och telefonens batteri står bland lamporna
+  puck telefonen redan känner (`puckTyst`, `getDevices()`; med den riktiga
+  pucken 4 december fungerade det först med flaggan "Web Bluetooth new
+  permissions backend" i `chrome://flags`), och telefonens batteri står bland lamporna
   (`battHTML`). **Puckens batteri går inte att läsa** med SparkFun RTK
   Firmware v4.4: Bluetooth bär bara GNSS-strömmen, och wifi-sidan, som
   visar batteriet, stänger av Bluetooth. Det syns bara på puckens skärm,
@@ -315,7 +316,12 @@ kodgranskningen" nedan.
   (Kristian, 4 december). Telefonen loggar in med ett eget Google-konto
   som är medlem och får läsa hela Snökoll (Kristian, 4 december); ingen
   inloggning med lösenord för maskinen byggs. Utlagt 4 december 21:34,
-  kontrollerat utifrån; inte provat med den riktiga pucken.
+  kontrollerat utifrån. Kristian provade samma kväll med den riktiga
+  pucken: Starta, anslutningen och telefonens batteri fungerar. Pist kan
+  vara startvy per telefon (rutan "Den här telefonen" i Pist,
+  `snokollStart`, `startVy`; en larmnotis öppnar ändå larmen) och står som
+  en stor knapp överst på Översikt (`pistGenvag`); incheckat 4 december
+  kväll, inte utlagt.
   Uppsättningen av telefonen står i `docs/rtk-livematning.md`.
   Barmarken, kartan och
   remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat
