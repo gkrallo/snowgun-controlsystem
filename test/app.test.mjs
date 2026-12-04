@@ -2459,18 +2459,53 @@ test('spårning för hand: bara den som får mäta skriver in, bara en administr
 
 /* ---------- förarvyn: ansluta pucken, och ett pass utan korrektioner ---------- */
 
-test('pist: pucken går att ansluta för sig, innan passet startas', async () => {
-  // Ingen puck ansluten: knappen finns, och Starta finns kvar.
+/* En låtsaspuck för Web Bluetooth: requestDevice (väljaren) och getDevices
+   (pucken telefonen redan känner). ch.fyr skickar text som pucken gör. */
+function bluetooth(app, { kanda = null, svarar = true } = {}) {
+  app.ctx.TextDecoder = TextDecoder;
+  const valt = [], lyss = [];
+  const ch = { addEventListener: (t, f) => lyss.push(f), startNotifications: () => Promise.resolve() };
+  const pucken = (id = 'p1', name = 'Facet Rover-A772') => {
+    const d = { id, name, kopplingar: 0, addEventListener() { } };
+    d.gatt = { connected: false, disconnect() { d.gatt.connected = false; },
+      connect() { d.gatt.connected = true; d.kopplingar++;
+        return svarar ? Promise.resolve({ getPrimaryService: () => Promise.resolve({ getCharacteristic: () => Promise.resolve(ch) }) }) : new Promise(() => { }); } };
+    return d;
+  };
+  const dev = pucken();
+  const bt = { requestDevice: o => { valt.push(o); return Promise.resolve(dev); } };
+  if (kanda) bt.getDevices = () => Promise.resolve(kanda === true ? [dev] : kanda);
+  app.ctx.navigator.bluetooth = bt;
+  return { dev, valt, lyss, pucken,
+    fyr: text => { const v = new TextEncoder().encode(text); for (const f of lyss) f({ target: { value: v } }); } };
+}
+
+test('pist: en knapp ansluter pucken och startar passet', async () => {
+  // Ingen puck ansluten: Starta är den stora knappen, och att bara ansluta pucken är en länk under.
   const app = medPist();
   app.kor('puckNer()');
   let html = app.visa('pist');
-  assert.match(html, /Anslut pucken, och tryck Starta när du ger dig ut\./);
-  assert.match(html, /<button class="linkbtn fram" onclick="pistAnslut\(\)">Anslut pucken<\/button><\/div>\s*<button class="pist-knapp" onclick="pistStarta\(\)">Starta<\/button>/);
-  // I provet finns ingen Bluetooth: felet från anslutningen syns i förarvyn, inte bara i Mätprov.
-  await app.kor('pistAnslut()');
-  assert.match(app.main(), /Den här webbläsaren kan inte Bluetooth/);
-  assert.equal(app.kor('puckLage()'), 'ingen');
-  // Ansluten, före start: lamporna visar puckens läge, och knappen kopplar från.
+  assert.match(html, /Tryck Starta när du ger dig ut\. Pucken ansluts samtidigt\./);
+  assert.match(html, /<button class="pist-knapp" onclick="pistStarta\(\)">Starta<\/button>\s*<div class="row" style="margin-top:10px"><button class="linkbtn" onclick="pistAnslut\(\)">Anslut bara pucken<\/button><\/div>/);
+  assert.doesNotMatch(html, /linkbtn fram" onclick="pistAnslut/, 'anslutningen är inte längre den knapp som står ut');
+  // Ett tryck på Starta: väljaren visas en gång, pucken ansluts och passet går.
+  const bt = bluetooth(app);
+  await app.kor('pistStarta()'); await vanta();
+  assert.equal(bt.valt.length, 1);
+  assert.equal(app.kor('puck.dev'), bt.dev);
+  assert.equal(app.kor('pist.gar'), true);
+  assert.equal(app.lager.get('snokollPuck'), 'p1', 'pucken minns till nästa gång');
+  // Raderna från pucken kommer fram, en gång var.
+  bt.fyr(gga({ kl: '120000.00', q: 1 }) + '\r\n');
+  assert.equal(app.kor('puckLage()'), 'grov');
+  assert.match(app.visa('pist'), /<button class="pist-knapp stopp" onclick="pistStoppa\(\)">Stoppa<\/button>/);
+  // Utan Bluetooth säger förarvyn varför, och inget pass startar.
+  const utan = medPist();
+  utan.kor('puckNer()'); utan.visa('pist');
+  await utan.kor('pistStarta()'); utan.kor('render()');
+  assert.match(utan.main(), /Den här webbläsaren kan inte Bluetooth/);
+  assert.equal(utan.kor('pist.gar'), false);
+  // Ansluten före start: lamporna visar puckens läge, och länken kopplar från.
   const med = medPist();
   mata(med, [gga({ kl: '150000.00', q: 1 }), gst('150000.00')]);
   html = med.visa('pist');
@@ -2479,7 +2514,7 @@ test('pist: pucken går att ansluta för sig, innan passet startas', async () =>
   assert.match(html, /<button class="linkbtn" onclick="pistAnslut\(\)">Koppla från pucken<\/button>/);
   await med.kor('pistAnslut()');
   assert.equal(med.kor('puckLage()'), 'ingen');
-  assert.match(med.main(), />Anslut pucken<\/button>/);
+  assert.match(med.main(), />Anslut bara pucken<\/button>/);
   // Medan passet går finns ingen knapp som kopplar från, och anropet gör ingenting.
   const gar = medPist();
   await gar.kor('pistStarta()'); await vanta();
@@ -2487,9 +2522,104 @@ test('pist: pucken går att ansluta för sig, innan passet startas', async () =>
   await gar.kor('pistAnslut()');
   assert.notEqual(gar.kor('puckLage()'), 'ingen', 'pucken är kvar');
   assert.equal(gar.kor('pist.gar'), true);
-  // ?demo: låtsaspucken.
+  // ?demo: låtsaspucken, och Starta startar den.
   const demo = medKlocka(undefined, { search: '?demo' });
-  assert.match(demo.visa('pist'), /onclick="pistAnslut\(\)">Starta låtsaspucken<\/button>/);
+  assert.match(demo.visa('pist'), /onclick="pistAnslut\(\)">Starta bara låtsaspucken<\/button>/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pist: telefonen hittar pucken den känner när förarvyn öppnas, utan väljaren', async () => {
+  const app = medPist(undefined);
+  app.kor('puckNer()');
+  app.lager.set('snokollPuck', 'p1');
+  const bt = bluetooth(app, { kanda: true });
+  app.visa('map'); app.kor("go('pist')"); await vanta(); await vanta();
+  assert.equal(app.kor('puck.dev'), bt.dev, 'ansluten av sig själv');
+  assert.equal(bt.valt.length, 0, 'ingen väljare');
+  app.kor('render()');
+  assert.match(app.main(), /Pucken är ansluten\. Tryck Starta/);
+  // Starta behöver då ingen väljare.
+  await app.kor('pistStarta()'); await vanta();
+  assert.equal(app.kor('pist.gar'), true);
+  assert.equal(bt.valt.length, 0);
+  // Efter Stoppa ansluter den inte själv igen medan vyn står öppen …
+  app.kor('pistStoppa()');
+  app.fram(1); app.kor('render()'); await vanta(); await vanta();
+  assert.equal(app.kor('puckLage()'), 'ingen');
+  // … men väl när förarvyn öppnas på nytt.
+  app.kor("go('map')"); app.kor("go('pist')"); await vanta(); await vanta();
+  assert.equal(app.kor('puck.dev'), bt.dev);
+  // Koppla från gäller också: ingen tyst anslutning förrän vyn öppnas igen.
+  await app.kor('pistAnslut()');
+  app.fram(1); app.kor('render()'); await vanta(); await vanta();
+  assert.equal(app.kor('puckLage()'), 'ingen');
+  // Flera pucker och ingen ihågkommen: den gissar inte, utan väntar på Starta och väljaren.
+  const tva = medPist();
+  tva.kor('puckNer()');
+  const bt2 = bluetooth(tva);
+  tva.ctx.navigator.bluetooth.getDevices = () => Promise.resolve([bt2.pucken('a'), bt2.pucken('b')]);
+  tva.visa('map'); tva.kor("go('pist')"); await vanta(); await vanta();
+  assert.equal(tva.kor('puckLage()'), 'ingen');
+  // En telefon som inte får mäta letar inte efter pucken.
+  const inte = medPist(undefined, { maskin: null });
+  inte.kor('puckNer()'); inte.lager.set('snokollPuck', 'p1');
+  const bt3 = bluetooth(inte, { kanda: true });
+  inte.visa('map'); inte.kor("go('pist')"); await vanta(); await vanta();
+  assert.equal(bt3.dev.kopplingar, 0);
+  // Utan getDevices (äldre Chrome) händer ingenting förrän Starta, och inget fel visas.
+  const gammal = medPist();
+  gammal.kor('puckNer()'); gammal.lager.set('snokollPuck', 'p1');
+  bluetooth(gammal);
+  gammal.visa('map'); gammal.kor("go('pist')"); await vanta();
+  assert.equal(gammal.kor('puckLage()'), 'ingen');
+  assert.doesNotMatch(gammal.main(), /mt-msg fel/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pist: en tyst anslutning som inte blir klar hindrar inte Starta, och raderna räknas en gång', async () => {
+  // Pucken svarar inte på den tysta anslutningen: förarvyn säger att den letar.
+  const app = medPist();
+  app.kor('puckNer()'); app.lager.set('snokollPuck', 'p1');
+  const bt = bluetooth(app, { kanda: true, svarar: false });
+  app.visa('map'); app.kor("go('pist')"); await vanta();
+  assert.match(app.main(), /Letar efter pucken …/);
+  assert.equal(app.kor('puckTystP') !== null, true);
+  // Två anslutningar till samma puck: bara den senaste lyssnaren lägger in raderna.
+  const tva = medPist();
+  tva.kor('puckNer()');
+  const b2 = bluetooth(tva);
+  await tva.kor('puckKoppla')(b2.dev); await tva.kor('puckKoppla')(b2.dev);
+  tva.kor('puckIgang')(b2.dev);
+  assert.equal(b2.lyss.length, 2);
+  tva.kor('puckMata=(f=>t=>{globalThis.matat=(globalThis.matat||0)+1;f(t);})(puckMata)');
+  b2.fyr(gga({ kl: '120000.00', q: 1 }) + '\r\n');
+  assert.equal(tva.kor('globalThis.matat'), 1);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pist: telefonens batteri syns i förarvyn, och puckens sägs finnas på puckens skärm', async () => {
+  const app = medPist();
+  const lyss = {}, b = { level: 0.82, charging: true, addEventListener: (t, f) => { lyss[t] = f; } };
+  app.ctx.navigator.getBattery = () => Promise.resolve(b);
+  app.visa('pist'); await vanta(); await vanta();
+  const chip = () => (app.kor('render()'), app.main().match(/<span class="chip (s-[a-z]+)"><span class="d"><\/span>Telefonen ([^<]*)<\/span>/) || []).slice(1);
+  assert.deepEqual(chip(), ['s-run', '82 % · laddar']);
+  b.charging = false; lyss.chargingchange();
+  assert.deepEqual(chip(), ['s-off', '82 % · laddar inte']);
+  b.level = 0.49; lyss.levelchange();
+  assert.deepEqual(chip(), ['s-limit', '49 % · laddar inte']);
+  b.level = 0.19; lyss.levelchange();
+  assert.deepEqual(chip(), ['s-alarm', '19 % · ladda nu']);
+  b.charging = true; lyss.chargingchange();
+  assert.deepEqual(chip(), ['s-run', '19 % · laddar']);
+  // Puckens batteri går inte att läsa: det står var det syns, före start men inte medan passet går.
+  assert.match(app.main(), /puckens batteri syns bara på puckens egen skärm/);
+  await app.kor('pistStarta()'); await vanta();
+  assert.doesNotMatch(app.main(), /puckens batteri/);
+  assert.deepEqual(chip(), ['s-run', '19 % · laddar'], 'telefonens batteri syns också under passet');
+  // Utan getBattery (iPhone) visas inget batteri alls, och inget fel.
+  const utan = medPist();
+  assert.doesNotMatch(utan.visa('pist'), /Telefonen \d/);
   assert.deepEqual(utanNat(app.fel), []);
 });
 
@@ -2652,7 +2782,7 @@ test('pist: kartan visar aldrig ett gammalt läge som färskt, och säger när d
   html = utan.kor('pistKartaHTML()');
   assert.match(html, /<svg class="pk-hela"[^>]*><polyline class="pk-spar" points="/);
   assert.doesNotMatch(html, /pk-jag/);
-  assert.match(html, /Ingen position än\. Anslut pucken, så syns var du är\./);
+  assert.match(html, /Ingen position än\. Pucken ansluts när du trycker Starta, och då syns var du är\./);
   // En telefon som inte får mäta har ingen karta.
   assert.doesNotMatch(medPist(undefined, { maskin: null }).visa('pist'), /id="pistkarta"/);
   // Måtten i kartans stil hänger ihop med koden: närbildens text och prick är i meter.

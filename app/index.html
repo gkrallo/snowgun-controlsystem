@@ -1151,7 +1151,7 @@ function activeAlarms(){return alarms.filter(a=>!a.ack)}
    ============================================================ */
 // En notis öppnar appen på #larm (functions/index.js).
 let current=location.hash==='#larm'?'alarms':'map', charts={};
-function go(id){current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
+function go(id){if(id==='pist'&&current!=='pist'){puckAuto=true;puckTystSist=0;}current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
 function buildNav(){
   const a=activeAlarms().length;
   const cur=current==='unit'?backTo:current==='sno3d'?'map':current;      // i enhetsvyn lyser vyn man kom ifrån
@@ -3541,11 +3541,16 @@ function puckLage(){
   if(q!==0&&puckOsaker(puck.gga))return 'osaker';
   return q===4?'fix':q===5?'float':q===0?'utan':'grov';
 }
+/* Bara den senaste anslutningen får mata in rader. En tyst anslutning som
+   blev klar för sent, eller en äldre lyssnare efter återanslutning, skulle
+   annars lägga in varje rad två gånger. */
+let puckKopp=0;
 async function puckKoppla(dev){
+  const nr=++puckKopp;
   const srv=await dev.gatt.connect();
   const ch=await (await srv.getPrimaryService(NUS_SERVICE)).getCharacteristic(NUS_TX);
   const dec=new TextDecoder('latin1');
-  ch.addEventListener('characteristicvaluechanged',e=>puckMata(dec.decode(e.target.value)));
+  ch.addEventListener('characteristicvaluechanged',e=>{if(nr===puckKopp&&puck.dev===dev)puckMata(dec.decode(e.target.value));});
   await ch.startNotifications();
 }
 function puckNer(){
@@ -3560,7 +3565,11 @@ function puckNer(){
 async function puckVaken(){
   try{if(navigator.wakeLock&&puck.dev&&!document.hidden)puck.las=await navigator.wakeLock.request('screen');}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&puck.dev)puckVaken();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(puck.dev)puckVaken();
+  else if(current==='pist'){puckAuto=true;puckTystSist=0;puckTyst();}
+});
 /* Bluetooth föll bort utan att någon bad om det. Samma puck provas igen några
    gånger utan nytt tryck; går det inte får man ansluta på nytt. (Inte provat
    med en riktig puck än, 28 november.) */
@@ -3568,31 +3577,78 @@ function puckTappad(){
   if(!puck.vill||!puck.dev)return;
   const dev=puck.dev;
   if(mat.pa)mat=matTom('Bluetooth bröts under mätningen.',true);
-  if(puck.forsok>=5){puckNer();puck.fel='Bluetooth bröts och gick inte att få tillbaka. Tryck Anslut pucken.';rtkRita();return;}
+  if(puck.forsok>=5){puckNer();puck.fel='Bluetooth bröts och gick inte att få tillbaka. Anslut den igen.';puckRita();return;}
   puck.forsok++; puck.bruten=true; puck.gga=null;
-  puck.fel='Bluetooth bröts. Försöker ansluta igen ('+puck.forsok+' av 5) …'; rtkRita();
+  puck.fel='Bluetooth bröts. Försöker ansluta igen ('+puck.forsok+' av 5) …'; puckRita();
   puck.aterT=setTimeout(()=>{
     if(puck.dev!==dev||!puck.vill)return;
-    puckKoppla(dev).then(()=>{puck.fel='';puck.forsok=0;puck.bruten=false;rtkRita();},()=>puckTappad());
+    puckKoppla(dev).then(()=>{puck.fel='';puck.forsok=0;puck.bruten=false;puckRita();},()=>puckTappad());
   },3000);
 }
+/* Pucken som telefonen senast var ansluten till. Id:t är Chromes eget, gäller
+   bara den här sidan och säger inget om var någon är. */
+const PUCK_NYCKEL='snokollPuck';
+function puckIgang(dev){
+  puck.dev=dev; puck.vill=true; puck.fel=''; puck.forsok=0;
+  dev.addEventListener('gattserverdisconnected',puckTappad);
+  try{if(dev.id)localStorage.setItem(PUCK_NYCKEL,String(dev.id));}catch(e){}
+  puckVaken();
+}
+/* Ansluter utan väljaren till en puck som telefonen redan har fått ansluta
+   till, så att telefonen i pistmaskinen hittar pucken själv när förarvyn
+   öppnas (4 december). Kräver navigator.bluetooth.getDevices(), som inte
+   finns i alla Chrome-versioner; finns den inte händer ingenting, och Starta
+   visar väljaren som förut. Inte provat med en riktig puck. Efter Stoppa
+   eller Koppla från ansluter den inte själv förrän vyn öppnas på nytt eller
+   skärmen tänds igen. */
+const PUCK_TYST_VANTA_MS=20000, PUCK_TYST_GRANS_MS=8000;
+let puckAuto=true, puckTystSist=0, puckTystP=null;
+function puckTyst(){
+  if(puckTystP)return puckTystP;
+  if(!real||puck.dev||!puckAuto||!navigator.bluetooth||typeof navigator.bluetooth.getDevices!=='function')return Promise.resolve(false);
+  if(Date.now()-puckTystSist<PUCK_TYST_VANTA_MS)return Promise.resolve(false);
+  puckTystSist=Date.now();
+  let id=null; try{id=localStorage.getItem(PUCK_NYCKEL);}catch(e){}
+  puckTystP=(async()=>{
+    try{
+      const alla=(await navigator.bluetooth.getDevices())||[];
+      const dev=alla.find(d=>id&&d.id===id)||(alla.filter(d=>/^Facet/.test(d.name||'')).length===1?alla.find(d=>/^Facet/.test(d.name||'')):null);
+      if(!dev)return false;
+      let T; const grans=new Promise((_,nej)=>{T=setTimeout(()=>nej(new Error('tid')),PUCK_TYST_GRANS_MS);});
+      try{await Promise.race([puckKoppla(dev),grans]);}finally{clearTimeout(T);}
+      if(puck.dev||!puckAuto)return false;   // ansluten på annat sätt under tiden, eller frånkopplad
+      puckIgang(dev);
+      return true;
+    }catch(e){return false;}
+    finally{puckTystP=null; puckRita();}
+  })();
+  return puckTystP;
+}
 async function puckAnslut(){
-  if(puck.dev){puckNer();rtkRita();return;}
-  if(!real){puckDemo();rtkRita();return;}
-  if(!navigator.bluetooth){puck.fel='Den här webbläsaren kan inte Bluetooth. Det fungerar i Chrome på Android och på dator, inte på iPhone.';rtkRita();return;}
+  if(puck.dev){puckAuto=false;puckNer();puckRita();return;}
+  if(!real){puckDemo();puckRita();return;}
+  if(!navigator.bluetooth){puck.fel='Den här webbläsaren kan inte Bluetooth. Det fungerar i Chrome på Android och på dator, inte på iPhone.';puckRita();return;}
+  puckAuto=true;
+  /* Först pucken som telefonen redan känner (pågår en tyst anslutning väntar
+     knappen på den). Väljaren visas bara om det inte gick. Tog försöket så
+     lång tid att Chrome inte längre räknar det som ett tryck, säger väljaren
+     nej, och då står det "Tryck på knappen igen"; nästa tryck går direkt
+     till väljaren, eftersom ett nytt tyst försök får vänta 20 sekunder. */
+  puck.fel='Ansluter …'; puckRita();
+  if(await puckTyst()){puckRita();return;}
+  puck.fel='';
   try{
     const dev=await navigator.bluetooth.requestDevice({filters:[{services:[NUS_SERVICE]},{namePrefix:'Facet'}],optionalServices:[NUS_SERVICE]});
-    puck.fel='Ansluter …'; rtkRita();
+    puck.fel='Ansluter …'; puckRita();
     await puckKoppla(dev);
-    puck.dev=dev; puck.vill=true; puck.fel=''; puck.forsok=0;
-    dev.addEventListener('gattserverdisconnected',puckTappad);
-    puckVaken();
+    if(puck.dev){puck.fel='';puckRita();return;}
+    puckIgang(dev);
   }catch(e){
     puck.fel=e&&e.name==='NotFoundError'?'Ingen puck vald.'
       :e&&e.name==='SecurityError'?'Webbläsaren tillät inte Bluetooth här. Tryck på knappen igen.'
       :'Kunde inte ansluta ('+(e&&e.message||e)+'). Står pucken på BLE under System Configuration → Bluetooth Protocol?';
   }
-  rtkRita();
+  puckRita();
 }
 /* ?demo: en låtsaspuck vid den valda brunnen (brunn 4 om ingen är vald). Den
    får fix efter några sekunder och ligger med flit 8 cm över den påhittade
@@ -3841,6 +3897,8 @@ function rtkRita(){
   if(s)s.innerHTML=rtkStatusHTML();
   if(m)m.innerHTML=rtkMatHTML();
 }
+// Anslutningen syns både i Mätprov och i förarvyn.
+function puckRita(){rtkRita();pistRita();}
 function kontrollHTML(){
   const L=kontrollList(), S=kontrollSumma(L);
   if(!L.length)return `<p class="muted small" style="margin:10px 0 0">Inga kontrollpunkter sparade än.${real?'':' (I ?demo sparas de bara i minnet.)'}</p>`;
@@ -4527,7 +4585,7 @@ function pistKartaHTML(){
     +`<text class="pk-norr" x="${r(G.x0+8)}" y="${r(-G.y1+44)}">N↑</text></svg>`;
   let nara, text;
   if(!K.pos){
-    text=K.l==='ingen'?'Ingen position än. Anslut pucken, så syns var du är.':K.l==='utan'?'Pucken har ingen position än. Den behöver se himlen.':K.l==='bruten'?'Bluetooth bröts. Läget visas igen när pucken hörs.':'Väntar på pucken.';
+    text=K.l==='ingen'?'Ingen position än. Pucken ansluts när du trycker Starta, och då syns var du är.':K.l==='utan'?'Pucken har ingen position än. Den behöver se himlen.':K.l==='bruten'?'Bluetooth bröts. Läget visas igen när pucken hörs.':'Väntar på pucken.';
     nara=`<div class="pk-nara tom"><span>Närbilden visas när pucken har en position.</span></div>`;
   }else{
     const cx=K.x, cy=-K.y, vx=cx-PK_NARA, vy=cy-PK_NARA, B=2*PK_NARA, kurs=pist.gar&&pist.kurs&&!K.gammal&&!K.osaker?pist.kurs:null;
@@ -4590,7 +4648,7 @@ function pistStoppa(){
   pubStopp();
   pist.svarFor={id:P.id,rutor:pistRutorAntal()};
   pist.pass=null; pist.gar=false; pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.pubSegs.clear();
-  pistPassSpara(); puckNer();
+  pistPassSpara(); puckAuto=false; puckNer();
   if(current==='pist')render();
 }
 function pistSvar(v){
@@ -4904,6 +4962,27 @@ function pistVar(lat,lon){
   return !b?'':b.d<15?'vid brunn '+b.no:b.d<400?Math.round(b.d)+' m från brunn '+b.no:'långt från spåret';
 }
 const sekSedan=t=>{const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<90?'för '+s+' s sedan':ago(t);};
+/* Telefonens batteri, ur navigator.getBattery() (Chrome på Android; finns
+   inte på iPhone, och då visas ingenting). Telefonen i pistmaskinen ska sitta
+   på laddning, så "laddar inte" står alltid ut. Puckens batteri går inte att
+   läsa: SparkFun RTK Firmware v4.4 skickar bara GNSS-strömmen över Bluetooth,
+   och batteriet syns bara på puckens skärm (utrett 4 december, se
+   docs/rtk-livematning.md). */
+const BATT_LAG=20, BATT_HALV=50;
+let batt=null, battStartad=false;
+function battStart(){
+  if(battStartad||!navigator.getBattery)return; battStartad=true;
+  Promise.resolve().then(()=>navigator.getBattery()).then(b=>{
+    const upd=()=>{batt={niva:b.level,laddar:!!b.charging}; pistRita();};
+    upd(); b.addEventListener('levelchange',upd); b.addEventListener('chargingchange',upd);
+  }).catch(()=>{});
+}
+function battHTML(){
+  if(!batt||!Number.isFinite(batt.niva))return '';
+  const p=Math.round(batt.niva*100);
+  const [k,t]=batt.laddar?['s-run','laddar']:p<BATT_LAG?['s-alarm','ladda nu']:p<BATT_HALV?['s-limit','laddar inte']:['s-off','laddar inte'];
+  return `<span class="chip ${k}"><span class="d"></span>Telefonen ${p} % · ${t}</span>`;
+}
 function pistLiveHTML(){
   const l=puckLage(), P=pist.pass, g=puck.gga, dj=pist.gar?pistDjup():null;
   const lampa=(ok,txt)=>`<span class="chip ${ok===true?'s-run':ok===false?'s-off':'s-limit'}"><span class="d"></span>${txt}</span>`;
@@ -4913,14 +4992,14 @@ function pistLiveHTML(){
   const klass=dj==null?' tom':dj<PIST_TUNT?' tunt':dj>PIST_OVER?' over':' bra';
   const borta=pist.gar&&g&&g.q&&['fix','float','grov'].includes(l)&&(()=>{const p=pistRatta(g);return sparAvst(p.lat,p.lon)>PIST_NARA_M;})();
   let under;
-  if(!pist.gar)under=P?'Passet är pausat. Tryck Fortsätt för att mäta vidare.':puck.dev?'Pucken är ansluten. Tryck Starta när du ger dig ut.':'Anslut pucken, och tryck Starta när du ger dig ut.';
+  if(!pist.gar)under=P?'Passet är pausat. Tryck Fortsätt för att mäta vidare.':puck.dev?'Pucken är ansluten. Tryck Starta när du ger dig ut.':puckTystP?'Letar efter pucken …':'Tryck Starta när du ger dig ut. Pucken ansluts samtidigt.';
   else if(borta)under='Långt från spåret. Inget mäts, och var du är skickas inte.';
   else if(l!=='fix')under={float:'Väntar på RTK-fix. Snödjupet mäts inte just nu, men var du kör syns.',grov:'Pucken får inga korrektioner. Snödjupet mäts inte, men var du kör syns.',utan:'Pucken har ingen position. Inget mäts.',
     osaker:'Läget är osäkert just nu, ±'+num(puckSdh(g)||0,0)+' m. Inget skickas och inget markeras som spårat förrän det blir bättre.',
     tyst:'Pucken är tyst. Inget mäts.',vantar:'Väntar på pucken.',bruten:'Bluetooth bröts. Försöker igen.',ingen:'Pucken är inte ansluten. Inget mäts.'}[l];
   else if(dj==null)under=g&&!matBra(g)?'Höjden är för osäker just nu. Inget mäts.':'Snöytan mäts. Barmarken är inte känd just här, så djupet visas inte.';
   else under=dj<PIST_TUNT?'Tunt':dj>PIST_OVER?'Överskott':'Bra';
-  let h=`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">${lp}${lf}${ln}</div>
+  let h=`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">${lp}${lf}${ln}${battHTML()}</div>
     <div class="pist-djup${klass}"><div><b>${dj==null?'–':num(dj*100,0)}</b><small>cm snö</small></div><span>${under}</span></div>
     ${pist.gar&&!borta?pistFramatHTML():''}`;
   const rader=[];
@@ -4932,13 +5011,17 @@ function pistLiveHTML(){
   if(real&&P&&P.uppdrag==='spara'&&pist.pubSegs.size)rader.push('står som spårat för gästerna: '+num(pist.pubSegs.size*SEG_M/1000,2)+' km');
   if(real&&pistKo.length)rader.push(pistKo.length+(pistKo.length===1?' sändning väntar':' sändningar väntar'));
   if(real&&pist.senast)rader.push('skickat '+narKort(pist.senast,true));
+  // Puckens batteri går inte att läsa över Bluetooth med pucken som finns (se battHTML).
+  if(real&&!pist.gar)rader.push('puckens batteri syns bara på puckens egen skärm');
   if(rader.length)h+=`<p class="muted small" style="margin:10px 0 0;line-height:1.6">${rader.join(' · ')}</p>`;
   if(pist.fel)h+=`<p class="mt-msg fel">${esc(pist.fel)}</p>`;
-  if(puck.fel)h+=`<p class="mt-msg fel">${esc(puck.fel)}</p>`;
+  if(puck.fel)h+=`<p class="mt-msg${puck.fel==='Ansluter …'?'':' fel'}">${esc(puck.fel)}</p>`;
   if(pist.gar&&puck.dev)h+=`<button class="pist-knapp stopp" onclick="pistStoppa()">Stoppa</button>`;
   else if(P)h+=`<button class="pist-knapp" onclick="pistStarta()">Fortsätt</button><div class="row" style="margin-top:10px"><button class="linkbtn" onclick="pistStoppa()">Avsluta passet</button></div>`;
-  else h+=`<div class="row" style="margin-top:12px"><button class="linkbtn${puck.dev?'':' fram'}" onclick="pistAnslut()">${puck.dev?'Koppla från pucken':real?'Anslut pucken':'Starta låtsaspucken'}</button></div>
-    <button class="pist-knapp" onclick="pistStarta()">Starta</button>`;
+  // En knapp: Starta ansluter pucken och startar passet (4 december). Att
+  // ansluta pucken för sig, för att se lamporna först, finns kvar som länk.
+  else h+=`<button class="pist-knapp" onclick="pistStarta()">Starta</button>
+    <div class="row" style="margin-top:10px"><button class="linkbtn" onclick="pistAnslut()">${puck.dev?'Koppla från pucken':real?'Anslut bara pucken':'Starta bara låtsaspucken'}</button></div>`;
   return h;
 }
 // Det som står i databasen just nu, så som alla medlemmar ser det.
@@ -5232,12 +5315,15 @@ function pistRita(){
 }
 function vPist(){
   if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();
+  battStart();
   const c=pistConf(), jag=pistUid();
   const hinder=!real?'':pist.konto==='vantar'?'Kontrollerar om den här telefonen får mäta …'
     :pist.konto==='nekad'?'Databasen svarar nej. Reglerna för pistmaskinen är inte utlagda än, eller så har du inte åtkomst.'
     :pist.konto==='nej'?`Den här telefonen är inte upplagd för att mäta. Be en administratör lägga till ditt konto. Ditt id: <code style="user-select:all">${esc(jag)}</code>`
     :!c?`Maskinen <b>${esc(pist.maskin)}</b> är inte upplagd än. En administratör behöver spara den.`
     :c.aktiv!==true?'Maskinen är avstängd av en administratör.':'';
+  // Telefonen som får mäta letar själv efter pucken den känner (puckTyst).
+  if(!hinder)puckTyst();
   const medd=pist.msg?`<p class="mt-msg ${pist.err?'fel':''}">${esc(pist.msg)}</p>`:'';
   const svar=pist.svarFor?`<div class="card" style="margin-top:14px"><h3>${icon('track','#7dd3fc',15)} Hur blev det?</h3>
       <p class="muted small" style="margin:8px 0 0">Passet är avslutat, ${pist.svarFor.rutor.toLocaleString('sv-SE')} rutor mätta. Svara om du vill.</p>

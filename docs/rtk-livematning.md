@@ -246,6 +246,76 @@ ett eget Google-konto, som läggs till som medlem och får mäta åt maskinen,
 precis som en telefon. Reglerna tillåter också ett konto med lösenord för
 maskinen, men appen har ingen inloggning för det.
 
+### Telefonen i pistmaskinen (byggt 4 december, inte utlagt)
+
+Kristian: "det behöver vara väldigt enkelt och utan strul annars kommer de
+nog inte använda den", och föraren ska se om pucken behöver laddas. Det
+byggda:
+
+- **En knapp.** Starta ansluter pucken och startar passet i samma tryck.
+  "Anslut bara pucken" finns kvar som en liten länk under, för den som vill
+  se lamporna först (beslutet 1 december).
+- **Pucken hittas av sig själv** när förarvyn öppnas, om telefonen har
+  anslutit till den förut (`puckTyst`, med `navigator.bluetooth.getDevices()`).
+  Då slipper föraren väljaren. Efter Stoppa eller "Koppla från pucken"
+  ansluter den inte själv förrän vyn öppnas igen eller skärmen tänds igen.
+  Finns inte `getDevices()` i telefonens Chrome händer ingenting, och Starta
+  visar väljaren som förut. **Inte provat med den riktiga pucken.**
+- **Telefonens batteri** står bland lamporna: grönt när den laddar, grått
+  när den inte laddar, gult under 50 % utan laddning, rött under 20 %
+  ("ladda nu"). Telefonen i hytten ska sitta på laddning, så "laddar inte"
+  betyder att sladden eller uttaget inte fungerar. Ur
+  `navigator.getBattery()`, som finns i Chrome på Android men inte på iPhone;
+  där visas inget batteri.
+- **Puckens batteri går inte att visa i appen** (utrett 4 december). Pucken
+  har SparkFun RTK Firmware v4.4 (inte RTK Everywhere). Den läser batteriet
+  (bränslemätaren) men skickar det bara till skärmen, till serieporten och
+  till sin wifi-sida. Över Bluetooth går bara GNSS-strömmen från
+  ZED-F9P, och det som kommer in över Bluetooth går rakt till ZED-F9P
+  (korrektioner). Wifi-sidan visar batteriet, men pucken stänger av
+  Bluetooth innan den startar wifi-sidan, så den går inte att läsa under ett
+  pass. Det finns också ett inställningsläge över Bluetooth (tre
+  escape-tecken), men då slutar GNSS-strömmen. Förarvyn säger därför
+  "puckens batteri syns bara på puckens egen skärm". RTK Everywhere, som
+  har ett kommando för batteriet, görs för de nyare mottagarna (Facet v2,
+  Torch, EVK, Postcard); SparkFun listar inte den första Facet bland dem.
+
+**Så ställs telefonen i ordning, en gång:**
+
+1. Ett eget Google-konto för telefonen, inte en persons. En administratör
+   lägger till det som medlem och under maskinens konton i vyn Pist.
+   Kontot kan då läsa allt i Snökoll, som alla medlemmar; se "Inte
+   bestämt" nedan.
+2. Logga in i Chrome och öppna https://snow.pettersson.app. Installera
+   appen (Chromes meny → "Installera app" eller "Lägg till på
+   startskärmen"). Logga in i appen med telefonens konto. Förarna loggar
+   aldrig in.
+3. Tillåt Bluetooth: Androids inställningar → Appar → Chrome → Behörigheter
+   → "Enheter i närheten" (på äldre Android: Plats). Platstjänsten ska vara
+   på.
+4. Öppna Pist, tryck Starta och välj pucken (A772) en gång. Stoppa.
+5. Prova att pucken hittas av sig själv: stäng appen, starta pucken, öppna
+   appen och Pist. Blir lampan Pucken grön utan något tryck fungerar det.
+   Gör den inte det: öppna `chrome://flags` i Chrome, sök på "Web Bluetooth
+   new permissions backend", sätt den till Enabled och starta om Chrome.
+   Finns inte inställningen alls, och lampan ändå inte blir grön, får
+   föraren välja pucken i väljaren vid varje start.
+6. Ström från 12 V med en USB-laddare i hytten. Lampan ska säga "laddar".
+7. Skärmen hålls tänd av appen medan pucken är ansluten. För att den ska
+   vara tänd också före start: Androids utvecklaralternativ → "Håll
+   skärmen på" (vid laddning).
+8. "Fäst app" (Androids inställningar → Säkerhet, ibland under "Fler
+   säkerhetsinställningar"; namnet skiljer mellan tillverkare). Öppna
+   Snökoll, gå till översikten över öppna appar, tryck på appens ikon →
+   Fäst. Då kan föraren inte råka lämna appen.
+9. Puckens batteri: titta på puckens skärm före passet, och ladda den
+   mellan dagarna.
+
+**Inte bestämt:** om telefonens konto ska få läsa hela Snökoll (som nu,
+eftersom det är en medlem), eller om maskinen ska logga in med ett eget
+konto med lösenord som bara får mäta. Det senare kräver en inloggning i
+appen som inte finns.
+
 ## Premiären 2 december, och det som ändrades efter den
 
 Pucken loggade hela kvällen (`SFE_Facet_261202_192158.ubx` i Snöprognos
@@ -529,4 +599,6 @@ där (RTKLIB, `ppk-lidk.conf`) och läggs sedan in i `app/barmark.json` här.
 - Antennhöjden på maskinen. I barmarkspassen var pucken på marken
   kalibreringens svaga punkt (±3 cm).
 - Trycket "Anslut pucken" krävs varje gång sidan öppnas (Web Bluetooth).
-  Om sidan ansluter själv igen efter ett avbrott är inte provat.
+  Om sidan ansluter själv igen efter ett avbrott är inte provat. Sedan
+  4 december ansluter förarvyn själv till en puck den känner, om Chrome har
+  `getDevices()`; inte provat med den riktiga pucken.

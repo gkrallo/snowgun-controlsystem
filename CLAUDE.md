@@ -304,6 +304,14 @@ kodgranskningen" nedan.
   `pist/yta` hämtas en gång när vyn öppnas, aldrig med en lyssnare.
   Appen och den publika sidan utlagda 3 december 06:10, kontrollerade
   utifrån (samma filer som i repot); inte provat med riktiga mätningar.
+  **Telefonen i pistmaskinen** (4 december, inte utlagt): Starta ansluter
+  pucken och startar passet i ett tryck, förarvyn ansluter själv till en
+  puck telefonen redan känner (`puckTyst`, `getDevices()`; inte provat med
+  den riktiga pucken), och telefonens batteri står bland lamporna
+  (`battHTML`). **Puckens batteri går inte att läsa** med SparkFun RTK
+  Firmware v4.4: Bluetooth bär bara GNSS-strömmen, och wifi-sidan, som
+  visar batteriet, stänger av Bluetooth. Det syns bara på puckens skärm.
+  Uppsättningen av telefonen står i `docs/rtk-livematning.md`.
   Barmarken, kartan och
   remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat
   med påhittade värden, inte med riktiga mätningar.
