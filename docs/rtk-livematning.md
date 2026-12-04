@@ -263,7 +263,7 @@ byggda:
   visar väljaren som förut. **Provat med den riktiga pucken 4 december
   kväll** (Kristian): utan flaggan i steg 5 nedan kom väljaren varje gång,
   med flaggan på fungerar det.
-- **Pist som startvy** (4 december). I rutan "Den här telefonen" längst ner
+- **Pist som startvy** (utlagd 4 december 23:20). I rutan "Den här telefonen" längst ner
   i Pist väljs vilken vy appen öppnas i på just den telefonen, Karta eller
   Pist (`snokollStart` i telefonen). En larmnotis öppnar ändå larmen.
   Pist står också som en stor knapp överst på Översikt, eftersom den inte
