@@ -321,7 +321,8 @@ kodgranskningen" nedan.
   vara startvy per telefon (rutan "Den här telefonen" i Pist,
   `snokollStart`, `startVy`; en larmnotis öppnar ändå larmen) och står som
   en stor knapp överst på Översikt (`pistGenvag`); utlagt 4 december
-  23:20, kontrollerat utifrån.
+  23:20, kontrollerat utifrån, och Kristian såg samma kväll att appen
+  startar i Pist på hans telefon.
   Uppsättningen av telefonen står i `docs/rtk-livematning.md`.
   Barmarken, kartan och
   remsan lades ut 29 november 06:53 och är kontrollerade utifrån. Provat
