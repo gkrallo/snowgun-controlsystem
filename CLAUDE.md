@@ -400,7 +400,7 @@ kodgranskningen" nedan.
   **https://skidspar.pettersson.app** (Kristian, 1 december; namnet säger
   inte vilket spår, så fler skidspår ryms där om klubben vill). Stegen och det som är
   kvar att bestämma står i `docs/publik-sida.md`.
-  **Notiser till gästerna är byggda men inte utlagda** (5 december,
+  **Notiser till gästerna** (5 december,
   `docs/publik-sida.md`, "Notiser"): en när en omgång spårning är klar
   (inte pistning), med vädret kl 06 nästa morgon, och en när ett
   meddelande börjar visas på anslagstavlan, en gång. Telefonen loggar in
@@ -410,6 +410,11 @@ kodgranskningen" nedan.
   (`GAST_VAPID_PRIVAT`) finns bara som hemlighet i Firebase. Före
   utläggningen: anonym inloggning på, skidspar-adresserna i API-nyckelns
   webbplatslista, hemligheten satt; sedan reglerna, funktionerna och sidan.
+  Hemligheten, reglerna och `gastvakt` lades ut 5 december 09:53 (efter
+  Kristians ja), kontrollerat utifrån: adresserna och `/gastlage` ger 401
+  utan inloggning, bryggan skrev vidare, och vaktens första körning gick
+  utan fel. **Den publika sidan med rutan är inte utlagd**: API-nyckeln
+  släppte ännu inte in skidspar-adresserna.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

@@ -184,7 +184,7 @@ kommer fortfarande bara ur vad som är spårat.
 
 Byggt 5 december efter Kristians önskan: en notis när det är nyspårat, med
 vädret till nästa morgon, och en när ett meddelande sätts upp på
-anslagstavlan. **Inte utlagt.** Kristians val samma dag:
+anslagstavlan. Kristians val samma dag:
 
 - **Nyspårat, inte pistat.** Pistningen redovisas inte för gästerna.
 - **Direkt när omgången är klar**, med prognosen för kl 06 nästa morgon
@@ -252,6 +252,17 @@ ja):
 4. `firebase deploy --only database` (reglerna), sedan
    `firebase deploy --only functions`, sedan
    `firebase deploy --only hosting --config firebase.publik.json`.
+
+**Läget 5 december:** steg 3 och 4 utom sidan är gjorda, 09:49–09:53
+efter Kristians ja. Kontrollerat utifrån: `/publikNotis` och `/gastlage`
+ger 401 utan inloggning (läsa och skriva), `/publikt` går att läsa som
+förut, bryggan skrev vidare, och `gastvakt` körde första gången 09:59
+utan fel (inget att skicka). **Sidan är inte utlagd**, eftersom
+API-nyckeln fortfarande sa nej till båda skidspar-adresserna (steg 2).
+Prova så här innan sidan läggs ut (en ofarlig fråga som inte skapar
+något konto): `accounts:lookup` med `Referer:
+https://skidspar.pettersson.app/` ska svara `INVALID_ID_TOKEN`, inte
+"Permission denied on the service".
 
 Risk: anonyma konton kan skapas av vem som helst, så någon kan fylla
 `/publikNotis` med adresser. Varje adress måste vara hos en riktig
