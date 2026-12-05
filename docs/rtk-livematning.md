@@ -119,6 +119,20 @@ mountpointen `NRBY_ADV`, och fungerar bara om en onocoy-station ligger
 inom 20–30 km; Kristian har frågat om det finns någon. API-åtkomsten i
 onocoys konto är avstängd (Kristian, 5 december): ingen nyckel behövs.
 
+**Basen har varit uppkopplad** (5 december): Kristians kompis fick igång
+den och den anslöt till onocoy, men den står i Kungälv och är nedtagen
+igen. Stationen syns under Reference Stations med en egen mountpoint, är
+"Unvalidated" och offline. Enligt onocoys sida om Loop Back använder
+pucken **stationens serveruppgifter** (Reference Stations → NTRIP
+Credentials, pennan) och den mountpoint som står i konsolen, mot
+`clients.onocoy.com:2101`; högst tre mottagare samtidigt, utan krediter.
+onocoy bestämmer stationens exakta läge när den valideras, och en flyttad
+station valideras om (onocoys FAQ; hur lång tid det tar står inte). Därför:
+**validera den först där den ska stå i Lidköping, och mät kontrollpunkterna
+först när den är validerad där.** Flyttas den efteråt ska de mätas om.
+Uppgifterna (användarnamn, lösenord, mountpoint) skrivs bara in i pucken,
+aldrig här.
+
 **Lösenordet står i klartext i den filen.** Kopiera aldrig
 inställningsfilen till repot eller till `matdata/`, och skicka inte kortets
 innehåll vidare utan att ta bort den.
