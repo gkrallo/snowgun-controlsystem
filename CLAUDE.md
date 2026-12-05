@@ -365,7 +365,8 @@ kodgranskningen" nedan.
   hållen; `handSegment`, `sparHandSpara`; utlagt 1 december 22:26, inte
   provat inloggad). Sedan 5 december också "Samma som sist" (sträckorna i
   den senaste omgången som står som spårad, `pubSenast`), och tiden står
-  på nu men går att ändra; incheckat, inte utlagt. Förarvyn skriver
+  på nu men går att ändra; utlagt 5 december 09:26, kontrollerat
+  utifrån, inte provat inloggad. Förarvyn skriver
   det (`pubMaskinSand`, `pubMarkera`, `snotempSpara`) och visar det i
   kortet "Det allmänheten ser". **Inget av det publika läggs i kön med
   mätningarna**: säger databasen nej till det publika får mätningen aldrig
