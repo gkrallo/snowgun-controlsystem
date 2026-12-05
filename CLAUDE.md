@@ -413,8 +413,11 @@ kodgranskningen" nedan.
   Hemligheten, reglerna och `gastvakt` lades ut 5 december 09:53 (efter
   Kristians ja), kontrollerat utifrån: adresserna och `/gastlage` ger 401
   utan inloggning, bryggan skrev vidare, och vaktens första körning gick
-  utan fel. **Den publika sidan med rutan är inte utlagd**: API-nyckeln
-  släppte ännu inte in skidspar-adresserna.
+  utan fel. Kristian lade till skidspar-adresserna i API-nyckeln och slog
+  på Anonymous, och den publika sidan med rutan lades ut samma förmiddag,
+  kontrollerad utifrån (samma filer som i repot på båda adresserna,
+  spärrlistan i svaret, inga fel i konsolen, Snökoll orörd). Ingen har
+  slagit på notiserna på en telefon än.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

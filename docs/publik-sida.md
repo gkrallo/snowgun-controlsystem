@@ -257,12 +257,14 @@ ja):
 efter Kristians ja. Kontrollerat utifrån: `/publikNotis` och `/gastlage`
 ger 401 utan inloggning (läsa och skriva), `/publikt` går att läsa som
 förut, bryggan skrev vidare, och `gastvakt` körde första gången 09:59
-utan fel (inget att skicka). **Sidan är inte utlagd**, eftersom
-API-nyckeln fortfarande sa nej till båda skidspar-adresserna (steg 2).
-Prova så här innan sidan läggs ut (en ofarlig fråga som inte skapar
-något konto): `accounts:lookup` med `Referer:
-https://skidspar.pettersson.app/` ska svara `INVALID_ID_TOKEN`, inte
-"Permission denied on the service".
+utan fel (inget att skicka). Kristian gjorde sedan steg 1 och 2, och
+sidan lades ut samma förmiddag. Kontrollerat utifrån: API-nyckeln
+släpper in båda skidspar-adresserna men inte andra (en ofarlig fråga,
+`accounts:lookup` med sidans `Referer`, svarar `INVALID_ID_TOKEN` och
+inte "Permission denied on the service"), sidans filer är desamma som i
+repot på båda adresserna, spärrlistan står i svaret, sidan öppnas utan
+fel i konsolen, och Snökoll är orörd. **Inte provat: att slå på
+notiserna på en telefon och få en notis.**
 
 Risk: anonyma konton kan skapas av vem som helst, så någon kan fylla
 `/publikNotis` med adresser. Varje adress måste vara hos en riktig
