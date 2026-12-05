@@ -133,6 +133,27 @@ först när den är validerad där.** Flyttas den efteråt ska de mätas om.
 Uppgifterna (användarnamn, lösenord, mountpoint) skrivs bara in i pucken,
 aldrig här.
 
+**En onocoy-station 2–3 km bort, `SWEVASLID1`** (Kristian såg den
+5 december). Så nära ger den nästan samma noggrannhet som en egen bas, och
+den kan låta oss prova hela kedjan innan basen står i Lidköping. Förslaget
+(inte bestämt): prova med provkrediterna, få RTK-fix i Mätprov, och
+bestäm sedan om den egna basen behövs eller blir reserv.
+
+- Den är inte vår, så Loop Back gäller inte: pucken behöver
+  **NTRIP-uppgifter för mottagare** (som drar krediter), inte stationens
+  serveruppgifter. `clients.onocoy.com`, port 2101, mountpoint
+  `SWEVASLID1`. Hellre den fasta stationen än `NRBY_ADV`, så att vi vet
+  vilken punkt allt mäts mot.
+- **ETRS89 väljs under Advanced Settings på de nya uppgifterna också**,
+  samma som på vår station, annars hamnar mätningen i en annan ram än
+  barmarken.
+- Kontrollera först i onocoys karta (Explorer) att den är validerad, oftast
+  uppe och tar emot flera satellitsystem.
+- Kontrollpunkterna blir mätta mot den stationens läge. **Byts station
+  (till vår egen, eller om ägaren flyttar den) mäts de om.** Mät inte de
+  riktiga kontrollpunkterna förrän det är bestämt vilken station som gäller.
+- Vi styr inte över den: den kan tas ned utan förvarning.
+
 **Lösenordet står i klartext i den filen.** Kopiera aldrig
 inställningsfilen till repot eller till `matdata/`, och skicka inte kortets
 innehåll vidare utan att ta bort den.
