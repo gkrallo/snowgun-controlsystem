@@ -107,6 +107,18 @@ pucken själv av NTRIP Client**, och rutan måste kryssas i igen.
    barmarksinstruktionen: filen läses sist och gäller. Där ska stå
    `enableNtripClient=1` och `ntripClient_CasterHost=clients.onocoy.com`.
 
+**Läget 5 december:** wifi är sparat i pucken och fungerar (den anslöt
+till ett sparat nät). NTRIP-klienten är på mot `clients.onocoy.com`, men
+mountpoint saknas tills basen skickar. Pucken stänger då av klienten själv
+när onocoy svarar nej, så kryssa i den igen när mountpointen finns. Pucken
+står på "konfigurera över wifi" (`wifiConfigOverAP=0`): inställningssidan
+nås på puckens IP-adress i det nät den anslutit till, inte via "RTK
+Config". onocoy (Simon och Reka) erbjöd 4 december provkrediter för att
+prova RTK live med en rover före basen. Det kräver en dataplan och
+mountpointen `NRBY_ADV`, och fungerar bara om en onocoy-station ligger
+inom 20–30 km; Kristian har frågat om det finns någon. API-åtkomsten i
+onocoys konto är avstängd (Kristian, 5 december): ingen nyckel behövs.
+
 **Lösenordet står i klartext i den filen.** Kopiera aldrig
 inställningsfilen till repot eller till `matdata/`, och skicka inte kortets
 innehåll vidare utan att ta bort den.
