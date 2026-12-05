@@ -258,7 +258,7 @@ efter Kristians ja. Kontrollerat utifrån: `/publikNotis` och `/gastlage`
 ger 401 utan inloggning (läsa och skriva), `/publikt` går att läsa som
 förut, bryggan skrev vidare, och `gastvakt` körde första gången 09:59
 utan fel (inget att skicka). Kristian gjorde sedan steg 1 och 2, och
-sidan lades ut samma förmiddag. Kontrollerat utifrån: API-nyckeln
+sidan lades ut 14:20. Kontrollerat utifrån: API-nyckeln
 släpper in båda skidspar-adresserna men inte andra (en ofarlig fråga,
 `accounts:lookup` med sidans `Referer`, svarar `INVALID_ID_TOKEN` och
 inte "Permission denied on the service"), sidans filer är desamma som i

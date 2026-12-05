@@ -414,7 +414,7 @@ kodgranskningen" nedan.
   Kristians ja), kontrollerat utifrån: adresserna och `/gastlage` ger 401
   utan inloggning, bryggan skrev vidare, och vaktens första körning gick
   utan fel. Kristian lade till skidspar-adresserna i API-nyckeln och slog
-  på Anonymous, och den publika sidan med rutan lades ut samma förmiddag,
+  på Anonymous, och den publika sidan med rutan lades ut 14:20,
   kontrollerad utifrån (samma filer som i repot på båda adresserna,
   spärrlistan i svaret, inga fel i konsolen, Snökoll orörd). Ingen har
   slagit på notiserna på en telefon än.
