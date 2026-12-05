@@ -133,6 +133,35 @@ först när den är validerad där.** Flyttas den efteråt ska de mätas om.
 Uppgifterna (användarnamn, lösenord, mountpoint) skrivs bara in i pucken,
 aldrig här.
 
+**Basens programvara** ligger i ett privat repo som Mikael Wiktorell har
+byggt (Kristian inbjuden 5 december; läst samma dag, ingenting ändrat).
+En Unicore UM982 (flera band; GPS, GLONASS, Galileo och BeiDou) kopplad
+till ett Olimex ESP32-POE-ISO, nät över kabel med ström (PoE) och wifi som
+reserv. ESP32:n skickar mottagarens RTCM3 vidare till onocoy och delar
+också ut den i det lokala nätet (egen caster, port 2101, utan lösenord).
+Ingen webbsida och ingen fjärruppdatering: en ändring kräver USB och
+PlatformIO. Meddelanden: MSM7 för de fyra systemen varje sekund, läget
+(1006) och antennen (1033) var 30:e sekund.
+
+**Viktigt för djupet: basen står på survey-in.** Vid varje start
+medelvärdesbildar den sitt eget läge i minst två minuter, tills det håller
+inom 2 m i sidled och 2,5 m i höjd, och sänder det som sitt läge. Varje
+omstart (strömavbrott) ger alltså ett nytt läge, som kan skilja upp till
+ett par meter. Hur onocoy hanterar det (om stationens validerade läge
+ersätter basens eget i strömmen, också för Loop Back) står inte i onocoys
+sidor. **Innan kontrollpunkterna mäts ska basen ha ett fast läge**
+(`RTK_BASE_FIXED_*` i repot): logga basens ström några timmar på plats,
+räkna läget mot Swepos som barmarken, och för in det. Då måste läget och
+onocoys ramval (ETRS89 på uppgifterna) passa ihop, annars blir det fel
+med ungefär en meter (skillnaden mellan ITRF2020 i dag och ETRS89). Det
+avgörs när läget räknas, och kontrollpunkterna visar om det blev rätt.
+Höjden i `mode base` ska kontrolleras mot Unicores manual (ellipsoid
+eller havsnivå).
+
+Stationens lösenord till onocoy står i repot (med flit, privat repo).
+Görs repot publikt eller delas med fler ska lösenordet bytas i onocoys
+konsol.
+
 **En onocoy-station 2–3 km bort, `SWEVASLID1`** (Kristian såg den
 5 december). **Kristian lutar åt den egna basen i första hand** (samma
 kväll): han väntar på onocoys svar om krediter, och basen kan komma till
