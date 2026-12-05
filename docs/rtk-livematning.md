@@ -134,7 +134,10 @@ Uppgifterna (användarnamn, lösenord, mountpoint) skrivs bara in i pucken,
 aldrig här.
 
 **En onocoy-station 2–3 km bort, `SWEVASLID1`** (Kristian såg den
-5 december). Så nära ger den nästan samma noggrannhet som en egen bas, och
+5 december). **Kristian lutar åt den egna basen i första hand** (samma
+kväll): han väntar på onocoys svar om krediter, och basen kan komma till
+Lidköping redan måndag 7 december. Så nära ger stationen nästan samma
+noggrannhet som en egen bas, och
 den kan låta oss prova hela kedjan innan basen står i Lidköping. Förslaget
 (inte bestämt): prova med provkrediterna, få RTK-fix i Mätprov, och
 bestäm sedan om den egna basen behövs eller blir reserv.
