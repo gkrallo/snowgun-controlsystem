@@ -248,6 +248,18 @@
       }
     },
 
+    "publikNotis": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'anonymous'",
+        ".validate": "newData.hasChildren(['e', 'k', 'a', 'ts'])",
+        "e":  { ".validate": "newData.isString() && newData.val().length <= 800 && newData.val().matches(/^https:\\/\\/(fcm\\.googleapis\\.com|updates\\.push\\.services\\.mozilla\\.com|web\\.push\\.apple\\.com|[a-z0-9-]+\\.notify\\.windows\\.com)\\/[A-Za-z0-9_:%.\\/?=+~-]+$/)" },
+        "k":  { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_=-]{80,100}$/)" },
+        "a":  { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_=-]{16,30}$/)" },
+        "ts": { ".validate": "newData.isNumber() && newData.val() === now" },
+        "$annat": { ".validate": false }
+      }
+    },
+
     "members": {
       ".read":  "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
       ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",

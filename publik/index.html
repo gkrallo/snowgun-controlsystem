@@ -22,7 +22,7 @@
 <!-- Vad sidan får hämta och köra. Skripten ligger i egna filer hos oss, också kartbiblioteket, så inget
      skript i själva sidan körs och inget hämtas utifrån. Kartan (MapLibre) behöver blob: för sina arbetare
      och bilder. Samma lista står i serverns svar (firebase.publik.json); ett prov håller dem lika. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app; worker-src blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1320" media="(prefers-color-scheme: dark)">
 <!-- Sidan går att lägga på hemskärmen. Ikonerna ritas av test/ikoner.mjs. Ingen service worker: sidan ska alltid hämtas färsk. -->
@@ -100,6 +100,13 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 .anslag h2{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 6px;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dov);font-weight:700}
 .anslag p{margin:0;font-size:1.02rem;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
 .anslag p+p{margin-top:10px;padding-top:10px;border-top:1px solid var(--kant)}
+
+/* ---------- notiser (notis.js) ---------- */
+.notis{padding:14px 16px;border-radius:16px;background:var(--yta);border:1px solid var(--kant)}
+.notis h2{margin:0 0 6px;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dov);font-weight:700}
+.notis p{margin:0;line-height:1.45;overflow-wrap:anywhere}
+.notis .medd{margin-top:10px;color:var(--dov)}
+.notis button{margin-top:12px;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--spar);color:var(--sparkant);font-weight:700;cursor:pointer}
 
 /* ---------- läget just nu ---------- */
 .lage{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--yta);border:1px solid var(--kant)}
@@ -245,6 +252,8 @@ footer a{color:inherit}
     <ul class="platser" id="platser"></ul>
   </section>
 
+  <section class="notis" id="notis" aria-label="Notiser" hidden></section>
+
   <section class="prov" id="prov" hidden>
     <h2>Exempeldata · prova lägena</h2>
     <p>Pistmaskinen, spårningen och snötemperaturen här är påhittade. Vädret är riktigt. Knapparna visar hur sidan ser ut i de olika lägena.</p>
@@ -258,5 +267,6 @@ footer a{color:inherit}
 
 <script src="./rakna.js"></script>
 <script src="./sida.js"></script>
+<script src="./notis.js"></script>
 </body>
 </html>

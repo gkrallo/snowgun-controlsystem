@@ -347,7 +347,7 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.doesNotMatch(las('forslag/forslag.html'), /sparkarta\.html/);
   // Skripten ligger i egna filer, och sidans regler (CSP) tillåter inget skript i själva sidan.
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>/g)].map(m => (/src="([^"]+)"/.exec(m[1]) || [])[1]),
-    ['./maplibre-gl-4.7.1.min.js', './rakna.js', './sida.js']);
+    ['./maplibre-gl-4.7.1.min.js', './rakna.js', './sida.js', './notis.js']);
   assert.doesNotMatch(html, /\son[a-z]+="/, 'inga händelser i attribut');
   const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1], del = n => csp.split(';').map(x => x.trim()).find(x => x.startsWith(n + ' ')) || '';
   assert.equal(del('default-src'), "default-src 'self'");
@@ -357,7 +357,9 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.doesNotMatch(html, /<script\b[^>]*\bsrc="(?:https?:)?\/\//, 'inget skript utifrån');
   assert.doesNotMatch(html, /<link\b[^>]*rel="stylesheet"[^>]*\bhref="(?:https?:)?\/\//, 'ingen stil utifrån');
   assert.doesNotMatch(csp, /cdnjs|unpkg|jsdelivr|'unsafe-eval'|script-src[^;]*'unsafe-inline'/);
-  assert.equal(del('connect-src'), "connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app");
+  assert.equal(del('connect-src'), "connect-src 'self' https://tiles.openfreemap.org https://api.open-meteo.com https://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com");
+  // Service workern (bara för notiserna) får komma från sidan själv; kartan använder blob.
+  assert.equal(del('worker-src'), "worker-src 'self' blob:");
   for (const d of ["object-src 'none'", "base-uri 'none'", "form-action 'none'"]) assert.ok(csp.includes(d), d);
   // Kartbiblioteket ligger hos oss, byte för byte som cdnjs lämnar ut MapLibre 4.7.1: filerna har de kontrollsummor
   // som står i sidan, och de är de kända. Ändras filen, eller filen och sidan tillsammans, fälls provet.

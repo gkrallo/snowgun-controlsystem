@@ -400,6 +400,16 @@ kodgranskningen" nedan.
   **https://skidspar.pettersson.app** (Kristian, 1 december; namnet säger
   inte vilket spår, så fler skidspår ryms där om klubben vill). Stegen och det som är
   kvar att bestämma står i `docs/publik-sida.md`.
+  **Notiser till gästerna är byggda men inte utlagda** (5 december,
+  `docs/publik-sida.md`, "Notiser"): en när en omgång spårning är klar
+  (inte pistning), med vädret kl 06 nästa morgon, och en när ett
+  meddelande börjar visas på anslagstavlan, en gång. Telefonen loggar in
+  anonymt och sparar bara sin notisadress under `/publikNotis/{uid}`;
+  molnfunktionen `gastvakt` (`functions/gast.js`, var femte minut, skild
+  från larmvakten) skickar med Web Push. Den hemliga nyckeln
+  (`GAST_VAPID_PRIVAT`) finns bara som hemlighet i Firebase. Före
+  utläggningen: anonym inloggning på, skidspar-adresserna i API-nyckelns
+  webbplatslista, hemligheten satt; sedan reglerna, funktionerna och sidan.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 
@@ -451,6 +461,10 @@ I korthet:
    **`/publikt` är det enda som går att läsa utan inloggning** (Kristian,
    1 december): vilken sträcka pistmaskinen är på, när sträckorna spårades
    och pistades, och snötemperaturen. Bara konton som får mäta skriver där.
+   **`/publikNotis/{uid}`** (5 december): en anonymt inloggad telefon
+   skriver och tar bort bara sin egen notisadress, hos en av fyra kända
+   notistjänster. Ingen kan läsa adresserna utom molnfunktionen, och
+   anonyma konton når inget annat än det öppna `/publikt`.
    Inget i Firebase kan styra anläggningen.
 7. **Tidsstämpel på allt** — appen varnar för gammal data, visar aldrig stale
    som live.
@@ -493,7 +507,7 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   rättningen att Pist-vyn ser bra ut i mobilen igen.
 - **Prov före varje incheckning**, från repots rot:
 
-      node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs
+      node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs test/notis.test.mjs
       firebase emulators:exec --only database --project demo-snokoll "node --test test/regler.test.mjs"
       cd functions; npm test
       powershell -ExecutionPolicy Bypass -File bridge\brygga.ps1 -Sjalvtest
@@ -624,7 +638,9 @@ de gamla exempelsiffrorna.
   Firebase. Nya förslag läggs här, aldrig i `app/`.
 - `publik/` — den publika sidan för gästerna (`index.html`, `rakna.js`,
   `sida.js`, `robots.txt`, och `manifest.json` med ikonerna `skidakare-*.png` som gör
-  att den går att lägga på hemskärmen; ingen service worker, med flit).
+  att den går att lägga på hemskärmen). `notis.js` och `sw.js` är
+  gästernas notiser; `sw.js` tar bara emot notiser och sparar ingenting
+  (ingen `fetch`-hanterare, med flit, och ett prov vakar).
   Kartbiblioteket (`maplibre-gl-4.7.1.min.*`) ligger där sedan 2 december,
   byte för byte som cdnjs lämnar ut det: git får inte göra om radsluten
   (`.gitattributes`), och sidan får bara köra egna skript. Spärrlistan (CSP)
@@ -650,6 +666,7 @@ de gamla exempelsiffrorna.
   länkbild och ikoner. Ligger utanför `app/` och läggs aldrig ut.
 - `functions/vakt.js` — vaktens ordning (läs, bedöm, spara, skicka) utan
   Firebase; `functions/index.js` är bara kopplingen till Firebase.
+  `functions/gast.js` är samma sak för gästernas notiser (`gastvakt`).
 
 ## Relation till forecast-repot
 

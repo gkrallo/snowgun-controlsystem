@@ -193,6 +193,12 @@ inloggning, med en öppen läsning som först ger allt och sedan bara det som
 ändras. Ett prov i `test/regler.test.mjs` går hela vägen: förarvyn skriver,
 reglerna godtar, och sidans egen räkning läser det.
 
+Gästernas notiser (5 december, inte utlagt) läser `/publikt` från
+molnfunktionen `gastvakt`, men skriver aldrig där. Notisadresserna ligger
+i en egen gren, `/publikNotis/{uid}`, som bara en anonymt inloggad telefon
+skriver (sin egen) och ingen kan läsa utifrån; se `docs/publik-sida.md`,
+"Notiser".
+
 ## Vem som får mäta
 
 Så läggs en maskin upp med ett eget konto, när förarvyn finns:

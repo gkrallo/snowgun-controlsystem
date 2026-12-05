@@ -29,6 +29,8 @@ läggs ut.
   (`test/sparkarta.test.mjs`). Raden mellan `DATA-START` och `DATA-END` fylls
   av `node test/sparkarta-data.mjs --skriv`.
 - `publik/sida.js` — det som ritar och lyssnar.
+- `publik/notis.js` och `publik/sw.js` — notiserna (se "Notiser" nedan).
+  `sw.js` tar bara emot notiser; den sparar ingenting.
 - `publik/manifest.json` och `publik/skidakare-*.png` — det som gör att
   sidan går att lägga på hemskärmen. `publik/delning.png` är bilden som
   visas när sidan länkas.
@@ -54,7 +56,9 @@ kommer." Snökoll skickar inte heller längre ett läge som är osäkrare än
 Sidan läser `/publikt` med en enda öppen läsning (`EventSource` mot
 databasens REST-adress): först kommer allt, sedan bara det som ändras. Ingen
 inloggning, ingen nyckel, inget Firebase-bibliotek, och sidan skriver
-ingenting. Läsningen stängs när sidan inte syns.
+ingenting. Läsningen stängs när sidan inte syns. Det enda undantaget är
+notiserna: slår en besökare på dem sparas telefonens notisadress (se
+"Notiser").
 
 ## Spårat, mot hela anläggningen
 
@@ -132,9 +136,11 @@ såg han samma kväll fungera, med bilden och rubriken.
   för länken. Den ritas av `node test/ikoner.mjs`, i fyra storlekar.
   **Byts utseendet måste filerna byta namn**, annars ligger den gamla
   bilden kvar i telefonerna.
-- **Ingen service worker.** En sparad sida kunde visa gamla uppgifter som
-  färska, och sidan visar ändå inget utan nät. Android och iPhone låter
-  sidan läggas på hemskärmen ändå.
+- **Ingen service worker som sparar sidan.** En sparad sida kunde visa
+  gamla uppgifter som färska, och sidan visar ändå inget utan nät. Android
+  och iPhone låter sidan läggas på hemskärmen ändå. Sedan 5 december finns
+  `sw.js`, men bara för notiserna: den har ingen `fetch`-hanterare och
+  sparar ingenting, och ett prov vakar över det.
 - Sidfoten säger hur man gör: Lägg till på hemskärmen (iPhone, under Dela)
   eller Installera app (Android, i webbläsarens meny).
 
@@ -173,6 +179,85 @@ själva: sidan ritar om tavlan varje halvminut.
 
 Tavlan säger inte att spåret är öppet eller stängt: rubriken om läget
 kommer fortfarande bara ur vad som är spårat.
+
+## Notiser
+
+Byggt 5 december efter Kristians önskan: en notis när det är nyspårat, med
+vädret till nästa morgon, och en när ett meddelande sätts upp på
+anslagstavlan. **Inte utlagt.** Kristians val samma dag:
+
+- **Nyspårat, inte pistat.** Pistningen redovisas inte för gästerna.
+- **Direkt när omgången är klar**, med prognosen för kl 06 nästa morgon
+  (före kl 06 gäller det samma morgon). Klar betyder: ingen ny sträcka
+  spårad på en halvtimme, och ingen maskin hörd med uppdraget Spåra den
+  senaste halvtimmen. En omgång är, som på sidan, sträckorna inom sex
+  timmar före den senaste. En spårning som blev klar för mer än tre
+  timmar sedan ger ingen notis: skrivs gårdagskvällens spårning in i
+  morse är den inga nyheter.
+- **Anslagstavlan: när meddelandet börjar visas** ("Visas från"), en gång.
+  En ändrad text ger ingen ny notis, och ett meddelande som redan visats
+  längre än två timmar när vakten ser det första gången ger ingen notis.
+- **Prenumerationen bor hos oss** (inte hos någon notistjänst): telefonen
+  loggar in anonymt i Firebase och sparar sin notisadress under
+  `/publikNotis/{anonymt id}`. Ingen e-post, inget namn.
+
+Så går det till:
+
+1. Rutan "Notiser" på sidan (`notis.js`) frågar telefonen om lov, startar
+   `sw.js`, får en notisadress från telefonens notistjänst (Google, Mozilla,
+   Apple eller Microsoft) och sparar den med en anonym inloggning. Id:t
+   och inloggningen ligger i telefonen (`skidsparNotis`), så att samma
+   telefon kan stänga av igen.
+2. Reglerna låter en anonym telefon skriva och ta bort **bara sin egen**
+   adress, och bara en adress hos de fyra notistjänsterna (annars kunde
+   någon få vakten att anropa vilken adress som helst). Ingen kan läsa
+   adresserna utom vakten. En anonym telefon når inget annat i databasen,
+   utom det `/publikt` som alla redan kan läsa.
+3. Molnfunktionen **`gastvakt`** (`functions/gast.js`, kopplad i
+   `functions/index.js`) körs var femte minut, skild från larmvakten. Den
+   läser `/publikt`, sitt eget läge i `/gastlage` (som ingen annan kan läsa)
+   och adresserna, och skickar notisen med Web Push direkt till
+   notistjänsterna, signerad med sidans nyckelpar (VAPID). Läget och kön
+   sparas i samma skrivning, och kön töms först när någon fått notisen,
+   som i larmvakten. En adress som notistjänsten säger inte finns längre
+   tas bort.
+4. `sw.js` visar notisen, och ett tryck öppnar sidan.
+
+Vädret hämtas från Open-Meteo för samma punkt som sidans väder, och kan det
+inte hämtas går notisen ändå, utan väder. Exempel:
+
+> **Nyspårat i Sparbanksspåret**
+> Hela varvet är spårat, 2,3 km. I morgon kl 06: −6 °C, svag vind 3 m/s,
+> snöfall.
+
+**På iPhone** går notiser bara när sidan ligger på hemskärmen; rutan säger
+det. I `?demo` slås inga notiser på.
+
+Nyckelparet: den öppna halvan står i `notis.js` och `index.js` (ett prov
+håller dem lika). **Den hemliga halvan finns bara som hemlighet i Firebase**
+(`GAST_VAPID_PRIVAT`), aldrig i repot. Byts nyckelparet slutar alla
+prenumerationer att fungera, och gästerna får slå på notiserna igen.
+
+Att utläggningen kräver, i den här ordningen (varje steg efter Kristians
+ja):
+
+1. Firebase-konsolen → Authentication → Sign-in method → **Anonymous** på.
+   Det påverkar inte Snökoll: reglerna där kräver Google-inloggning.
+2. Google Cloud → API-nyckeln → webbplatslistan: lägg till
+   `https://skidspar.pettersson.app/*` och
+   `https://skidspar-lidkoping.web.app/*` (den anonyma inloggningen går
+   genom samma nyckel).
+3. Hemligheten: `firebase functions:secrets:set GAST_VAPID_PRIVAT
+   --data-file <filen>`, och sedan tas filen bort.
+4. `firebase deploy --only database` (reglerna), sedan
+   `firebase deploy --only functions`, sedan
+   `firebase deploy --only hosting --config firebase.publik.json`.
+
+Risk: anonyma konton kan skapas av vem som helst, så någon kan fylla
+`/publikNotis` med adresser. Varje adress måste vara hos en riktig
+notistjänst, och felaktiga tas bort vid första sändningen; det värsta är
+att vakten tar längre tid. Missbrukas det stängs den anonyma inloggningen
+av, och då slutar bara gästernas notiser att gå att slå på.
 
 ## Gamla värden får aldrig se färska ut
 
@@ -253,7 +338,9 @@ Kontrollerat utifrån och i koden, på Kristians fråga:
   också reglerna, svarar nej. Att skriva utan inloggning provades utifrån
   1 december och har prov mot emulatorn; det provades inte om 2 december.
 - Sidan tar inte emot något från besökaren: ingen inloggning, inga
-  formulär, inga kakor, inget sparas i telefonen.
+  formulär, inga kakor, inget sparas i telefonen. (Undantaget sedan
+  5 december, inte utlagt: den som slår på notiser sparar sin notisadress
+  under ett anonymt id, se "Notiser".)
 - Text ur databasen (anslagstavlan) sätts in som text. Det sidan bygger som
   HTML är dess egna tal och fasta ord.
 - http skickas vidare till https, inga filer utanför `publik/` ligger ute,
@@ -315,3 +402,6 @@ på anslagstavlan.
 Inte provat: att öppna sidan i Facebooks inbyggda webbläsare, att lägga den
 på hemskärmen på en telefon, och allt som kräver ett riktigt pass:
 maskinens sträcka, det spårade på kartan och en spårning inskriven för hand.
+Notiserna är provade på datorn (vakten, reglerna i emulatorn, rutan och
+`sw.js` med en låtsaswebbläsare, och rutan i telefonbredd) men inte mot
+riktiga notistjänster eller på en telefon.

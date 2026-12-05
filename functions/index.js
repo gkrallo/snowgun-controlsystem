@@ -135,3 +135,69 @@ exports.vakt = onSchedule({
   }
   if (k.ko.length && k.framme) logger.info('Skickade', { notiser: k.ko.map(s => s.titel), telefoner: till.length, omforsok: k.omforsok });
 });
+
+/* ---------- notiser till gästerna på den publika sidan ----------
+   En egen funktion, skild från larmvakten: går något fel här ska larmen
+   till snögruppen inte påverkas. Logiken står i gast.js. Gästernas
+   telefoner nås med vanlig webbnotis (Web Push) och inte FCM, så att den
+   publika sidan inte behöver något Firebase-bibliotek. Nyckelparets
+   hemliga del är en hemlighet i Firebase (GAST_VAPID_PRIVAT) och står
+   aldrig i repot. */
+const { defineSecret } = require('firebase-functions/params');
+const webpush = require('web-push');
+const gast = require('./gast.js');
+const GAST_VAPID_PRIVAT = defineSecret('GAST_VAPID_PRIVAT');
+const GAST_VAPID_PUBLIK = 'BOJOx34dc_EdTgnJx9lYE2uYmiUMMQqmsFtRRfq-9TmlsqmObNg9mkAKC68tO57w32HA6E4-j7LPPiv6CiHLrrU';
+const GAST_SIDA = 'https://skidspar.pettersson.app';
+
+// Skickar till alla gäster som slagit på notiser. En adress som inte längre
+// gäller (404/410: notiserna avslagna eller sidan borttagen) tas bort.
+async function skickaGast(db, prenum, notiser) {
+  const till = Object.entries(prenum || {}).filter(([, p]) => p && gast.adressOk(p.e) && typeof p.k === 'string' && typeof p.a === 'string');
+  if (!till.length || !notiser.length) return { framme: true };
+  const opt = { TTL: 12 * 3600, urgency: 'normal', vapidDetails: { subject: GAST_SIDA, publicKey: GAST_VAPID_PUBLIK, privateKey: GAST_VAPID_PRIVAT.value() } };
+  let ok = 0, tillfalliga = 0;
+  const bort = {};
+  for (const s of notiser) {
+    const data = JSON.stringify({ titel: s.titel, text: s.text, tag: s.tag });
+    for (let i = 0; i < till.length; i += 50) {
+      await Promise.all(till.slice(i, i + 50).map(async ([uid, p]) => {
+        try { await webpush.sendNotification({ endpoint: p.e, keys: { p256dh: p.k, auth: p.a } }, data, opt); ok++; }
+        catch (e) {
+          if (e && (e.statusCode === 404 || e.statusCode === 410)) bort['publikNotis/' + uid] = null;
+          else { tillfalliga++; logger.warn('Gästnotisen gick inte fram', { status: e && e.statusCode, tjanst: String(p.e).split('/')[2] }); }
+        }
+      }));
+    }
+  }
+  if (Object.keys(bort).length) await db.ref().update(bort);
+  console.log('Gästnotiser: ' + ok + ' ok, ' + tillfalliga + ' fel, ' + Object.keys(bort).length + ' borttagna, ' + notiser.map(s => s.titel).join(' / '));
+  return { framme: ok > 0 || tillfalliga === 0 };
+}
+
+exports.gastvakt = onSchedule({
+  schedule: 'every 5 minutes',
+  timeZone: 'Europe/Stockholm',
+  region: 'europe-west1',
+  maxInstances: 1,
+  retryCount: 0,
+  memory: '256MiB',
+  timeoutSeconds: 120,
+  secrets: [GAST_VAPID_PRIVAT]
+}, async () => {
+  const db = admin.database();
+  const k = await gast.korningGast({
+    las: async () => {
+      const [pubS, lageS, prenumS] = await Promise.all([db.ref('publikt').get(), db.ref('gastlage').get(), db.ref('publikNotis').get()]);
+      return { pub: pubS.val(), lage: lageS.val(), prenum: prenumS.val() };
+    },
+    skriv: upd => db.ref().update(upd),
+    vader: async () => {
+      const r = await fetch(gast.VADER_URL, { signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new Error('Open-Meteo svarade ' + r.status);
+      return r.json();
+    },
+    skicka: (prenum, notiser) => skickaGast(db, prenum, notiser)
+  }, Date.now());
+  if (!k.framme) logger.warn('Gästnotiserna gick inte fram och provas igen om fem minuter', { notiser: k.ko.map(s => s.titel) });
+});

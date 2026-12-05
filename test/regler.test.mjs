@@ -948,3 +948,44 @@ test('spårning för hand: det appen skriver godtas av reglerna, och den publika
   assert.equal((await las('publikt/strack', null)).val, null);
   assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
 });
+
+/* ---------- notiser till gästerna (/publikNotis) ----------
+   Gästsidan loggar in anonymt och sparar telefonens notisadress under sitt
+   eget id. Ingen kan läsa adresserna utom molnfunktionen (som går förbi
+   reglerna), och en anonym inloggning når ingenting annat. */
+const ANONYM = (uid = 'uid-gast') => token(uid, undefined, { email_verified: false, firebase: { sign_in_provider: 'anonymous', identities: {} } });
+const prenum = (x = {}) => Object.assign({
+  e: 'https://fcm.googleapis.com/fcm/send/dQw4w9WgXcQ:APA91bHun4MxP5egoKMwt2KZFBaFUH-1RYqx',
+  k: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',
+  a: 'tBHItJI5svbpez7KI4CCXg', ts: { '.sv': 'timestamp' }
+}, x);
+
+test('gästernas notiser: en anonym telefon sparar och tar bort sin egen adress, och når inget annat', async () => {
+  const GAST = ANONYM(), ANDRA = ANONYM('uid-gast2');
+  await far(satt('publikNotis/uid-gast', GAST, prenum()), 'gästen sparar sin adress');
+  for (const e of ['https://updates.push.services.mozilla.com/wpush/v2/gAAAAABk_x', 'https://web.push.apple.com/QGuQyavXutnMYw4eVxsJ5cbB', 'https://wns2-db5p.notify.windows.com/w/?token=BQYAAAD%2bK1z~x='])
+    await far(satt('publikNotis/uid-gast', GAST, prenum({ e })), 'en adress hos ' + e.split('/')[2]);
+  // Ingen läser adresserna, inte ens den som sparat dem eller en administratör.
+  for (const [vem, tok] of [['gästen själv', GAST], ['en annan gäst', ANDRA], ['en administratör', ADMIN], ['någon utan inloggning', null]])
+    await nekas(las('publikNotis', tok), vem + ' läser adresserna');
+  await nekas(las('publikNotis/uid-gast', GAST), 'gästen läser sin egen adress');
+  // Bara sin egen, och bara som anonym.
+  await nekas(satt('publikNotis/uid-gast', ANDRA, prenum()), 'en annan gäst skriver över adressen');
+  await nekas(tabort('publikNotis/uid-gast', ANDRA), 'en annan gäst tar bort adressen');
+  await nekas(satt('publikNotis/uid-medlem', MEDLEM, prenum()), 'en medlem med Google sparar en gästadress');
+  await nekas(satt('publikNotis/uid-gast', null, prenum()), 'någon utan inloggning sparar en adress');
+  // Bara adresser hos de kända notistjänsterna: annars kunde vem som helst få molnfunktionen att anropa vilken adress som helst.
+  for (const [x, vad] of [[{ e: 'https://example.com/push/abcdefghij' }, 'en okänd tjänst'], [{ e: 'http://fcm.googleapis.com/fcm/send/abc' }, 'utan https'],
+    [{ e: 'https://fcm.googleapis.com.example.com/fcm/send/abc' }, 'en adress som bara börjar likadant'], [{ e: 'https://fcm.googleapis.com/' + 'a'.repeat(800) }, 'för lång'],
+    [{ k: 'kort' }, 'en för kort nyckel'], [{ a: 'a<b>c' + 'd'.repeat(20) }, 'konstiga tecken'], [{ ts: Date.now() - 3600e3 }, 'en egen tid'], [{ namn: 'Kalle' }, 'ett fält till']])
+    await nekas(satt('publikNotis/uid-gast', GAST, prenum(x)), vad);
+  await nekas(satt('publikNotis/uid-gast', GAST, { e: prenum().e }), 'en adress utan nycklar');
+  await far(tabort('publikNotis/uid-gast', GAST), 'gästen tar bort sin adress');
+  // Den anonyma inloggningen ger inget annat.
+  await far(satt('publikt/anslag/a1', 'owner', { text: 'Hej', fran: NU - 1000, till: NU + 3600e3, t: NU }), 'så in');
+  for (const p of ['live', 'hist', 'members', 'damm', 'notis', 'larmlage', 'pist/strack', 'pist/nu', 'pist/maskiner'])
+    await nekas(las(p, GAST), 'en gäst läser ' + p);
+  for (const [p, d] of [['publikt/anslag/a2', { text: 'Fel', fran: NU, till: NU + 1000, t: { '.sv': 'timestamp' } }], ['publikt/strack/3/spara', NU], ['publikt/snotemp/9', { c: -3, t: { '.sv': 'timestamp' } }], ['notis/uid-gast/abcdefgh12', { token: 'x'.repeat(30), ts: NU }]])
+    await nekas(satt(p, GAST, d), 'en gäst skriver ' + p);
+  assert.equal((await far(las('publikt', GAST), 'en gäst läser den publika delen, som alla')).val.anslag.a1.text, 'Hej');
+});

@@ -198,7 +198,7 @@ test('S3: förslagens sw.js tar bara bort den gamla service workern', () => {
 /* ---------- den publika sidan har en egen webbplats ---------- */
 
 test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplats, skild från Snökoll', () => {
-  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['delning.png', 'index.html', 'manifest.json', 'maplibre-LICENSE.txt', 'maplibre-gl-4.7.1.min.css', 'maplibre-gl-4.7.1.min.js', 'rakna.js', 'robots.txt', 'sida.js', 'skidakare-192.png', 'skidakare-512.png', 'skidakare-apple.png', 'skidakare-maskable-512.png']);
+  assert.deepEqual(fs.readdirSync(new URL('publik/', rot)).sort(), ['delning.png', 'index.html', 'manifest.json', 'maplibre-LICENSE.txt', 'maplibre-gl-4.7.1.min.css', 'maplibre-gl-4.7.1.min.js', 'notis.js', 'rakna.js', 'robots.txt', 'sida.js', 'skidakare-192.png', 'skidakare-512.png', 'skidakare-apple.png', 'skidakare-maskable-512.png', 'sw.js']);
   const h = JSON.parse(las('firebase.publik.json')).hosting;
   assert.equal(h.public, 'publik');
   // Utan "site" hamnar utläggningen på projektets förvalda webbplats, och skriver över Snökoll.
@@ -235,8 +235,11 @@ test('den publika sidan ligger i en egen mapp och läggs ut på en egen webbplat
   assert.equal(matt('skidakare-apple.png'), '180x180');
   assert.match(sidan, /<link rel="manifest" href="\.\/manifest\.json">/);
   assert.match(sidan, /<link rel="apple-touch-icon" href="\.\/skidakare-apple\.png">/);
-  // Ingen service worker: en sparad sida kunde visa gamla uppgifter som färska.
+  // Service workern finns bara för notiserna (Kristian, 5 december), och bara notis.js registrerar den.
+  // Den sparar ingenting och tar inte hand om sidans hämtningar: en sparad sida kunde visa gamla uppgifter som färska.
   assert.doesNotMatch(sidan + las('publik/sida.js') + las('publik/rakna.js'), /serviceWorker/);
+  assert.ok(las('publik/notis.js').includes("navigator.serviceWorker.register('./sw.js')"));
+  assert.doesNotMatch(las('publik/sw.js'), /addEventListener\(\s*['"]fetch|\bcaches\b|importScripts/);
   // Det sidan länkar till hos sig själv finns.
   for (const l of las('publik/index.html').matchAll(/(?:href|src)="\.\/([\w.-]+)"/g)) assert.ok(fs.existsSync(new URL('publik/' + l[1], rot)), 'sidan länkar till ' + l[1]);
 });

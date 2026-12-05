@@ -418,7 +418,7 @@ function ritaChips(){
 $('fot').innerHTML=(DEMO?'<b>Exempeldata:</b> pistmaskinen, spårningen och snötemperaturen här är påhittade. ':'')
   +'Pistmaskinen, spårningen och snötemperaturen kommer från pistmaskinförarnas mätning. Kör någon utan den igång syns det inte här. '
   +'Höjdprofilen är vår egen inmätning av marken. Vädret är en prognos från <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>. '
-  +'Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor och sparar ingenting om dig. '
+  +'Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor. Slår du på notiser sparas bara telefonens notisadress, under ett anonymt id utan namn, tills du stänger av dem. '
   +'Vill du ha sidan som en ikon på telefonen: välj Lägg till på hemskärmen (iPhone: under Dela) eller Installera app (Android: i webbläsarens meny). '
   +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap). Sidan sköts av snögruppen.';
 
