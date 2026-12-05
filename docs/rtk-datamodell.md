@@ -136,7 +136,8 @@ står där bara det som ska synas.
   sträckor men skriver inte över nyare. Ingen som mäter kan ta bort en tid;
   en administratör kan tömma hela grenen inför en ny säsong. En spårning
   kan också skrivas in för hand i vyn Pist (rutan "Skriv in en spårning":
-  hela varvet eller från brunn till brunn, åt båda hållen), med samma
+  hela varvet, från brunn till brunn åt båda hållen, eller samma som
+  sist), med samma
   regler; se `docs/publik-sida.md`.
 - **`snotemp/9`**: `{ c, t }`. Grader med en decimal, från −40 till +1 (snö
   blir inte varmare än noll; en grad är marginal för mätfel). `t` är

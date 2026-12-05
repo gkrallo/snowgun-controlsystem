@@ -95,7 +95,13 @@ med förarvyn igång och uppdraget Spåra, eller skrivs in för hand i
 Snökoll: vyn Pist, rutan **Skriv in en spårning** (byggd 1 december,
 utlagd 22:26 samma kväll, kontrollerad utifrån, inte provad inloggad). Där
 väljer den som får mäta "Hela varvet" eller från en brunn till en annan,
-och när det var klart. Reglerna är desamma som för passen: bara den som
+och när det var klart. Sedan 5 december finns också **"Samma som sist"**
+(Kristian: de spårade samma spår som förra gången men startade inte
+passet). Det tar sträckorna i den senaste omgången som står som spårad:
+den senaste spårade sträckan och allt som spårades inom sex timmar före
+den (`pubSenast`, `PUB_OMGANG_MS`, samma omgång som gästsidans "hela
+varvet / x km"). Pistning räknas inte. Tiden står på nu och ändras om det
+gjordes tidigare, som i Damm-koll. Reglerna är desamma som för passen: bara den som
 får mäta skriver, och en tid kan bara gå framåt.
 
 - "Från brunn 4 till brunn 9" är gatan mellan brunnarna, **åt båda hållen**.

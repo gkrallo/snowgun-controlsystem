@@ -363,7 +363,9 @@ kodgranskningen" nedan.
   En spårning kan också skrivas in för hand (rutan "Skriv in en
   spårning" i vyn Pist: hela varvet eller från brunn till brunn, åt båda
   hållen; `handSegment`, `sparHandSpara`; utlagt 1 december 22:26, inte
-  provat inloggad). Förarvyn skriver
+  provat inloggad). Sedan 5 december också "Samma som sist" (sträckorna i
+  den senaste omgången som står som spårad, `pubSenast`), och tiden står
+  på nu men går att ändra; incheckat, inte utlagt. Förarvyn skriver
   det (`pubMaskinSand`, `pubMarkera`, `snotempSpara`) och visar det i
   kortet "Det allmänheten ser". **Inget av det publika läggs i kön med
   mätningarna**: säger databasen nej till det publika får mätningen aldrig

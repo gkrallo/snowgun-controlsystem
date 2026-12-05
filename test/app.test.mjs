@@ -2456,6 +2456,51 @@ test('spårning för hand: hela varvet, det senaste gäller, och det som inte g�
   assert.deepEqual(nej.varde('[pist.sh.fran,pist.sh.till]'), ['4', '9']);
 });
 
+test('spårning för hand: samma som sist, och tiden står på nu men går att ändra', async () => {
+  const nu0 = medPist().nu(), s49 = medPist().varde('handSegment(4,9)'), s1214 = medPist().varde('handSegment(12,14)');
+  const igar = nu0 - 864e5, gammal = nu0 - 3 * 864e5;
+  // Senaste omgången: brunn 4–9 i går, en sträcka en timme före (samma omgång), och brunn 12–14 för tre dygn sedan.
+  const strack = Object.assign(Object.fromEntries(s1214.map(i => [i, { spara: gammal }])),
+    Object.fromEntries(s49.map((i, n) => [i, { spara: n ? igar : igar - 3600e3 }])),
+    { [s1214[0]]: { spara: gammal, pista: nu0 - 1000 } });
+  const app = medHand('', '', '', strack);
+  let html = app.visa('pist');
+  // Tre val; tiden står på nu.
+  assert.match(html, />Hela varvet<\/button><button class="on" onclick="sparHandHela\(false\)">Brunn till brunn<\/button><button class="" onclick="sparHandSist\(\)">Samma som sist<\/button>/);
+  assert.ok(html.includes(`id="sh_nar" value="${app.kor('toLocalDT(Date.now())')}"`), 'tiden står på nu');
+  app.kor('sparHandSist()');
+  html = app.main();
+  assert.match(html, /<button class="" onclick="sparHandHela\(true\)">Hela varvet<\/button><button class=""[^>]*>Brunn till brunn<\/button><button class="on"[^>]*>Samma som sist<\/button>/);
+  assert.doesNotMatch(html, /id="sh_fran"/);
+  const km = app.kor(`num(${JSON.stringify(s49)}.reduce((s,i)=>s+segLangd(i),0)/1000,1)`);
+  assert.match(html, new RegExp(`id="sh_sum"[^>]*>Samma sträckor som spårades senast \\(${app.kor(`narKort(${igar})`).replace(/[/:]/g, '\\$&')}\\): ${km} km\\.<`));
+  // I går kväll: bara den senaste omgångens sträckor, med den valda tiden. Pistningen räknas inte.
+  const t = nu0 - 15 * 3600e3;
+  app.kor(`pist.sh.nar=${JSON.stringify(app.kor('toLocalDT')(t))}`);
+  await app.kor('sparHandSpara()'); await app.kor('sparHandSpara()');
+  assert.equal(app.pubSant.length, 1);
+  assert.deepEqual(Object.keys(app.pubSant[0]).sort(), s49.map(i => `strack/${i}/spara`).sort());
+  assert.ok(Object.values(app.pubSant[0]).every(x => x === t));
+  // Inget spårat än, eller den publika delen inte hämtad: inget att upprepa, och inget sparas.
+  const tom = medHand('', '', '', { 3: { pista: nu0 } });
+  tom.kor('sparHandSist()');
+  assert.match(tom.visa('pist'), /id="sh_sum"[^>]*>Inget står som spårat än, så det finns inget att upprepa\.</);
+  await tom.kor('sparHandSpara()'); await tom.kor('sparHandSpara()');
+  assert.deepEqual(tom.pubSant, []);
+  const olast = medPist();
+  olast.kor('sparHandSist()');
+  assert.match(olast.visa('pist'), /id="sh_sum"[^>]*>Den publika delen är inte hämtad än/);
+  await olast.kor('sparHandSpara()'); await olast.kor('sparHandSpara()');
+  assert.deepEqual(olast.pubSant, []);
+  // Byte till ett annat val mellan trycken frågar om igen.
+  const byt = medHand(4, 9, '', strack);
+  await byt.kor('sparHandSpara()');
+  byt.kor('sparHandSist()');
+  await byt.kor('sparHandSpara()');
+  assert.deepEqual(byt.pubSant, []);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
 test('spårning för hand: bara den som får mäta skriver in, bara en administratör tar bort allt, och ?demo sparar ingenting', async () => {
   const utan = medPist(undefined, { konto: null });
   utan.kor('applyPub')({});
