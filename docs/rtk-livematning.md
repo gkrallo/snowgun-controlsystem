@@ -282,13 +282,18 @@ egen telefon. Vad som sparas står i `docs/rtk-datamodell.md`.
 - **Gammalt ser gammalt ut.** Läget har databasens klocka. Är pucken tyst
   skickas inget läge, bara att maskinen är igång, och medlemmarnas ruta
   tonar ner ett läge som är äldre än tjugo sekunder.
-- **Djupet** under maskinen visas stort, gult under 20 cm, turkost 20–50
-  och lila över 50 (gränserna ur förslagen, `PIST_TUNT` och `PIST_OVER`).
+- **Djupet** under maskinen visas stort, i förarnas steg (6 december,
+  `DJUP_STEG`): rött under 40 cm ("För lite"), gult 40–70 ("Okej"), grönt
+  70–100 ("Perfekt", målet är 70) och blått över en meter. Inom varje steg
+  går färgen i nyans med djupet. Steget avgörs av hela centimeter, samma tal
+  som visas. Samma färger i remsan, på kartan och i 3D. Förut var det gult
+  under 20, turkost 20–50 och lila över 50, ur förslagen; en förare tyckte
+  att färgerna var konstiga och ville ha vanliga signalfärger.
   Det visas där barmarken är mätt eller framräknad mellan de körda
   linjerna (då står det så); snöytan sparas överallt.
 - **Framför dig:** en remsa med femton rutor om tio meter i färdriktningen,
-  färgade efter snödjupet, och en rad som säger var det blir tunt ("Tunt
-  om 40 m: 14 cm"). Djupet är det maskinen mätt i passet, annars det senast
+  färgade efter snödjupet, och en rad som säger var det blir för lite, under
+  40 cm ("För lite om 40 m: 14 cm"). Djupet är det maskinen mätt i passet, annars det senast
   sparade. Där inget är mätt är rutan grå och texten säger det. Riktningen
   tas ur rörelsen på marken (minst två meter), så att mätbrus när maskinen
   står still inte vänder remsan.
@@ -621,8 +626,9 @@ och Swepos-filen finns redan där, så kedjan går att prova utan en ny logg.
    "Förarvyn" nedan. Utseendet från förslag 2 (kartan, bandet, markeringarna)
    återstår.*
 6. **Livekarta för medlemmar** i Snökoll. *Byggd 29 november: kartan
-   färgar spåret efter snödjupet per tio meter (gult under 20 cm, turkost
-   20–50, lila över 50) och visar pistmaskinen. Sträckor äldre än ett dygn
+   färgar spåret efter snödjupet per tio meter (sedan 6 december rött under
+   40 cm, gult 40–70, grönt 70–100 och blått över en meter) och visar
+   pistmaskinen. Sträckor äldre än ett dygn
    är streckade, och en maskin vars läge är äldre än tjugo sekunder tonas
    ner. Kartan läser `pist/strack` och `pist/nu`, aldrig rutnätet. Provad
    med påhittade värden i webbläsaren, inte med riktiga mätningar.*

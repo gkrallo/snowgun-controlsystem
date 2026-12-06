@@ -283,6 +283,11 @@ kodgranskningen" nedan.
   (`PIST_NARA_M`): ingen ska visa var hen bor för att passet inte stoppades.
   En platta ska ordnas till maskinen, men förarvyn ska också gå på en
   telefon (Kristian, 29 november: på fyrhjulingen och under utvecklingen).
+  **Snödjupets färger** är förarnas (6 december, `DJUP_STEG`): målet är
+  70 cm, rött under 40, gult 40–70, grönt 70–100 och blått över en meter,
+  med nyans inom varje steg. De står på ett ställe och gäller förarvyn,
+  remsan, kartan och 3D. Grönt, gult och rött är samma färger som
+  enheternas lägen på kartan; djupet ritas som linje, enheterna som ringar.
   **Kartan visar snödjupet** per tio meter spår (`snoSegment`, ur
   `pist/strack`, som förarvyn skriver) och pistmaskinen (`pist/nu`).
   Sträckor äldre än ett dygn ritas streckade. Förarvyn har remsan "Framför
