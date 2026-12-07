@@ -476,6 +476,22 @@ uppdraget Schakta). 3D-vyn visade 2 802 kvadratmeter, median 33 cm: samma
 som förhandsräkningen. Den publika delen var orörd efteråt. Första riktiga
 mätningen av snödjupet med appen, och första gången 3D-vyn visade riktig data.
 
+**Kvällspasset 6 december** (efterberäknat 7 december mot dygn 340): pucken
+på taket loggade, telefonen gick på förarens delade nät, utan korrektioner.
+Föraren hade uppdraget Spåra på hela tiden, men schaktade och pistade först
+och spårade från ungefär 22:12. Maskinen stod inne till 21:04, arbetade
+21:31–22:20 och stod sedan vid garaget. Antennen satt som 2 december
+(2,59 m, Kristian). 78 % fix i hela filen, 97 % med fix och säker höjd
+21:31–22:21. Appens egen inläsning (antenn 2,59, 21:31–22:21) ger 1 866
+rutor på 83 sträckor, median 35 cm, 10 % under 19 cm och 10 % över 52 cm,
+55 sträckor under 40 cm. Mot 2 december (median 34 cm, 10–90 % 10–60 cm)
+är medianen densamma men topparna och svackorna mindre: snön har flyttats,
+inte blivit mer. Kristians borrprov samma kväll mot passet, inom 10 m från
+brunnen: brunn 7 borrat 26 cm, passet 29 cm; brunn 6 borrat 46 cm, passet
+40 cm (spridningen inom 30 m 26–50 cm). Borret träffar en punkt och passet
+en ruta på en meter, så skillnader på några cm är väntade. Filen ligger i
+Snöprognos `matdata/pos-2026-12-06/pass.pos`.
+
 ## Efterberäknat pass (byggt 30 november, utlagt 1 december)
 
 Reglerna och appen lades ut 1 december 05:37 (reglerna först) och är
