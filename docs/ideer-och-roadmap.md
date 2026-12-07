@@ -154,6 +154,90 @@ kontrolleras före köp:
 
 ---
 
+## 5. Egen låda i pistmaskinen — bygge inför nästa säsong
+
+Kristians idé 7 december 2026, inte påbörjad: en fast låda i maskinen som
+mäter och skickar själv, så att telefonen blir fri. I dag gör pucken
+(SparkFun RTK Facet) och förarens telefon jobbet tillsammans, se
+`rtk-livematning.md`. Den lösningen ska finnas kvar som reserv första
+säsongen.
+
+**Delarna:**
+
+- **Mottagare med två antenner**, Unicore UM982, till exempel Holybros
+  H-RTK UM982 (250 dollar, slutsåld 7 december). Enligt Kristian är det
+  samma mottagare som i basstationen. Kortet har USB-C och två serieportar
+  och drivs med 5 V, cirka 350 mA. Holybros sida nämner varken Bluetooth,
+  wifi, loggning eller väderskydd, och antennerna som följer med är små
+  drönarantenner med 40 cm kabel.
+- **ESP32 med 4G på samma kort.** Vanlig 4G (LTE Cat 1) räcker. Hittade
+  7 december: Waveshare ESP32-S3-A7670E-4G (43 dollar),
+  Waveshare ESP32-S3-SIM7670G-4G (49 dollar) och LilyGO T-A7670E
+  (33 dollar). A7670E är Europa-varianten; källorna är oense om banden, så
+  de ska kontrolleras mot operatören före köp. Walter (DPTechnics) går på
+  LTE-M, och täckningen för det vid spåret är inte kontrollerad.
+- **SIM-kort.** Inget ESP32-kort med nedladdningsbart eSIM hittades: alla
+  har hållare för nano-SIM. Löstagbara eSIM-kort (5ber, esim.me) är bara
+  omtalade i forum, med blandade resultat, och inte med de här modulerna.
+  Det enkla är ett extra datakort på ett abonnemang som redan finns, eller
+  ett IoT-kort (1NCE: 12 euro för 500 MB under tio år, 10 euro per
+  påfyllning; vilka nät de använder i Sverige är inte kontrollerat).
+  Korrektionerna drar uppskattningsvis några MB per timme, inte uppmätt.
+- **Tät låda, 5 V från maskinen**, och troligen riktiga takantenner med
+  längre kabel.
+
+**Antennerna:**
+
+- Noggrannheten i riktning följer avståndet: 0,1° vid 1 m mellan
+  antennerna, 0,2° vid 0,5 m. Holybro anger inget minsta avstånd. 1–1,5 m
+  på hyttaket räcker.
+- De behöver inte sitta i färdriktningen. Mottagaren ger riktningen på
+  linjen mellan antennerna och hur linjen lutar. **Tvärs över maskinen** ger
+  kurs och lutning i sidled, och sidlutningen är det pucken saknar: med
+  antennen 2,59 m upp flyttar fem graders lutning mätpunkten cirka 25 cm.
+- Antennerna ska sitta fast så att avståndet aldrig ändras. Ny antenn och
+  ny mottagare betyder ny antennhöjd och ny kontroll mot barmarken.
+- Vilka meddelanden mottagaren skickar för kurs och lutning står inte på
+  Holybros sida och är inte kontrollerat.
+
+**Vad som måste byggas:**
+
+- **Lådans program.** Det hämtar korrektionerna över 4G (onocoy-uppgifterna
+  ligger i lådan, som i pucken, aldrig i appen eller i repot), matar
+  mottagaren och skickar råa lägen till Firebase. Tappas nätet sparas
+  lägena på minneskort och skickas i efterhand med mätningens tid: ett
+  gammalt läge får aldrig se färskt ut, och "var maskinen är nu" skickas
+  aldrig i efterhand. Regeln om 60 m från spårlinjen (`PIST_NARA_M`) ska
+  gälla i lådan, före sändningen. Rådata bör loggas, annars försvinner
+  efterberäkningen.
+- **En molnfunktion som räknar.** I dag räknar förarvyn rutor, sträckor
+  och det publika i telefonen. Utan telefon bör det flytta till en
+  funktion som läser de råa lägena och barmarken. Hela räkningen i en
+  ESP32 blir tung och svår att ändra.
+- **Lådan ska rapportera att den lever** (ström, nät, fix, senaste läge),
+  eftersom ingen ser den.
+- **Konto och regler.** Datamodellen har redan maskinens eget konto, som
+  får fylla på sin gren men inte ta bort (`rtk-datamodell.md`). Beslutet
+  4 december, att ingen inloggning med lösenord för maskinen byggs, gällde
+  telefonen och får tas om för lådan.
+- **Förarvyn blir en skärm**, på vilken telefon eller platta som helst,
+  utan Bluetooth. Uppdraget (Spåra, Pista) väljs fortfarande där.
+
+**Vad det skulle ge:**
+
+- Lådan startar med maskinen: ingen puck att ladda i kylan, ingen
+  Bluetooth och ingen flagga i Chrome.
+- Antennerna sitter kvar hela säsongen, så antennhöjden mäts en gång.
+- Kurs också när maskinen står still eller backar, och sidlutningen.
+- Fler signaler (L5), som kan hjälpa under träden vid brunn 3–4 och 7.
+  Det är inte säkert.
+
+**Öppet:** vem som bygger och sköter lådans program, vilket abonnemang,
+och om 4G-täckningen räcker runt hela spåret (förarens delade nät
+fungerade 6 december).
+
+---
+
 ## Beroenden att reda ut innan "på riktigt"
 
 1. Vilka tabeller/kolumner finns och vad betyder de numrerade kolumnerna
