@@ -500,6 +500,68 @@ brunnen: brunn 7 borrat 26 cm, passet 29 cm; brunn 6 borrat 46 cm, passet
 en ruta på en meter, så skillnader på några cm är väntade. Filen ligger i
 Snöprognos `matdata/pos-2026-12-06/pass.pos`.
 
+**Ytan mellan dragen räknas fram** (byggt 7 december, `snoFyll`).
+Kristian: pucken sitter ungefär rakt över maskinens högra band, men två
+drag fräser och slätar ut hela bredden till en plan yta. De omätta rutorna
+mitt emellan är alltså inte okända, och en gammal mätning där visar fel.
+Pista och spåra görs båda med den breda fräsen och följer samma princip.
+3D-vyn räknar därför ytan rakt fram mellan två mätta linjer, med samma
+räkning som barmarken (`barFyll`), under tre villkor:
+
+- linjerna är mätta i samma pass. Snöytan sparar ingen passnyckel per
+  ruta, så ett pass är mätningar med högst tre timmar emellan
+  (`SNO_PASS_MS`);
+- de ligger högst 8 m isär (`SNO_SPANN`). Längre än så har ingen fräst
+  däremellan, och då räknas inget fram. Fler drag ger fler linjer och
+  kortare mellanrum, så bredare gator behöver inget eget;
+- en ruta mätt i samma pass eller senare behåller sin mätning. Bara
+  omätta rutor och äldre mätningar ersätts.
+
+Det räknas när vyn ritas och **sparas aldrig**: `pist/yta` innehåller bara
+det pucken mätt, så gränserna går att ändra utan att något behöver mätas
+om, och inga regler ändrades. Tiden på en framräknad ruta är passets
+början, aldrig senare än mätningarna den bygger på, och den tonas ner
+efter ett dygn som allt annat. Texten säger hur många rutor som är mätta
+och hur många som är framräknade, och valet "Bara mätt" visar bara det
+pucken mätt. Utanför det yttersta draget räknas inget fram. Kartan och
+förarvyn är oförändrade: de visar medianen per tio meter av det mätta.
+
+Provat mot kvällspasset 6 december innan det byggdes:
+
+- under spårningen (22:10–22:21) låg de två mätta linjerna 4–6 m isär,
+  oftast 5 m, och 1 % av mellanrummen var över 7 m;
+- ytan framräknad mellan spårningens linjer, mot rutor som mättes under
+  pistningen strax innan (265 rutor): hälften inom 3 cm, nio av tio inom
+  7 cm. Samma ruta mätt två gånger (604 rutor) skiljer själv 2–4 cm;
+- av de 1 270 rutor från 2 december som låg kvar låg 777 mellan
+  gårdagens drag. Där skilde den gamla mätningen upp till 17 cm från den
+  nya ytan (median −3,5 cm, 10–90 % −17 till +7 cm);
+- med appens egen räkning på de två passen tillsammans: 3 063 mätta rutor
+  blir 3 312, varav 1 026 framräknade och 777 äldre mätningar ersatta.
+  Medianen går från 34 till 33 cm.
+
+Det som inte är gjort eller provat:
+
+- **Schaktning.** Senaste mätningen vinner också där, och eftersom
+  pistningen och spårningen kommer sist blir det deras yta som visas där
+  ni gjort färdigt. Men där det bara är schaktat är ytan mellan linjerna
+  inte plan (vallar, högar, och maskinen lutar: 10 grader flyttar pucken
+  0,45 m i sidled), så det framräknade är en grövre uppskattning där. Det
+  är inte provat mot något facit. En hög mäts bäst med ett par linjer
+  över den. Uppdraget sparas inte per ruta, och föraren hade Spåra på
+  hela kvällen 6 december, så räkningen kan inte skilja på dem.
+- **Ett ensamt drag, och ytan utanför det yttersta.** Fräsen når en bit
+  till vänster om pucken, men hur långt beror på fräsens bredd och var
+  pucken sitter i sidled. Kristian mäter båda nästa gång han är vid
+  maskinen. Fabrikens uppgifter för en PistenBully 100: band 2,48–3,12 m,
+  fräs 3,31–3,93 m i transportläge och 4,2–4,85 m med utfällda
+  sidovändare. Då går också 8 m att pröva: det är valt så att två drag
+  utan överlapp ryms, och det största mätta mellanrummet var 7 m.
+- Inte provat med riktiga mätningar i appen (ingen kan logga in åt
+  Kristian), bara med appens räkning på passens filer och med `?demo`,
+  där exemplet nu är två drag med omätt yta emellan. Mätt i telefonbredd
+  (320–412).
+
 ## Efterberäknat pass (byggt 30 november, utlagt 1 december)
 
 Reglerna och appen lades ut 1 december 05:37 (reglerna först) och är

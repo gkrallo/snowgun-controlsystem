@@ -1182,6 +1182,11 @@ test('barmarken: för långt mellan linjerna, eller skog emellan, räknas inte f
   assert.equal(app.kor('bar.fram.size'), 0);
   app.kor('barTaEmot')(BARFIL(tvaLinjer(0, 7)));
   assert.ok(app.kor('bar.fram.size') > 50);
+  // Barmarkens gräns är tio meter. Snöytan mellan dragen har en egen, kortare, och den får inte smitta hit.
+  app.kor('barTaEmot')(BARFIL(tvaLinjer(0, 10)));
+  assert.ok(app.kor('bar.fram.size') > 50, 'tio meter räknas fram');
+  app.kor('barTaEmot')(BARFIL(tvaLinjer(0, 11)));
+  assert.equal(app.kor('bar.fram.size'), 0, 'elva meter räknas inte fram');
   // Ett område som inte är spårgata mitt emellan linjerna (en trädö): ingenting räknas fram över det.
   const M = app.M, O = [58.503781, 13.087922], p = (x, y) => [O[0] + y / M.lat, O[1] + x / M.lon];
   app.kor('barTaEmot')(BARFIL(tvaLinjer(0, 7), { areas: [{ pts: [p(2.2, -3), p(4.8, -3), p(4.8, 15), p(2.2, 15)] }] }));
@@ -3109,14 +3114,16 @@ test('3d: snöytan hämtas en gång när vyn öppnas, aldrig med en lyssnare, oc
   app.fram(60 * 26);
   // Ett dygn senare är allt nedtonat, och förklaringen säger varför.
   html = app.kor('sno3dInfoHTML()');
-  assert.match(html, /Nedtonat: mätt för mer än ett dygn sedan[\s\S]*<b>3 rutor är mätta för mer än ett dygn sedan<\/b> och nedtonade: snön kan ha flyttats sedan dess\./);
+  assert.match(html, /Nedtonat: mer än ett dygn gammalt[\s\S]*<b>3 rutor är mer än ett dygn gamla<\/b> och nedtonade: snön kan ha flyttats sedan dess\./);
   app.kor("sno3dTid('dygn')");
   assert.match(app.kor('sno3dInfoHTML()'), /Inget är mätt det senaste dygnet \(4 äldre rutor finns under Allt\)\./);
   // Knapparna anropar bara vyns egna funktioner.
-  for (const k of onclick(app.kor('sno3dKtrlHTML()'))) assert.match(k, /^sno3d(Over\([0-9]+\)|Tid\('(allt|dygn)'\)|Ak\(\)|Snurra\(\)|Bild\(\)|Hamta\(true\))$/, k);
-  // Utloggning: snöytan ligger inte kvar i minnet.
+  for (const k of onclick(app.kor('sno3dKtrlHTML()'))) assert.match(k, /^sno3d(Over\([0-9]+\)|Tid\('(allt|dygn)'\)|Ak\(\)|Snurra\(\)|Bild\(\)|Hamta\(true\)|Fyll\((true|false)\))$/, k);
+  // Utloggning: snöytan ligger inte kvar i minnet, inte heller det som räknats ur den.
+  assert.ok(app.kor('sno3d.minne'), 'räkningen sparas mellan kartan och texten');
   app.kor('clearApp()');
   assert.equal(app.kor('sno3d.yta'), null);
+  assert.equal(app.kor('sno3d.minne'), null);
   assert.deepEqual(utanNat(app.fel), []);
 });
 
@@ -3138,6 +3145,140 @@ test('3d: vyn säger vad som saknas, och nås från kartan och Pist', async () =
   assert.match(app.kor('document.getElementById("botnav").innerHTML'), /<a class="active" onclick="go\('map'\)">/);
 });
 
+/* ---------- Snöytan mellan dragen ---------- */
+
+// En inloggad app med plan barmark (130,000 m) i 30 × 20 rutor vid brunn 4.
+function medGata(extra = () => ({})) {
+  const app = medKlocka(), [gx, gy] = app.kor('barXY')(B4.lat, B4.lon).map(Math.floor), cells = [];
+  for (let i = 0; i < 30; i++) for (let j = 0; j < 20; j++) cells.push([gx + i, gy + j, 130000, 3, 10]);
+  assert.equal(app.kor('barTaEmot')(BARFIL(cells, extra(app, gx, gy))), '');
+  return Object.assign(app, { gx, gy, sek: Math.round(app.nu() / 1000) });
+}
+// Ett drag: en mätt linje längs x, på raden j, med snöytan mm och tiden t (sekunder).
+const drag = (app, j, mm, t, fran = 0, till = 20) => Object.fromEntries(Array.from({ length: till - fran }, (_, i) => [`${app.gx + fran + i},${app.gy + j}`, { h: mm, t }]));
+// Rutorna som 'dx,dy' -> ruta, med djupet i hela millimeter.
+const rutnat = (app, r) => new Map(r.celler.map(c => [`${c.gx - app.gx},${c.gy - app.gy}`, Object.assign(c, { mm: Math.round(c.d * 1000) })]));
+const celler3d = (app, yta, fyll = true, sedan = 0) => app.varde(`sno3dCeller(${JSON.stringify(yta)}, ${sedan}, ${fyll})`);
+
+test('3d: mellan två drag i samma pass räknas ytan rakt fram, och utan valet visas bara det mätta', () => {
+  const app = medGata(), { sek } = app;
+  // Två drag fem meter isär, fem minuter emellan: 20 cm snö i det ena och 50 i det andra.
+  const yta = { ...drag(app, 2, 130200, sek - 600), ...drag(app, 7, 130500, sek - 300) };
+  const r = celler3d(app, yta), M = rutnat(app, r);
+  assert.equal(r.celler.length, 40 + 80);
+  assert.equal(r.celler.filter(c => c.fram).length, 80);
+  assert.equal(r.ersatta, 0);
+  // Rakt fram mellan linjerna: 26, 32, 38 och 44 cm, i varje kolumn.
+  for (const x of [0, 9, 19]) assert.deepEqual([3, 4, 5, 6].map(y => [M.get(`${x},${y}`).mm, M.get(`${x},${y}`).fram]), [[260, true], [320, true], [380, true], [440, true]], 'kolumn ' + x);
+  // De mätta rutorna är kvar som mätta, och inget räknas fram utanför det yttersta draget.
+  assert.deepEqual([M.get('5,2').mm, M.get('5,2').fram, M.get('5,7').mm, M.get('5,7').fram], [200, undefined, 500, undefined]);
+  for (const k of ['5,1', '5,8', '20,4', '-1,4']) assert.equal(M.has(k), false, k);
+  // Tiden på en framräknad ruta är passets början: aldrig färskare än mätningarna den bygger på.
+  assert.ok(r.celler.filter(c => c.fram).every(c => c.t === (sek - 600) * 1000));
+  // Utan valet: bara det pucken mätt.
+  const bara = celler3d(app, yta, false);
+  assert.deepEqual([bara.celler.length, bara.celler.filter(c => c.fram).length, bara.ersatta], [40, 0, 0]);
+  // Sammanfattningen räknar de framräknade för sig.
+  assert.equal(app.varde(`sno3dSammanfattning(sno3dCeller(${JSON.stringify(yta)},0,true).celler).fram`), 80);
+});
+
+test('3d: inget räknas fram över mer än åtta meter, eller mellan drag i olika pass', () => {
+  const app = medGata(), { sek } = app, fram = yta => celler3d(app, yta).celler.filter(c => c.fram).length;
+  // Åtta meter isär: sju rutor emellan i varje kolumn. Nio meter: ingen har fräst där emellan.
+  assert.equal(fram({ ...drag(app, 2, 130200, sek - 600), ...drag(app, 10, 130500, sek - 300) }), 20 * 7);
+  assert.equal(fram({ ...drag(app, 2, 130200, sek - 600), ...drag(app, 11, 130500, sek - 300) }), 0);
+  assert.equal(app.kor('SNO_SPANN'), 8);
+  // Samma pass är mätningar med högst tre timmar emellan.
+  assert.equal(fram({ ...drag(app, 2, 130200, sek - 3 * 3600), ...drag(app, 7, 130500, sek) }), 80, 'tre timmar emellan: samma pass');
+  assert.equal(fram({ ...drag(app, 2, 130200, sek - 3 * 3600 - 60), ...drag(app, 7, 130500, sek) }), 0, 'mer än tre timmar: två pass');
+  // Ett långt pass hänger ihop så länge ingen paus är längre än tre timmar.
+  assert.equal(fram({ ...drag(app, 2, 130200, sek - 5 * 3600), ...drag(app, 7, 130500, sek), [`${app.gx + 25},${app.gy + 15}`]: { h: 130300, t: sek - 2.5 * 3600 } }), 80);
+  // Tre drag: båda mellanrummen fylls. Fler drag ger bara fler linjer.
+  assert.equal(fram({ ...drag(app, 2, 130200, sek - 900), ...drag(app, 7, 130500, sek - 600), ...drag(app, 12, 130300, sek - 300) }), 160);
+});
+
+test('3d: en äldre mätning mellan två nya drag ersätts, men aldrig en från samma pass eller en nyare', () => {
+  const app = medGata(), { gx, gy, sek } = app, gammal = sek - 3 * 86400;
+  const yta = {
+    ...drag(app, 2, 130200, sek - 600), ...drag(app, 7, 130500, sek - 300),   // kvällens två drag
+    [`${gx + 5},${gy + 4}`]: { h: 131000, t: gammal },                       // en meter snö för tre dygn sedan, mellan dragen
+    [`${gx + 12},${gy + 4}`]: { h: 130900, t: sek - 900 },                   // mätt tidigare i samma pass
+    ...drag(app, 13, 130400, gammal - 600), ...drag(app, 18, 130400, gammal),   // två drag för tre dygn sedan
+    [`${gx + 5},${gy + 16}`]: { h: 130100, t: sek - 100 }                    // mätt i kväll, mellan de gamla dragen (nio meter från kvällens drag)
+  };
+  const r = celler3d(app, yta), M = rutnat(app, r);
+  // Den gamla mätningen mellan kvällens drag är ersatt med den framräknade ytan.
+  assert.deepEqual([M.get('5,4').mm, M.get('5,4').fram, M.get('5,4').t], [320, true, (sek - 900) * 1000]);
+  assert.equal(r.ersatta, 1);
+  // Mätningen från samma pass står kvar som mätt.
+  assert.deepEqual([M.get('12,4').mm, M.get('12,4').fram], [900, undefined]);
+  // Kvällens mätning mellan de gamla dragen står kvar, och det framräknade runt den är lika gammalt som sitt pass.
+  assert.deepEqual([M.get('5,16').mm, M.get('5,16').fram], [100, undefined]);
+  assert.deepEqual([M.get('9,15').mm, M.get('9,15').fram, M.get('9,15').t], [400, true, (gammal - 600) * 1000]);
+  // … och ritas nedtonat, som allt annat som är äldre än ett dygn.
+  const geo = app.varde(`sno3dGeo(sno3dCeller(${JSON.stringify(yta)},0,true).celler.filter(c=>c.fram))`);
+  assert.equal(geo.features.filter(f => f.properties.gammal).length, r.celler.filter(c => c.fram && c.t < (sek - 86400) * 1000).length);
+  assert.ok(geo.features.some(f => f.properties.gammal) && geo.features.some(f => !f.properties.gammal));
+  // Senaste dygnet: de gamla dragen är borta, och då räknas inget fram ur dem.
+  const dygn = rutnat(app, celler3d(app, yta, true, app.nu() - 864e5));
+  assert.equal(dygn.has('9,15'), false);
+  assert.deepEqual([dygn.get('5,4').mm, dygn.get('5,16').mm], [320, 100]);
+  // Utan valet ligger den gamla mätningen kvar.
+  assert.equal(rutnat(app, celler3d(app, yta, false)).get('5,4').mm, 1000);
+});
+
+test('3d: inget räknas fram genom ett område som inte är spårgata, eller där barmarken saknas', () => {
+  // En trädö mellan dragen, tre rutor bred.
+  const app = medGata((a, gx, gy) => ({ areas: [{ pts: [[gx + 5, gy + 3], [gx + 8, gy + 3], [gx + 8, gy + 7], [gx + 5, gy + 7]].map(([x, y]) => a.kor('barLatLon')(x, y)) }] }));
+  const { sek } = app, yta = { ...drag(app, 2, 130200, sek - 600), ...drag(app, 7, 130500, sek - 300) };
+  const M = rutnat(app, celler3d(app, yta));
+  for (const x of [5, 6, 7]) for (const y of [3, 4, 5, 6]) assert.equal(M.has(`${x},${y}`), false, `${x},${y}`);
+  assert.equal(M.get('12,4').mm, 320);
+  // Utanför den inmätta marken: dragen fortsätter, men utan barmark går djupet inte att räkna.
+  const ute = { ...drag(app, 2, 130200, sek - 600, 25, 40), ...drag(app, 7, 130500, sek - 300, 25, 40) };
+  const r = celler3d(app, ute);
+  assert.equal(r.celler.filter(c => c.fram).length, 5 * 4);
+  assert.equal(r.utanMark, 20);
+});
+
+test('3d: vyn säger hur mycket som är mätt och hur mycket som är framräknat, och valet går att stänga av', async () => {
+  const app = medGata(), { gx, gy, sek } = app, hamtat = [];
+  const yta = { ...drag(app, 2, 130200, sek - 600), ...drag(app, 7, 130500, sek - 300), [`${gx + 5},${gy + 4}`]: { h: 131000, t: sek - 3 * 86400 } };
+  app.ctx.pistYtaHamta = () => { hamtat.push(1); return Promise.resolve(yta); };
+  app.visa('sno3d'); await vanta();
+  let html = app.kor('sno3dInfoHTML()');
+  assert.match(html, /<b>120 kvadratmeter<\/b> med snödjup, median <b>35 cm<\/b>\. Mätta: <b>40<\/b>, framräknade mellan dragen: <b>80<\/b>\. 67 % är under 40 cm \(0 % under 20 cm\)/);
+  assert.match(html, /<b>Mellan dragen är ytan framräknad\.<\/b>[^<]*högst 8 m isär[^<]*, och 1 äldre mätning där emellan är ersatt\. Utanför det yttersta draget visas bara det som är mätt\./);
+  assert.doesNotMatch(html, /nedtonade/, 'den gamla mätningen är ersatt, inget gammalt visas');
+  assert.match(app.kor('sno3dKtrlHTML()'), /<button class="on" onclick="sno3dFyll\(true\)">Med framräknat<\/button><button class="" onclick="sno3dFyll\(false\)">Bara mätt<\/button>/);
+  // Bara mätt: den gamla mätningen visas igen, nedtonad, och inget är framräknat.
+  app.kor('sno3dFyll(false)');
+  html = app.kor('sno3dInfoHTML()');
+  assert.match(html, /<b>41 kvadratmeter<\/b> med snödjup, median <b>50 cm<\/b>\. 49 % är under 40 cm/);
+  assert.doesNotMatch(html, /framräknade mellan dragen|ytan framräknad/);
+  assert.match(html, /<b>1 ruta är mer än ett dygn gamla<\/b> och nedtonade/);
+  assert.match(html, /<b>Bara mätta rutor visas\.<\/b> Ytan mellan dragen är inte framräknad, och äldre mätningar ligger kvar där emellan\./);
+  assert.match(app.kor('sno3dKtrlHTML()'), /<button class="" onclick="sno3dFyll\(true\)">Med framräknat<\/button><button class="on" onclick="sno3dFyll\(false\)">Bara mätt<\/button>/);
+  // Bara sant slår på det igen, och valet hämtar aldrig om snöytan.
+  app.kor("sno3dFyll('ja')");
+  assert.equal(app.kor('sno3d.fyll'), false);
+  app.kor('sno3dFyll(true)');
+  assert.match(app.kor('sno3dInfoHTML()'), /<b>120 kvadratmeter<\/b>/);
+  assert.equal(hamtat.length, 1);
+  // Kartan och texten räknar inte var för sig: samma svar tills något ändras.
+  assert.equal(app.kor('sno3dAktuella()===sno3dAktuella()'), true);
+  // En ny hämtning räknas om: ett tredje drag har kommit till.
+  Object.assign(yta, drag(app, 12, 130300, sek - 60));
+  app.ctx.pistYtaHamta = () => { hamtat.push(1); return Promise.resolve({ ...yta }); };
+  app.kor('sno3dHamta(true)'); await vanta();
+  assert.match(app.kor('sno3dInfoHTML()'), /Mätta: <b>60<\/b>, framräknade mellan dragen: <b>160<\/b>\./);
+  assert.equal(hamtat.length, 2);
+  const forr = app.kor('sno3dAktuella()');
+  app.kor("sno3dTid('dygn')");
+  assert.notEqual(app.kor('sno3dAktuella()'), forr);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
 test('3d: ?demo visar påhittad snö längs spåret och rör aldrig databasen', () => {
   const demo = laddaApp({ search: '?demo' });
   let hamtat = 0; demo.ctx.pistYtaHamta = () => { hamtat++; return Promise.resolve({}); };
@@ -3146,5 +3287,9 @@ test('3d: ?demo visar påhittad snö längs spåret och rör aldrig databasen', 
   assert.match(html, /EXEMPELDATA/);
   assert.match(html, /<b>Påhittade värden\.<\/b> <b>[0-9\s]+ kvadratmeter<\/b> med snödjup/);
   assert.ok(demo.kor('sno3dAktuella().celler.length') > 5000);
+  // Exemplet är två drag med omätt yta emellan, så att det framräknade syns också där.
+  assert.match(html, /Mätta: <b>[0-9\s]+<\/b>, framräknade mellan dragen: <b>[0-9\s]+<\/b>\./);
+  assert.ok(demo.kor('sno3dAktuella().celler.filter(c=>c.fram).length') > 3000);
+  assert.ok(demo.kor('sno3dAktuella().celler.filter(c=>!c.fram).length') > 3000);
   assert.doesNotMatch(html, /undefined|NaN/);
 });

@@ -309,7 +309,17 @@ kodgranskningen" nedan.
   `sno3d` (MapLibre från cdnjs med kontrollsumma, laddas först i vyn):
   `pist/yta` hämtas en gång när vyn öppnas, aldrig med en lyssnare.
   Den visar senaste ytan per ruta från alla pass; rutor äldre än ett dygn
-  tonas ner (`djupTona`, 7 december).
+  tonas ner (`djupTona`, 7 december). **Ytan mellan dragen räknas fram**
+  (`snoFyll`, 7 december): pucken sitter över höger band men fräsen
+  slätar ut hela bredden, så mellan två mätta linjer i samma pass (högst
+  tre timmar emellan, högst 8 m isär) räknas ytan rakt fram med barmarkens
+  räkning (`barFyll`), och en äldre mätning där emellan ersätts. Det
+  räknas när vyn ritas och **sparas aldrig**: `pist/yta` innehåller bara
+  det pucken mätt. Texten säger hur mycket som är mätt och framräknat, och
+  "Bara mätt" stänger av det. Inte gjort: ett ensamt drag och ytan utanför
+  det yttersta (kräver fräsens bredd och puckens läge i sidled, som
+  Kristian mäter), och schaktning är inte provad mot något facit. Se
+  `docs/rtk-livematning.md`, "Ytan mellan dragen räknas fram".
   Appen och den publika sidan utlagda 3 december 06:10, kontrollerade
   utifrån (samma filer som i repot); inte provat med riktiga mätningar.
   **Telefonen i pistmaskinen** (4 december): Starta ansluter

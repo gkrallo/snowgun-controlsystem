@@ -3341,7 +3341,7 @@ const BAR_ORIGO={lat:58.503781,lon:13.087922};
 const BAR_M=(()=>{const p=BAR_ORIGO.lat*Math.PI/180;
   return {lat:111132.92-559.82*Math.cos(2*p)+1.175*Math.cos(4*p), lon:111412.84*Math.cos(p)-93.5*Math.cos(3*p)};})();
 const barXY=(lat,lon)=>[(lon-BAR_ORIGO.lon)*BAR_M.lon,(lat-BAR_ORIGO.lat)*BAR_M.lat];
-let bar={rutor:null,fram:null,fel:'',hamtar:false,pass:0};
+let bar={rutor:null,fram:null,omraden:[],fel:'',hamtar:false,pass:0};
 const BAR_SPANN=10, BAR_SPANN_MAX=20;   // meter: längre mellanrum än så räknas inte fram (som BARE_SPAN i Snöprognos)
 /* Marken mellan de körda linjerna. Fyrhjulingen körde gatans kanter, inte
    ett varv per meter, så det mesta av gatan är inte mätt. Höjden däremellan
@@ -3353,8 +3353,11 @@ const BAR_SPANN=10, BAR_SPANN_MAX=20;   // meter: längre mellanrum än så räk
 
    Det här är samma räkning som bareFill i Snöprognos, rad för rad. Provet
    där (en del av körningen dold och framräknad ur resten) gav 3,5 cm fel i
-   mitten och nio av tio rutor inom 9 cm. Ändras den där ska den ändras här. */
-function barFyll(rutor,omraden){
+   mitten och nio av tio rutor inom 9 cm. Ändras den där ska den ändras här.
+
+   grans = längsta mellanrummet som räknas fram, i meter. Barmarken använder
+   förvalet; snöytan mellan dragen (snoFyll) anger sin egen, kortare. */
+function barFyll(rutor,omraden,grans=BAR_SPANN){
   const K=(gx,gy)=>gx+','+gy, R=Math.SQRT1_2, celler=[...rutor].map(([k,c])=>{const [gx,gy]=k.split(',').map(Number);return {k,gx,gy,h:c.h};});
   // Linjens riktning i varje mätt ruta, ur de mätta rutorna inom två rutor.
   const rikt=new Map();
@@ -3402,7 +3405,7 @@ function barFyll(rutor,omraden){
         const mellan=[];
         for(let p=a.p+1;p<b.p;p++)mellan.push([p,...tillbaka(l,p)]);
         if(mellan.some(([,gx,gy])=>iOmrade(gx,gy)))continue;
-        if(spann>BAR_SPANN)continue;   // för långt mellan linjerna: där behövs en utfyllnad, inte en gissning
+        if(spann>grans)continue;   // för långt mellan linjerna: där behövs en utfyllnad, inte en gissning
         for(const [p,gx,gy] of mellan){
           const k=K(gx,gy), h=a.h+(b.h-a.h)*(p-a.p)/d, w=1/spann;
           const e=acc.get(k)||acc.set(k,{sw:0,swh:0,spann:Infinity}).get(k);
@@ -3430,7 +3433,7 @@ function barTaEmot(j){
   if(!m.size)return 'Barmarksfilen är tom.';
   // Områden som inte är spårgata (trädön, skogen i slingan): inget räknas fram över dem.
   const omraden=(Array.isArray(j.areas)?j.areas:[]).filter(a=>a&&Array.isArray(a.pts)&&a.pts.length>=3&&a.pts.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])));
-  bar.rutor=m; bar.fram=barFyll(m,omraden); bar.pass=Array.isArray(j.files)?j.files.length:0;
+  bar.rutor=m; bar.omraden=omraden; bar.fram=barFyll(m,omraden); bar.pass=Array.isArray(j.files)?j.files.length:0;
   return '';
 }
 async function barLadda(){
@@ -5176,19 +5179,68 @@ const SNO3D_LIB={
   css:{src:'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css',integrity:'sha512-qN/uDg9bS3IAldWq4lswyC+9ZSoShtfyNDp+FaJhdtXJqdgubHA+s4nB8BajW0m90Y0+RBGbqu2anzbxiQYdHA=='}};
 const SNO3D_OVER=[1,5,10,20], SNO3D_KEY=/^-?[0-9]{1,5},-?[0-9]{1,5}$/;
 const SNO3D_FLYG='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-let sno3d={yta:null,hamtad:0,hamtar:false,fel:'',over:10,tid:'allt',map:null,snurr:0,glfel:false,msg:'',kamera:null};
+let sno3d={yta:null,hamtad:0,hamtar:false,fel:'',over:10,tid:'allt',fyll:true,minne:null,map:null,snurr:0,glfel:false,msg:'',kamera:null};
 const barLatLon=(x,y)=>[BAR_ORIGO.lat+y/BAR_M.lat,BAR_ORIGO.lon+x/BAR_M.lon];
-// Rutorna med känt djup. sedan = ms; äldre mätningar räknas bara.
-function sno3dCeller(yta,sedan){
-  const celler=[]; let utanMark=0, aldre=0;
+/* Snöytan mellan dragen. Pucken sitter över maskinens högra band och mäter
+   en meter brett, men fräsen slätar ut hela sin bredd. Efter två drag
+   bredvid varandra är alltså ytan mellan de två mätta linjerna plan, fast
+   ingen mätt den, och en äldre mätning där emellan gäller inte längre
+   (Kristian, 7 december). Ytan räknas därför rakt fram mellan linjerna, med
+   samma räkning som barmarken (barFyll), under tre villkor:
+
+   - linjerna är mätta i samma pass: mätningar med högst SNO_PASS_MS mellan
+     sig i tid räknas som ett pass (snöytan sparar ingen passnyckel per ruta);
+   - de ligger högst SNO_SPANN meter isär. Längre än så har ingen fräst
+     däremellan, och då räknas inget fram;
+   - en ruta som är mätt i samma pass eller senare behåller sin mätning. Bara
+     omätta rutor och äldre mätningar ersätts.
+
+   Fler drag ger fler linjer och kortare mellanrum. Tiden på en framräknad
+   ruta är passets början, aldrig senare än mätningarna den bygger på. Det
+   här räknas när vyn ritas och sparas aldrig: databasen innehåller bara det
+   pucken mätt. Provat mot kvällspasset 6 december: nio av tio framräknade
+   rutor inom 7 cm från det som mättes strax innan. Vid schaktning är ytan
+   mellan linjerna inte plan (vallar, högar), och där är det en grövre
+   uppskattning. Utanför den yttersta linjen räknas inget fram. */
+const SNO_SPANN=8, SNO_PASS_MS=3*36e5;
+function snoFyll(matta){   // matta: Map 'gx,gy' -> {h (meter), t (ms)}
+  const pass=[];
+  for(const e of [...matta].sort((a,b)=>a[1].t-b[1].t)){
+    const p=pass[pass.length-1];
+    if(p&&e[1].t-p.till<=SNO_PASS_MS){p.rutor.set(e[0],e[1]);p.till=e[1].t;}
+    else pass.push({fran:e[1].t,till:e[1].t,rutor:new Map([e])});
+  }
+  const fram=new Map();
+  for(const p of pass){   // äldst först: ett senare pass skriver över det som räknats fram ur ett tidigare
+    if(p.rutor.size<2)continue;
+    for(const [k,f] of barFyll(p.rutor,bar.omraden,SNO_SPANN)){
+      const m=matta.get(k);
+      if(m&&m.t>=p.fran)continue;   // mätt i samma pass eller senare: mätningen gäller
+      fram.set(k,{h:f.h,t:p.fran,spann:f.spann});
+    }
+  }
+  return fram;
+}
+// Rutorna med känt djup. sedan = ms; äldre mätningar räknas bara. fyll = räkna också fram ytan mellan dragen (fram: true).
+function sno3dCeller(yta,sedan,fyll){
+  const celler=[], matta=new Map(); let utanMark=0, aldre=0, ersatta=0;
   for(const [k,v] of Object.entries(yta&&typeof yta==='object'?yta:{})){
     if(!SNO3D_KEY.test(k)||!v||!Number.isFinite(v.h)||!Number.isFinite(v.t))continue;
     if(sedan&&v.t*1000<sedan){aldre++;continue;}
+    matta.set(k,{h:v.h/1000,t:v.t*1000});
+  }
+  const fram=fyll?snoFyll(matta):new Map();
+  for(const [k,v] of matta){
     const [gx,gy]=k.split(',').map(Number), m=barHojdRuta(gx,gy);
     if(m==null){utanMark++;continue;}
-    celler.push({gx,gy,d:v.h/1000-m,t:v.t*1000});
+    if(fram.has(k)){ersatta++;continue;}   // en äldre mätning mellan två senare drag
+    celler.push({gx,gy,d:v.h-m,t:v.t});
   }
-  return {celler,utanMark,aldre};
+  for(const [k,f] of fram){
+    const [gx,gy]=k.split(',').map(Number), m=barHojdRuta(gx,gy);
+    if(m!=null)celler.push({gx,gy,d:f.h-m,t:f.t,fram:true});
+  }
+  return {celler,utanMark,aldre,ersatta};
 }
 // En kvadrat per ruta. Höjden räknas i kartan (d gånger överhöjningen), så att den går att byta utan att datan byggs om.
 // En ruta mätt för mer än ett dygn sedan tonas ner (djupTona).
@@ -5203,15 +5255,15 @@ function sno3dSammanfattning(celler){
   if(!celler.length)return null;
   const n=celler.length, t=celler.map(c=>c.t);
   return {n,median:rtkMedian(celler.map(c=>c.d)),lite:celler.filter(c=>djupForLite(c.d)).length/n,kris:celler.filter(c=>djupKris(c.d)).length/n,
-    gamla:celler.filter(sno3dGammal).length,mal:celler.filter(c=>djupCm(c.d)>=PIST_MAL*100).length/n,
+    gamla:celler.filter(sno3dGammal).length,fram:celler.filter(c=>c.fram).length,mal:celler.filter(c=>djupCm(c.d)>=PIST_MAL*100).length/n,
     fran:Math.min(...t),till:Math.max(...t)};
 }
-// ?demo: påhittad snö längs hela spåret, fem meter bred, ur den påhittade marken. Rör aldrig databasen.
+// ?demo: påhittad snö längs hela spåret ur den påhittade marken: två drag, mätta två meter på var sida om linjen. Rör aldrig databasen.
 function sno3dDemo(){
   const S=sparLinje(), y={}, t=Math.round(Date.now()/1000)-3600;
   for(let i=1;i<S.length;i++){
     const a=S[i-1], c=S[i], L=Math.hypot(c.x-a.x,c.y-a.y)||1, nx=-(c.y-a.y)/L, ny=(c.x-a.x)/L;
-    for(let s=0;s<L;s++)for(let w=-2;w<=2;w++){
+    for(let s=0;s<L;s++)for(const w of [-2,2]){
       const x=a.x+(c.x-a.x)*s/L+nx*w, yy=a.y+(c.y-a.y)*s/L+ny*w, gx=Math.floor(x), gy=Math.floor(yy), sp=a.s+s;
       const d=0.32+0.22*Math.sin(sp/90)+0.1*Math.sin(sp/23+w)-0.03*Math.abs(w);
       y[gx+','+gy]={h:Math.round((barHojdRuta(gx,gy)+d)*1000),t:sp>1800?t-2*86400:t};   // slutet av spåret är två dygn gammalt
@@ -5219,7 +5271,14 @@ function sno3dDemo(){
   }
   return y;
 }
-const sno3dAktuella=()=>sno3dCeller(sno3d.yta,sno3d.tid==='dygn'?Date.now()-864e5:0);
+// Räkningen görs en gång per hämtning, val och minut: kartan och texten frågar var för sig.
+function sno3dAktuella(){
+  const nyckel=sno3d.tid+'|'+sno3d.fyll+'|'+Math.floor(Date.now()/6e4), m=sno3d.minne;
+  if(m&&m.yta===sno3d.yta&&m.bar===bar.rutor&&m.nyckel===nyckel)return m.svar;
+  const svar=sno3dCeller(sno3d.yta,sno3d.tid==='dygn'?Date.now()-864e5:0,sno3d.fyll);
+  sno3d.minne={yta:sno3d.yta,bar:bar.rutor,nyckel,svar};
+  return svar;
+}
 function sno3dHamta(om){
   if(sno3d.hamtar)return;
   sno3d.msg='';
@@ -5332,9 +5391,11 @@ function sno3dOver(o){
   sno3dKtrl(); sno3dInfo();
 }
 function sno3dTid(t){sno3d.tid=t==='dygn'?'dygn':'allt'; sno3dData(); sno3dKtrl(); sno3dInfo();}
+function sno3dFyll(pa){sno3d.fyll=pa===true; sno3dData(); sno3dKtrl(); sno3dInfo();}
 function sno3dKtrlHTML(){
   return `<div class="seg sm">${SNO3D_OVER.map(o=>`<button class="${sno3d.over===o?'on':''}" onclick="sno3dOver(${o})">×${o}</button>`).join('')}</div>
     <div class="seg sm"><button class="${sno3d.tid==='allt'?'on':''}" onclick="sno3dTid('allt')">Allt</button><button class="${sno3d.tid==='dygn'?'on':''}" onclick="sno3dTid('dygn')">Senaste dygnet</button></div>
+    <div class="seg sm"><button class="${sno3d.fyll?'on':''}" onclick="sno3dFyll(true)">Med framräknat</button><button class="${sno3d.fyll?'':'on'}" onclick="sno3dFyll(false)">Bara mätt</button></div>
     <button class="linkbtn" onclick="sno3dAk()">${sno3d.snurr&&sno3d.lage==='ak'?'Stanna':'Åk längs spåret'}</button>
     <button class="linkbtn" onclick="sno3dSnurra()">${sno3d.snurr&&sno3d.lage==='snurr'?'Stanna':'Snurra'}</button>
     <button class="linkbtn" onclick="sno3dBild()">Spara bild</button>
@@ -5347,13 +5408,14 @@ function sno3dInfoHTML(){
   if(sno3d.fel)return msg+missing(esc(sno3d.fel));
   if(!sno3d.yta)return msg+'<p class="muted small" style="margin:12px 0 0">Hämtar snöytan …</p>';
   if(real&&!bar.rutor)return msg+(bar.fel?missing(esc(bar.fel)):'<p class="muted small" style="margin:12px 0 0">Hämtar barmarken …</p>');
-  const {celler,utanMark,aldre}=sno3dAktuella(), s=sno3dSammanfattning(celler);
+  const {celler,utanMark,aldre,ersatta}=sno3dAktuella(), s=sno3dSammanfattning(celler), tal=n=>n.toLocaleString('sv-SE');
   const hamtad=real?` Snöytan hämtad ${narKort(sno3d.hamtad,true)}.`:'';
   if(!s)return msg+`<p class="muted small" style="margin:12px 0 0;line-height:1.6">${aldre?`Inget är mätt det senaste dygnet (${aldre.toLocaleString('sv-SE')} äldre rutor finns under Allt).`:'Ingen snöyta är mätt än. När ett pass med pucken har räknats fram och lästs in under Pist syns det här.'}${hamtad}</p>`;
   const pct=x=>Math.round(x*100);
-  return msg+`<div class="map-legend">${djupLegend(lg)}${s.gamla?lg(`linear-gradient(90deg,${djupTona(DJUP_STEG[0].mot)},${djupTona(DJUP_STEG[3].mot)})`,'Nedtonat: mätt för mer än ett dygn sedan'):''}</div>
-    <p class="muted small" style="margin:10px 0 0;line-height:1.6">${!real?'<b>Påhittade värden.</b> ':''}<b>${s.n.toLocaleString('sv-SE')} kvadratmeter</b> med snödjup, median <b>${num(s.median*100,0)} cm</b>. ${pct(s.lite)} % är under ${PIST_LITE*100} cm (${pct(s.kris)} % under ${PIST_KRIS*100} cm) och ${pct(s.mal)} % når målet, ${PIST_MAL*100} cm eller mer. Mätt ${narKort(s.fran)}${s.till-s.fran>6e4?' – '+narKort(s.till):''}.${s.gamla?` <b>${s.gamla.toLocaleString('sv-SE')} ${s.gamla===1?'ruta är mätt':'rutor är mätta'} för mer än ett dygn sedan</b> och nedtonade: snön kan ha flyttats sedan dess.`:''}${hamtad}</p>
-    <p class="muted small" style="margin:8px 0 0;line-height:1.6">Varje stapel är en kvadratmeter. Höjden är snödjupet ${sno3d.over===1?'i verklig skala':`<b>överdrivet ${sno3d.over} gånger</b>`}, och färgen samma steg som på kartan. Djupet är den senaste snöytan minus barmarken${utanMark?`; ${utanMark.toLocaleString('sv-SE')} ${utanMark===1?'ruta ligger':'rutor ligger'} där barmarken inte är känd och visas inte`:''}. Dra för att flytta, två fingrar för att vrida och luta.</p>`;
+  return msg+`<div class="map-legend">${djupLegend(lg)}${s.gamla?lg(`linear-gradient(90deg,${djupTona(DJUP_STEG[0].mot)},${djupTona(DJUP_STEG[3].mot)})`,'Nedtonat: mer än ett dygn gammalt'):''}</div>
+    <p class="muted small" style="margin:10px 0 0;line-height:1.6">${!real?'<b>Påhittade värden.</b> ':''}<b>${s.n.toLocaleString('sv-SE')} kvadratmeter</b> med snödjup, median <b>${num(s.median*100,0)} cm</b>.${s.fram?` Mätta: <b>${tal(s.n-s.fram)}</b>, framräknade mellan dragen: <b>${tal(s.fram)}</b>.`:''} ${pct(s.lite)} % är under ${PIST_LITE*100} cm (${pct(s.kris)} % under ${PIST_KRIS*100} cm) och ${pct(s.mal)} % når målet, ${PIST_MAL*100} cm eller mer. Mätt ${narKort(s.fran)}${s.till-s.fran>6e4?' – '+narKort(s.till):''}.${s.gamla?` <b>${s.gamla.toLocaleString('sv-SE')} ${s.gamla===1?'ruta är':'rutor är'} mer än ett dygn gamla</b> och nedtonade: snön kan ha flyttats sedan dess.`:''}${hamtad}</p>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.6">Varje stapel är en kvadratmeter. Höjden är snödjupet ${sno3d.over===1?'i verklig skala':`<b>överdrivet ${sno3d.over} gånger</b>`}, och färgen samma steg som på kartan. Djupet är den senaste snöytan minus barmarken${utanMark?`; ${utanMark.toLocaleString('sv-SE')} ${utanMark===1?'ruta ligger':'rutor ligger'} där barmarken inte är känd och visas inte`:''}. Dra för att flytta, två fingrar för att vrida och luta.</p>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.6">${sno3d.fyll?`<b>Mellan dragen är ytan framräknad.</b> Pucken mäter bara där den sitter, men fräsen slätar ut hela bredden. Mellan två drag i samma pass, högst ${SNO_SPANN} m isär, räknas ytan därför rakt fram mellan de mätta linjerna${ersatta?`, och ${tal(ersatta)} ${ersatta===1?'äldre mätning':'äldre mätningar'} där emellan är ${ersatta===1?'ersatt':'ersatta'}`:''}. Utanför det yttersta draget visas bara det som är mätt. Där ni bara schaktat är ytan mellan linjerna ojämnare än så.`:'<b>Bara mätta rutor visas.</b> Ytan mellan dragen är inte framräknad, och äldre mätningar ligger kvar där emellan.'}</p>`;
 }
 function sno3dKtrl(){const e=document.getElementById('sno3d_ktrl'); if(e)e.innerHTML=sno3dKtrlHTML();}
 function sno3dInfo(){const e=document.getElementById('sno3d_info'); if(e)e.innerHTML=sno3dInfoHTML();}
@@ -5532,7 +5594,7 @@ function clearApp(){
     calForm={cm:'',ts:'',edit:null,msg:'',err:false};mtForm={m3:'',ts:'',typ:'avl',edit:null,msg:'',err:false,sparar:false};loggAlla=false;
     larmlage={};notisSt={pa:false,laddad:false,arbetar:false,msg:'',err:false};}
   rtkRensa(); pistRensa();
-  sno3dStang(); sno3d=Object.assign(sno3d,{yta:null,hamtad:0,fel:'',msg:'',kamera:null});
+  sno3dStang(); sno3d=Object.assign(sno3d,{yta:null,minne:null,hamtad:0,fel:'',msg:'',kamera:null});
   isAdmin=false;myKey='';members=null;memMsg='';memForm={email:'',name:'',role:'viewer'};
   if(current==='members')current='overview';
 }
