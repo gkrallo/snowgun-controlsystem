@@ -319,7 +319,11 @@ kodgranskningen" nedan.
   "Bara mätt" stänger av det. Inte gjort: ett ensamt drag och ytan utanför
   det yttersta (kräver fräsens bredd och puckens läge i sidled, som
   Kristian mäter), och schaktning är inte provad mot något facit. Se
-  `docs/rtk-livematning.md`, "Ytan mellan dragen räknas fram".
+  `docs/rtk-livematning.md`, "Ytan mellan dragen räknas fram". Utlagt
+  7 december 12:09, kontrollerat utifrån på `snoprognos.firebaseapp.com`
+  (samma fil som i repot); `snow.pettersson.app` var spärrad av ett
+  webbfilter i nätet datorn satt på och är inte kontrollerad. Inte provat
+  inloggad med riktiga mätningar.
   Appen och den publika sidan utlagda 3 december 06:10, kontrollerade
   utifrån (samma filer som i repot); inte provat med riktiga mätningar.
   **Telefonen i pistmaskinen** (4 december): Starta ansluter

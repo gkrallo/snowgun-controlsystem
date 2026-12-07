@@ -562,6 +562,14 @@ Det som inte är gjort eller provat:
   där exemplet nu är två drag med omätt yta emellan. Mätt i telefonbredd
   (320–412).
 
+Utlagt 7 december 12:09 (efter Kristians ja) och kontrollerat utifrån på
+`snoprognos.firebaseapp.com`: samma fil som i repot, förslagssidorna svarar
+404, `/pist` och `/live` stängda för oinloggade. **`snow.pettersson.app`
+gick inte att kontrollera** från nätet datorn satt på: ett webbfilter
+(FortiGuard, kategorin "Unrated") spärrade adressen. Den är samma
+webbplats i Firebase, men Kristian får se efter på telefonen att den
+öppnas och att 3D-vyn har valet "Med framräknat".
+
 ## Efterberäknat pass (byggt 30 november, utlagt 1 december)
 
 Reglerna och appen lades ut 1 december 05:37 (reglerna först) och är
