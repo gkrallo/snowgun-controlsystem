@@ -357,7 +357,8 @@ canvas{max-width:100%}
 .pist-djup.tom b{font-size:2.2rem;font-weight:400;color:#6f7f96}
 .pist-djup.tom small{color:#6f7f96}
 .pist-djup span{display:block;margin-top:8px;color:var(--muted);font-size:.9rem;line-height:1.4}
-/* Stegen som i DJUP_STEG: rött under 40 cm, gult 40–70, grönt 70–100, blått över en meter. */
+/* Stegen som i DJUP_STEG: mörkrött under 20 cm, rött 20–40, gult 40–70, grönt 70–100, blått över en meter. */
+.pist-djup.kris{border-color:#b91c1c;background:#7f1d1d73}.pist-djup.kris span{color:#fca5a5;font-weight:800;font-size:1.1rem;text-transform:uppercase;letter-spacing:.03em}
 .pist-djup.lite{border-color:#ef4444;background:#ef444426}.pist-djup.lite span{color:#f87171;font-weight:700;font-size:1.1rem}
 .pist-djup.okej{border-color:#facc15;background:#facc151f}.pist-djup.okej span{color:#fde047;font-weight:700;font-size:1.1rem}
 .pist-djup.bra{border-color:#22c55e;background:#22c55e1f}.pist-djup.bra span{color:#4ade80;font-weight:700;font-size:1.1rem}
@@ -368,6 +369,7 @@ canvas{max-width:100%}
 .pist-fram .rad i{flex:1;height:22px;border-radius:4px}
 .pist-fram span{display:block;margin-top:8px;font-size:1rem;color:var(--text)}
 .pist-fram span.tunt{color:#f87171;font-weight:700}
+.pist-fram span.kris{color:#fca5a5;text-transform:uppercase;letter-spacing:.02em}
 .pist-fram small{display:block;color:var(--muted2);font-size:.72rem;margin-top:2px}
 .pist-knapp{display:block;width:100%;margin-top:16px;padding:20px;border-radius:14px;border:2px solid #38bdf8;background:#13304d;color:var(--text);font-size:1.4rem;font-weight:700;cursor:pointer}
 .pist-paminn{margin:14px 0 0;padding:10px 12px;border-radius:10px;border:1px solid var(--border);color:var(--text);font-size:.92rem;line-height:1.45}
@@ -3988,10 +3990,13 @@ function vRtk(){
    över en meter blått. Inom varje steg går färgen i nyans med djupet, så att
    34 och 8 cm inte ser likadana ut. Steget avgörs av hela centimeter, samma
    tal som visas: 39,6 cm står som 40 och är gult. Samma färger på kartan, i
-   3D, i remsan och i rutan i förarvyn. */
-const PIST_LITE=0.40, PIST_MAL=0.70, PIST_MYCKET=1.00;
+   3D, i remsan och i rutan i förarvyn. Under 20 cm är mörkrött (7 december,
+   Kristian): med för lite snö blir nästan allt rött, och i en kris måste det
+   synas var det är riktigt dåligt. */
+const PIST_KRIS=0.20, PIST_LITE=0.40, PIST_MAL=0.70, PIST_MYCKET=1.00;
 const DJUP_STEG=[
-  {till:PIST_LITE,  klass:'lite',   ord:'För lite',      fran:'#dc2626', mot:'#f87171', lg:'Under 40 cm · för lite'},
+  {till:PIST_KRIS,  klass:'kris',   ord:'Alldeles för lite', fran:'#5c0a0a', mot:'#991b1b', lg:'Under 20 cm · alldeles för lite'},
+  {till:PIST_LITE,  klass:'lite',   ord:'För lite',      fran:'#dc2626', mot:'#f87171', lg:'20–40 cm · för lite'},
   {till:PIST_MAL,   klass:'okej',   ord:'Okej',          fran:'#f59e0b', mot:'#fde047', lg:'40–70 cm · okej'},
   {till:PIST_MYCKET,klass:'bra',    ord:'Perfekt',       fran:'#86efac', mot:'#16a34a', lg:'70–100 cm · perfekt'},
   {till:1.50,       klass:'mycket', ord:'Över en meter', fran:'#93c5fd', mot:'#2563eb', lg:'Över 1 m'}];
@@ -4005,8 +4010,19 @@ function djupFarg(d){
   const a=rgb(s.fran), b=rgb(s.mot);
   return '#'+a.map((v,j)=>Math.round(v+(b[j]-v)*f).toString(16).padStart(2,'0')).join('');
 }
+// Under 40 cm, båda de röda stegen. Avgörs som stegen, av hela centimeter.
+const djupForLite=d=>djupCm(d)<djupCm(PIST_LITE);
+const djupKris=d=>djupCm(d)<djupCm(PIST_KRIS);
 // Teckenförklaringen: en ruta per steg, med stegets nyanser.
 const djupLegend=lg=>DJUP_STEG.map(s=>lg(`linear-gradient(90deg,${s.fran},${s.mot})`,s.lg)).join('');
+/* En mätning äldre än ett dygn tonas ner i 3D (Kristian, 7 december): snön
+   kan ha schaktats om sedan dess. Färgen blandas mot grått, så att steget
+   fortfarande går att se men inte ser färskt ut. */
+const DJUP_TONA='#334155', DJUP_TONA_ANDEL=0.6;
+function djupTona(hex){
+  const rgb=h=>[1,3,5].map(j=>parseInt(h.slice(j,j+2),16)), a=rgb(hex), b=rgb(DJUP_TONA);
+  return '#'+a.map((v,j)=>Math.round(v+(b[j]-v)*DJUP_TONA_ANDEL).toString(16).padStart(2,'0')).join('');
+}
 const PIST_SAMMA_MS=10000;              // mätvärden i samma ruta inom tio sekunder hör till samma överfart
 const PIST_NU_S=5, PIST_BUNT_S=15;      // sekunder mellan lägen och mellan sändningar av rutor
 const PIST_BIT_MAX=18000;               // tecken per bit i passets logg (reglerna tillåter 20 000)
@@ -4577,10 +4593,11 @@ function pistFramat(){
 }
 function pistFramatHTML(){
   const F=pistFramat(); if(!F)return '';
-  const tunn=F.find(f=>f.d!=null&&djupSteg(f.d).klass==='lite'), kanda=F.filter(f=>f.d!=null).length;
-  const text=!kanda?'Ingen mätning framför dig än.':tunn?`För lite om ${tunn.m} m: ${num(tunn.d*100,0)} cm`:kanda<F.length?`Inget under ${PIST_LITE*100} cm i det som är mätt framför dig.`:`Inget under ${PIST_LITE*100} cm de närmaste ${PIST_FRAM_N*SEG_M} m.`;
+  // Under 20 cm går först: när nästan allt är för lite ska remsan säga var det är riktigt dåligt.
+  const kris=F.find(f=>f.d!=null&&djupKris(f.d)), tunn=kris||F.find(f=>f.d!=null&&djupForLite(f.d)), kanda=F.filter(f=>f.d!=null).length;
+  const text=!kanda?'Ingen mätning framför dig än.':kris?`Under ${PIST_KRIS*100} cm om ${kris.m} m: ${num(kris.d*100,0)} cm`:tunn?`För lite om ${tunn.m} m: ${num(tunn.d*100,0)} cm`:kanda<F.length?`Inget under ${PIST_LITE*100} cm i det som är mätt framför dig.`:`Inget under ${PIST_LITE*100} cm de närmaste ${PIST_FRAM_N*SEG_M} m.`;
   return `<div class="pist-fram"><div class="rad">${F.map(f=>`<i style="background:${djupFarg(f.d)}"></i>`).join('')}</div>
-    <span class="${tunn?'tunt':''}">${text}</span><small>närmast dig till vänster · ${PIST_FRAM_N*SEG_M} m framåt</small></div>`;
+    <span class="${kris?'tunt kris':tunn?'tunt':''}">${text}</span><small>närmast dig till vänster · ${PIST_FRAM_N*SEG_M} m framåt</small></div>`;
 }
 
 /* ---------- kartan i förarvyn ----------
@@ -4899,9 +4916,9 @@ function efterResHTML(){
   if(!R.djup.length)h+=' Barmarken är inte känd där, så djupet går inte att räkna.</p>';
   else{
     const S=[...R.seg].filter(([,s])=>s.d.length).map(([seg,s])=>({seg,d:rtkMedian(s.d)/1000}));
-    const med=rtkMedian(R.djup)/1000, lagst=Math.min(...R.djup)/1000, hogst=Math.max(...R.djup)/1000, tunn=S.reduce((a,b)=>b.d<a.d?b:a), mitt=sparBit(tunn.seg), tunna=S.filter(s=>djupSteg(s.d).klass==='lite').length;
+    const med=rtkMedian(R.djup)/1000, lagst=Math.min(...R.djup)/1000, hogst=Math.max(...R.djup)/1000, tunn=S.reduce((a,b)=>b.d<a.d?b:a), mitt=sparBit(tunn.seg), tunna=S.filter(s=>djupForLite(s.d)).length, krisN=S.filter(s=>djupKris(s.d)).length;
     const var_=mitt&&mitt.length?pistVar(mitt[Math.floor(mitt.length/2)][0],mitt[Math.floor(mitt.length/2)][1]):'';
-    h+=` Snödjup: median <b>${num(med*100,0)} cm</b>, tunnaste sträckan ${num(tunn.d*100,0)} cm ${esc(var_)}, ${tunna} ${tunna===1?'sträcka':'sträckor'} under ${PIST_LITE*100} cm. Lägsta rutan: ${num(lagst*100,0)} cm, högsta: ${num(hogst*100,0)} cm.</p>`;
+    h+=` Snödjup: median <b>${num(med*100,0)} cm</b>, tunnaste sträckan ${num(tunn.d*100,0)} cm ${esc(var_)}, ${tunna} ${tunna===1?'sträcka':'sträckor'} under ${PIST_LITE*100} cm${krisN?', varav '+krisN+' under '+PIST_KRIS*100+' cm':''}. Lägsta rutan: ${num(lagst*100,0)} cm, högsta: ${num(hogst*100,0)} cm.</p>`;
     if(med<-0.05)varn.push('Snöytan hamnar under marken. Kontrollera antennhöjden.');
     if(lagst<-0.3)varn.push('Någon ruta ligger mer än 30 cm under marken. Låg pucken på marken inom den valda tiden? Flytta tiderna så att den stunden inte kommer med.');
     if(med>EFTER_DJUP_MEDIAN)varn.push('Snödjupet blir över en och en halv meter i median. Kontrollera antennhöjden: den mäts från snöytan under maskinen upp till pucken.');
@@ -5174,16 +5191,19 @@ function sno3dCeller(yta,sedan){
   return {celler,utanMark,aldre};
 }
 // En kvadrat per ruta. Höjden räknas i kartan (d gånger överhöjningen), så att den går att byta utan att datan byggs om.
+// En ruta mätt för mer än ett dygn sedan tonas ner (djupTona).
+const sno3dGammal=c=>Number.isFinite(c.t)&&c.t<Date.now()-864e5;
 function sno3dGeo(celler){
   return {type:'FeatureCollection',features:celler.map(c=>{
-    const [a0,a1]=barLatLon(c.gx,c.gy), [b0,b1]=barLatLon(c.gx+1,c.gy+1);
-    return {type:'Feature',properties:{d:Math.max(0,Math.round(c.d*1000)/1000),farg:djupFarg(c.d)},
+    const [a0,a1]=barLatLon(c.gx,c.gy), [b0,b1]=barLatLon(c.gx+1,c.gy+1), gammal=sno3dGammal(c);
+    return {type:'Feature',properties:{d:Math.max(0,Math.round(c.d*1000)/1000),farg:gammal?djupTona(djupFarg(c.d)):djupFarg(c.d),gammal},
       geometry:{type:'Polygon',coordinates:[[[a1,a0],[b1,a0],[b1,b0],[a1,b0],[a1,a0]]]}};})};
 }
 function sno3dSammanfattning(celler){
   if(!celler.length)return null;
   const n=celler.length, t=celler.map(c=>c.t);
-  return {n,median:rtkMedian(celler.map(c=>c.d)),lite:celler.filter(c=>djupSteg(c.d).klass==='lite').length/n,mal:celler.filter(c=>djupCm(c.d)>=PIST_MAL*100).length/n,
+  return {n,median:rtkMedian(celler.map(c=>c.d)),lite:celler.filter(c=>djupForLite(c.d)).length/n,kris:celler.filter(c=>djupKris(c.d)).length/n,
+    gamla:celler.filter(sno3dGammal).length,mal:celler.filter(c=>djupCm(c.d)>=PIST_MAL*100).length/n,
     fran:Math.min(...t),till:Math.max(...t)};
 }
 // ?demo: påhittad snö längs hela spåret, fem meter bred, ur den påhittade marken. Rör aldrig databasen.
@@ -5194,7 +5214,7 @@ function sno3dDemo(){
     for(let s=0;s<L;s++)for(let w=-2;w<=2;w++){
       const x=a.x+(c.x-a.x)*s/L+nx*w, yy=a.y+(c.y-a.y)*s/L+ny*w, gx=Math.floor(x), gy=Math.floor(yy), sp=a.s+s;
       const d=0.32+0.22*Math.sin(sp/90)+0.1*Math.sin(sp/23+w)-0.03*Math.abs(w);
-      y[gx+','+gy]={h:Math.round((barHojdRuta(gx,gy)+d)*1000),t};
+      y[gx+','+gy]={h:Math.round((barHojdRuta(gx,gy)+d)*1000),t:sp>1800?t-2*86400:t};   // slutet av spåret är två dygn gammalt
     }
   }
   return y;
@@ -5331,8 +5351,8 @@ function sno3dInfoHTML(){
   const hamtad=real?` Snöytan hämtad ${narKort(sno3d.hamtad,true)}.`:'';
   if(!s)return msg+`<p class="muted small" style="margin:12px 0 0;line-height:1.6">${aldre?`Inget är mätt det senaste dygnet (${aldre.toLocaleString('sv-SE')} äldre rutor finns under Allt).`:'Ingen snöyta är mätt än. När ett pass med pucken har räknats fram och lästs in under Pist syns det här.'}${hamtad}</p>`;
   const pct=x=>Math.round(x*100);
-  return msg+`<div class="map-legend">${djupLegend(lg)}</div>
-    <p class="muted small" style="margin:10px 0 0;line-height:1.6">${!real?'<b>Påhittade värden.</b> ':''}<b>${s.n.toLocaleString('sv-SE')} kvadratmeter</b> med snödjup, median <b>${num(s.median*100,0)} cm</b>. ${pct(s.lite)} % är under ${PIST_LITE*100} cm och ${pct(s.mal)} % når målet, ${PIST_MAL*100} cm eller mer. Mätt ${narKort(s.fran)}${s.till-s.fran>6e4?' – '+narKort(s.till):''}.${hamtad}</p>
+  return msg+`<div class="map-legend">${djupLegend(lg)}${s.gamla?lg(`linear-gradient(90deg,${djupTona(DJUP_STEG[0].mot)},${djupTona(DJUP_STEG[3].mot)})`,'Nedtonat: mätt för mer än ett dygn sedan'):''}</div>
+    <p class="muted small" style="margin:10px 0 0;line-height:1.6">${!real?'<b>Påhittade värden.</b> ':''}<b>${s.n.toLocaleString('sv-SE')} kvadratmeter</b> med snödjup, median <b>${num(s.median*100,0)} cm</b>. ${pct(s.lite)} % är under ${PIST_LITE*100} cm (${pct(s.kris)} % under ${PIST_KRIS*100} cm) och ${pct(s.mal)} % når målet, ${PIST_MAL*100} cm eller mer. Mätt ${narKort(s.fran)}${s.till-s.fran>6e4?' – '+narKort(s.till):''}.${s.gamla?` <b>${s.gamla.toLocaleString('sv-SE')} ${s.gamla===1?'ruta är mätt':'rutor är mätta'} för mer än ett dygn sedan</b> och nedtonade: snön kan ha flyttats sedan dess.`:''}${hamtad}</p>
     <p class="muted small" style="margin:8px 0 0;line-height:1.6">Varje stapel är en kvadratmeter. Höjden är snödjupet ${sno3d.over===1?'i verklig skala':`<b>överdrivet ${sno3d.over} gånger</b>`}, och färgen samma steg som på kartan. Djupet är den senaste snöytan minus barmarken${utanMark?`; ${utanMark.toLocaleString('sv-SE')} ${utanMark===1?'ruta ligger':'rutor ligger'} där barmarken inte är känd och visas inte`:''}. Dra för att flytta, två fingrar för att vrida och luta.</p>`;
 }
 function sno3dKtrl(){const e=document.getElementById('sno3d_ktrl'); if(e)e.innerHTML=sno3dKtrlHTML();}

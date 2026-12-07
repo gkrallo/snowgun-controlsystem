@@ -1292,7 +1292,7 @@ test('pist: remsan framför maskinen följer färdriktningen och varnar för fö
   let F = app.varde('pistFramat()');
   assert.deepEqual(F.map(f => f.seg), Array.from({ length: 15 }, (_, i) => 61 + i));
   assert.deepEqual([F[3].seg, F[3].m, F[3].d], [64, 40, 0.14]);
-  assert.match(app.visa('pist'), /class="pist-fram"[\s\S]*<span class="tunt">För lite om 40 m: 14 cm<\/span>/);
+  assert.match(app.visa('pist'), /class="pist-fram"[\s\S]*<span class="tunt kris">Under 20 cm om 40 m: 14 cm<\/span>/);
   // Maskinen står still och mätvärdena darrar: riktningen ändras inte.
   // Sista darret går en halv meter bakåt mot färdriktningen.
   const p59 = mitt(59), p60 = mitt(60);
@@ -1312,6 +1312,14 @@ test('pist: remsan framför maskinen följer färdriktningen och varnar för fö
   app.kor("pist.seg.set(64,new Map([['1,1',300]]))");
   kor(59, 60);
   assert.match(app.visa('pist'), /<span class="tunt">För lite om 40 m: 30 cm<\/span>/);
+  // När nästan allt är för lite pekar remsan ut det första under 20 cm, inte det första under 40.
+  app.kor("pist.seg.set(62,new Map([['1,1',300]]));pist.seg.set(66,new Map([['1,1',120]]))");
+  kor(59, 60);
+  assert.match(app.visa('pist'), /<span class="tunt kris">Under 20 cm om 60 m: 12 cm<\/span>/);
+  app.kor("pist.seg.set(66,new Map([['1,1',196]]))");
+  kor(59, 60);
+  assert.match(app.visa('pist'), /<span class="tunt">För lite om 20 m: 30 cm<\/span>/, '19,6 cm står som 20 och är inte under 20');
+  app.kor("pist.seg.delete(62);pist.seg.delete(66)");
   // Där inget är mätt framför säger remsan det, i stället för att se bra ut.
   kor(72, 74, 76);
   assert.match(app.visa('pist'), /Inget under 40 cm i det som är mätt framför dig\./);
@@ -1324,29 +1332,37 @@ test('pist: remsan framför maskinen följer färdriktningen och varnar för fö
   assert.deepEqual(utanNat(app.fel), []);
 });
 
-test('snödjupets färger: fyra steg efter förarnas mål, hela centimeter som visas, och nyans inom steget', () => {
+test('snödjupets färger: fem steg efter förarnas mål, hela centimeter som visas, och nyans inom steget', () => {
   const app = laddaApp();
   const steg = d => app.kor('djupSteg')(d).klass, F = d => app.kor('djupFarg')(d);
-  // Under 40 för lite, 40–70 okej, 70–100 perfekt, över en meter blått. Steget följer talet som visas.
-  assert.deepEqual([0, 0.39, 0.394, 0.395, 0.40, 0.694, 0.695, 0.70, 0.99, 1.00, 1.004, 1.006, 2].map(steg),
-    ['lite', 'lite', 'lite', 'okej', 'okej', 'okej', 'bra', 'bra', 'bra', 'bra', 'bra', 'mycket', 'mycket']);
-  assert.equal(steg(-0.1), 'lite');
-  assert.deepEqual(['lite', 'okej', 'bra', 'mycket'].map(k => app.varde('DJUP_STEG').find(s => s.klass === k).ord), ['För lite', 'Okej', 'Perfekt', 'Över en meter']);
+  const rgb = h => [1, 3, 5].map(j => parseInt(h.slice(j, j + 2), 16));
+  // Under 20 alldeles för lite (mörkrött), 20–40 för lite, 40–70 okej, 70–100 perfekt, över en meter blått.
+  // Steget följer talet som visas.
+  assert.deepEqual([0, 0.19, 0.194, 0.195, 0.20, 0.39, 0.394, 0.395, 0.40, 0.694, 0.695, 0.70, 0.99, 1.00, 1.004, 1.006, 2].map(steg),
+    ['kris', 'kris', 'kris', 'lite', 'lite', 'lite', 'lite', 'okej', 'okej', 'okej', 'bra', 'bra', 'bra', 'bra', 'bra', 'mycket', 'mycket']);
+  assert.equal(steg(-0.1), 'kris');
+  assert.deepEqual(['kris', 'lite', 'okej', 'bra', 'mycket'].map(k => app.varde('DJUP_STEG').find(s => s.klass === k).ord), ['Alldeles för lite', 'För lite', 'Okej', 'Perfekt', 'Över en meter']);
+  // Under 40 är båda de röda stegen, under 20 bara det mörka, avgjort som stegen.
+  assert.deepEqual([0.05, 0.194, 0.195, 0.394, 0.395].map(d => [app.kor('djupKris')(d), app.kor('djupForLite')(d)]),
+    [[true, true], [true, true], [false, true], [false, true], [false, false]]);
   // Stegens ändar, och utanför dem stannar färgen.
-  assert.deepEqual([0, -0.2, 0.40, 0.70, 1.00, 1.50, 3].map(F), ['#dc2626', '#dc2626', '#f59e0b', '#86efac', '#16a34a', '#2563eb', '#2563eb']);
+  assert.deepEqual([0, -0.2, 0.20, 0.40, 0.70, 1.00, 1.50, 3].map(F), ['#5c0a0a', '#5c0a0a', '#dc2626', '#f59e0b', '#86efac', '#16a34a', '#2563eb', '#2563eb']);
+  // Under 20 cm är mörkrött: mörkare än allt i 20–40, och rött.
+  const ljus = h => rgb(h).reduce((a, b) => a + b, 0);
+  for (const d of [0, 0.1, 0.19]) { const [r, g, b] = rgb(F(d)); assert.ok(r > g + 50 && r > b + 50 && ljus(F(d)) < ljus(F(0.2)) - 60, 'mörkrött ' + d); }
   assert.equal(F(null), '#22314a');
   assert.equal(F(NaN), '#22314a');
-  // Nyans: 8 och 34 cm är båda röda men inte samma röda.
-  const rgb = h => [1, 3, 5].map(j => parseInt(h.slice(j, j + 2), 16));
-  const [r8, r34] = [rgb(F(0.08)), rgb(F(0.34))];
-  assert.notDeepEqual(r8, r34);
-  for (const [r, g, b] of [r8, r34]) assert.ok(r > g + 60 && r > b + 60, 'rött');
+  // Nyans: 22 och 34 cm är båda röda men inte samma röda, och 3 och 17 cm inte samma mörkröda.
+  const [r22, r34] = [rgb(F(0.22)), rgb(F(0.34))];
+  assert.notDeepEqual(r22, r34);
+  assert.notDeepEqual(rgb(F(0.03)), rgb(F(0.17)));
+  for (const [r, g, b] of [r22, r34]) assert.ok(r > g + 60 && r > b + 60, 'rött');
   for (const d of [0.45, 0.65]) { const [r, g, b] = rgb(F(d)); assert.ok(r > 200 && g > 150 && b < 120, 'gult ' + d); }
   for (const d of [0.75, 0.95]) { const [r, g, b] = rgb(F(d)); assert.ok(g > r + 40 && g > b + 40, 'grönt ' + d); }
   for (const d of [1.1, 1.4]) { const [r, g, b] = rgb(F(d)); assert.ok(b > r + 60 && b > g + 30, 'blått ' + d); }
   // Gränserna syns: precis under och precis över skiljer sig mer än nyansen inom ett steg.
   const avst = (a, b) => Math.hypot(...rgb(F(a)).map((v, j) => v - rgb(F(b))[j]));
-  for (const g of [0.40, 0.70, 1.01]) assert.ok(avst(g - 0.011, g) > 60, 'gränsen vid ' + g);
+  for (const g of [0.20, 0.40, 0.70, 1.01]) assert.ok(avst(g - 0.011, g) > 60, 'gränsen vid ' + g);
 });
 
 test('kartan: snödjupet per sträcka får färg efter djupet, och gammalt ritas streckat', () => {
@@ -1360,12 +1376,12 @@ test('kartan: snödjupet per sträcka får färg efter djupet, och gammalt ritas
   const S = app.varde('snoSegment()');
   const F = d => app.kor('djupFarg')(d);
   assert.deepEqual(S.map(s => [s.seg, s.farg, s.gammal]), [[10, F(0.15), false], [11, F(0.55), false], [12, F(0.85), true], [15, F(1.2), false]]);
-  assert.deepEqual(S.map(s => app.kor('djupSteg')(s.d).klass), ['lite', 'okej', 'bra', 'mycket']);
+  assert.deepEqual(S.map(s => app.kor('djupSteg')(s.d).klass), ['kris', 'okej', 'bra', 'mycket']);
   assert.ok(S.every(s => s.pts.length >= 2));
   const sam = app.varde('snoSammanfattning()');
   assert.deepEqual([sam.n, sam.d, sam.tunnast, sam.gamla], [4, 0.7, 0.09, 1]);
   const html = app.visa('map');
-  assert.match(html, /id="snoLegend">[\s\S]*linear-gradient\(90deg,#dc2626,#f87171\)[\s\S]*Under 40 cm · för lite[\s\S]*40–70 cm · okej[\s\S]*70–100 cm · perfekt[\s\S]*Över 1 m[\s\S]*4 av \d+ sträckor, median 70 cm, tunnast 9 cm [\s\S]*Streckat är äldre än ett dygn\./);
+  assert.match(html, /id="snoLegend">[\s\S]*linear-gradient\(90deg,#5c0a0a,#991b1b\)[\s\S]*Under 20 cm · alldeles för lite[\s\S]*linear-gradient\(90deg,#dc2626,#f87171\)[\s\S]*20–40 cm · för lite[\s\S]*40–70 cm · okej[\s\S]*70–100 cm · perfekt[\s\S]*Över 1 m[\s\S]*4 av \d+ sträckor, median 70 cm, tunnast 9 cm [\s\S]*Streckat är äldre än ett dygn\./);
   assert.doesNotMatch(html, /undefined|NaN/);
   // I ?demo tas inget in.
   const demo = laddaApp({ search: '?demo' });
@@ -1420,7 +1436,7 @@ test('pist: djupet visas bara med fix på mätt mark, och färgen följer gräns
   const [gx, gy] = app.ruta(B4.lat, B4.lon);
   app.kor('barTaEmot')(BARFIL([[gx, gy, 130000, 3, 10]]));
   await app.kor('pistStarta()');
-  for (const [yta, klass, ord, cm] of [[130.15, 'lite', 'För lite', 15], [130.55, 'okej', 'Okej', 55], [130.85, 'bra', 'Perfekt', 85], [131.20, 'mycket', 'Över en meter', 120]]) {
+  for (const [yta, klass, ord, cm] of [[130.15, 'kris', 'Alldeles för lite', 15], [130.30, 'lite', 'För lite', 30], [130.55, 'okej', 'Okej', 55], [130.85, 'bra', 'Perfekt', 85], [131.20, 'mycket', 'Över en meter', 120]]) {
     app.prov({ yta });
     const html = app.visa('pist');
     assert.match(html, new RegExp(`class="pist-djup ${klass}"><div><b>${cm}</b><small>cm snö</small></div><span>${ord}</span>`), ord);
@@ -1715,6 +1731,11 @@ test('efterberäknat: stunden med pucken på marken syns i sammanfattningen och 
   html = app.visa('pist');
   assert.doesNotMatch(html, /under marken/);
   assert.match(html, /<b>6 rutor<\/b>[\s\S]*median <b>33 cm<\/b>[\s\S]*Lägsta rutan: 30 cm/);
+  assert.match(html, /2 sträckor under 40 cm\. Lägsta/, 'ingen under 20 cm');
+  // Tjugo centimeter högre antenn: samma sträckor är nu under 20 cm, och det sägs för sig.
+  app.kor("efter.antenn='2,90'");
+  assert.match(app.visa('pist'), /median <b>13 cm<\/b>[\s\S]*2 sträckor under 40 cm, varav 2 under 20 cm\. Lägsta/);
+  app.kor("efter.antenn='2,70'");
   // Fel antennhöjd syns också: en halv meter för mycket lägger snöytan under marken.
   app.kor("efter.antenn='3,20'");
   assert.match(app.visa('pist'), /Snöytan hamnar under marken\. Kontrollera antennhöjden/);
@@ -3036,12 +3057,21 @@ test('3d: djupet är snöytan minus barmarken, och bara rutor med känd mark och
   // Kvadraterna är en meter, i rätt ruta, med färgen som på kartan. Under barmarken blir höjden noll, inte negativ.
   const geo = app.varde(`sno3dGeo(${JSON.stringify([{ gx, gy, d: 0.15 }, { gx: gx + 1, gy, d: 0.35 }, { gx: gx + 2, gy, d: 0.62 }, { gx, gy: gy + 1, d: -0.04 }])})`);
   const F = d => app.kor('djupFarg')(d);
-  assert.deepEqual(geo.features.map(f => [f.properties.d, f.properties.farg]), [[0.15, F(0.15)], [0.35, F(0.35)], [0.62, F(0.62)], [0, '#dc2626']]);
+  assert.deepEqual(geo.features.map(f => [f.properties.d, f.properties.farg]), [[0.15, F(0.15)], [0.35, F(0.35)], [0.62, F(0.62)], [0, '#5c0a0a']]);
+  assert.ok(geo.features.every(f => f.properties.gammal === false), 'utan tid är ingen ruta gammal');
+  // En ruta mätt för mer än ett dygn sedan tonas ner mot grått: samma steg, men blekare.
+  const nu = app.nu(), T = app.kor('djupTona');
+  const g2 = app.varde(`sno3dGeo(${JSON.stringify([{ gx, gy, d: 0.15, t: nu - 864e5 + 60000 }, { gx, gy, d: 0.15, t: nu - 864e5 - 60000 }, { gx, gy, d: 0.85, t: nu - 3 * 864e5 }])})`);
+  assert.deepEqual(g2.features.map(f => [f.properties.farg, f.properties.gammal]), [[F(0.15), false], [T(F(0.15)), true], [T(F(0.85)), true]]);
+  const rgb = h => [1, 3, 5].map(j => parseInt(h.slice(j, j + 2), 16)), matt = h => { const v = rgb(h); return Math.max(...v) - Math.min(...v); };
+  for (const d of [0.1, 0.3, 0.55, 0.85, 1.2]) assert.ok(matt(T(F(d))) < matt(F(d)) * 0.6, 'nedtonat ' + d);
+  { const [r, g, b] = rgb(T(F(0.1))); assert.ok(r > g && r > b, 'nedtonat rött är fortfarande rödast'); }
+  { const [r, g, b] = rgb(T(F(0.85))); assert.ok(g > r && g > b, 'nedtonat grönt är fortfarande grönast'); }
   const [ring] = geo.features[0].geometry.coordinates, [x0, y0] = app.kor('barXY')(ring[0][1], ring[0][0]), [x2, y2] = app.kor('barXY')(ring[2][1], ring[2][0]);
   assert.ok(Math.abs(x0 - gx) < 1e-6 && Math.abs(y0 - gy) < 1e-6 && Math.abs(x2 - gx - 1) < 1e-6 && Math.abs(y2 - gy - 1) < 1e-6, JSON.stringify([x0, y0, x2, y2]));
   // Hur stor del som är för lite och hur stor del som når målet: 70 cm räknas, 39 cm är för lite, 40 inte.
-  const sam = app.varde('sno3dSammanfattning(' + JSON.stringify([0.39, 0.40, 0.70, 0.85, 1.2].map((d, i) => ({ gx: i, gy: 0, d, t: 1e12 }))) + ')');
-  assert.deepEqual([sam.lite, sam.mal], [0.2, 0.6]);
+  const sam = app.varde('sno3dSammanfattning(' + JSON.stringify([0.194, 0.39, 0.40, 0.70, 0.85, 1.2, 0.195, 0.1].map((d, i) => ({ gx: i, gy: 0, d, t: i < 2 ? app.nu() - 2 * 864e5 : app.nu() }))) + ')');
+  assert.deepEqual([sam.lite, sam.kris, sam.mal, sam.gamla], [4 / 8, 2 / 8, 3 / 8, 2]);
   assert.equal(ring.length, 5);
   assert.deepEqual(ring[0], ring[4]);
 });
@@ -3055,7 +3085,8 @@ test('3d: snöytan hämtas en gång när vyn öppnas, aldrig med en lyssnare, oc
   assert.equal(app.hamtat.length, 1);
   await vanta();
   html = app.kor('sno3dInfoHTML()');
-  assert.match(html, /<b>3 kvadratmeter<\/b> med snödjup, median <b>35 cm<\/b>\. 67 % är under 40 cm och 0 % når målet, 70 cm eller mer\. Mätt 10:00 – 11:00\./);
+  assert.match(html, /<b>3 kvadratmeter<\/b> med snödjup, median <b>35 cm<\/b>\. 67 % är under 40 cm \(33 % under 20 cm\) och 0 % når målet, 70 cm eller mer\. Mätt 10:00 – 11:00\. Snöytan/);
+  assert.doesNotMatch(html, /Nedtonat|nedtonade/, 'inget är äldre än ett dygn');
   assert.match(html, /1 ruta ligger där barmarken inte är känd och visas inte/);
   assert.match(html, /<b>överdrivet 10 gånger<\/b>/);
   // Ny data och tiden som går ritar inte om vyn: kartan skulle börja om. Och ingen ny hämtning.
@@ -3076,6 +3107,9 @@ test('3d: snöytan hämtas en gång när vyn öppnas, aldrig med en lyssnare, oc
   app.kor('sno3dOver(1)');
   assert.match(app.kor('sno3dInfoHTML()'), /snödjupet i verklig skala/);
   app.fram(60 * 26);
+  // Ett dygn senare är allt nedtonat, och förklaringen säger varför.
+  html = app.kor('sno3dInfoHTML()');
+  assert.match(html, /Nedtonat: mätt för mer än ett dygn sedan[\s\S]*<b>3 rutor är mätta för mer än ett dygn sedan<\/b> och nedtonade: snön kan ha flyttats sedan dess\./);
   app.kor("sno3dTid('dygn')");
   assert.match(app.kor('sno3dInfoHTML()'), /Inget är mätt det senaste dygnet \(4 äldre rutor finns under Allt\)\./);
   // Knapparna anropar bara vyns egna funktioner.

@@ -284,8 +284,9 @@ kodgranskningen" nedan.
   En platta ska ordnas till maskinen, men förarvyn ska också gå på en
   telefon (Kristian, 29 november: på fyrhjulingen och under utvecklingen).
   **Snödjupets färger** är förarnas (6 december, `DJUP_STEG`): målet är
-  70 cm, rött under 40, gult 40–70, grönt 70–100 och blått över en meter,
-  med nyans inom varje steg. De står på ett ställe och gäller förarvyn,
+  70 cm, mörkrött under 20 (7 december: i en kris ska det synas var det är
+  riktigt dåligt), rött 20–40, gult 40–70, grönt 70–100 och blått över en
+  meter, med nyans inom varje steg. De står på ett ställe och gäller förarvyn,
   remsan, kartan och 3D. Grönt, gult och rött är samma färger som
   enheternas lägen på kartan; djupet ritas som linje, enheterna som ringar.
   **Kartan visar snödjupet** per tio meter spår (`snoSegment`, ur
@@ -307,6 +308,8 @@ kodgranskningen" nedan.
   skickas eller markeras. Ingen dödräkning. **Snödjupet i 3D** är vyn
   `sno3d` (MapLibre från cdnjs med kontrollsumma, laddas först i vyn):
   `pist/yta` hämtas en gång när vyn öppnas, aldrig med en lyssnare.
+  Den visar senaste ytan per ruta från alla pass; rutor äldre än ett dygn
+  tonas ner (`djupTona`, 7 december).
   Appen och den publika sidan utlagda 3 december 06:10, kontrollerade
   utifrån (samma filer som i repot); inte provat med riktiga mätningar.
   **Telefonen i pistmaskinen** (4 december): Starta ansluter

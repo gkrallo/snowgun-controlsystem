@@ -288,7 +288,11 @@ egen telefon. Vad som sparas står i `docs/rtk-datamodell.md`.
   går färgen i nyans med djupet. Steget avgörs av hela centimeter, samma tal
   som visas. Samma färger i remsan, på kartan och i 3D. Förut var det gult
   under 20, turkost 20–50 och lila över 50, ur förslagen; en förare tyckte
-  att färgerna var konstiga och ville ha vanliga signalfärger.
+  att färgerna var konstiga och ville ha vanliga signalfärger. Sedan
+  7 december är under 20 cm ett eget mörkrött steg ("Alldeles för lite"):
+  med för lite snö blev nästan allt rött, och i en kris måste det synas var
+  det är riktigt dåligt (Kristian). Remsan säger då "Under 20 cm om 60 m"
+  före "För lite om …", och sammanfattningarna räknar under 20 cm för sig.
   Det visas där barmarken är mätt eller framräknad mellan de körda
   linjerna (då står det så); snöytan sparas överallt.
 - **Framför dig:** en remsa med femton rutor om tio meter i färdriktningen,
@@ -454,7 +458,11 @@ markerade ändå rätt sträckor, eftersom båda benen kördes.
   Kartbiblioteket MapLibre 4.7.1 hämtas från cdnjs först när vyn öppnas,
   med samma kontrollsummor som filerna den publika sidan har hos sig.
   Provat med `?demo` och mätt i telefonbredd (320–412), inte med riktiga
-  mätningar.
+  mätningar. Sedan 7 december tonas rutor mätta för mer än ett dygn sedan
+  ner mot grått (`djupTona`), med en rad i förklaringen och antalet i
+  texten: 3D-vyn visar den senaste ytan per ruta från alla pass, och efter
+  kvällspasset 6 december låg 2 decembers rutor kvar där maskinen inte
+  körde och såg lika färska ut.
 
 Appen och den publika sidan lades ut 3 december 06:10 och är kontrollerade
 utifrån: samma filer som i repot, databasen stängd för oinloggade.
