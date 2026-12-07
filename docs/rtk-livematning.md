@@ -498,7 +498,12 @@ inte blivit mer. Kristians borrprov samma kväll mot passet, inom 10 m från
 brunnen: brunn 7 borrat 26 cm, passet 29 cm; brunn 6 borrat 46 cm, passet
 40 cm (spridningen inom 30 m 26–50 cm). Borret träffar en punkt och passet
 en ruta på en meter, så skillnader på några cm är väntade. Filen ligger i
-Snöprognos `matdata/pos-2026-12-06/pass.pos`.
+Snöprognos `matdata/pos-2026-12-06/pass.pos`. Med ytan framräknad mellan
+dragen (nedan) blir det 30 cm vid brunn 7 och 39 cm vid brunn 6, alltså
+högst 1 cm annorlunda. Vid brunn 7 körde maskinen intill brunnen (rutor
+på 1–3 m håll, 16–35 cm); vid brunn 6 ligger närmaste ruta från passet
+4,9 m bort (36 cm), så de 46 cm kan vara borrade där maskinen inte gick.
+Kristian 7 december: borrhålen stämmer tillräckligt bra.
 
 **Ytan mellan dragen räknas fram** (byggt 7 december, `snoFyll`).
 Kristian: pucken sitter ungefär rakt över maskinens högra band, men två
