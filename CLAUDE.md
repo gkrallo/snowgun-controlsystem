@@ -322,8 +322,8 @@ kodgranskningen" nedan.
   `docs/rtk-livematning.md`, "Ytan mellan dragen räknas fram". Utlagt
   7 december 12:09, kontrollerat utifrån på `snoprognos.firebaseapp.com`
   (samma fil som i repot); `snow.pettersson.app` var spärrad av ett
-  webbfilter i nätet datorn satt på och är inte kontrollerad. Inte provat
-  inloggad med riktiga mätningar.
+  webbfilter i nätet datorn satt på. Kristian såg samma dag på telefonen
+  att adressen öppnas och att 3D-vyn har valet "Med framräknat".
   Appen och den publika sidan utlagda 3 december 06:10, kontrollerade
   utifrån (samma filer som i repot); inte provat med riktiga mätningar.
   **Telefonen i pistmaskinen** (4 december): Starta ansluter

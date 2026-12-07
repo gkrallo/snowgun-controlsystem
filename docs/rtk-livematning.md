@@ -566,9 +566,9 @@ Utlagt 7 december 12:09 (efter Kristians ja) och kontrollerat utifrån på
 `snoprognos.firebaseapp.com`: samma fil som i repot, förslagssidorna svarar
 404, `/pist` och `/live` stängda för oinloggade. **`snow.pettersson.app`
 gick inte att kontrollera** från nätet datorn satt på: ett webbfilter
-(FortiGuard, kategorin "Unrated") spärrade adressen. Den är samma
-webbplats i Firebase, men Kristian får se efter på telefonen att den
-öppnas och att 3D-vyn har valet "Med framräknat".
+(FortiGuard, kategorin "Unrated") spärrade adressen. Kristian såg samma
+dag på telefonen att `snow.pettersson.app` öppnas och att 3D-vyn har
+valet "Med framräknat", med de riktiga mätningarna.
 
 ## Efterberäknat pass (byggt 30 november, utlagt 1 december)
 
