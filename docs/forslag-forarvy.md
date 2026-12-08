@@ -381,13 +381,21 @@ snow.pettersson.app och slutar gälla av sig själv. Från repots rot:
 `--config firebase.forslag.json` är det som gör att mappen `forslag/` läggs
 ut och inte appen. Glöms den läggs hela Snökoll på förhandslänken i stället.
 Adressen blir ungefär `https://snoprognos--forslag-xxxxxxxx.web.app`, och
-länken till förarna är den med `/forslag.html` på slutet. Samma kommando
-igen lägger ut ändringar på samma adress. Förslagen loggar inte in och läser
-ingenting ur Firebase.
+länken till förarna är den med `/forslag.html` på slutet. Sedan 8 december
+leder adressen utan något efter också dit (en omdirigering i
+`firebase.forslag.json`, med ett prov): `forslag/` har ingen `index.html`,
+och roten gav "Page Not Found". Samma kommando igen lägger ut ändringar på
+samma adress. Förslagen loggar inte in och läser ingenting ur Firebase.
 
-Kommandot med `--config` är inte provat än (28 november). Nya förslag läggs
-i `forslag/`, aldrig i `app/`. Märket "Prototyp · påhittad data" ska synas
-på alla skärmstorlekar.
+**Kommandot lägger ut mappen `forslag/` där det körs.** Står man i en kopia
+av repot som är på en annan gren än förslagen kommer förslagen därifrån.
+8 december lades förslagen ut från huvudkopian på main, och förslag 6
+saknades (`pist-panel.html` gav 404). Kör det i den mapp där grenen med
+förslagen är utcheckad, och se att antalet filer i "found … files in
+forslag" stämmer.
+
+Nya förslag läggs i `forslag/`, aldrig i `app/`. Märket "Prototyp ·
+påhittad data" ska synas på alla skärmstorlekar.
 
 Inte som en artifact på claude.ai: där får sidan troligen inte hämta
 flygbilden från Esri, förarna skulle behöva konto för att kommentera, och
