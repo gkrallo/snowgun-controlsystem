@@ -228,6 +228,144 @@ att kopiera.
 - **Hur sidan hör ihop med förslag 4** (spårläget med 3D-bilden), som
   ligger kvar på grenen `claude/lucid-wu-02ffe1`.
 
+## Förslag 6, förarpanelen (8 december)
+
+`forslag/pist-panel.html`. Kristian, 8 december: vyn Pist i Snökoll duger
+för att samla data, men den är kort som staplas på varandra, och det behövs
+bättre orientering, till exempel när man schaktar för att jämna ut ställen
+med för lite snö. Basstationen antas vara på plats, så att höjden är känd
+medan maskinen kör. Han vill ha en enhetlig panel på en mobilskärm, med
+förslag 2 som grund men utan text som ändå inte hinner läsas, och med:
+djupet under maskinen, kartan med brunnar och snödjup, uppdragen som
+knappar, de närmaste 100 metrarna (får strykas om platsen inte räcker),
+zoomlägena hela, 3 brunnar och 1 brunn, och klockan och vädret med
+temperaturen just nu först.
+
+**Så ser den ut.** Kartan fyller skärmen. Överst klockan, en lampa och
+temperaturen. Till höger kompassen, zoomlägena, menyn och markera. Längst
+ner en panel med mätaren (djupet under maskinen), profilen över de
+närmaste 100 metrarna och de fyra uppdragen. Liggande blir panelen en
+spalt till vänster, och på en platta blir spalten bredare och allt större.
+Inget går att rulla.
+
+Val som gjorts i förslaget, för att prata om:
+- **Kartan visar snödjupet per kvadratmeter**, som 3D-vyn i Snökoll, och
+  inte per tio meter som kartan där. Det är det som ska hjälpa när man
+  schaktar: det syns var i bredden det är tunt, och vallarna längs
+  kanterna. Längst ut (Hela) blir rutorna en linje. Grått är inte mätt, och
+  rutorna under maskinen fylls i medan den kör med RTK-fix.
+- **Färgerna betyder bara snödjup**, i Snökolls steg (`DJUP_STEG`, mål
+  70 cm). Uppdragen har därför ingen egen färg; i förslag 2 var Schakta
+  gult och Spåra grönt, samma som djupets Okej och Perfekt.
+- **Mätaren** är en båge från 0 till 130 cm med ett streck vid 70, siffran i
+  mitten och stegets ord under. Ramen runt skärmen lyser bara när det är
+  för lite (rött), och blinkar under 20 cm. Förslag 2 lyste också vid
+  överskott, men när man schaktar är överskottet det man letar efter, inte
+  ett larm.
+- **Profilen** visar 100 m framåt, och **50 m bakåt och 50 framåt när
+  uppdraget är Schakta**, eftersom man kör fram och tillbaka. Linjer vid 40
+  och 70 cm. Raden ovanför ("För lite om 40 m · 14 cm", som remsan i
+  Snökoll) syns bara när det finns något att säga.
+- **Uppdragen är knapparna.** Utan pass startar ett tryck passet. Att byta
+  eller stoppa kräver två tryck inom tre sekunder, som när något tas bort i
+  Snökoll, så att en stöt i hytten inte avslutar passet. "Hur blev det?"
+  kommer efteråt och går undan av sig själv efter 20 sekunder. I Snökoll
+  väljs uppdraget före start och ligger fast; här ersätter knapparna både
+  valet och knappen Starta.
+- **Lampan** är en: "RTK-fix" när allt fungerar, annars det som är fel
+  ("RTK float", "GPS utan RTK", "Ingen position", "Inget nät · 3 väntar").
+  Ett tryck visar pucken, RTK, nätet och telefonens batteri, som de tre
+  lamporna i Snökoll.
+- **Temperaturen** är luften just nu ur kanonernas givare (som översikten i
+  Snökoll), med en pil för om den sjunker. Ett tryck visar
+  våttemperaturen, snötemperaturen (och knappen för att rapportera den),
+  väderstationen vid brunn 7 med anmärkningen att den visar för varmt, och
+  natten.
+- **Borta från huvudskärmen jämfört med förslag 2:** bandet över hela
+  varvet (läget Hela visar varvet), skyltarna "Pistat 04:10" och
+  manchesterns ränder. Det som körts i passet syns som en ljus linje, som
+  i Snökoll. Markeringarna, passen och snötemperaturen ligger i menyn, och
+  det som finns i Snökoll i dag (skriv in en spårning, anslagstavlan,
+  efterberäkningen) ligger kvar där.
+
+**I provet flyttar bladet snö** när uppdraget är Schakta: rutor över 70 cm
+jämnas ut mot 70 och snön läggs där det är under 70 framför maskinen. Det
+är påhittat och bara till för att visa hur kartan och mätaren ändras medan
+man schaktar. Riktigt är det pucken som mäter ytan efter bladet.
+
+Påhittat: snödjupet, maskinens läge och fart, vädret, lamporna och
+schaktningen. Riktigt: spåret, brunnarna, flygbilden och djupets steg och
+färger. Markeringarna och passen sparas under samma namn som i förslag 2
+(`snokollPist2Markeringar`, `snokollPist2Pass`), så att de syns i båda.
+
+**Inkopplingen** (inte gjord): panelen byggs in som vyn Pist i
+`app/index.html`, med pucken, kön och reglerna som redan finns. Djupet ur
+`pistDjup()`, profilen ur passets mätningar och `pist/strack`, kartans
+rutor ur `pist/yta` minus barmarken, hämtat en gång när vyn öppnas (aldrig
+med en lyssnare, cirka 0,7 MB) och med passets mätningar ovanpå, gamla
+rutor nedtonade som i 3D-vyn. Temperaturen ur `/live`.
+
+### Tipset när man schaktar (8 december, senare)
+
+Kristian, samma dag: bygg in tips som "ta med snö" och "släpp snö" när det
+är en svacka framför. Men det kan vara bättre att ta snön till svackan
+från andra hållet, och man vänder inte mitt på spåret, bara i ändarna,
+eftersom larvfötterna lätt gräver ner sig. Då blir tipset "fyll svackan
+från andra hållet". Finns inga gröna eller blå områden nära får man ta
+från gult till rött. Han skickade också en tumregel för bladet: 0–25 m är
+bäst, och längre än 40–50 m tappas för mycket snö åt sidorna (och man nöter
+snön under maskinen när man backar för att ta omtag).
+
+Så fungerar tipset i förslaget (`schaktTips`, bara när uppdraget är
+Schakta):
+- **Svackan** är den första sträckan inom 50 m framåt där djupet är under
+  40 cm, minst tre meter. Högst 40 m av den fylls åt gången; en längre
+  svacka, som vändslingan, får nya tips bit för bit.
+- **Behovet** är snön som lyfter svackan till 40 cm, ur det röda. Föraren
+  ser i profilen när det blir gult eller grönt.
+- **Snö att ta** är det som ligger över 70 cm, högst 50 m före svackan (det
+  bladet kan skjuta dit nu) eller efter den (från andra hållet), aldrig
+  inne i svackan. Närmast först. Det räcker om det täcker fyra femtedelar
+  av behovet.
+- **Ordningen:** härifrån, sedan från andra hållet, sedan från båda hållen.
+  Räcker inte grönt och blått: samma räkning med det som ligger över
+  40 cm, alltså också gult. Annars "För lite snö inom 50 m".
+- **Andra hållet.** Man vänder i ändarna, och där går varvet runt, så
+  "andra hållet" är när maskinen kommer tillbaka. I gatan, där spåret går
+  åt båda hållen, står det därför "Fyll den på vägen tillbaka"; i
+  slingorna "från andra hållet". Raderna är korta ("Fyll svackan
+  härifrån", "Ta från gult härifrån", "För lite snö inom 50 m") för att
+  läsas med en blick och få plats när telefonen ligger.
+- **Det syns** som raden ovanför profilen (i stället för "För lite om
+  … m"), en båge i profilen från "ta" till "släpp", Kristians ord, och en
+  vit pil längs spåret på kartan. Bågen och pilen är streckade när det är
+  från andra hållet. Raden är vit och lugn: det är ett råd, inte ett larm,
+  och det röda syns redan. Siffrorna 70 och 40 i profilen står nu i en
+  egen marginal till höger, så att bågen inte hamnar över dem.
+- **Kartan vänder först efter 60 m** när uppdraget är Schakta (annars
+  25 m). Mottagaren kan inte skilja en backning från en vändning, och
+  eftersom man bara vänder i ändarna är en lång körning bakåt mitt på
+  spåret ett omtag. Med 25 m vände både kartan och tipset mitt i omtaget.
+
+Gissningar att ställa in efter hur det blir: hur mycket som kommer fram
+(10 % tappas upp till 25 m, upp mot 35 % vid 50 m), gränsen fyra
+femtedelar, och att behovet räknas mot 40 cm. Tipset räknar bara på det
+som är mätt och vet inte hur mycket som redan ligger på bladet.
+
+I provet hoppar knappen **Svacka** (under Prov) till fem svackor i den
+påhittade snön, en sorts tips i taget, och startar Schakta: snön efter
+svackan vid brunn 6, samma svacka på vägen tillbaka (där samma snö ligger
+före den), lite snö på båda sidor vid brunn 4, bara gult vid vändslingan
+och en lång svacka utan snö vid brunn 18. Låter man maskinen köra flyttar
+bladet snön och svackan fylls.
+
+Öppna frågor:
+- Räcker tipset vid schaktning, eller behövs mer, till exempel hur mycket
+  snö som behövs eller hur många omtag?
+- Ska behovet räknas mot 70 cm i stället för 40?
+- Ska profilen vara kvar, eller räcker kartan och mätaren?
+- Telefon eller platta i hytten, stående eller liggande?
+
 ## Dela förslagen med förarna
 
 `forslag/forslag.html` är startsidan, med en knapp per förslag. Förslagen

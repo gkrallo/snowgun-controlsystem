@@ -661,7 +661,9 @@ de gamla exempelsiffrorna.
 - `forslag/` — klickbara förslag med påhittad data: `pist.html` (förslag 1),
   `pist-mobil.html` (förslag 2, med uppdrag och pass), `planering.html`
   (förslag 3, när ska vi schakta, pista och spåra, efter SLF:s handbok),
-  och startsidan `forslag.html`. Förslag 5 (spårkartan för gästerna) har
+  `pist-panel.html` (förslag 6, 8 december: förarvyn som en enda skärm,
+  med snödjupet per kvadratmeter på kartan; tänkt att byggas in som vyn
+  Pist), och startsidan `forslag.html`. Förslag 5 (spårkartan för gästerna) har
   blivit den publika sidan i `publik/` och ligger inte kvar här. **Ligger inte under `app/` och läggs aldrig på
   snow.pettersson.app** (Kristian, 28 november): bara på förhandslänken, med
   `firebase hosting:channel:deploy forslag --expires 30d --config
