@@ -450,6 +450,93 @@ inget djup mättes, och på plattan hamnade den då över klockan. Nu göms den.
   pucken ofta går att få tillbaka (taket, strömmen).
 - Ska pucken alltid logga rådata, också när basen går, som skydd?
 
+### Byggd som provvy i Snökoll (9 december)
+
+Förslag 6 är byggt in i `app/index.html` som vyn `panel`, "Förarpanel
+(prov)", bredvid gamla Pist. Det är ett nytt utseende ovanpå samma
+mätning: panelen anropar `pistStarta`, `pistStoppa` och `pistSvar`, och
+allt som skickas går genom samma kö och samma funktioner som i Pist. Inga
+regler är ändrade. Ett prov kör samma pass två gånger, en gång med Pists
+knappar och en gång med panelens, och kräver att det som skickas är lika.
+
+**Inte utlagt.** Det ligger på grenen `claude/utb-panel-b79141`.
+
+Så här blev det, mot förslaget:
+
+- **Vägarna in:** en stor knapp överst på Översikt och i gamla Pist,
+  "Förarpanel (prov)" i sidomenyn, och ett tredje val under "Den här
+  telefonen" (Karta, Pist, Förarpanel). Ut ur panelen kommer man med
+  menyknappen (☰): Gamla Pist, Till Snökoll, Snödjupet i 3D.
+- **Uppdragsknapparna** startar passet (och ansluter pucken, som Starta i
+  Pist). Stoppa är ett tryck till på samma knapp, byta ett tryck på en
+  annan: båda kräver två tryck inom tre sekunder. Ett byte avslutar passet
+  och startar ett nytt med nytt id, och pucken behålls. Frågan "Hur blev
+  det?" gäller passet som slutade. Ett pass som blivit pausat (sidan
+  laddades om) fortsätter med ett tryck.
+- **Kartan:** `pist/yta` minus barmarken, hämtat en gång när vyn öppnas
+  (ingen lyssnare), med det framräknade mellan dragen (`snoFyll`), rutor
+  äldre än ett dygn nedtonade och passets egna mätningar ovanpå. Passets
+  egna rutor ligger bara i minnet (`fp.egna`) och skickas eller sparas
+  aldrig för sig.
+- **Mätaren** visar bara det pucken mäter just då, med RTK-fix på inmätt
+  mark. Annars ett streck och varför: "Inget djup mäts", "Höjden för
+  osäker", "Barmarken okänd här", "Inte vid spåret".
+- **Profilen** räknas ur rutorna inom fyra meter från spårlinjen, per
+  meter spår. Tipset vid schaktning räknas på den, alltså på den riktiga
+  ytan, med talen i avsnittet ovan.
+- **Telefonens GPS** är reserv när pucken varit tyst i tio sekunder under
+  ett pass, högst ±30 m och högst tjugo sekunder gammalt. Läget ligger
+  bara i `fp.tel` och läses bara av `fpLage`: det blir aldrig ett
+  puckvärde, så mätningen kan inte skicka det. `puckTappad` letar vidare
+  var 20:e sekund under ett pass i stället för att ge upp efter fem
+  försök. Det gäller också gamla Pist.
+- **Markera** finns inte i panelen. Det som markeras i gamla Pist är
+  orört.
+- **Temperaturen** överst är luften ur `/live`, kanonernas givare först
+  (medianen av dem som går, annars av dem som hörs), sedan väderstationen.
+  Är datan gammal visas ingen siffra.
+- **Förklaringarna** ligger bakom ett frågetecken, i en gemensam hjälpruta
+  (`hjalp`, `hjalpKnapp`, texterna i `HJALP`). Nya förklaringar i andra
+  vyer ska läggas där, inte som text i vyn.
+- **Stilarna** heter `.fp-…` och `.hj-…`, så att inget annat i appen
+  ändras. Ingen ny webbfont hämtas; kartbiblioteket är det 3D-vyn redan
+  använder.
+
+Det som skiljer från prototypen:
+
+- Uppspelning av ett riktigt pass ur en .pos-fil i `?demo` är **inte
+  byggd**. I `?demo` är marken ett påhittat plan, så ett riktigt pass
+  skulle visa nonsensdjup om inte demoläget också laddade den riktiga
+  barmarken och gick förbi mätningens demogrenar. Det blev för stort.
+- `?demo` har i stället "Prov: pucken tyst" i menyn, för att se reserven.
+- Exempelsnön i `?demo` (samma som 3D-vyns) har nästan inget över 70 cm,
+  så tipset säger oftast "För lite snö inom 50 m" där. Tipset är provat
+  med påhittade ytor i proven.
+
+Provat (9 december):
+
+- Proven i `test/app.test.mjs`, avsnittet "förarpanelen": samma
+  sändningar som Pist, två tryck för stopp och byte, byte ger nytt pass
+  med pucken kvar, telefonens GPS skickas aldrig, mätaren utan fix, en
+  hämtning per öppning, tipset, markera gömd, vägarna in, `?demo`. Tolv
+  avsiktliga fel i koden fälldes alla av proven.
+- I webbläsaren, `?demo`: start, byte, stopp, arken, hjälprutan och
+  reserven, utan fel i konsolen.
+- Mätt i en iframe med fast bredd: 320, 360, 375 och 412 stående, 568,
+  667, 812 och 915 liggande, 768 × 1024, 1024 × 768 och 1280 × 800. Inget
+  flödar över. På de minsta skärmarna rullar de längsta arken inuti sig
+  själva.
+
+Inte provat:
+
+- Den riktiga pucken, RTK-fix och maskinen. Allt är kört med låtsaspuck.
+- Kartan med riktiga rutor ur `pist/yta` (ingen kan logga in i
+  förhandsvisningen).
+- Telefonens riktiga GPS i hytten, och om Chrome frågar om lov på ett
+  sätt som stör mitt i ett pass.
+- Tipset mot en riktig schaktning.
+- Handskar, skakningar, mörker och solljus.
+
 ## Förslag 7, kanonplaneringen (8 december)
 
 `forslag/kanon-plan.html`. Kristian, 8 december: snart drar vi igång

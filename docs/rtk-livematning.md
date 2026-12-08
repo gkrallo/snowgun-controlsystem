@@ -416,6 +416,40 @@ och får läsa hela Snökoll, som alla medlemmar ("ja det är OK"). Den som
 sitter i hytten kan alltså se driftdatan. Ett eget konto med lösenord som
 bara får mäta behövs inte, och appen får ingen inloggning för det.
 
+### Förarpanelen (prov), byggd 9 december — inte utlagd
+
+Vyn `panel` är förslag 6 (`docs/forslag-forarvy.md`, "Byggd som provvy i
+Snökoll") ovanpå samma mätning som Pist: samma pass, samma kö
+(`snokollPistKo`), samma sändningar. Gamla Pist finns kvar och fungerar
+som förut. Den ligger på grenen `claude/utb-panel-b79141` och är inte
+utlagd. Bara appen behöver läggas ut för den; reglerna är orörda.
+
+Det som rör mätningen:
+
+- **Mätmotorn är inte omskriven.** Tre ställen är ändrade:
+  `pistStoppa(behallPuck)` har en valfri parameter, så att panelen kan
+  byta uppdrag utan att pucken kopplas från (utan parametern gör den som
+  förut); `puckTappad` letar vidare var 20:e sekund medan ett pass går, i
+  stället för att ge upp efter fem försök (också i gamla Pist); och
+  `puckRita` ritar om panelen också.
+- **Byte av uppdrag** är stopp och start: det gamla passet får `slut` och
+  `rutor`, läget tas bort, och ett nytt pass börjar med nytt id. Ett byte
+  i samma sekund som passet började görs inte, eftersom passets id är
+  klockslaget på sekunden.
+- **Telefonens GPS** visas bara på den egna skärmen, när pucken varit tyst
+  i tio sekunder under ett pass. Den skrivs aldrig till `puck.gga`, så
+  varken rutor, läget (`pist/nu`) eller det publika kan få den. Läget som
+  skickas medan pucken är tyst är som förut: utan plats.
+- **`pist/yta` hämtas en gång** när panelen öppnas, som i 3D-vyn. Ingen
+  lyssnare. Passets egna rutor läggs ovanpå ur telefonens minne.
+- **Utan RTK-fix** står det "Inget djup mäts" i mätaren. Kartan, profilen
+  och tipset visar det som mätts förut.
+- **Längre än 60 m från spåret** visas läget på skärmen med "Inte vid
+  spåret", och inget skickas (som förut, `PIST_NARA_M`).
+
+Inte provat: den riktiga pucken, RTK-fix, maskinen, riktiga rutor på
+kartan och telefonens GPS i hytten. Se listan i `docs/forslag-forarvy.md`.
+
 ## Premiären 2 december, och det som ändrades efter den
 
 Pucken loggade hela kvällen (`SFE_Facet_261202_192158.ubx` i Snöprognos
@@ -723,7 +757,8 @@ och Swepos-filen finns redan där, så kedjan går att prova utan en ny logg.
    förarvyn.*
 5. **Minsta riktiga förarvy.** *Byggd 28 november som vyn `pist`, se
    "Förarvyn" nedan. Utseendet från förslag 2 (kartan, bandet, markeringarna)
-   återstår.*
+   återstår. Förslag 6, förarpanelen, är byggd som provvy bredvid Pist
+   (9 december, inte utlagd), se "Förarpanelen (prov)" ovan.*
 6. **Livekarta för medlemmar** i Snökoll. *Byggd 29 november: kartan
    färgar spåret efter snödjupet per tio meter (sedan 6 december rött under
    40 cm, gult 40–70, grönt 70–100 och blått över en meter) och visar
@@ -799,3 +834,8 @@ där (RTKLIB, `ppk-lidk.conf`) och läggs sedan in i `app/barmark.json` här.
   4 december ansluter förarvyn själv till en puck den känner, om Chrome har
   `getDevices()`. Provat 4 december med den riktiga pucken: fungerar med
   flaggan i Chrome (steg 5 i uppsättningen).
+- Förarpanelen (prov, 9 december): allt är provat med låtsaspuck. Ute ska
+  provas att kartan följer maskinen och står åt rätt håll i gatan, att
+  mätaren visar djupet med RTK-fix, att ett byte av uppdrag behåller
+  pucken, att telefonen letar vidare när Bluetooth bryts under ett pass,
+  och hur telefonens egen GPS beter sig i hytten när pucken tystnar.
