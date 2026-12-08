@@ -103,9 +103,10 @@ appen. Gamla Pist ligger kvar hela säsongen som reserv och för efterarbetet.
 - **Tipset vid schaktning** räknas på riktig yta, men gränserna (spill, fyra
   femtedelar, 40 eller 70 cm) är gissningar och aldrig körda på uppmätt snö.
 
-Under provet nås panelen från en stor knapp överst på Översikt och i gamla
-Pist, från sidomenyn ("Förarpanel (prov)") och som startvy per telefon. När
-startmenyn finns ligger den under Pistmaskin.
+Panelen ligger under Pistmaskin i startmenyn (9 december; "Förarpanel
+(prov)" i raden och i sidomenyn) och går att välja som startvy per telefon.
+De stora knapparna överst på Översikt och i gamla Pist, som fanns under
+det första provet, är borta.
 
 ### Utan basen fungerar det mesta ändå
 
@@ -227,6 +228,28 @@ molnfunktion ändras, och varje vy fungerar som förut.
 
 Per telefon går det att välja vad appen öppnas i: Startmenyn (förval),
 Kartan, Förarpanelen eller Pist.
+
+### Så blev det (9 december, inte utlagt)
+
+Byggt på grenen `claude/utb-panel-b79141`, provat i `?demo` och med
+påhittad data, inte inloggad och inte i en telefon. Mot skissen:
+
+- **Meny-knappen står i rubrikraden**, uppe till vänster, i varje vy utom
+  startmenyn och förarpanelen (som har "Till Snökoll" i sin egen meny).
+- **Rutan Pistmaskin öppnar förarpanelen.** Pist, Efter passet och
+  Inställningar nås från raden och från panelens meny.
+- **Maskinen och vilka som får mäta ligger under Admin** ("Pistmaskinen"),
+  med en länk från Pistmaskin → Inställningar för administratörer.
+- **Anslagstavlan** ligger under Admin och, för den som får mäta, under
+  Efter passet.
+- **Larmen** står på startmenyn och som en klocka med antalet i
+  rubrikraden i varje del utom Snösystem, som har Larm i sin rad.
+- **Bemanning och Min profil har ingen rad längst ner** (de har en vy var).
+- **Snödjup** är kartan utan enheterna, med djupets förklaring under.
+- **Vem som ser vad avgörs i `farSe()`** i `app/index.html` och ingen
+  annanstans. Rollen volontär läggs till där.
+- Ansökningar, Åtkomst, mobilnummer, notisval och borttagning är inte
+  byggda: det är nästa steg (roller).
 
 ---
 

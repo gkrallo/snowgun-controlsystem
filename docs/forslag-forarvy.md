@@ -463,10 +463,12 @@ knappar och en gång med panelens, och kräver att det som skickas är lika.
 
 Så här blev det, mot förslaget:
 
-- **Vägarna in:** en stor knapp överst på Översikt och i gamla Pist,
-  "Förarpanel (prov)" i sidomenyn, och ett tredje val under "Den här
-  telefonen" (Karta, Pist, Förarpanel). Ut ur panelen kommer man med
-  menyknappen (☰): Gamla Pist, Till Snökoll, Snödjupet i 3D.
+- **Vägarna in:** rutan Pistmaskin på startmenyn (9 december; de stora
+  knapparna överst på Översikt och i gamla Pist är borta), "Förarpanel
+  (prov)" i sidomenyn, och valet under "Den här telefonen" (Startmenyn,
+  Kartan, Förarpanelen, Pist). Ut ur panelen kommer man med menyknappen
+  (☰): Gamla Pist, Efter passet, Inställningar, Snödjupet i 3D och Till
+  Snökoll, som går till startmenyn.
 - **Uppdragsknapparna** startar passet (och ansluter pucken, som Starta i
   Pist). Stoppa är ett tryck till på samma knapp, byta ett tryck på en
   annan: båda kräver två tryck inom tre sekunder. Ett byte avslutar passet
