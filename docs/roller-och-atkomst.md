@@ -312,8 +312,11 @@ läggas ut igen.
   förare, administratör, bryggan och maskinens konto. De gamla proven går
   igenom oförändrade, utom en rad: provet av anslagstavlan sa att en förare
   inte får skriva där, och det är just det som ändrats.
-- Varje ny regel är dessutom provad baklänges: regeln försämrades med flit
-  (till exempel "en volontär får skriva i dammloggen"), och proven fälldes.
+- De nya reglerna är dessutom provade baklänges: tjugo regler försämrades med
+  flit, en i taget (till exempel "en volontär får skriva i dammloggen" och
+  "Facebook duger som administratör"). Nitton fälldes av proven. Den
+  tjugonde, "en anonym får söka behörighet", fälldes inte, eftersom reglerna
+  har två spärrar där och den andra håller ensam.
 - Funktionerna: `npm test` i `functions/`.
 - Inte provat: något av detta mot den riktiga databasen, en riktig
   Facebook-inloggning, och en riktig notis om en ansökan.
