@@ -836,22 +836,23 @@ test('publikt: en medlem som tagits bort ur medlemslistan skriver inte längre i
 });
 
 /* ---------- anslagstavlan (/publikt/anslag) ----------
-   Meddelanden från snögruppen till gästerna. Alla läser, bara
-   administratörer skriver. */
+   Meddelanden från snögruppen till gästerna. Alla läser. Administratörer
+   skriver, och sedan 8 december också den som får mäta åt maskinen
+   (Kristian: förare får skriva på anslagstavlan). Det provas längst ner,
+   under "Roller och åtkomst". */
 
 const anslag = (x = {}) => Object.assign({ text: 'Premiär på torsdag. Spåret är öppet 06–22.', fran: NU - 60000, till: NU + 2 * 86400e3, t: SV }, x);
 
 test('anslagstavlan: administratörer sätter upp, ändrar och tar ned, och alla läser', async () => {
   await saMaskiner();
-  await far(satt('pist/konton/uid-medlem', ADMIN, 'pb100'), 'en medlem som får mäta');
   await far(satt('publikt/anslag/a1', ADMIN, anslag()), 'administratören sätter upp ett meddelande');
   const a = (await far(las('publikt/anslag/a1', null), 'vem som helst läser det')).val;
   assert.ok(a.text.startsWith('Premiär') && Math.abs(a.t - Date.now()) < 60000, JSON.stringify(a));
   assert.deepEqual(Object.keys(a).sort(), ['fran', 't', 'text', 'till'], 'inget om vem som skrev');
   await far(satt('publikt/anslag/a1', ADMIN, anslag({ text: 'Premiär på torsdag, från klockan 06.' })), 'administratören ändrar det');
   await far(satt('publikt/anslag/a2', ADMIN, anslag({ text: 'x'.repeat(240), fran: NU + 86400e3 })), 'ett på 240 tecken som börjar visas i morgon');
-  // Ingen annan skriver: inte den som får mäta, inte maskinen, inte bryggan.
-  for (const [vem, tok] of [['utan inloggning', null], ['en utomstående', UTANFOR], ['en medlem som får mäta', MEDLEM], ['en annan medlem', ANNAN], ['maskinen', MASKIN], ['bryggan', BRYGGAN], ['ett okänt lösenordskonto', OKANT], ['en administratör med obekräftad adress', token('uid-admin', 'admin@example.com', { email_verified: false })]]) {
+  // Ingen annan skriver: inte en medlem som inte får mäta, inte maskinens lösenordskonto, inte bryggan.
+  for (const [vem, tok] of [['utan inloggning', null], ['en utomstående', UTANFOR], ['en medlem som inte får mäta', MEDLEM], ['en annan medlem', ANNAN], ['maskinen', MASKIN], ['bryggan', BRYGGAN], ['ett okänt lösenordskonto', OKANT], ['en administratör med obekräftad adress', token('uid-admin', 'admin@example.com', { email_verified: false })]]) {
     await nekas(satt('publikt/anslag/a3', tok, anslag()), vem + ' sätter upp ett meddelande');
     await nekas(satt('publikt/anslag/a1/text', tok, 'kapat'), vem + ' ändrar ett meddelande');
     await nekas(tabort('publikt/anslag/a1', tok), vem + ' tar ned ett meddelande');
@@ -988,4 +989,478 @@ test('gästernas notiser: en anonym telefon sparar och tar bort sin egen adress,
   for (const [p, d] of [['publikt/anslag/a2', { text: 'Fel', fran: NU, till: NU + 1000, t: { '.sv': 'timestamp' } }], ['publikt/strack/3/spara', NU], ['publikt/snotemp/9', { c: -3, t: { '.sv': 'timestamp' } }], ['notis/uid-gast/abcdefgh12', { token: 'x'.repeat(30), ts: NU }]])
     await nekas(satt(p, GAST, d), 'en gäst skriver ' + p);
   assert.equal((await far(las('publikt', GAST), 'en gäst läser den publika delen, som alla')).val.anslag.a1.text, 'Hej');
+});
+
+/* ---------- Roller och åtkomst (/atkomst, /ansokan, /kontakt), 8 december ----------
+   Tre nya grenar och en ny, lägre roll (docs/roller-och-atkomst.md):
+
+   - volontär: ser driftdatan men ändrar ingenting
+   - medlem via /atkomst: samma rätt som en medlem via /members, också med
+     Facebook, men aldrig administratör
+   - administratör: som förut, bara Google och bara via /members
+
+   Varje roll provas för sig. Det viktigaste står i provens namn: en volontär
+   skriver bara sin egen ansökan, kontakt och notis och sitt eget lämnande; ett
+   Facebook-konto blir aldrig administratör; och /publikt är fortfarande det
+   enda som går att läsa utan inloggning. */
+
+const fb = (uid, email, x = {}) => token(uid, email, Object.assign({ email_verified: false, firebase: { sign_in_provider: 'facebook.com', identities: {} } }, x));
+// Facebook-konton kan sakna adress helt. Då finns varken email eller email_verified i inloggningen.
+const UTAN_ADRESS = { email_verified: undefined };
+const VOL_G = token('uid-volg', 'vol.g@example.com');
+const VOL_F = fb('uid-volf', 'vol.f@example.com');
+const VOL_F2 = fb('uid-volf2', undefined, UTAN_ADRESS);
+const MED_G = token('uid-medg', 'med.g@example.com');
+const MED_F = fb('uid-medf', undefined, UTAN_ADRESS);
+const SOK_G = token('uid-sokg', 'sok.g@example.com');
+const SOK_F = fb('uid-sokf', undefined, UTAN_ADRESS);
+const UTAN_F = fb('uid-utanf', 'utan.f@example.com');
+// Bryggan loggar in med lösenord. I proven högre upp härmas den med en Google-inloggning, och det räcker där,
+// eftersom bryggan känns igen på sitt uid. Här spelar inloggningsvägen roll.
+const BRYGGAN_L = losen(BRYGGA, 'brygga@example.com');
+const VOLONTARER = [['en volontär med Google', VOL_G, 'uid-volg', 'google.com'], ['en volontär med Facebook', VOL_F, 'uid-volf', 'facebook.com'], ['en volontär med Facebook utan adress', VOL_F2, 'uid-volf2', 'facebook.com']];
+const NYA_MEDLEMMAR = [['en medlem med Google via /atkomst', MED_G, 'uid-medg', 'google.com'], ['en medlem med Facebook via /atkomst', MED_F, 'uid-medf', 'facebook.com']];
+
+const atk = (roll, via, x = {}) => Object.assign({ roll, namn: 'Prov Provsson', sedan: NU - 60000, via, av: 'uid-admin' }, x);
+const ansok = (via, x = {}) => Object.assign({ namn: 'Anna Andersson', text: 'Hjälper till i kiosken på tisdagar.', vill: 'volontar', via, epost: 'anna@example.com', ts: SV }, x);
+const kont = (x = {}) => Object.assign({ tel: '+46 70-123 45 67', ts: SV }, x);
+const telefon = (x = {}) => Object.assign({ token: 'x'.repeat(40), ts: Date.now(), namn: 'Telefon', ua: 'prov' }, x);
+const TEL = 'abcdefgh12345678';
+const ettLarm = () => ({ typ: 'enhet', titel: 'Kanon 5 står i fel', text: '', sedan: Date.now() });
+async function saAtkomst() {
+  await far(satt('atkomst', 'owner', {
+    'uid-volg': atk('volontar', 'google.com'), 'uid-volf': atk('volontar', 'facebook.com'), 'uid-volf2': atk('volontar', 'facebook.com'),
+    'uid-medg': atk('medlem', 'google.com'), 'uid-medf': atk('medlem', 'facebook.com')
+  }), 'så in åtkomsten');
+}
+// Det en medlem läser i dag, och allt annat.
+const DRIFT = ['live', 'hist', 'vattenTimme', 'larmlage', 'damm', 'pist/kontroll', 'pist/maskiner', 'pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/passdata'];
+const STANGT = ['', 'members', 'atkomst', 'ansokan', 'kontakt', 'notis', 'publikNotis', 'pist', 'pist/konton', 'ansokanlage', 'rensningslage', 'gastlage'];
+// Allt någon kan tänkas vilja skriva som inte är ens eget. uid är den som försöker.
+const skrivForsok = uid => [
+  ['en dammavläsning', 'damm/avlas/v1', avlas(uid)],
+  ['en mätning med måttband', 'damm/kalib/v1', kalib(uid)],
+  ['en kontrollpunkt', 'pist/kontroll/v1', kpunkt(uid)],
+  ['en kvittering av ett larm', 'larmlage/aktiva/enhet-SGC400-3/kvitt', { uid, namn: 'Prov', ts: Date.now() }],
+  ['driftdata', 'live/meta/ts', 1], ['historik', 'hist/' + slot(Date.now()), punkt()], ['timvatten', 'vattenTimme/2026120812', 1],
+  ['notiskön', 'larmlage/ko', [{ titel: 'x' }]],
+  ['en rad i medlemslistan', 'members/ny@example,com', { role: 'admin', name: 'x' }],
+  ['sin egen åtkomst', 'atkomst/' + uid, atk('medlem', 'google.com', { av: uid })],
+  ['sin egen roll', 'atkomst/' + uid + '/roll', 'medlem'],
+  ['någon annans åtkomst', 'atkomst/uid-ny', atk('volontar', 'google.com', { av: uid })],
+  ['sig själv som förare', 'pist/konton/' + uid, 'pb2'],
+  ['maskinens inställning', 'pist/maskiner/pb100/antenn', 2],
+  ['maskinens läge', 'pist/nu/pb100', laget()], ['en ruta', 'pist/yta/1,1', ruta()], ['en sträcka', 'pist/strack/1', { d: 300, n: 5, t: SEK }],
+  ['ett pass', 'pist/pass/pb100/v1', passet()], ['passets logg', 'pist/passdata/pb100/v1/0', 'x'],
+  ['maskinens ställe för gästerna', 'publikt/maskin/pb100', stalle()], ['en spårad sträcka', 'publikt/strack/3/spara', NU], ['snötemperaturen', 'publikt/snotemp/4', snotemp()],
+  ['på anslagstavlan', 'publikt/anslag/v1', anslag()],
+  ['någon annans ansökan', 'ansokan/uid-ny', ansok('google.com')], ['någon annans nummer', 'kontakt/uid-ny', kont()], ['någon annans telefon', 'notis/uid-ny/' + TEL, telefon()],
+  ['funktionernas läge', 'ansokanlage/sedd/x', 1], ['rensningens läge', 'rensningslage/ts', 1], ['gästnotisernas läge', 'gastlage/sparaT', 1], ['en gästadress', 'publikNotis/' + uid, prenum()]
+];
+
+test('roller: /publikt är fortfarande det enda som går att läsa utan inloggning', async () => {
+  await saAtkomst();
+  await far(andra('', 'owner', { 'ansokan/uid-sokg': ansok('google.com', { ts: NU }), 'kontakt/uid-volg': kont({ ts: NU }), 'notis/uid-volg': { [TEL]: telefon() }, 'publikt/snotemp/4': { c: -3, t: NU } }), 'så in');
+  for (const p of [...DRIFT, ...STANGT, 'atkomst/uid-volg', 'ansokan/uid-sokg', 'kontakt/uid-volg', 'notis/uid-volg', 'members/admin@example,com', 'pist/konton/uid-volg'])
+    await nekas(las(p, null), 'läsa /' + p + ' utan inloggning');
+  for (const [vad, p, d] of skrivForsok('uid-ingen')) await nekas(satt(p, null, d), 'skriva ' + vad + ' utan inloggning');
+  await nekas(satt('ansokan/uid-ingen', null, ansok('google.com')), 'söka behörighet utan inloggning');
+  assert.equal((await far(las('publikt', null), 'läsa den publika delen')).val.snotemp['4'].c, -3);
+  // Samma sak sedd i filen: den enda regeln som släpper in alla står på /publikt, och alla andra läsregler kräver inloggning.
+  const regler = JSON.parse(fs.readFileSync(new URL('../firebase/database.rules.json', import.meta.url), 'utf8')).rules;
+  const oppna = [], utanKrav = [];
+  (function ga(nod, vag) {
+    for (const [k, v] of Object.entries(nod)) {
+      if (k === '.read') { if (v === true) oppna.push(vag); else if (v !== false && !/^auth != null && /.test(v)) utanKrav.push(vag); }
+      else if (v && typeof v === 'object') ga(v, vag + '/' + k);
+    }
+  })(regler, '');
+  assert.deepEqual(oppna, ['/publikt']);
+  assert.deepEqual(utanKrav, [], 'läsregler som inte börjar med kravet på inloggning');
+});
+
+test('roller: inloggad utan åtkomst, med Google eller Facebook, läser ingenting och skriver bara sin ansökan', async () => {
+  await saMaskiner();
+  await far(satt('larmlage/aktiva/enhet-SGC400-3', 'owner', ettLarm()), 'så in ett larm');
+  for (const [vem, tok, uid, via] of [['en utomstående med Google', UTANFOR, 'uid-utanfor', 'google.com'], ['en utomstående med Facebook', UTAN_F, 'uid-utanf', 'facebook.com'], ['en utomstående med Facebook utan adress', SOK_F, 'uid-sokf', 'facebook.com']]) {
+    for (const p of [...DRIFT, ...STANGT, 'atkomst/uid-volg', 'ansokan/uid-sokg', 'kontakt/uid-volg', 'notis/' + uid]) await nekas(las(p, tok), vem + ' läser /' + p);
+    for (const [vad, p, d] of skrivForsok(uid)) await nekas(satt(p, tok, d), vem + ' skriver ' + vad);
+    // Utan åtkomst: inget nummer och ingen telefon.
+    await nekas(satt('kontakt/' + uid, tok, kont()), vem + ' sparar sitt nummer');
+    await nekas(satt('notis/' + uid + '/' + TEL, tok, telefon()), vem + ' anmäler sin telefon');
+    // Det enda som går: söka behörighet, och se om man kommit in.
+    await far(satt('ansokan/' + uid, tok, ansok(via)), vem + ' söker behörighet');
+    assert.equal((await far(las('atkomst/' + uid, tok), vem + ' ser efter om åtkomsten finns')).val, null);
+  }
+});
+
+test('roller: en ansökan skrivs bara av kontot självt, med Google eller Facebook, och läses bara av det och av administratörerna', async () => {
+  await saAtkomst();
+  const a = (await far(satt('ansokan/uid-sokg', SOK_G, ansok('google.com')), 'en ansökan med Google')).val;
+  assert.ok(Math.abs(a.ts - Date.now()) < 60000, 'ansökan har molnets klocka');
+  await far(satt('ansokan/uid-sokf', SOK_F, ansok('facebook.com', { vill: 'medlem' })), 'en ansökan med Facebook');
+  await far(satt('ansokan/uid-sokg', SOK_G, { namn: 'A', vill: 'medlem', via: 'google.com', ts: SV }), 'en ändrad ansökan, utan text och adress');
+  await far(satt('ansokan/uid-sokg/text', SOK_G, 'Bara texten ändrad.'), 'ändra bara texten');
+  await nekas(satt('ansokan/uid-sokg/via', SOK_G, 'facebook.com'), 'ändra bara inloggningsvägen till en annan');
+  await far(satt('ansokan/uid-sokg', SOK_G, ansok('google.com', { namn: 'x'.repeat(80), text: 'y'.repeat(240), epost: 'z'.repeat(120) })), 'fälten så långa de får vara');
+  assert.equal((await far(las('ansokan/uid-sokg', SOK_G), 'läsa sin egen ansökan')).val.vill, 'volontar');
+  // Aldrig anonymt, aldrig med lösenord, aldrig i någon annans namn.
+  await nekas(satt('ansokan/uid-gast', ANONYM(), ansok('google.com')), 'en anonym inloggning söker');
+  await nekas(satt('ansokan/uid-gast', ANONYM(), ansok('anonymous')), 'en anonym inloggning söker, med sin egen inloggningsväg');
+  for (const [vem, tok, uid] of [['ett okänt lösenordskonto', OKANT, 'uid-okant'], ['maskinens konto', MASKIN, 'uid-pb100'], ['bryggan', BRYGGAN_L, BRYGGA]]) {
+    await nekas(satt('ansokan/' + uid, tok, ansok('google.com')), vem + ' söker');
+    await nekas(satt('ansokan/' + uid, tok, ansok('password')), vem + ' söker, med lösenord som väg');
+  }
+  await nekas(satt('ansokan/uid-sokf', SOK_G, ansok('google.com')), 'skriva över någon annans ansökan');
+  await nekas(satt('ansokan/uid-ny', SOK_G, ansok('google.com')), 'söka i någon annans namn');
+  await nekas(satt('ansokan/uid-ny', ADMIN, ansok('google.com')), 'en administratör skriver en ansökan åt någon');
+  await nekas(satt('ansokan/uid-sokg/vill', ADMIN, 'medlem'), 'en administratör ändrar en ansökan');
+  // Inloggningsvägen i ansökan måste vara den man faktiskt loggat in med.
+  await nekas(satt('ansokan/uid-sokg', SOK_G, ansok('facebook.com')), 'Google-konto som säger Facebook');
+  await nekas(satt('ansokan/uid-sokf', SOK_F, ansok('google.com')), 'Facebook-konto som säger Google');
+  // Fälten.
+  const fel = { 'tomt namn': { namn: '' }, 'namn på 81 tecken': { namn: 'x'.repeat(81) }, 'namn som tal': { namn: 5 }, 'text på 241 tecken': { text: 'x'.repeat(241) }, 'text som lista': { text: ['a'] },
+    'vill bli administratör': { vill: 'admin' }, 'vill något okänt': { vill: 'viewer' }, 'adress på 121 tecken': { epost: 'x'.repeat(121) }, 'adress som tal': { epost: 5 },
+    'egen klocka': { ts: NU - 3600e3 }, 'tid i framtiden': { ts: NU + 3600e3 }, 'en roll': { roll: 'medlem' }, 'ett nummer': { tel: '0701234567' }, 'html som fält': { html: '<b>x</b>' } };
+  for (const [vad, x] of Object.entries(fel)) await nekas(satt('ansokan/uid-sokg', SOK_G, ansok('google.com', x)), vad);
+  for (const bort of ['namn', 'vill', 'via', 'ts']) { const d = ansok('google.com'); delete d[bort]; await nekas(satt('ansokan/uid-sokg', SOK_G, d), 'utan ' + bort); }
+  await nekas(satt('ansokan/uid-sokg', SOK_G, 'släpp in mig'), 'bara en text');
+  // Vilka som läser.
+  for (const [vem, tok] of [['en annan sökande', SOK_F], ['en volontär', VOL_G], ['en medlem via /atkomst', MED_F], ['en medlem via /members', MEDLEM], ['bryggan', BRYGGAN_L], ['maskinens konto', MASKIN], ['en anonym', ANONYM()]]) {
+    await nekas(las('ansokan', tok), vem + ' läser ansökningarna');
+    await nekas(las('ansokan/uid-sokg', tok), vem + ' läser någon annans ansökan');
+    await nekas(tabort('ansokan/uid-sokg', tok), vem + ' tar bort någon annans ansökan');
+  }
+  assert.deepEqual(Object.keys((await far(las('ansokan', ADMIN), 'administratören läser ansökningarna')).val).sort(), ['uid-sokf', 'uid-sokg']);
+  // Avslå = administratören tar bort. Ångra = den sökande tar bort sin egen.
+  await far(tabort('ansokan/uid-sokf', ADMIN), 'administratören avslår');
+  await far(tabort('ansokan/uid-sokg', SOK_G), 'den sökande tar tillbaka sin ansökan');
+  await nekas(tabort('ansokan', ADMIN), 'ta bort hela listan i ett svep');
+  assert.equal((await las('ansokan', 'owner')).val, null);
+});
+
+test('roller: bara administratörer ger och ändrar åtkomst, och rollen är volontär eller medlem', async () => {
+  await far(satt('ansokan/uid-sokg', SOK_G, ansok('google.com')), 'en ansökan');
+  await nekas(las('live', SOK_G), 'den sökande läser driftdata före godkännandet');
+  // Godkännandet: raden skrivs och ansökan tas bort i samma skrivning, som appen gör.
+  await far(andra('', ADMIN, { 'atkomst/uid-sokg': atk('volontar', 'google.com', { sedan: SV }), 'ansokan/uid-sokg': null }), 'administratören godkänner som volontär');
+  await far(las('live', SOK_G), 'den godkända läser driftdata direkt');
+  assert.equal((await far(las('atkomst/uid-sokg', SOK_G), 'och sin egen rad')).val.roll, 'volontar');
+  await far(satt('atkomst/uid-sokg', ADMIN, atk('medlem', 'google.com')), 'administratören gör volontären till medlem');
+  // Bara rollen går också att ändra, till en av de två som finns. Den som godkände först står kvar.
+  await far(satt('atkomst/uid-sokg/roll', ADMIN, 'volontar'), 'administratören ändrar bara rollen');
+  await nekas(satt('atkomst/uid-sokg/roll', ADMIN, 'admin'), 'administratören sätter rollen admin');
+  await nekas(satt('atkomst/uid-sokg/av', ADMIN, 'uid-annan'), 'administratören skriver någon annan som godkännare');
+  await far(satt('atkomst/uid-sokg/roll', ADMIN, 'medlem'), 'och tillbaka till medlem');
+  await far(satt('atkomst/uid-sokf', ADMIN, atk('medlem', 'facebook.com')), 'en medlem med Facebook');
+  await far(andra('atkomst', ADMIN, { 'uid-a': atk('volontar', 'facebook.com'), 'uid-sokf': null }), 'flera rader i ett anrop');
+  assert.deepEqual(Object.keys((await far(las('atkomst', ADMIN), 'administratören läser listan')).val).sort(), ['uid-a', 'uid-sokg']);
+  // Fälten. Rollen admin finns inte här: administratörer står i /members och loggar in med Google.
+  const fel = { 'rollen admin': { roll: 'admin' }, 'rollen viewer': { roll: 'viewer' }, 'tom roll': { roll: '' }, 'roll som tal': { roll: 1 }, 'tomt namn': { namn: '' }, 'namn på 81 tecken': { namn: 'x'.repeat(81) },
+    'tid i framtiden': { sedan: NU + 86400e3 }, 'tid i sekunder': { sedan: SEK }, 'tid som text': { sedan: 'i dag' }, 'lösenord som väg': { via: 'password' }, 'anonym som väg': { via: 'anonymous' }, 'en väg som bara liknar': { via: 'googleXcom' },
+    'godkänd av någon annan': { av: 'uid-annan' }, 'godkänd av ingen': { av: '' }, 'ett fält till': { epost: 'a@example.com' }, 'ett nummer': { tel: '0701234567' } };
+  for (const [vad, x] of Object.entries(fel)) await nekas(satt('atkomst/uid-b', ADMIN, atk('volontar', 'google.com', x)), vad);
+  for (const bort of ['roll', 'namn', 'sedan', 'via', 'av']) { const d = atk('volontar', 'google.com'); delete d[bort]; await nekas(satt('atkomst/uid-b', ADMIN, d), 'utan ' + bort); }
+  await nekas(satt('atkomst/uid-b', ADMIN, 'medlem'), 'bara en text');
+  for (const id of [ELAK, 'a b', 'a=b', 'x'.repeat(129)]) await nekas(satt('atkomst/' + id, ADMIN, atk('volontar', 'google.com')), 'id:t ' + id);
+  // Hela listan kan inte bytas ut eller tas bort i ett svep, inte ens av en administratör.
+  await nekas(tabort('atkomst', ADMIN), 'ta bort hela listan');
+  await nekas(satt('atkomst', ADMIN, { 'uid-b': atk('medlem', 'google.com') }), 'ersätta hela listan');
+  // Ingen annan ger åtkomst: inte medlemmar, inte en administratör med lösenord eller obekräftad adress.
+  const ADMINLOSEN = token('uid-losen2', 'admin@example.com', { firebase: { sign_in_provider: 'password', identities: {} } });
+  const ADMINOBEKR = token('uid-admin', 'admin@example.com', { email_verified: false });
+  for (const [vem, tok, uid] of [['en medlem via /members', MEDLEM, 'uid-medlem'], ['den nya medlemmen själv', SOK_G, 'uid-sokg'], ['en administratör med lösenord', ADMINLOSEN, 'uid-losen2'], ['en administratör med obekräftad adress', ADMINOBEKR, 'uid-admin'], ['bryggan', BRYGGAN_L, BRYGGA], ['maskinens konto', MASKIN, 'uid-pb100'], ['en anonym', ANONYM(), 'uid-gast']]) {
+    await nekas(satt('atkomst/uid-b', tok, atk('volontar', 'google.com', { av: uid })), vem + ' ger någon åtkomst');
+    await nekas(satt('atkomst/' + uid, tok, atk('medlem', 'google.com', { av: uid })), vem + ' ger sig själv åtkomst');
+    await nekas(tabort('atkomst/uid-a', tok), vem + ' tar bort någon annans åtkomst');
+    await nekas(las('atkomst', tok), vem + ' läser listan');
+    if (uid !== 'uid-sokg') await nekas(las('atkomst/uid-sokg', tok), vem + ' läser någon annans rad');
+  }
+  // Ta bort någon = ta bort raden. Det gäller direkt.
+  await far(tabort('atkomst/uid-sokg', ADMIN), 'administratören tar bort åtkomsten');
+  await nekas(las('live', SOK_G), 'den borttagna läser driftdata');
+});
+
+test('roller: en rad i /atkomst hjälper bara ett konto som loggat in med Google eller Facebook', async () => {
+  // Skulle en administratör godkänna fel konto: anonyma och lösenordskonton kommer ändå inte in.
+  await saMaskiner();
+  await far(satt('atkomst', 'owner', { 'uid-gast': atk('medlem', 'google.com'), 'uid-okant': atk('medlem', 'google.com'), 'uid-pb100': atk('medlem', 'google.com'), [BRYGGA]: atk('medlem', 'google.com') }), 'så in');
+  for (const [vem, tok, uid] of [['en anonym', ANONYM(), 'uid-gast'], ['ett lösenordskonto', OKANT, 'uid-okant'], ['bryggan', BRYGGAN_L, BRYGGA]]) {
+    for (const p of DRIFT) await nekas(las(p, tok), vem + ' med rad i /atkomst läser /' + p);
+    await nekas(satt('damm/avlas/a1', tok, avlas(uid)), vem + ' med rad i /atkomst skriver i dammloggen');
+    await nekas(satt('kontakt/' + uid, tok, kont()), vem + ' med rad i /atkomst sparar ett nummer');
+    await nekas(satt('notis/' + uid + '/' + TEL, tok, telefon()), vem + ' med rad i /atkomst anmäler en telefon');
+  }
+  // Maskinens lösenordskonto har kvar precis det det hade: sina grenar, inget annat.
+  for (const p of ['live', 'hist', 'damm', 'larmlage', 'vattenTimme', 'pist/kontroll', 'pist/passdata']) await nekas(las(p, MASKIN), 'maskinens konto med rad i /atkomst läser /' + p);
+  await nekas(satt('damm/avlas/a1', MASKIN, avlas('uid-pb100')), 'maskinens konto skriver i dammloggen');
+  await nekas(satt('publikt/anslag/a1', MASKIN, anslag()), 'maskinens konto skriver på anslagstavlan');
+  await far(satt('pist/nu/pb100', MASKIN, laget()), 'maskinens konto skriver sitt läge som förut');
+  // Bryggan skriver som förut, och når inget av det nya.
+  await far(andra('live', BRYGGAN_L, { 'meta/ts': SV }), 'bryggan skriver nuläget som förut');
+  for (const p of ['atkomst', 'ansokan', 'kontakt', 'atkomst/' + BRYGGA + '/roll']) await nekas(satt(p + (p.includes('/') ? '' : '/x'), BRYGGAN_L, 'x'), 'bryggan skriver under /' + p);
+});
+
+test('roller: volontären ser driftdatan och larmlistan men ändrar ingenting', async () => {
+  await saAtkomst(); await saMaskiner();
+  await far(satt('larmlage/aktiva/enhet-SGC400-3', 'owner', ettLarm()), 'så in ett larm');
+  await far(andra('', 'owner', { 'kontakt/uid-medg': kont({ ts: NU }), 'ansokan/uid-sokg': ansok('google.com', { ts: NU }), 'publikt/anslag/a1': anslag({ t: NU }), 'damm/avlas/g1': avlas('uid-medlem'), 'pist/yta/9,9': ruta() }), 'så in');
+  // Också om en administratör av misstag lagt till volontären som förare får hen varken mäta eller skriva på anslagstavlan.
+  await far(andra('pist/konton', 'owner', { 'uid-volg': 'pb100', 'uid-volf': 'pb100', 'uid-volf2': 'pb100' }), 'volontärerna inlagda som förare');
+  for (const [vem, tok, uid] of VOLONTARER) {
+    for (const p of DRIFT) await far(las(p, tok), vem + ' läser /' + p);
+    assert.equal((await las('larmlage', tok)).val.aktiva['enhet-SGC400-3'].titel, 'Kanon 5 står i fel', vem + ' ser larmlistan');
+    for (const p of [...STANGT, 'atkomst/uid-medg', 'kontakt/uid-medg', 'ansokan/uid-sokg', 'notis/uid-medlem', 'members/medlem,ett@example,com', 'pist/konton/uid-pb100'])
+      await nekas(las(p, tok), vem + ' läser /' + p);
+    for (const [vad, p, d] of skrivForsok(uid)) await nekas(satt(p, tok, d), vem + ' skriver ' + vad);
+    for (const p of ['damm', 'damm/avlas/g1', 'pist/yta', 'pist/yta/9,9', 'pist/strack', 'publikt/anslag/a1', 'publikt/strack', 'atkomst/uid-medg', 'kontakt/uid-medg', 'ansokan/uid-sokg', 'members/medlem,ett@example,com', 'larmlage/aktiva/enhet-SGC400-3', 'pist/konton/' + uid, 'pist/maskiner/pb100'])
+      await nekas(tabort(p, tok), vem + ' tar bort /' + p);
+    await nekas(andra('', tok, { ['kontakt/' + uid]: kont(), 'damm/avlas/v2': avlas(uid) }), vem + ' smugglar med en avläsning i samma anrop som sitt nummer');
+  }
+  assert.deepEqual(Object.keys((await las('damm/avlas', 'owner')).val), ['g1']);
+  assert.equal((await las('larmlage/aktiva/enhet-SGC400-3/kvitt', 'owner')).val, null);
+  assert.equal((await las('kontakt', 'owner')).val['uid-volg'], undefined);
+});
+
+test('roller: volontären skriver sin egen ansökan, kontakt och notis, och kan lämna', async () => {
+  await saAtkomst();
+  for (const [vem, tok, uid, via] of VOLONTARER) {
+    await far(satt('ansokan/' + uid, tok, ansok(via, { vill: 'medlem', text: 'Vill vara med i snögruppen.' })), vem + ' söker som medlem');
+    await far(tabort('ansokan/' + uid, tok), vem + ' tar tillbaka ansökan');
+    await far(satt('kontakt/' + uid, tok, kont()), vem + ' sparar sitt nummer');
+    assert.equal((await far(las('kontakt/' + uid, tok), vem + ' läser sitt nummer')).val.tel, '+46 70-123 45 67');
+    await far(satt('notis/' + uid + '/' + TEL, tok, telefon({ larm: false, bem: true })), vem + ' anmäler sin telefon, med bemanning men utan larm');
+    assert.equal((await far(las('notis/' + uid, tok), vem + ' läser sin anmälan')).val[TEL].bem, true);
+    assert.equal((await far(las('atkomst/' + uid, tok), vem + ' läser sin egen rad')).val.roll, 'volontar');
+    // Lämna: raden går att ta bort men inte att ändra.
+    await nekas(satt('atkomst/' + uid + '/roll', tok, 'medlem'), vem + ' gör sig till medlem');
+    await nekas(andra('atkomst/' + uid, tok, { namn: 'Nytt Namn' }), vem + ' byter namn på sin rad');
+    await nekas(satt('atkomst/' + uid, tok, atk('volontar', via, { av: uid })), vem + ' skriver om sin rad');
+    await far(tabort('atkomst/' + uid, tok), vem + ' lämnar');
+    for (const p of DRIFT) await nekas(las(p, tok), vem + ' läser /' + p + ' efter att ha lämnat');
+    // Efter lämnandet går det egna att ta bort, men inget nytt att spara.
+    await nekas(satt('kontakt/' + uid, tok, kont({ tel: '0701234567' })), vem + ' sparar ett nytt nummer efter att ha lämnat');
+    await nekas(satt('notis/' + uid + '/annantelefon1', tok, telefon()), vem + ' anmäler en telefon efter att ha lämnat');
+    await far(tabort('notis/' + uid + '/' + TEL, tok), vem + ' tar bort sin telefon');
+    await far(tabort('kontakt/' + uid, tok), vem + ' tar bort sitt nummer');
+    await nekas(satt('atkomst/' + uid, tok, atk('volontar', via, { av: uid })), vem + ' släpper in sig själv igen');
+    await far(satt('ansokan/' + uid, tok, ansok(via)), vem + ' kan söka på nytt');
+  }
+  assert.deepEqual(Object.keys((await las('atkomst', 'owner')).val).sort(), ['uid-medf', 'uid-medg']);
+  assert.equal((await las('kontakt', 'owner')).val, null);
+  assert.equal((await las('notis', 'owner')).val, null);
+});
+
+test('roller: medlem via /atkomst har samma rätt som medlem via /members, men är aldrig administratör', async () => {
+  await saAtkomst(); await saMaskiner();
+  await far(andra('', 'owner', { 'larmlage/aktiva/larm-uid-medg': ettLarm(), 'larmlage/aktiva/larm-uid-medf': ettLarm(), 'kontakt/uid-volg': kont({ ts: NU }), 'ansokan/uid-sokg': ansok('google.com', { ts: NU }) }), 'så in');
+  await far(satt('damm/avlas/g1', MEDLEM, avlas('uid-medlem')), 'en medlem via /members läser av');
+  for (const [vem, tok, uid, via] of NYA_MEDLEMMAR) {
+    for (const p of DRIFT) await far(las(p, tok), vem + ' läser /' + p);
+    // Dammen, kontrollpunkterna, larmen, notiserna och numret: som en medlem i dag.
+    await far(satt('damm/avlas/a-' + uid, tok, avlas(uid)), vem + ' läser av vattenmätaren');
+    await far(satt('damm/avlas/a-' + uid, tok, avlas(uid, { m3: 73500 })), vem + ' rättar sin avläsning');
+    await far(satt('damm/kalib/k-' + uid, tok, kalib(uid)), vem + ' mäter med måttbandet');
+    await far(satt('pist/kontroll/p-' + uid, tok, kpunkt(uid)), vem + ' sparar en kontrollpunkt');
+    await far(satt('larmlage/aktiva/larm-' + uid + '/kvitt', tok, { uid, namn: 'Prov', ts: Date.now() }), vem + ' kvitterar ett larm');
+    await far(satt('notis/' + uid + '/' + TEL, tok, telefon({ larm: true })), vem + ' anmäler sin telefon');
+    await far(satt('kontakt/' + uid, tok, kont()), vem + ' sparar sitt nummer');
+    // Egna rader, som för alla medlemmar: inte någon annans, och inte i någon annans namn.
+    await nekas(satt('damm/avlas/g1', tok, avlas('uid-medlem', { m3: 1 })), vem + ' rättar någon annans avläsning');
+    await nekas(tabort('damm/avlas/g1', tok), vem + ' tar bort någon annans avläsning');
+    await nekas(satt('damm/avlas/x-' + uid, tok, avlas('uid-medlem')), vem + ' läser av i någon annans namn');
+    await nekas(satt('damm/avlas/a-' + uid, MEDLEM, avlas(uid, { m3: 1 })), 'en medlem via /members rättar avläsningen från ' + vem);
+    await far(satt('damm/avlas/a-' + uid, ADMIN, avlas(uid, { m3: 73501 })), 'administratören rättar avläsningen från ' + vem);
+    // Inte administratör.
+    for (const p of ['members', 'atkomst', 'kontakt', 'ansokan', 'pist/konton', 'kontakt/uid-volg', 'ansokan/uid-sokg', 'atkomst/uid-volg', 'members/admin@example,com', 'notis/uid-medlem'])
+      await nekas(las(p, tok), vem + ' läser /' + p);
+    for (const [vad, p, d] of [['medlemslistan', 'members/ny@example,com', { role: 'viewer', name: 'x' }], ['någon annans åtkomst', 'atkomst/uid-ny', atk('volontar', 'google.com', { av: uid })], ['sin egen rad', 'atkomst/' + uid, atk('medlem', via, { av: uid })],
+      ['sig själv som förare', 'pist/konton/' + uid, 'pb100'], ['maskinens inställning', 'pist/maskiner/pb100/aktiv', false], ['driftdata', 'live/meta/ts', 1], ['någon annans nummer', 'kontakt/uid-volg', kont()]])
+      await nekas(satt(p, tok, d), vem + ' skriver ' + vad);
+    for (const p of ['pist/yta', 'pist/strack', 'publikt/strack', 'damm', 'kontakt/uid-volg', 'ansokan/uid-sokg', 'atkomst/uid-volg', 'members/medlem,ett@example,com'])
+      await nekas(tabort(p, tok), vem + ' tar bort /' + p);
+    // Får inte mäta eller skriva på anslagstavlan förrän en administratör lagt till kontot under maskinen.
+    await nekas(satt('pist/nu/pb100', tok, laget()), vem + ' skriver maskinens läge utan att vara förare');
+    await nekas(satt('publikt/anslag/f-' + uid, tok, anslag()), vem + ' skriver på anslagstavlan utan att vara förare');
+    await far(satt('pist/konton/' + uid, ADMIN, 'pb100'), 'administratören lägger till ' + vem + ' som förare');
+    await far(andra('pist', tok, { 'nu/pb100': laget(), 'yta/1,1': ruta(), 'strack/1': { d: 300, n: 5, t: SEK } }), vem + ' skickar läge och rutor');
+    await far(satt('pist/pass/pb100/p-' + uid, tok, passet()), vem + ' skriver ett pass');
+    await far(satt('pist/passdata/pb100/p-' + uid + '/0', tok, '1,1,130677,' + SEK + ';'), vem + ' skriver passets logg');
+    await far(satt('publikt/maskin/pb100', tok, stalle()), vem + ' skriver maskinens ställe för gästerna');
+    await far(satt('publikt/strack/3/spara', tok, NU), vem + ' markerar en spårad sträcka');
+    await far(satt('publikt/snotemp/4', tok, snotemp()), vem + ' rapporterar snötemperaturen');
+    await far(satt('publikt/anslag/f-' + uid, tok, anslag()), vem + ' skriver på anslagstavlan');
+    await far(tabort('publikt/anslag/f-' + uid, tok), vem + ' tar ned sitt meddelande');
+    // Samma gränser som för alla som mäter.
+    await nekas(satt('pist/nu/pb2', tok, laget()), vem + ' skriver den andra maskinens läge');
+    await nekas(tabort('pist/yta/1,1', tok), vem + ' tar bort en ruta');
+    await nekas(satt('pist/passdata/pb100/p-' + uid + '/0', tok, 'omskriven'), vem + ' skriver över loggen');
+    // Görs medlemmen till volontär: läser fortfarande, skriver inte.
+    await far(satt('atkomst/' + uid, ADMIN, atk('volontar', via)), 'administratören gör ' + vem + ' till volontär');
+    await far(las('live', tok), vem + ' läser som volontär');
+    for (const [vad, p, d] of [['en avläsning', 'damm/avlas/v-' + uid, avlas(uid)], ['en rättning av sin gamla avläsning', 'damm/avlas/a-' + uid, avlas(uid, { m3: 2 })], ['maskinens läge', 'pist/nu/pb100', laget()], ['en ruta', 'pist/yta/2,2', ruta()], ['snötemperaturen', 'publikt/snotemp/5', snotemp()], ['på anslagstavlan', 'publikt/anslag/v-' + uid, anslag()]])
+      await nekas(satt(p, tok, d), vem + ' skriver ' + vad + ' som volontär');
+    // Tas raden bort: ingenting, fast kontot står kvar under maskinen.
+    await far(tabort('atkomst/' + uid, ADMIN), 'administratören tar bort ' + vem);
+    for (const p of DRIFT) await nekas(las(p, tok), vem + ' läser /' + p + ' efter borttagningen');
+    await nekas(satt('pist/nu/pb100', tok, laget()), vem + ' skriver maskinens läge efter borttagningen');
+    await nekas(satt('publikt/anslag/b-' + uid, tok, anslag()), vem + ' skriver på anslagstavlan efter borttagningen');
+  }
+});
+
+test('roller: ett Facebook-konto blir aldrig administratör, vilken adress det än har', async () => {
+  await saAtkomst(); await saMaskiner();
+  await far(andra('', 'owner', { 'kontakt/uid-volg': kont({ ts: NU }), 'ansokan/uid-sokg': ansok('google.com', { ts: NU }), 'pist/yta/9,9': ruta() }), 'så in');
+  // Värsta fallet: Facebook lämnar en administratörs adress, och den räknas som bekräftad.
+  const FB_ADMIN = fb('uid-fbadmin', 'admin@example.com', { email_verified: true });
+  const FB_MEDLEM = fb('uid-fbmedlem', 'medlem.ett@example.com', { email_verified: true });
+  // Adressen i medlemslistan räcker inte: utan rad i /atkomst läser ett Facebook-konto ingenting.
+  for (const tok of [FB_ADMIN, FB_MEDLEM]) for (const p of [...DRIFT, ...STANGT]) await nekas(las(p, tok), 'Facebook-konto med en medlems adress läser /' + p);
+  await nekas(satt('damm/avlas/a1', FB_MEDLEM, avlas('uid-fbmedlem')), 'Facebook-konto med en medlems adress skriver i dammloggen');
+  // Och med högsta rollen som går att få via /atkomst är det fortfarande inte administratör.
+  await far(satt('atkomst/uid-fbadmin', ADMIN, atk('medlem', 'facebook.com')), 'administratören godkänner kontot som medlem');
+  await far(las('live', FB_ADMIN), 'kontot läser driftdata som medlem');
+  for (const p of ['members', 'members/admin@example,com', 'members/medlem,ett@example,com', 'atkomst', 'atkomst/uid-volg', 'kontakt', 'kontakt/uid-volg', 'ansokan', 'ansokan/uid-sokg', 'pist/konton', 'notis/uid-admin'])
+    await nekas(las(p, FB_ADMIN), 'Facebook-konto med administratörens adress läser /' + p);
+  for (const [vad, p, d] of [['en ny administratör', 'members/ny@example,com', { role: 'admin', name: 'x' }], ['sin egen roll i medlemslistan', 'members/admin@example,com/role', 'admin'], ['någon annans åtkomst', 'atkomst/uid-ny', atk('medlem', 'facebook.com', { av: 'uid-fbadmin' })],
+    ['sin egen åtkomst', 'atkomst/uid-fbadmin', atk('medlem', 'facebook.com', { av: 'uid-fbadmin' })], ['en förare', 'pist/konton/uid-fbadmin', 'pb100'], ['en maskin', 'pist/maskiner/pb3', maskinpost()], ['på anslagstavlan', 'publikt/anslag/a1', anslag()], ['någon annans nummer', 'kontakt/uid-volg', kont()]])
+    await nekas(satt(p, FB_ADMIN, d), 'Facebook-konto med administratörens adress skriver ' + vad);
+  for (const p of ['members/medlem,ett@example,com', 'atkomst/uid-volg', 'kontakt/uid-volg', 'ansokan/uid-sokg', 'pist/yta', 'pist/strack', 'publikt/strack', 'publikt/maskin/pb100', 'publikt/snotemp/4', 'pist/konton/uid-pb100'])
+    await nekas(tabort(p, FB_ADMIN), 'Facebook-konto med administratörens adress tar bort /' + p);
+  // Samma konto med Google och samma adress är administratören, som förut.
+  await far(las('members', ADMIN), 'administratören läser medlemslistan med Google');
+  await far(las('kontakt', ADMIN), 'och numren');
+  assert.equal(Object.keys((await las('members', 'owner')).val).length, 3);
+});
+
+test('roller: mobilnumret skrivs bara av en själv, läses bara av en själv och administratörerna', async () => {
+  await saAtkomst();
+  const alla = [...VOLONTARER, ...NYA_MEDLEMMAR, ['en medlem via /members', MEDLEM, 'uid-medlem'], ['en administratör', ADMIN, 'uid-admin']];
+  for (const [vem, tok, uid] of alla) {
+    const k = (await far(satt('kontakt/' + uid, tok, kont()), vem + ' sparar sitt nummer')).val;
+    assert.ok(Math.abs(k.ts - Date.now()) < 60000, 'numret har molnets klocka');
+    await far(las('kontakt/' + uid, tok), vem + ' läser sitt nummer');
+  }
+  for (const t of ['0701234567', '+46701234567', '0510-123 45', '(0510) 123 45', '070-123 45 67', '123456', '+' + '1'.repeat(19)]) await far(satt('kontakt/uid-volg', VOL_G, kont({ tel: t })), 'numret ' + t);
+  for (const t of ['12345', '1'.repeat(21), 'ring mig', '070-1234567 hemma', '0701234567<b>', '++46701234567', '070/1234567', '', 701234567, ['0701234567']]) await nekas(satt('kontakt/uid-volg', VOL_G, kont({ tel: t })), 'numret ' + JSON.stringify(t));
+  for (const [vad, x] of Object.entries({ 'egen klocka': { ts: NU - 3600e3 }, 'ett namn': { namn: 'Anna' }, 'en anhörigs nummer': { anhorig: '0701234567' }, 'en adress': { epost: 'a@example.com' } })) await nekas(satt('kontakt/uid-volg', VOL_G, kont(x)), vad);
+  await nekas(satt('kontakt/uid-volg', VOL_G, { tel: '0701234567' }), 'utan tid');
+  await nekas(satt('kontakt/uid-volg', VOL_G, '0701234567'), 'bara numret');
+  // Ingen läser eller ändrar någon annans, utom administratören som läser och tar bort.
+  for (const [vem, tok, uid] of alla.filter(a => a[2] !== 'uid-admin' && a[2] !== 'uid-volg')) {
+    await nekas(las('kontakt', tok), vem + ' läser alla nummer');
+    await nekas(las('kontakt/uid-volg', tok), vem + ' läser någon annans nummer');
+    await nekas(satt('kontakt/uid-volg', tok, kont()), vem + ' skriver över någon annans nummer');
+    await nekas(tabort('kontakt/uid-volg', tok), vem + ' tar bort någon annans nummer');
+  }
+  for (const [vem, tok] of [['bryggan', BRYGGAN_L], ['maskinens konto', MASKIN], ['en anonym', ANONYM()], ['en utomstående', UTANFOR], ['en utomstående med Facebook', UTAN_F]]) {
+    await nekas(las('kontakt', tok), vem + ' läser alla nummer');
+    await nekas(las('kontakt/uid-volg', tok), vem + ' läser ett nummer');
+    await nekas(tabort('kontakt/uid-volg', tok), vem + ' tar bort ett nummer');
+  }
+  assert.equal(Object.keys((await far(las('kontakt', ADMIN), 'administratören läser numren')).val).length, alla.length);
+  assert.equal((await far(las('kontakt/uid-volf', ADMIN), 'administratören läser ett nummer')).val.tel, '+46 70-123 45 67');
+  await nekas(satt('kontakt/uid-volf', ADMIN, kont({ tel: '0700000000' })), 'administratören skriver någon annans nummer');
+  await far(tabort('kontakt/uid-volf', ADMIN), 'administratören tar bort ett nummer');
+  await nekas(tabort('kontakt', ADMIN), 'ta bort alla nummer i ett svep');
+  await far(tabort('kontakt/uid-medg', MED_G), 'ta bort sitt eget nummer');
+  // Numret ligger bara här: det öppna /publikt tar inte emot något nummer.
+  await nekas(satt('publikt/kontakt/uid-admin', ADMIN, kont()), 'ett nummer under /publikt');
+});
+
+test('roller: notiserna är öppna för volontärer, med val för larm och bemanning', async () => {
+  await saAtkomst();
+  await far(satt('notis/uid-volg/' + TEL, VOL_G, telefon({ bem: true })), 'volontär: notiser på, larm inte valt');
+  await far(satt('notis/uid-volg/' + TEL + '/larm', VOL_G, true), 'volontären slår på systemlarm');
+  await far(andra('notis/uid-volg/' + TEL, VOL_G, { larm: false, bem: false }), 'och stänger av båda');
+  await far(satt('notis/uid-medlem/' + TEL, MEDLEM, telefon()), 'en medlem via /members anmäler sin telefon som förut, utan de nya fälten');
+  await far(satt('notis/uid-medlem/' + TEL + '/larm', MEDLEM, false), 'och stänger av systemlarmen');
+  await far(satt('notis/uid-medlem/' + TEL + '/prov', MEDLEM, Date.now()), 'provnotisen fungerar som förut');
+  for (const [vad, x] of Object.entries({ 'larm som text': { larm: 'ja' }, 'larm som tal': { larm: 1 }, 'bemanning som text': { bem: 'true' }, 'ett fält till': { roll: 'admin' }, 'ett nummer': { tel: '0701234567' } }))
+    await nekas(satt('notis/uid-volg/' + TEL, VOL_G, telefon(x)), vad);
+  await nekas(satt('notis/uid-volg/' + TEL, VOL_G, { larm: true }), 'bara valet, utan adress');
+  // Bara sina egna, vilken roll man än har.
+  for (const [vem, tok] of [['en annan volontär', VOL_F], ['en medlem via /atkomst', MED_G], ['en medlem via /members', MEDLEM], ['en utomstående', UTANFOR], ['bryggan', BRYGGAN_L], ['en anonym', ANONYM()]]) {
+    await nekas(las('notis/uid-volg', tok), vem + ' läser volontärens anmälan');
+    await nekas(satt('notis/uid-volg/' + TEL + '/larm', tok, true), vem + ' ändrar volontärens val');
+    await nekas(tabort('notis/uid-volg/' + TEL, tok), vem + ' tar bort volontärens telefon');
+    await nekas(las('notis', tok), vem + ' läser alla anmälningar');
+  }
+  await nekas(las('notis', ADMIN), 'en administratör läser alla anmälningar');
+  // Den som tappat sin åtkomst kan ta bort sin telefon, men varken läsa, ändra eller lägga till.
+  await far(satt('notis/uid-volg/andratelefon22', VOL_G, telefon()), 'en telefon till');
+  await far(tabort('atkomst/uid-volg', ADMIN), 'administratören tar bort volontären');
+  await nekas(las('notis/uid-volg', VOL_G), 'läsa sin anmälan utan åtkomst');
+  await nekas(satt('notis/uid-volg/' + TEL + '/larm', VOL_G, true), 'ändra sitt val utan åtkomst');
+  await nekas(satt('notis/uid-volg/tredjetelefon3', VOL_G, telefon()), 'anmäla en telefon utan åtkomst');
+  await far(tabort('notis/uid-volg/' + TEL, VOL_G), 'ta bort en telefon utan åtkomst');
+  await far(tabort('notis/uid-volg', VOL_G), 'ta bort resten utan åtkomst');
+  assert.deepEqual(Object.keys((await las('notis', 'owner')).val), ['uid-medlem']);
+});
+
+test('roller: förare får skriva på anslagstavlan, andra medlemmar inte', async () => {
+  await saAtkomst(); await saMaskiner();
+  await far(andra('pist/konton', ADMIN, { 'uid-medlem': 'pb100', 'uid-medf': 'pb2' }), 'två förare: en via /members och en via /atkomst med Facebook');
+  for (const [vem, tok, id] of [['en förare via /members', MEDLEM, 'f1'], ['en förare via /atkomst', MED_F, 'f2']]) {
+    const a = (await far(satt('publikt/anslag/' + id, tok, anslag()), vem + ' sätter upp ett meddelande')).val;
+    assert.deepEqual(Object.keys(a).sort(), ['fran', 't', 'text', 'till'], 'inget om vem som skrev');
+    await far(satt('publikt/anslag/' + id, tok, anslag({ text: 'Spårat i kväll.' })), vem + ' ändrar det');
+    // Samma kontroll av fälten som för administratörerna.
+    for (const [vad, x] of Object.entries({ 'tom text': { text: '' }, '241 tecken': { text: 'x'.repeat(241) }, 'egen klocka': { t: NU - 3600e3 }, 'ett namn': { namn: 'Kalle' }, 'tas ned innan det visas': { fran: NU, till: NU - 1 } }))
+      await nekas(satt('publikt/anslag/x-' + id, tok, anslag(x)), vem + ': ' + vad);
+    await nekas(satt('publikt/anslag/' + ELAK, tok, anslag()), vem + ': elak nyckel');
+  }
+  // Förare tar ned varandras och administratörens meddelanden: tavlan är gemensam.
+  await far(satt('publikt/anslag/a1', ADMIN, anslag()), 'administratören sätter upp ett');
+  await far(tabort('publikt/anslag/a1', MEDLEM), 'en förare tar ned administratörens');
+  await far(tabort('publikt/anslag/f2', MEDLEM), 'och en annan förares');
+  await nekas(tabort('publikt/anslag', MEDLEM), 'ta bort hela tavlan i ett svep');
+  // Inte den som inte får mäta, inte en volontär, inte maskinens lösenordskonto.
+  await far(satt('pist/konton/uid-volg', ADMIN, 'pb100'), 'en volontär inlagd som förare av misstag');
+  for (const [vem, tok] of [['en medlem som inte får mäta', ANNAN], ['en medlem via /atkomst som inte får mäta', MED_G], ['en volontär som står under maskinen', VOL_G], ['maskinens lösenordskonto', MASKIN], ['ett okänt lösenordskonto', OKANT], ['en utomstående', UTANFOR], ['bryggan', BRYGGAN_L], ['en anonym', ANONYM()]]) {
+    await nekas(satt('publikt/anslag/n1', tok, anslag()), vem + ' sätter upp ett meddelande');
+    await nekas(satt('publikt/anslag/f1/text', tok, 'kapat'), vem + ' ändrar ett meddelande');
+    await nekas(tabort('publikt/anslag/f1', tok), vem + ' tar ned ett meddelande');
+  }
+  // Maskinen avstängd, eller föraren borttagen ur snögruppen: då är det slut.
+  await far(satt('pist/maskiner/pb2/aktiv', ADMIN, false), 'administratören stänger av den andra maskinen');
+  await nekas(satt('publikt/anslag/f3', MED_F, anslag()), 'förare på en avstängd maskin sätter upp ett meddelande');
+  await far(tabort('members/medlem,ett@example,com', ADMIN), 'föraren tas bort ur medlemslistan');
+  await nekas(satt('publikt/anslag/f4', MEDLEM, anslag()), 'borttagen förare sätter upp ett meddelande');
+  await nekas(tabort('publikt/anslag/f1', MEDLEM), 'borttagen förare tar ned ett meddelande');
+  assert.deepEqual(Object.keys((await las('publikt/anslag', null)).val), ['f1']);
+});
+
+test('roller: funktionernas egna lägen går inte att nå utifrån, inte ens för en administratör', async () => {
+  await saAtkomst();
+  await far(andra('', 'owner', { 'ansokanlage/sedd/uid-sokg': NU, 'rensningslage/ts': NU }), 'så in');
+  for (const [vem, tok] of [['utan inloggning', null], ['en anonym', ANONYM()], ['en utomstående', UTANFOR], ['en volontär', VOL_F], ['en medlem via /atkomst', MED_G], ['en medlem via /members', MEDLEM], ['en administratör', ADMIN], ['bryggan', BRYGGAN_L], ['maskinens konto', MASKIN]])
+    for (const p of ['ansokanlage', 'ansokanlage/sedd/uid-sokg', 'rensningslage', 'rensningslage/ts']) {
+      await nekas(las(p, tok), vem + ' läser /' + p);
+      await nekas(satt(p, tok, 1), vem + ' skriver /' + p);
+      await nekas(tabort(p, tok), vem + ' tar bort /' + p);
+    }
+});
+
+test('roller: dagens medlemmar, bryggan och maskinen märker ingenting', async () => {
+  // Ingen rad i /atkomst alls: allt en medlem via /members gör i dag går som förut.
+  await saMaskiner();
+  await far(satt('larmlage/aktiva/enhet-SGC400-3', 'owner', ettLarm()), 'så in ett larm');
+  for (const p of DRIFT) await far(las(p, MEDLEM), 'medlem läser /' + p);
+  await far(las('members/medlem,ett@example,com', MEDLEM), 'medlem läser sin egen rad');
+  await far(satt('damm/avlas/a1', MEDLEM, avlas('uid-medlem')), 'medlem läser av');
+  await far(satt('damm/kalib/k1', MEDLEM, kalib('uid-medlem')), 'medlem mäter');
+  await far(satt('pist/kontroll/p1', MEDLEM, kpunkt('uid-medlem')), 'medlem sparar en kontrollpunkt');
+  await far(satt('larmlage/aktiva/enhet-SGC400-3/kvitt', MEDLEM, { uid: 'uid-medlem', namn: 'Medlem', ts: Date.now() }), 'medlem kvitterar');
+  await far(satt('notis/uid-medlem/' + TEL, MEDLEM, telefon()), 'medlem anmäler sin telefon');
+  await far(tabort('notis/uid-medlem/' + TEL, MEDLEM), 'och tar bort den');
+  await far(las('members', ADMIN), 'administratören läser medlemslistan');
+  await far(satt('members/ny@example,com', ADMIN, { role: 'viewer', name: 'Ny' }), 'och lägger till en medlem');
+  await far(tabort('damm/avlas/a1', ADMIN), 'och rättar i dammloggen');
+  await far(andra('live', BRYGGAN_L, { 'meta/ts': SV, 'meta/sqlOk': true }), 'bryggan skriver nuläget');
+  await far(andra('hist', BRYGGAN_L, { [slot(Date.now())]: punkt() }), 'bryggan fyller på historiken');
+  await far(andra('vattenTimme', BRYGGAN_L, { '2026120812': 12.5 }), 'bryggan skriver timvattnet');
+  await far(andra('pist', MASKIN, { 'nu/pb100': laget(), 'yta/1,1': ruta(), 'strack/1': { d: 300, n: 5, t: SEK } }), 'maskinen skickar läge och rutor');
+  await far(satt('publikt/maskin/pb100', MASKIN, stalle()), 'maskinen skriver sitt ställe för gästerna');
+  await far(las('pist/yta', MASKIN), 'maskinen läser rutnätet');
 });
