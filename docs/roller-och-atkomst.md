@@ -1,0 +1,319 @@
+# Roller och åtkomst
+
+Vem som får se och göra vad i Snökoll, hur någon kommer in och tas bort, var
+mobilnumren ligger, och i vilken ordning det nya läggs ut. Hör ihop med
+[`anvandarhantering.md`](anvandarhantering.md), som beskriver medlemslistan
+och adresserna.
+
+**Läget 9 december 2026: byggt och provat på datorn, inte utlagt.** Reglerna
+och molnfunktionerna finns på grenen `claude/utb-regler-a76de6`. Appens del
+(inloggning med Facebook, Sök behörighet, Admin, Min profil) byggs för sig.
+Ingenting här gäller i den riktiga appen förrän det lagts ut, se
+"Utläggningen" sist.
+
+Beslutade av Kristian 8 december 2026: volontären som en egen, lägre roll;
+Facebook vid sidan av Google för volontärer och medlemmar; administratörer
+bara med Google; vem som helst får söka behörighet; mobilnumret är frivilligt
+och bara det egna; larmen är ett val per person; rensning efter tolv månader
+utan användning.
+
+## Rollerna
+
+| Roll | Loggar in med | Står i | Ser | Får göra |
+|---|---|---|---|---|
+| Gäst | ingenting | — | den publika sidan, skidspar.pettersson.app | — |
+| Sökande | Google eller Facebook | `/ansokan` | bara sin egen ansökan | skicka, ändra och ta tillbaka sin ansökan |
+| **Volontär** | Google eller Facebook | `/atkomst`, roll `volontar` | driftdatan, larmlistan, körfönstret, dammen, snödjupet | **ingenting som ändrar**: bara sitt eget nummer, sina egna notiser, och lämna |
+| Medlem (snögruppen) | Google eller Facebook | `/members` (som i dag) eller `/atkomst`, roll `medlem` | som volontären | dammens avläsningar och mätningar, kvittera larm, kontrollpunkter med pucken |
+| Förare | som medlem | dessutom `/pist/konton` | som medlem | mäta med pistmaskinen, snötemperatur, spårning, **anslagstavlan** |
+| Administratör | **bara Google** | `/members`, roll `admin` | allt, också ansökningar och mobilnummer | släppa in och ta bort folk, maskinen och förarna, rätta andras rader |
+
+Det som är nytt mot förut:
+
+- **Volontären** är dagens medlem minus allt som skriver. Hen ser samma
+  siffror och samma larmlista, men det finns ingen knapp som ändrar något, och
+  reglerna i databasen säger nej även om någon skulle försöka utan knapp.
+- **En medlem kan stå på två ställen.** Dagens medlemmar står kvar i
+  medlemslistan (`/members`, på e-postadressen) och märker ingenting. Nya
+  medlemmar som godkänns ur en ansökan hamnar i `/atkomst`, på kontots id, och
+  får precis samma rätt. Det behövs för Facebook: ett Facebook-konto kan sakna
+  e-postadress, och Firebase räknar inte adressen från Facebook som bekräftad.
+- **Administratörer finns bara i medlemslistan och loggar bara in med
+  Google.** Det går inte att bli administratör via `/atkomst`, och ett
+  Facebook-konto blir aldrig administratör, vilken adress det än har. Den som
+  ska bli administratör och har loggat in med Facebook loggar i stället in med
+  Google och läggs in i medlemslistan som förut.
+- **Förare får skriva på anslagstavlan** (den som gästerna ser), inte bara
+  administratörer.
+
+Maskinens eget konto och bryggans konto är oförändrade. De loggar in med
+lösenord och når ingenting av det nya.
+
+### Vem läser vad
+
+| Gren i databasen | Vad | Läser |
+|---|---|---|
+| `/publikt` | det gästerna ser | **alla, utan inloggning. Det enda.** |
+| `/live`, `/hist`, `/vattenTimme`, `/larmlage`, `/damm`, `/pist/…` | driftdatan | volontärer, medlemmar, administratörer |
+| `/members` | medlemslistan med namn och adresser | administratörer; en medlem sin egen rad |
+| `/atkomst` | vilka konton som släppts in, med namn och roll | administratörer; var och en sin egen rad |
+| `/ansokan` | ansökningarna | administratörer; var och en sin egen |
+| `/kontakt` | mobilnumren | administratörer; var och en sitt eget |
+| `/notis` | telefonernas notisadresser och val | bara kontot självt |
+| `/ansokanlage`, `/rensningslage` | molnfunktionernas egna anteckningar | ingen |
+
+## Så går en ansökan till
+
+1. Någon öppnar snow.pettersson.app och loggar in med Google eller Facebook.
+   Den som inte har åtkomst ser knappen **Sök behörighet**.
+2. Hen fyller i namn, en rad om vem hen är, och om det gäller volontär eller
+   snögruppen. Ansökan sparas under `/ansokan/{kontots id}`. Var och en kan
+   bara skriva sin egen, och bara med Google eller Facebook (aldrig anonymt).
+3. Inom fem minuter får administratörerna en notis: **"Anna Andersson söker
+   behörighet"**. Ett tryck öppnar appen på ansökningarna. Notisen går till de
+   administratörer som har notiser påslagna, också om de stängt av
+   systemlarmen.
+4. Administratören väljer **Godkänn som volontär**, **Godkänn som medlem**
+   eller **Avslå**. Ett godkännande skriver en rad under `/atkomst` (roll,
+   namn, när, hur personen loggade in, och vilken administratör som
+   godkände) och tar bort ansökan. Ett avslag tar bara bort ansökan.
+5. Den som godkänts kommer in av sig själv: appen ser att raden finns.
+
+**Namnet, texten och adressen i en ansökan är personens egna uppgifter.**
+Ingenting av det är kontrollerat, och vem som helst med ett Google- eller
+Facebook-konto kan skicka en. Godkänn bara den du vet vem det är. Det är
+administratörerna som har koll på vilka som släpps in (Kristians beslut).
+
+Spärrar mot onödiga plingar: en ansökan ger en notis, också om den ändras.
+Samma konto ger högst en notis per dygn, också om ansökan tas bort och
+skrivs på nytt. Sammanlagt går högst tolv notiser om ansökningar per dygn;
+kommer det fler står de kvar i appen utan att plinga. Flera ansökningar
+samtidigt blir en notis ("3 söker behörighet").
+
+### Byta roll
+
+En volontär som ska bli medlem: administratören ändrar rollen i vyn Åtkomst
+(raden under `/atkomst` skrivs om). En medlem som bara ska vara volontär:
+samma sak åt andra hållet. Det gäller direkt.
+
+## Ta bort någon
+
+- **Volontär, eller medlem som står i `/atkomst`:** Admin → Åtkomst → Ta
+  bort. Raden under `/atkomst` tas bort, och det gäller direkt: reglerna
+  prövas vid varje läsning, och en öppen app tappar sin koppling.
+  Ta bort numret under `/kontakt` samtidigt (administratören får det).
+- **Medlem som står i medlemslistan:** som förut, i vyn Medlemmar.
+- **Förare:** står kontot dessutom under maskinen (`/pist/konton`) ligger
+  den raden kvar, men den ger ingenting utan åtkomst. Ta bort den också för
+  ordningens skull.
+- **Lämna själv:** var och en kan ta bort sin egen rad under `/atkomst`, sitt
+  nummer, sin ansökan och sina notiser (Min profil → Ta bort mina uppgifter).
+  Ingen kan ändra sin egen rad, bara ta bort den.
+
+Det som blir kvar efter en borttagning:
+
+- Telefonens notisadress under `/notis` kan ligga kvar. Den används inte:
+  funktionerna skickar bara till den som har åtkomst just då. Den som tappat
+  sin åtkomst kan själv ta bort den, och rensningen tar den till slut.
+- Inloggningskontot hos Firebase (Authentication → Users) finns kvar tills
+  personen själv tar bort det i appen eller en administratör tar bort det i
+  konsolen. Ett konto utan åtkomst kan inte läsa något.
+- Namnet vid dammavläsningar, kvitterade larm och kontrollpunkter står kvar:
+  det är loggen över vad som gjorts.
+
+Stegen för hand i Firebase-konsolen, om appen inte går att nå: Realtime
+Database → Data → `atkomst` → ta bort raden med kontots id. Kontots id står
+under Authentication → Users, kolumnen User UID. Att lägga till för hand går
+också: `roll` (`volontar` eller `medlem`), `namn`, `sedan` (tid i
+millisekunder), `via` (`google.com` eller `facebook.com`) och `av`.
+
+## Mobilnumren
+
+- **Frivilligt, och bara det egna numret.** Ingen anhörigs.
+- Ligger under `/kontakt/{kontots id}`: numret och när det sparades. Inte i
+  medlemslistan, inte under `/atkomst`, aldrig under `/publikt`, aldrig i en
+  notistext, aldrig i loggar och aldrig i appens fil.
+- **Läses av personen själv och av administratörerna.** Ingen annan: inte
+  medlemmar, inte volontärer, inte förare.
+- Skrivs bara av personen själv, och bara av den som har åtkomst. En
+  administratör kan ta bort ett nummer men inte skriva eller ändra någon
+  annans.
+- Tas bort av personen själv (Min profil → Ta bort mitt nummer), av en
+  administratör, eller av rensningen.
+
+## Notiserna och larmen
+
+Varje telefon som slagit på notiser har en rad under `/notis`. Där finns två
+val, som personen själv sätter under Min profil:
+
+- **Systemlarm** (`larm`): på för medlemmar och administratörer tills de
+  stänger av det, **av för volontärer** tills de slår på det. Ingen som fick
+  larm före 8 december tappar dem när detta läggs ut: den som inte gjort
+  något val räknas som förut.
+- **Bemanning** (`bem`): förberett för bemanningsnotiserna, som inte är
+  byggda än. Fältet sparas men används inte av någon funktion.
+
+Det ändrar beslutet från 26 november att alla medlemmar får alla larm:
+larmen är nu ett val per person och telefon.
+
+Provnotisen går till den egna telefonen oavsett valet. Notisen om en
+ansökan går till administratörernas telefoner oavsett valet för systemlarm.
+
+## Rensningen
+
+En molnfunktion (`rensning`) körs klockan 04 den första i varje månad. Den
+tittar på när varje konto senast **använde appen** (när inloggningen senast
+förnyades, enligt Firebase; en installerad app förnyar den varje gång den
+öppnas). Har det gått mer än tolv månader:
+
+| Konto | Tas bort | Rörs inte |
+|---|---|---|
+| Volontär | numret, åtkomsten, notisadresserna, en ansökan som ligger kvar | — |
+| Sökande som aldrig släpptes in | ansökan (och nummer och notisadress om de finns) | — |
+| Medlem via `/atkomst` | numret | åtkomsten, notiserna |
+| Medlem eller administratör i medlemslistan | numret | medlemslistan, åtkomsten, notiserna |
+
+Samma sak gäller ett konto som inte längre finns hos inloggningen.
+
+Rensningen är försiktig:
+
+- Går det inte att avgöra när ett konto användes rörs det inte.
+- Svarar inte Google den natten tas ingenting bort; nästa försök är nästa
+  månad.
+- Saknas misstänkt många konton på en gång (fler än tre och mer än hälften)
+  avbryts rensningen utan att ta bort något, och det står som fel i loggen.
+- Medlemslistan rörs aldrig.
+- Inloggningskontot hos Firebase tas inte bort av rensningen (se "Kvar att
+  bestämma").
+
+I funktionens logg och under `/rensningslage` står bara antal: hur många
+konton som gicks igenom och hur många nummer, åtkomster, notisadresser och
+ansökningar som togs bort. Aldrig namn, adresser eller nummer.
+
+Första gången någon kan beröras är hösten 2027: appen fick inloggning 16
+november 2026, så inget konto är tolv månader gammalt före det.
+
+## Molnfunktionerna
+
+| Funktion | Går | Gör |
+|---|---|---|
+| `vakt` | varje minut | larmen, som förut. Nytt: vilka som får dem (se ovan) |
+| `gastvakt` | var femte minut | gästernas notiser. Oförändrad |
+| `ansokanvakt` | var femte minut | notisen om en ny ansökan |
+| `rensning` | 04:00 den 1:a varje månad | rensningen |
+
+Logiken står för sig i `functions/atkomst.js` (roller och mottagare),
+`functions/ansokan.js` och `functions/rensning.js`, utan Firebase, med prov
+(`npm test` i `functions/`). `functions/index.js` är bara kopplingen, och
+`functions/index.test.js` provar den med en låtsas-Firebase.
+
+`ansokanvakt` går på klocka som de andra vakterna och inte på en händelse i
+databasen. Då behövs inga nya tjänster eller roller i projektet, och en
+notis som inte gått fram provas igen av sig själv (i upp till sex timmar).
+
+Inga funktioner styr något, och ingen av dem har en väg till anläggningen.
+
+## Utläggningen: ordningen, och vad Kristian gör själv
+
+**Inget av detta är utlagt.** Ordningen är viktig: reglerna först, sedan
+funktionerna, sedan appen. Varje steg fungerar med det som redan ligger ute,
+så det går att stanna efter vilket steg som helst.
+
+### Före
+
+1. Grenarna slås ihop och gås igenom (den sista sessionen gör det, Kristian
+   läser).
+2. Alla prov, från repots rot (se `CLAUDE.md`, "Mönster efter
+   kodgranskningen"):
+
+       node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs test/notis.test.mjs
+       firebase emulators:exec --only database --project demo-snokoll "node --test test/regler.test.mjs"
+       cd functions; npm test
+       powershell -ExecutionPolicy Bypass -File bridge\brygga.ps1 -Sjalvtest
+
+### Steg 1: reglerna
+
+    firebase deploy --only database
+
+De nya reglerna släpper in precis dem som de gamla gjorde, plus dem som
+står under `/atkomst`, och där står ingen än. Dagens app, bryggan och
+maskinen märker ingenting.
+
+Kontrollera efteråt: att bryggan fortfarande hörs ("Live" i appen), att
+inloggningen fungerar, och utifrån att `/live` ger 401 utan inloggning och
+att `/publikt` går att läsa.
+
+### Steg 2: funktionerna
+
+    firebase deploy --only functions
+
+Två nya funktioner skapas: `ansokanvakt` och `rensning`. `vakt` får det nya
+urvalet av mottagare. **Inga nya roller behövs** för funktionernas konto
+(`726097160825-compute@…`): de nya funktionerna använder samma tre saker som
+`vakt` redan gör (läsa och skriva i databasen, slå upp konton, skicka med
+FCM). Rensningen tar bara bort i databasen, inte inloggningskonton.
+
+Kontrollera efteråt:
+
+- Firebase-konsolen → Functions: fyra funktioner, och `ansokanvakt` har en
+  första körning utan fel inom fem minuter.
+- **En provnotis från appen kommer fram** (Larm → Skicka en provnotis). Det
+  visar att larmvakten hittar mottagarna med den nya koden.
+- `rensning` körs först den 1:a nästa månad. Den som vill se den gå kan
+  starta den för hand i Google Cloud → Cloud Scheduler → Kör nu. Det är
+  ofarligt: inget konto är tolv månader gammalt.
+
+Skulle `vakt` krångla efter utläggningen: lägg ut den förra versionen igen
+(`git checkout` på commiten före, `firebase deploy --only functions`).
+Reglerna behöver inte backas för det.
+
+### Steg 3: appen
+
+    firebase deploy --only hosting
+
+Med `FACEBOOK_PA = false` i appen syns ingen Facebook-knapp, så det här
+steget väntar inte på Meta. Prova: logga in som vanligt; logga in med ett
+Google-konto som inte är medlem och skicka en ansökan; se att notisen kommer
+till en administratör och att trycket öppnar ansökningarna; godkänn som
+volontär och se att kontot kommer in och att inga knappar som skriver syns.
+
+### Steg 4, när Meta-appen finns: Facebook
+
+Det här kan bara Kristian göra, och inget av det görs i repot:
+
+1. Meta-appen enligt `docs/meta-app-facebook.md` (instruktionen från 8
+   december).
+2. Firebase-konsolen → Authentication → Sign-in method → Facebook: på, med
+   app-id och apphemlighet från Meta. Hemligheten skrivs bara där.
+3. `FACEBOOK_PA = true` i appen, och en ny utläggning av appen.
+
+Reglerna och funktionerna är redan förberedda för Facebook och behöver inte
+läggas ut igen.
+
+### Kvar att bestämma (Kristian)
+
+- **Inloggningskontot efter tolv månader.** Rensningen tar bort det som
+  ligger i databasen, men kontot hos Firebase (namn och adress från Google
+  eller Facebook) ligger kvar tills personen eller en administratör tar bort
+  det. Ska rensningen ta bort det också behöver funktionernas konto en
+  starkare roll (Firebase Authentication Admin i stället för Viewer).
+  Integritetstexten ska säga det som faktiskt görs.
+- **Notis till den som godkänts** finns inte: appen öppnas av sig själv när
+  raden finns, men ingen pling går till den sökande.
+- **Bemanningen** (listor, anmälan, notiserna) byggs när den är beskriven.
+  Bara fältet `bem` är förberett.
+
+## Prov
+
+- Reglerna: `test/regler.test.mjs`, avsnittet "Roller och åtkomst", i
+  emulatorn. Varje roll för sig: utan inloggning, anonym, inloggad utan
+  åtkomst (Google och Facebook), sökande, volontär (Google, Facebook och
+  Facebook utan adress), medlem via `/atkomst`, medlem via `/members`,
+  förare, administratör, bryggan och maskinens konto. De gamla proven går
+  igenom oförändrade, utom en rad: provet av anslagstavlan sa att en förare
+  inte får skriva där, och det är just det som ändrats.
+- Varje ny regel är dessutom provad baklänges: regeln försämrades med flit
+  (till exempel "en volontär får skriva i dammloggen"), och proven fälldes.
+- Funktionerna: `npm test` i `functions/`.
+- Inte provat: något av detta mot den riktiga databasen, en riktig
+  Facebook-inloggning, och en riktig notis om en ansökan.
