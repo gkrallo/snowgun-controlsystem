@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snökoll — så hanteras dina uppgifter</title>
+<meta name="description" content="Vilka uppgifter Snökoll sparar om dig, varför, vilka som ser dem och hur du får dem borttagna.">
+<meta name="theme-color" content="#0a111e">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="./kanon-192.png">
+<!--
+  Snökolls text om personuppgifter. Öppen sida, utan inloggning och utan
+  skript: Meta kräver att den går att läsa för vem som helst innan
+  Facebook-inloggningen får slås på, och kontrollerar adressen då och då.
+  Adresserna som står hos Meta:
+    https://snow.pettersson.app/integritet.html          (integritetstexten)
+    https://snow.pettersson.app/integritet.html#radera   (ta bort uppgifter)
+  Byter filen namn eller ankaret id måste det ändras hos Meta samma dag
+  (docs/meta-app-facebook.md).
+
+  Texten ska bara säga det som faktiskt görs. Ändras vad som sparas, vilka
+  som ser det eller hur länge (reglerna, rensningen i functions/, Min profil)
+  ska texten ändras i samma utgåva, och datumet längst ner.
+  Inga namn på personer här: sidan går att läsa utan inloggning.
+
+  Färger och typsnitt är appens (app/index.html, :root och inloggningssidan).
+-->
+<style>
+:root{
+  --bg:#0a111e; --panel-hi:#1a2a42; --border:#ffffff14; --border-hi:#ffffff26;
+  --text:#e9f0fa; --muted:#8ba0bd; --muted2:#8296b5; --accent:#7dd3fc;
+  --shadow:0 10px 30px -12px #000a, 0 2px 8px -4px #0008;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #16304d55, transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, #0e2a3d55, transparent 55%),
+    var(--bg);
+  background-attachment:fixed;
+  color:var(--text); min-height:100vh; -webkit-font-smoothing:antialiased;
+  letter-spacing:.1px; line-height:1.6;
+  /* Långa ord (Integritetsskyddsmyndigheten, e-postadressen) får brytas hellre
+     än att sidan blir bredare än telefonen. */
+  overflow-wrap:anywhere;
+}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.sida{
+  width:min(720px,100%);margin:0 auto;
+  padding:max(28px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));
+}
+
+/* ---------- Huvudet: samma märke som på inloggningssidan ---------- */
+.huvud{text-align:center;margin-bottom:22px}
+.logo{width:64px;height:64px;margin:0 auto 12px;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#1b3a5a,#0c1b2d);border:1px solid var(--border-hi);
+  border-radius:18px;box-shadow:inset 0 1px 0 #ffffff22}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#0c1a2b;border:1px solid var(--border);
+  color:var(--accent);border-radius:999px;padding:4px 11px;font-size:.74rem;text-decoration:none}
+.huvud h1{margin:14px 0 6px;font-size:1.5rem;line-height:1.25;letter-spacing:.3px}
+.huvud p{margin:0;color:var(--muted);font-size:.95rem}
+
+/* ---------- Korten ---------- */
+.kort{
+  background:linear-gradient(180deg,#14233aee,#0e1829ee);
+  border:1px solid var(--border-hi);border-radius:20px;padding:26px 24px;
+  box-shadow:var(--shadow);margin-top:16px;scroll-margin-top:12px;
+}
+/* Den som kommer hit på länken "ta bort uppgifter" ska se direkt var det står. */
+.kort:target{border-color:var(--accent)}
+.kort h2{margin:0 0 4px;font-size:1.22rem;line-height:1.3;letter-spacing:.2px}
+.kort h3{margin:26px 0 6px;font-size:.78rem;font-weight:700;color:var(--accent);
+  text-transform:uppercase;letter-spacing:1px}
+.kort p{margin:8px 0}
+.kort ul,.kort ol{margin:8px 0;padding-left:1.25em}
+.kort li{margin:6px 0}
+.kort li::marker{color:var(--muted2)}
+.tyst{color:var(--muted)}
+
+/* Kort sagt: det viktigaste först, för den som inte läser resten. */
+.kortsagt{background:#0c1a2b;border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin:16px 0 4px}
+.kortsagt b{display:block;font-size:.78rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px}
+.kortsagt ul{margin:4px 0 0}
+
+/* Uppgift för uppgift: rubrik och förklaring under varandra. Ingen tabell,
+   så att inget kan bli bredare än en telefon. */
+dl{margin:8px 0 0}
+dt{font-weight:650;margin-top:14px}
+dd{margin:2px 0 0;color:var(--muted)}
+
+/* Två sätt att ta bort: numrerade rutor. */
+.kort .steg{list-style:none;padding:0;margin:14px 0 6px;counter-reset:steg}
+.steg li{counter-increment:steg;position:relative;margin:10px 0;padding:14px 16px 14px 52px;
+  background:#0c1a2b;border:1px solid var(--border);border-radius:14px}
+.steg li::before{content:counter(steg);position:absolute;left:14px;top:14px;width:28px;height:28px;
+  display:grid;place-items:center;border-radius:50%;background:var(--panel-hi);border:1px solid var(--border-hi);
+  color:var(--accent);font-weight:700;font-size:.9rem}
+.steg li>b{display:block}
+.steg span{display:block;color:var(--muted);margin-top:2px}
+.steg span b{color:var(--text);font-weight:650}
+
+.fot{text-align:center;color:var(--muted2);font-size:.82rem;margin-top:22px;line-height:1.7}
+
+@media (max-width:420px){
+  .kort{padding:22px 18px;border-radius:18px}
+  .huvud h1{font-size:1.34rem}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{
+  body{background:#fff;color:#000}
+  .kort,.kortsagt,.steg li{background:none;box-shadow:none;border-color:#999}
+  dd,.tyst,.huvud p,.steg span,.fot{color:#333}
+  a,.kort h3,.kortsagt b,.pill,.steg li::before{color:#000}
+}
+</style>
+</head>
+<body>
+<div class="sida">
+
+  <header class="huvud">
+    <div class="logo">
+      <!-- Fläktkanonen, samma motiv som appens ikon. -->
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="#7dd3fc" stroke="none" aria-hidden="true"><path d="M9.83 14.70 L4.8 20.9M9.83 14.70 L14.4 20.9M4.1 20.9H15.1" stroke="#7dd3fc" stroke-width="1" stroke-linecap="round" fill="none"/><circle cx="4.8" cy="20.9" r="1.35"/><circle cx="14.4" cy="20.9" r="1.35"/><path d="M4.18 13.13L12.19 7.71L15.57 14.34L6.47 17.62z"/><circle cx="5.32" cy="15.38" r="2.52"/><ellipse cx="13.62" cy="11.15" rx="1.2" ry="2.98" transform="rotate(-27 13.62 11.15)" fill="#0d1b2d"/><circle cx="15.81" cy="9.62" r="0.72"/><circle cx="16.37" cy="10.20" r="0.67"/><circle cx="17.73" cy="9.06" r="0.72"/><circle cx="17.26" cy="7.35" r="0.58"/><circle cx="19.30" cy="10.23" r="0.58"/><circle cx="19.59" cy="7.06" r="0.53"/><circle cx="20.75" cy="8.93" r="0.50"/><circle cx="21.63" cy="7.20" r="0.46"/></svg>
+    </div>
+    <a class="pill" href="./">snow.pettersson.app</a>
+    <h1>Så hanterar Snökoll dina uppgifter</h1>
+    <p>Snökoll är snögruppens app i Lidköpings Vintersportklubb.<br>Här står vad som sparas om dig, och hur du tar bort det.</p>
+  </header>
+
+  <main>
+
+  <!-- ============ DEL 1: SÅ HANTERAS UPPGIFTERNA ============ -->
+  <section class="kort" id="uppgifter">
+    <h2>Dina uppgifter i Snökoll</h2>
+
+    <div class="kortsagt">
+      <b>Kort sagt</b>
+      <ul>
+        <li>Snökoll sparar ditt namn och din e-postadress från inloggningen, och ditt mobilnummer om du själv fyller i det.</li>
+        <li>Uppgifterna används för att släppa in rätt personer och för att kunna nå dig. De säljs inte och används inte för reklam.</li>
+        <li>Mobilnumret ser bara du och administratörerna.</li>
+        <li>Du kan ta bort dina uppgifter när du vill. <a href="#radera">Så här gör du.</a></li>
+      </ul>
+    </div>
+
+    <h3>Vem som ansvarar</h3>
+    <p>Lidköpings Vintersportklubb, snögruppen. Skriv till <a href="mailto:info@pettersson.app">info@pettersson.app</a> om du undrar över något på den här sidan.</p>
+
+    <h3>Det här sparas om dig</h3>
+    <dl>
+      <dt>Namn och e-postadress</dt>
+      <dd>Kommer från kontot du loggar in med, Google eller Facebook. Med dem följer kontots id och adressen till din profilbild; bilden visas inte i Snökoll. Ditt lösenord får Snökoll aldrig. Det stannar hos Google eller Facebook.</dd>
+
+      <dt>Hur och när du loggat in</dt>
+      <dd>Om du använder Google eller Facebook, när kontot skapades och när du senast använde appen.</dd>
+
+      <dt>Din ansökan och din behörighet</dt>
+      <dd>Det du skriver när du söker behörighet: ditt namn, en rad om vem du är och vad du söker. När du släppts in sparas vilken behörighet du har (volontär, medlem eller administratör), sedan när, och vilken administratör som godkände dig.</dd>
+
+      <dt>Mobilnummer, om du vill</dt>
+      <dd>Frivilligt. Du fyller i det själv under Min profil, och bara ditt eget nummer. Appen fungerar lika bra utan.</dd>
+
+      <dt>Ditt namn vid det du själv för in</dt>
+      <dd>När du läser av vattenmätaren, mäter dammen, mäter en kontrollpunkt eller tar hand om ett larm sparas ditt namn och tiden bredvid, så att de andra ser vem som gjorde det. Vid en kontrollpunkt sparas också platsen där punkten mättes.</dd>
+
+      <dt>Telefonens notisadress</dt>
+      <dd>Om du slår på notiser sparas en teknisk adress som gör att notiserna hittar till just din telefon, tillsammans med ditt namn och vilken webbläsare telefonen har. Adressen tas bort när du stänger av notiserna eller loggar ut.</dd>
+    </dl>
+    <p>Kör du pistmaskinen med ett pass igång visas maskinens läge för dem som är inloggade, och sträckan den är på visas på gästernas sida. Mätningarna sparas, men inte vem som körde.</p>
+
+    <h3>Det här sparas inte</h3>
+    <p>Snökoll har ingen reklam och ingen besöksstatistik, och inga kakor för sådant. Appen läser inte dina kontakter, och telefonens egen plats skickas aldrig till Snökoll. Dina inställningar i appen sparas i din egen telefon.</p>
+
+    <h3>Varför uppgifterna behövs</h3>
+    <ul>
+      <li>För att bara de som ska ha åtkomst kommer in i appen.</li>
+      <li>För att det ska synas vem som läst av, mätt eller tagit hand om ett larm.</li>
+      <li>För att kunna nå dig under snötillverkning eller ett arrangemang, om något händer eller planerna ändras. Det är det mobilnumret är till för.</li>
+      <li>För att kunna skicka de notiser du själv valt.</li>
+    </ul>
+    <p>Uppgifterna används inte till något annat. Du väljer själv att logga in och att lämna ditt nummer, och du kan ta tillbaka det när du vill genom att ta bort uppgifterna.</p>
+
+    <h3>Vilka som ser vad</h3>
+    <dl>
+      <dt>Mobilnumret</dt>
+      <dd>Du själv och administratörerna. Det visas aldrig för andra och står aldrig i en notis.</dd>
+
+      <dt>E-postadressen, ansökan och listan över konton</dt>
+      <dd>Du själv och administratörerna, som är några få personer i snögruppen.</dd>
+
+      <dt>Ditt namn vid det du fört in</dt>
+      <dd>Alla som är inloggade och har behörighet. Tar du hand om ett larm får de som har larmnotiser påslagna ett besked med ditt namn. Saknar ditt konto ett namn visas e-postadressen i stället.</dd>
+
+      <dt>Ingen utanför Snökoll</dt>
+      <dd>Gästernas sida, skidspar.pettersson.app, visar inga namn och inga uppgifter om personer.</dd>
+    </dl>
+
+    <h3>Hur länge</h3>
+    <p>Tills du själv tar bort dem, eller tolv månader efter att du senast använde appen:</p>
+    <ul>
+      <li><b>Mobilnumret</b> tas bort av sig självt när du inte använt appen på tolv månader.</li>
+      <li><b>Är du volontär</b> tas då också din behörighet, din ansökan och telefonens notisadress bort.</li>
+      <li><b>Är du medlem i snögruppen</b> står du kvar på listan så länge du är med. Listan gås igenom varje höst.</li>
+      <li><b>Inloggningskontot</b> (namn och e-postadress) finns kvar tills du tar bort det eller ber oss göra det.</li>
+      <li><b>Avläsningar och mätningar</b> du fört in sparas så länge de behövs för driften. Ett larm du tagit hand om försvinner när larmet är över.</li>
+    </ul>
+
+    <h3>Var uppgifterna ligger</h3>
+    <p>Hos Google, i tjänsten Firebase.</p>
+    <ul>
+      <li><b>Databasen</b> med behörigheter, mobilnummer, avläsningar och notisadresser ligger i Belgien.</li>
+      <li><b>Inloggningstjänsten</b>, med namn och e-postadress, går inte att välja land för. Google behandlar de uppgifterna i USA.</li>
+      <li><b>Notiserna</b> skickas genom Googles notistjänst, och på en iPhone vidare genom Apples.</li>
+      <li><b>Den du loggar in med</b> får veta att du använt Snökoll. Loggar du in med Facebook är det Meta, med Google är det Google. Snökoll får bara namn, e-postadress och profilbildens adress därifrån, och lägger aldrig ut något i ditt namn.</li>
+    </ul>
+    <p class="tyst">Kartbilder, väderprognos och delar av programmet hämtas från andra tjänster (Esri, Open-Meteo, Cloudflare och Google). De får inga uppgifter om dig från Snökoll, men ser telefonens IP-adress, som alla webbplatser gör.</p>
+
+    <h3>Dina rättigheter</h3>
+    <ul>
+      <li>Du får veta vilka uppgifter som finns om dig. Det mesta ser du under Min profil; skriv till oss om du vill ha allt.</li>
+      <li>Du får fel rättade.</li>
+      <li>Du får dina uppgifter <a href="#radera">borttagna</a>.</li>
+      <li>Tycker du att vi hanterar dina uppgifter fel kan du klaga hos Integritetsskyddsmyndigheten, <a href="https://www.imy.se" rel="noopener">imy.se</a>. Hör gärna av dig till oss först, så rättar vi det.</li>
+    </ul>
+  </section>
+
+  <!-- ============ DEL 2: TA BORT UPPGIFTERNA ============ -->
+  <!-- Ankaret "radera" står i adressen hos Meta. Byt inte namn på det. -->
+  <section class="kort" id="radera">
+    <h2>Ta bort dina uppgifter</h2>
+    <p class="tyst">Det finns två sätt. Båda är gratis, och du behöver inte säga varför.</p>
+
+    <ol class="steg">
+      <li>
+        <b>I appen, under Min profil</b>
+        <span><b>Ta bort mitt nummer</b> tar bara bort mobilnumret.</span>
+        <span><b>Ta bort mina uppgifter och mitt konto</b> tar bort mobilnumret, behörigheten, ansökan, notisadresserna och inloggningskontot. Det gäller direkt och går inte att ångra. Vill du tillbaka får du söka behörighet igen.</span>
+      </li>
+      <li>
+        <b>Skriv till oss</b>
+        <span>Mejla <a href="mailto:info@pettersson.app?subject=Ta%20bort%20mina%20uppgifter%20i%20Sn%C3%B6koll">info@pettersson.app</a> från adressen du loggar in med, eller berätta vilket namn och vilken inloggning du använt. Vi tar bort uppgifterna så snart vi kan, senast inom en månad, och svarar när det är gjort.</span>
+      </li>
+    </ol>
+
+    <h3>Bra att veta</h3>
+    <ul>
+      <li>Står du på snögruppens medlemslista är det en administratör som tar bort dig därifrån. Skriv till oss, så görs det.</li>
+      <li>Avläsningar och mätningar du fört in finns kvar, eftersom de behövs för driften. Vill du att ditt namn tas bort från dem: skriv det i mejlet, så tar vi bort namnet.</li>
+      <li>Har du loggat in med Facebook kan du också ta bort Snökoll i Facebooks inställningar, under Appar och webbplatser. Då kan Snökoll inte längre logga in dig, men uppgifterna hos Snökoll tas bort först när du gjort något av det ovan.</li>
+    </ul>
+  </section>
+
+  </main>
+
+  <footer class="fot">
+    Lidköpings Vintersportklubb, snögruppen · <a href="mailto:info@pettersson.app">info@pettersson.app</a><br>
+    Senast ändrad 8 december 2026 · <a href="./">Till Snökoll</a>
+  </footer>
+
+</div>
+</body>
+</html>
