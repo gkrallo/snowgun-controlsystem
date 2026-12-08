@@ -19,49 +19,44 @@ const { onSchedule } = require('firebase-functions/v2/scheduler');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 const { korning } = require('./vakt.js');
+const { telefoner, hamtaKonton } = require('./atkomst.js');
+const { korningAnsokan } = require('./ansokan.js');
+const { korningRensning } = require('./rensning.js');
 
 admin.initializeApp({ databaseURL: 'https://snoprognos-default-rtdb.europe-west1.firebasedatabase.app' });
 
-// Appens adress. Notisen öppnar larmsidan.
+// Appens adress. Notisen öppnar larmsidan, eller ansökningarna (vy 'admin').
 const APP = 'https://snow.pettersson.app/#larm';
+const APP_ADMIN = 'https://snow.pettersson.app/#admin';
 
-// Vilka som får notiser: den som slagit på det i appen OCH fortfarande står
-// under /members med bekräftad adress. Tas någon bort ur snögruppen slutar
-// notiserna direkt, utan att någon behöver städa i /notis.
-async function mottagare(db, notis) {
-  const members = (await db.ref('members').get()).val() || {};
-  const ut = [];
-  for (const [uid, enheter] of Object.entries(notis || {})) {
-    let ok = false;
-    try {
-      const u = await admin.auth().getUser(uid);
-      ok = !!(u.email && u.emailVerified && members[u.email.toLowerCase().split('.').join(',')]);
-    } catch (e) {
-      // Kontot finns inte längre: ingen notis dit. Alla andra fel (Google
-      // svarar inte just nu) kastas vidare, så att körningen avbryts och
-      // notisen ligger kvar i kön. Förut räknades varje fel som "inte
-      // medlem", och då kunde ett larm gå ut till ingen alls.
-      if (!e || e.code !== 'auth/user-not-found') throw e;
-    }
-    if (!ok) continue;
-    for (const [enhet, n] of Object.entries(enheter || {}))
-      if (n && typeof n.token === 'string') ut.push({ uid, enhet, token: n.token, prov: n.prov });
-  }
-  return ut;
+// Alla telefoner som hör till någon med åtkomst: den som slagit på notiser i
+// appen OCH fortfarande står under /members med bekräftad adress, eller har
+// en rad under /atkomst. Tas någon bort slutar notiserna direkt, utan att
+// någon behöver städa i /notis. Vem som är vad, och vilka telefoner som ska
+// ha systemlarmen (larm), avgörs i atkomst.js. Kontot som inte finns längre
+// får ingenting; alla andra fel kastas vidare, så att körningen avbryts och
+// notisen ligger kvar i kön.
+async function telefonerNu(db, notis) {
+  const [membersS, atkomstS] = await Promise.all([db.ref('members').get(), db.ref('atkomst').get()]);
+  const konton = await hamtaKonton(Object.keys(notis || {}), uid => admin.auth().getUser(uid));
+  return telefoner(notis, konton, membersS.val(), atkomstS.val());
 }
 
 // Bara data, ingen färdig notis: service workern (app/sw.js) visar den
 // själv. Då kan den byta ut en notis med samma tagg och öppna rätt sida, och
-// det behövs inget Firebase-bibliotek i service workern.
+// det behövs inget Firebase-bibliotek i service workern. vy säger vilken vy
+// trycket ska öppna ('larm' eller 'admin'); service workern väljer själv
+// adressen efter den.
 function meddelande(token, s) {
+  const url = s.vy === 'admin' ? APP_ADMIN : APP;
   return {
     token,
-    data: { titel: s.titel, text: s.text || '', tag: s.tag, tyst: s.tyst ? '1' : '0', url: APP },
+    data: { titel: s.titel, text: s.text || '', tag: s.tag, tyst: s.tyst ? '1' : '0', vy: s.vy === 'admin' ? 'admin' : 'larm', url },
     webpush: {
       // Hög prioritet väcker en telefon som sparar ström. En tyst notis om
       // att något gått över behöver inte det.
       headers: { Urgency: s.tyst ? 'normal' : 'high', TTL: '3600' },
-      fcmOptions: { link: APP }
+      fcmOptions: { link: url }
     }
   };
 }
@@ -70,7 +65,9 @@ function meddelande(token, s) {
 // det fanns ingen att skicka till. Är framme falskt provar vakt.js igen nästa
 // minut. Fick några men inte alla dem skickas de inte om: de som fick dem
 // skulle då få samma larm en gång till.
-async function skicka(db, till, notiser) {
+// iLogg säger vad som skrivs i loggen om varje notis: rubriken för larmen,
+// men bara taggen för ansökningarna, där rubriken är ett namn.
+async function skicka(db, till, notiser, iLogg = s => s.titel) {
   const svar = [];
   let ok = 0, tillfalliga = 0;
   if (!till.length || !notiser.length) return { framme: true, svar };
@@ -81,7 +78,7 @@ async function skicka(db, till, notiser) {
     const r = await admin.messaging().sendEach(msgs.slice(i, i + 500));
     // Loggas varje gång: utan det går det inte att se om en notis som inte
     // kom fram stannade hos oss, hos FCM eller i telefonen (26 november).
-    console.log('FCM svarade: ' + r.successCount + ' ok, ' + r.failureCount + ' fel, ' + notiser.map(s => s.titel).join(' / '));
+    console.log('FCM svarade: ' + r.successCount + ' ok, ' + r.failureCount + ' fel, ' + notiser.map(iLogg).join(' / '));
     const bort = {};
     r.responses.forEach((x, j) => {
       if (x.success) { ok++; return; }
@@ -118,22 +115,82 @@ exports.vakt = onSchedule({
       return { live: liveS.val(), lage: lageS.val(), notis: notisS.val() };
     },
     skriv: upd => db.ref().update(upd),
-    mottagare: notis => mottagare(db, notis),
-    skicka: (till, notiser) => skicka(db, till, notiser)
+    // Alla telefoner med åtkomst hämtas, också de som valt bort larmen:
+    // provnotisen nedan ska gå till dem med. Larmen går bara till dem som
+    // ska ha dem (medlemmar tills de stänger av, volontärer om de slagit på).
+    mottagare: notis => telefonerNu(db, notis),
+    skicka: (alla, notiser) => skicka(db, alla.filter(t => t.larm), notiser)
   }, nu);
-  const till = k.till;
+  const till = k.till.filter(t => t.larm);
   if (!k.framme) logger.warn('Notiserna gick inte fram och provas igen nästa minut', { notiser: k.ko.map(s => s.titel) });
 
   // Provnotis: appens knapp sätter prov på sin egen telefon. Den går bara dit.
-  const prov = till.filter(t => Number.isFinite(t.prov));
+  const prov = k.till.filter(t => Number.isFinite(t.prov));
   for (const t of prov) {
-    const { svar } = await skicka(db, [t], [{ tag: 'prov', titel: 'Provnotis från Snökoll', text: 'Larmen kommer fram till den här telefonen.', tyst: false }]);
+    const { svar } = await skicka(db, [t], [{ tag: 'prov', titel: 'Provnotis från Snökoll', text: (t.larm ? 'Larmen' : 'Notiserna') + ' kommer fram till den här telefonen.', tyst: false }]);
     await db.ref('notis/' + t.uid + '/' + t.enhet + '/prov').remove();
     // Senaste provets svar från FCM, så att man kan se om en provnotis som
     // inte kom fram stannade hos FCM eller i telefonen. Ingen adress sparas.
     await db.ref('larmlage/prov').set({ ts: nu, telefon: t.enhet, svar: svar.join(' | ') || 'inget skickat' });
   }
   if (k.ko.length && k.framme) logger.info('Skickade', { notiser: k.ko.map(s => s.titel), telefoner: till.length, omforsok: k.omforsok });
+});
+
+/* ---------- notis till administratörerna när någon söker behörighet ----------
+   En egen funktion, skild från larmvakten: går något fel här ska larmen
+   inte påverkas. Logiken, och spärrarna mot att någon plingar i onödan, står
+   i ansokan.js. Går på klocka som de andra vakterna, och inte på en
+   händelse i databasen: då behövs inga nya tjänster eller roller i
+   projektet, och en notis som inte gått fram provas igen av sig själv. */
+exports.ansokanvakt = onSchedule({
+  schedule: 'every 5 minutes',
+  timeZone: 'Europe/Stockholm',
+  region: 'europe-west1',
+  maxInstances: 1,
+  retryCount: 0,
+  memory: '256MiB',
+  timeoutSeconds: 120
+}, async () => {
+  const db = admin.database();
+  const k = await korningAnsokan({
+    las: async () => {
+      const [ansokanS, lageS] = await Promise.all([db.ref('ansokan').get(), db.ref('ansokanlage').get()]);
+      return { ansokan: ansokanS.val(), lage: lageS.val() };
+    },
+    skriv: upd => db.ref().update(upd),
+    // Administratörernas telefoner, oavsett valet för systemlarm: en ansökan
+    // är inget larm. Notiserna läses först när det finns något att skicka.
+    adminer: async () => (await telefonerNu(db, (await db.ref('notis').get()).val())).filter(t => t.roll === 'admin'),
+    skicka: (till, notiser) => skicka(db, till, notiser, s => s.tag)
+  }, Date.now());
+  // Bara antal i loggen, aldrig namn.
+  if (!k.framme) logger.warn('Notisen om en ansökan gick inte fram och provas igen om fem minuter');
+  else if (k.ko.length) logger.info('Notis om ansökan skickad', { nya: k.r.nya.length, telefoner: k.till.length, omforsok: k.omforsok });
+});
+
+/* ---------- rensningen: tolv månader utan användning ----------
+   Klockan 04 den första i varje månad. Vad som tas bort, och när rensningen
+   avstår, står i rensning.js. Loggen och /rensningslage får bara antal. */
+exports.rensning = onSchedule({
+  schedule: '0 4 1 * *',
+  timeZone: 'Europe/Stockholm',
+  region: 'europe-west1',
+  maxInstances: 1,
+  retryCount: 0,
+  memory: '256MiB',
+  timeoutSeconds: 300
+}, async () => {
+  const db = admin.database();
+  const r = await korningRensning({
+    las: async () => {
+      const [kontakt, atkomst, notis, ansokan, members] = await Promise.all(['kontakt', 'atkomst', 'notis', 'ansokan', 'members'].map(g => db.ref(g).get()));
+      return { kontakt: kontakt.val(), atkomst: atkomst.val(), notis: notis.val(), ansokan: ansokan.val(), members: members.val() };
+    },
+    konton: uids => hamtaKonton(uids, uid => admin.auth().getUser(uid)),
+    skriv: upd => db.ref().update(upd)
+  }, Date.now());
+  if (r.avbruten) logger.error('Rensningen avbröts utan att ta bort något: misstänkt många konton saknas hos inloggningen', r.antal);
+  else logger.info('Rensning efter tolv månader utan användning', r.antal);
 });
 
 /* ---------- notiser till gästerna på den publika sidan ----------

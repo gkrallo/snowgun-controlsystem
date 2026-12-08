@@ -44,6 +44,16 @@ inloggningsrutan. Exempelsiffrorna (som bara visas med `?demo`) står i sidans k
 läsbara utan inloggning — de är påhittade, men riktiga värden får aldrig
 läggas i själva filen.
 
+**Roller och åtkomst per konto, 8 december 2026 (byggt, inte utlagt):**
+reglerna och molnfunktionerna har fått en ny, lägre roll (volontär: ser
+driftdatan men ändrar ingenting), åtkomst knuten till kontot i stället för
+e-postadressen (`/atkomst`), ansökningar (`/ansokan`), frivilligt
+mobilnummer (`/kontakt`) och val per telefon för larmen. Volontärer och
+medlemmar får logga in med Google eller Facebook; administratörer bara med
+Google, och de står kvar i medlemslistan som beskrivs här. Allt det nya står
+i [`roller-och-atkomst.md`](roller-och-atkomst.md), också ordningen det ska
+läggas ut i. Det som står nedan om medlemslistan gäller oförändrat.
+
 **Dammens avläsningar, 25 november 2026:** medlemmar får skriva under
 `/damm`. Där sparas avläsningarna av vattenmätaren på påfyllningen
 (`/damm/avlas`) och kalibreringarna med måttband (`/damm/kalib`), som förut
@@ -109,6 +119,17 @@ Tre sorters konton:
 | Administratör (`admin`) | Google | som medlem, plus läsa och ändra medlemslistan, och rätta alla avläsningar |
 | Bryggan | eget konto, e-post och lösenord | skriva `/live` och `/hist`. Ingenting annat, och inte läsa medlemslistan |
 
+Sedan 8 december (inte utlagt än) finns två sorter till, som inte står i
+medlemslistan utan under `/atkomst`, på kontots id:
+
+| Konto | Loggar in med | Får |
+|---|---|---|
+| Volontär (`volontar`) | Google eller Facebook | läsa det en medlem läser. Skriva bara sitt eget nummer och sina egna notiser, och ta bort sig själv |
+| Medlem via `/atkomst` (`medlem`) | Google eller Facebook | som en medlem i medlemslistan |
+
+En administratör är alltid ett Google-konto i medlemslistan. Se
+[`roller-och-atkomst.md`](roller-och-atkomst.md).
+
 Ingen människa får skriva driftdata ur styrsystemet, och ingen får styra
 något — appen har ingen väg tillbaka till anläggningen. Det medlemmar skriver
 under `/damm` är bara det de själva läst av på mätaren och måttbandet.
@@ -171,6 +192,47 @@ Authentication men kan inte läsa något; ta bort det där också om du vill st�
 Varje höst före säsongen: läs igenom `members` och ta bort dem som inte längre
 är med. Listan innehåller namn och e-postadresser — bara administratörer kan
 läsa hela, en medlem ser bara sin egen rad.
+
+## Åtkomst per konto (`/atkomst`), sedan 8 december 2026
+
+Byggt men inte utlagt. Hela beskrivningen står i
+[`roller-och-atkomst.md`](roller-och-atkomst.md); här bara det som skiljer
+mot medlemslistan.
+
+```
+/atkomst
+  Xk3…28 tecken…Qa2   { roll: "volontar", namn: "Anna Andersson", sedan: 1796800000000,
+                        via: "facebook.com", av: "<administratörens id>" }
+```
+
+- **Nyckeln är kontots id** (User UID under Authentication → Users), inte
+  e-postadressen. Ett Facebook-konto kan sakna adress, och adressen från
+  Facebook räknas inte som bekräftad.
+- **Medlemslistan gäller först.** Den som står i `/members` är medlem eller
+  administratör som förut, vad som än står under `/atkomst`.
+- **Raden skrivs av en administratör**, normalt genom att godkänna en
+  ansökan i appen. `av` måste vara den administratör som skriver, så det går
+  att se vem som släppte in vem. Rollen är `volontar` eller `medlem`; `admin`
+  går inte att sätta där.
+- **Kontot självt kan ta bort sin rad** (lämna), men inte ändra den.
+- **Hela listan går inte att ta bort eller byta ut i ett svep**, inte ens för
+  en administratör. En rad i taget.
+- En rad hjälper bara ett konto som loggat in med Google eller Facebook.
+  Anonyma konton (gästernas notiser) och lösenordskonton (bryggan, maskinen)
+  kommer inte in på en rad här.
+
+Gå igenom `/atkomst` varje höst, som medlemslistan. Volontärer som inte
+använt appen på tolv månader tas bort av rensningen; medlemmar står kvar tills
+en administratör tar bort dem.
+
+### Ansökningar (`/ansokan`) och mobilnummer (`/kontakt`)
+
+- En ansökan skrivs av kontot självt, med Google eller Facebook. Bara
+  administratörer läser dem. **Namnet och adressen i en ansökan är personens
+  egna uppgifter och inte kontrollerade** — godkänn bara den du vet vem det är.
+- Mobilnumret är frivilligt och bara det egna. Personen själv och
+  administratörerna läser det, ingen annan. Det ligger bara under
+  `/kontakt`.
 
 ## Inloggning från telefon
 
@@ -265,6 +327,10 @@ regelsimulatorn (Rules → Rules Playground) och bocka av:
 - [ ] Administratör: kan läsa och ändra `/members`.
 - [ ] Bryggkontot: kan skriva `/live`, kan inte läsa `/members`.
 - [ ] En adress med flera punkter (`anna.b.andersson@gmail.com`) fungerar.
+
+Checklistan ovan är från 15 november. Sedan 28 november provas reglerna i
+Firebases emulator (`test/regler.test.mjs`), och rollerna från 8 december
+har ett eget avsnitt där, med varje roll för sig.
 
 Den första administratören läggs in för hand i konsolen (konsolen går förbi
 reglerna). Ta aldrig bort den sista.
