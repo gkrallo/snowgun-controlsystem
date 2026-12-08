@@ -567,6 +567,12 @@ saknades (`pist-panel.html` gav 404). Kör det i den mapp där grenen med
 förslagen är utcheckad, och se att antalet filer i "found … files in
 forslag" stämmer.
 
+Senast utlagt 8 december 15:35, från `claude/forarpanel` efter
+sammanslagningen med telefonens GPS som reserv: förslag 6 med GPS-reserven
+och förslag 7. Kontrollerat utifrån: roten leder till startsidan, sidorna
+är samma filer som i repot, och konsolen är tom. Länken gäller till
+7 januari.
+
 Nya förslag läggs i `forslag/`, aldrig i `app/`. Märket "Prototyp ·
 påhittad data" ska synas på alla skärmstorlekar.
 
