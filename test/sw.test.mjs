@@ -169,6 +169,18 @@ test('S3: under app/ ligger bara Snökoll', () => {
   assert.equal(JSON.parse(las('firebase.forslag.json')).hosting.public, 'forslag');
 });
 
+// Förhandslänken utan /forslag.html gav "Page Not Found" (8 december):
+// forslag/ har ingen index.html. Roten ska leda till startsidan, och
+// tillfälligt (302), så att webbläsarna inte minns den för alltid.
+test('förhandslänkens rot leder till startsidan för förslagen', () => {
+  const h = JSON.parse(las('firebase.forslag.json')).hosting;
+  const r = (h.redirects || []).find(x => x.source === '/');
+  assert.ok(r, 'ingen omdirigering från /');
+  assert.equal(r.destination, '/forslag.html');
+  assert.equal(r.type, 302);
+  assert.ok(fs.existsSync(new URL('forslag/forslag.html', rot)));
+});
+
 test('S3: förslagen går inte att förväxla med Snökoll', () => {
   for (const m of ['forslag/pist-manifest.json', 'forslag/pist-mobil-manifest.json']) {
     const j = JSON.parse(las(m));

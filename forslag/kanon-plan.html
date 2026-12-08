@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Förslag 7 — kanonplaneringen</title>
+<meta name="theme-color" content="#050a13">
+<meta name="robots" content="noindex">
+<link rel="icon" href="./kanon-192.png">
+<!--
+  FÖRSLAG 7 — KANONPLANERINGEN (8 december 2026)
+
+  Kristian, 8 december: snart startar kanonerna igen. Det vore bra att få
+  förslag på var kanonerna ska stå vid de kritiska punkterna, och att kunna
+  orientera sig vid brunnen. Högen vid brunn 5 (kanon 8, siktad mot brunn 4)
+  är ett bra mått på hur en fläktkanon sprider snön.
+
+  Så här är det tänkt:
+  1. De kritiska punkterna är sträckorna där snön är tunnare än 40 cm.
+     Varje sådan svacka får ett behov: hur mycket snö som saknas upp till
+     40 cm, eller upp till målet 70 cm (valet "Fyll till").
+  2. Kastbilden är högen vid brunn 5, uppmätt med pucken 27 november: hur
+     snön fördelade sig längs kastet, och en klocka tvärs över som ger samma
+     största djup. Den läggs vid varje brunn i alla riktningar, och den
+     brunn och riktning väljs där mest snö landar i svackan, eller så nära
+     att bladet når (bäst inom 25 m, Kristians tumregel för schaktning).
+  3. Vattnet räknas ur behovet: högen vid brunn 5 gav 1,42 m³ snö på
+     spåret per m³ vatten. Timmarna räknas ur natten och en gissad tabell
+     för fläktens flöde.
+  4. Vid brunnen: vilket håll kanonen ska sikta, hur mycket mot vinden
+     (sidodriften som i Snöprognos), var högen blir och vilken kanon som
+     ska flyttas dit.
+
+  Allt som rör sig är PÅHITTAT: snödjupet (samma påhittade snö som i
+  förslag 6), natten, vinden och var kanonerna står. Riktigt är spåret och
+  brunnarna, flygbilden, djupets steg och färger, och högen vid brunn 5.
+  Sidan skriver ingenting till Firebase och loggar inte in. Den bara
+  föreslår: kanonerna flyttas och ställs in för hand, och styrsystemet rörs
+  aldrig.
+-->
+<!-- Samma fil och kontrollsumma som Snökolls 3D-vy och förslag 6. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css"
+  integrity="sha512-qN/uDg9bS3IAldWq4lswyC+9ZSoShtfyNDp+FaJhdtXJqdgubHA+s4nB8BajW0m90Y0+RBGbqu2anzbxiQYdHA==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"
+  integrity="sha512-dXgoFR02YHJ9Fa29P3D/1umNaZ0EXS2N0w29Lm3b/1BK8UDLMdLWDFwuujIyJJdU27/PLuk3dmS1V9NO8ABX1A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap">
+<style>
+/* Mörkt som förarpanelen: sidan används ute på kvällen, vid brunnarna. */
+:root{
+  --bg:#050a13; --glas:#08111ee6; --kant:#ffffff1a; --kant2:#ffffff2e;
+  --text:#eef4fc; --muted:#9db0c9; --muted2:#8296b5;
+  --acc:#67e8f9; --acc2:#0e7490;
+  --num:"Barlow Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --panelh:46vh;
+  --spalt:380px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{font-family:Barlow,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none;overflow:hidden}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+#app{position:fixed;inset:0}
+#karta{position:absolute;inset:0;background:#070d18}
+
+/* ---------- överst: namnet, provet och knapparna ---------- */
+#topp{position:absolute;left:0;right:0;top:0;z-index:7;display:flex;align-items:center;gap:8px;pointer-events:none;
+  padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));
+  background:linear-gradient(180deg,#050a13f0 0,#050a13a0 60%,#050a1300)}
+#topp>*{pointer-events:auto}
+#topp h1{margin:0;font-size:1.12rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#topp h1 small{display:block;font-size:.72rem;font-weight:700;color:#fde68a;letter-spacing:.5px}
+.ikon{width:44px;height:44px;border-radius:14px;border:1px solid var(--kant2);background:#0b1526e0;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;padding:0}
+#hela{margin-left:auto}
+
+/* Provet: bara för prototypen. */
+#prov{position:absolute;z-index:6;left:calc(10px + env(safe-area-inset-left));top:calc(60px + env(safe-area-inset-top));
+  display:flex;flex-wrap:wrap;gap:4px;padding:3px;border-radius:12px;background:#2a1f05d9;border:1px solid #fbbf2455;max-width:calc(100vw - 20px)}
+#prov span{height:30px;display:flex;align-items:center;color:#fde68a;font-size:.64rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase;padding:0 6px}
+#prov button{height:30px;border-radius:8px;border:1px solid #ffffff22;background:#0f1d31;font-weight:700;font-size:.76rem;padding:0 9px;cursor:pointer;white-space:nowrap}
+
+/* ---------- panelen: listan med förslag, eller ett förslag vid brunnen ---------- */
+#panel{position:absolute;z-index:5;left:0;right:0;bottom:0;height:var(--panelh);display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#08111ef2 0,#050a13fa 50px);border-top:1px solid var(--kant);border-radius:22px 22px 0 0;
+  box-shadow:0 -18px 40px -18px #000;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#panelin{flex:1;overflow:auto;padding:12px calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  -webkit-user-select:text;user-select:text}
+.valrad{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;align-items:center;border:1px solid var(--kant2);border-radius:13px;overflow:hidden;background:#0b1526}
+.seg span{font-size:.78rem;font-weight:700;color:var(--muted);padding:0 4px 0 10px;white-space:nowrap}
+.seg button{height:40px;border:0;background:none;padding:0 12px;font-weight:700;font-size:.9rem;cursor:pointer;white-space:nowrap}
+.seg button.pa{background:var(--acc2);color:#ecfeff}
+.sammanf{margin:10px 2px 8px;color:#c7d4e6;font-size:.9rem;line-height:1.45}
+.sammanf b{color:var(--text)}
+.sammanf .varn{color:#fde68a}
+.lista{display:flex;flex-direction:column;gap:8px}
+.fkort{display:grid;grid-template-columns:34px minmax(0,1fr) 14px;gap:10px;align-items:start;text-align:left;width:100%;cursor:pointer;
+  padding:11px 10px 11px 11px;border-radius:16px;border:1px solid var(--kant2);background:#0f1c2f}
+.fkort:active{transform:scale(.99)}
+.nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--num);font-weight:700;font-size:1.05rem;
+  background:#b91c1c;color:#fff;border:2px solid #fecaca}
+.nr.gra{background:#334155;border-color:#94a3b8}
+.fkort b{display:block;font-size:1rem;line-height:1.25}
+.fkort small{display:block;color:var(--muted);font-size:.84rem;margin-top:2px;line-height:1.35}
+.fkort em{display:block;font-style:normal;color:#e0f2fe;font-weight:600;font-size:.92rem;margin-top:6px;line-height:1.35}
+.fkort .pil{color:var(--muted);font-size:1.3rem;line-height:1;align-self:center}
+.ovriga{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.ovrig{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border-radius:14px;border:1px dashed var(--kant2);color:var(--muted);font-size:.88rem;line-height:1.4}
+.ovrig b{color:var(--text);font-weight:600}
+.tips{font-size:.84rem;color:var(--muted);margin:12px 2px 0;line-height:1.5}
+
+/* Vid brunnen */
+.dethuv{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.dethuv button{height:40px;border-radius:12px;border:1px solid var(--kant2);background:#0f1d31;padding:0 12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.dethuv .av{margin-left:auto;color:var(--muted);font-weight:600;font-size:.88rem;white-space:nowrap}
+.det h2{margin:2px 0 8px;font-size:1.2rem;line-height:1.25;display:flex;align-items:center;gap:10px}
+.sikte{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:16px;background:#0b2230;border:1px solid #22d3ee55}
+.sikte svg{flex:0 0 auto}
+.sikte b{display:block;font-family:var(--num);font-size:2.4rem;line-height:1;font-weight:700}
+.sikte span{display:block;font-weight:700;color:#bae6fd;margin-top:2px}
+.sikte small{display:block;color:var(--muted);font-size:.84rem;margin-top:2px}
+.punkter{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.punkter li{padding:9px 11px;border-radius:13px;background:#0f1c2f;border:1px solid var(--kant);font-size:.92rem;line-height:1.45;color:#c7d4e6}
+.punkter li b{color:var(--text)}
+.punkter li.varn{border-color:#fbbf2466;background:#2a1f05aa;color:#fde68a}
+
+/* ---------- markörer ---------- */
+.mk-brunn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--num);font-weight:700;font-size:14px;
+  background:#0b1526ee;color:#f1f5f9;border:2px solid #cbd5e1;box-shadow:0 2px 10px #000c;pointer-events:none}
+body.nara .mk-brunn{width:32px;height:32px;font-size:18px}
+.mk-flakt{padding:1px 5px;border-radius:7px;background:#e0f2fe;color:#0b1220;font-family:var(--num);font-weight:700;font-size:12px;
+  border:1.5px solid #0b1220;box-shadow:0 2px 8px #000a;pointer-events:none;white-space:nowrap}
+body:not(.nara) .mk-flakt{display:none}
+.mk-svacka{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-family:var(--num);font-weight:700;font-size:15px;
+  background:#b91c1c;color:#fff;border:2px solid #fff;box-shadow:0 3px 12px #000c;cursor:pointer}
+.mk-svacka.gra{background:#334155}
+.mk-svacka.vald{transform:scale(1.25);box-shadow:0 0 0 4px #67e8f9aa,0 3px 12px #000c}
+.mk-avst{padding:1px 6px;border-radius:7px;background:#0b1526e6;border:1px solid #ffffff40;color:#e2e8f0;font-family:var(--num);font-weight:600;font-size:13px;pointer-events:none;white-space:nowrap}
+.maplibregl-ctrl-attrib{background:#0b1526cc!important;color:var(--muted2)!important;font-size:10px}
+.maplibregl-ctrl-attrib a{color:#7dd3fc!important}
+.maplibregl-ctrl-attrib-button{filter:invert(1) opacity(.7)}
+.maplibregl-ctrl-bottom-left{bottom:var(--panelh)!important}
+
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 104px);transform:translate(-50%,-10px);opacity:0;pointer-events:none;z-index:35;
+  padding:11px 16px;border-radius:14px;background:#0f1d31f2;border:1px solid var(--kant2);box-shadow:0 18px 40px -12px #000;font-weight:600;
+  transition:opacity .2s,transform .2s;max-width:calc(100vw - 24px);text-align:center}
+#toast.syns{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- om förslaget ---------- */
+#info{position:fixed;inset:0;z-index:50;background:#020617c4;display:grid;place-items:center;padding:14px;-webkit-user-select:text;user-select:text}
+#info .ruta{width:min(720px,100%);max-height:min(90vh,900px);overflow:auto;background:linear-gradient(180deg,#112036,#0b1526);
+  border:1px solid var(--kant2);border-radius:22px;padding:20px;box-shadow:0 30px 60px -20px #000}
+#info h3{margin:0 0 4px;font-size:1.3rem}
+#info h4{margin:16px 0 6px;font-size:.78rem;letter-spacing:1px;text-transform:uppercase;color:#7dd3fc}
+#info p,#info li{color:#c7d4e6;line-height:1.5;font-size:.94rem}
+#info ul{margin:0;padding-left:20px}
+#info .knappar{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#info .knappar a,#info .knappar button{height:48px;border-radius:13px;border:1px solid var(--kant2);background:#0f1d31;padding:0 16px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;color:var(--text);text-decoration:none}
+#info .knappar .huvud{background:#0e7490;border-color:#22d3ee88}
+
+/* ---------- liggande telefon eller platta: panelen blir en spalt till vänster ---------- */
+@media (orientation:landscape) and (max-height:600px), (orientation:landscape) and (min-width:900px){
+  #panel{top:0;right:auto;width:var(--spalt);height:auto;border-top:0;border-right:1px solid var(--kant);border-radius:0 22px 22px 0;
+    padding-top:calc(58px + env(safe-area-inset-top));background:linear-gradient(90deg,#050a13f7 0,#050a13f2 85%,#08111ee0)}
+  #topp{right:auto;width:var(--spalt)}
+  #prov{left:calc(var(--spalt) + 10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));max-width:calc(100vw - var(--spalt) - 20px)}
+  #toast{left:calc(var(--spalt) + (100vw - var(--spalt)) / 2);top:calc(env(safe-area-inset-top) + 56px)}
+  .maplibregl-ctrl-bottom-left{bottom:0!important;left:var(--spalt)!important}
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:899px){:root{--spalt:340px}}
+@media (max-width:370px){
+  .seg button{padding:0 9px}
+  .fkort{grid-template-columns:30px minmax(0,1fr) 12px;gap:8px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="karta" aria-label="Kartan"></div>
+
+  <header id="topp">
+    <h1>Kanonplanering<small>Prov · påhittad data</small></h1>
+    <button class="ikon" id="hela" aria-label="Hela spåret"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="ikon" id="infoknapp" aria-label="Om förslaget"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+  </header>
+
+  <div id="prov" role="group" aria-label="Prova">
+    <span>Prov</span>
+    <button id="provnatt">Natt: kall</button>
+    <button id="provvind">Vind: 3 m/s SV</button>
+  </div>
+
+  <section id="panel" aria-label="Förslagen"><div id="panelin"></div></section>
+</div>
+
+<div id="toast" role="status"></div>
+
+<div id="info" hidden role="dialog" aria-modal="true" aria-labelledby="infotitel">
+  <div class="ruta">
+    <h3 id="infotitel">Förslag 7 — kanonplaneringen</h3>
+    <p>Var ska fläktkanonerna stå när de startar igen? Sidan letar upp de kritiska punkterna i snödjupet och föreslår en brunn för varje, med hur kanonen ska sikta och hur mycket vatten som behövs. Det är en klickbar prototyp med påhittat snödjup: den visar idén, och den kan aldrig styra anläggningen.</p>
+    <h4>Så räknas det</h4>
+    <ul>
+      <li><b>De kritiska punkterna</b> är sträckorna där snön är tunnare än 40 cm, i medel över spårets bredd. En lång svacka delas i bitar om högst 90 m: en hög är cirka 43 m lång, och bladet når 25 m åt varje håll. Omätt räknas inte.</li>
+      <li><b>Behovet</b> är snön som saknas upp till 40 cm (ur det röda) eller upp till målet 70 cm. Välj med "Fyll till".</li>
+      <li><b>Kastbilden</b> är högen vid brunn 5, uppmätt med pucken 27 november: kanon 8 hade gjort 133 m³ vatten till 190 m³ snö på spåret, från 10 till 53 m från brunnen, djupast 126 cm cirka 29 m bort. Längs kastet används högen som den låg. Tvärs över blev den avskuren av skogen, så där används en klocka som ger samma största djup (2,6 m åt varje håll räcker till två tredjedelar av snön).</li>
+      <li><b>Platsen.</b> Högen provas vid varje brunn inom 60 m, i alla riktningar (var femte grad), med sin mitt 30 m bort (Snöprognos kastlängd, och högen vid brunn 5 hade sin mitt 29,6 m bort). Snö till nytta är allt som landar i svackan, nio tiondelar av det som landar på spåret inom 25 m (bladet skjuter in det, Kristians tumregel), mindre ut till 50 m, och inget utanför spåret. Riktningen väljs efter snön i svackan först: det som bladet måste skjuta in räknas bara till hälften i valet, eftersom det kostar ett pass med maskinen. Vattnet räknas sedan på all snö till nytta. En brunn där en fläkt redan står går före om den är nästan lika bra. Kommer mindre än en tredjedel till nytta föreslås brunnen inte.</li>
+      <li><b>Vattnet</b> räknas ur behovet och den snö som kommer till nytta: högen vid brunn 5 gav 1,42 m³ snö på spåret per m³ vatten. Det är en hög, en kanon och en mätning, i −2 till −5 grader våttemperatur och nästan stilla väder (1–2,7 m/s enligt Open-Meteo).</li>
+      <li><b>Timmarna</b> kommer ur natten och fläktens flöde. Flödet är en GISSNING ur kanon 8 vid brunn 5: cirka 5 m³/h vid startgränsen −2,5, sedan 1,2 m³/h mer per grad kallare, högst 12. Pumparna klarar 69 m³/h tillsammans.</li>
+      <li><b>Vinden</b> flyttar högen åt sidan, räknat som i Snöprognos: snön faller cirka 1,2 m/s från fem meters höjd, och fläktens fana landar med tyngdpunkten före svansen. Förslaget säger hur många grader kanonen ska vridas mot vinden, och den streckade högen på kartan visar var snön hamnar annars.</li>
+    </ul>
+    <h4>Vid brunnen</h4>
+    <ul>
+      <li>Tryck på ett förslag: kartan vrids så att kanonens sikte pekar uppåt, med avstånden 10, 30 och 53 m utmärkta. Gradtalet är kompassriktningen från brunnen. Ligger en annan brunn i linje med siktet står det, så att det går att sikta mot den.</li>
+      <li>Förslaget säger också vilken fläkt som ska dit: den som redan står där, annars den närmaste som inte behövs där den står.</li>
+      <li>Högen blir högre än målet på mitten. Det är meningen: bladet tar toppen och lägger den i svackan, högst 25 m bort i första hand.</li>
+    </ul>
+    <h4>Påhittat</h4>
+    <ul>
+      <li>Snödjupet (samma påhittade snö som i förslag 6), natten, vinden, var fläktarna står och flödestabellen.</li>
+    </ul>
+    <h4>Riktigt</h4>
+    <ul>
+      <li>Sparbanksspåret och brunnarna, flygbilden från Esri, djupets steg och färger som i Snökoll, och högen vid brunn 5.</li>
+    </ul>
+    <h4>Inte med än</h4>
+    <ul>
+      <li>Lansarna: ingen lanshög är mätt. Tills en är det får de planeras som i Snöprognos.</li>
+      <li>Kastlängden per kanon. Alla antas kasta som kanon 8 vid brunn 5.</li>
+      <li>Fler högar att jämföra med. Varje hög som mäts efteråt, med pucken eller med maskinen, ställer in kastbilden och snön per vatten.</li>
+    </ul>
+    <h4>Så kopplas det in senare</h4>
+    <ul>
+      <li>Snödjupet ur <code>pist/yta</code> minus barmarken, hämtat en gång när vyn öppnas, som 3D-vyn. Var fläktarna står ur brunnen i <code>/live</code>. Natten och vinden ur Körfönstret, samma prognos och räkning som där.</li>
+      <li>Vyn skriver ingenting. Den föreslår, och snögruppen flyttar och ställer in kanonerna.</li>
+    </ul>
+    <div class="knappar">
+      <a href="./forslag.html">Alla förslag</a>
+      <button class="huvud" id="infostang">Stäng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ==========================================================================
+   SPÅRET OCH BRUNNARNA
+   --------------------------------------------------------------------------
+   Samma kopior ur Snöprognos som i förslag 2 och 6. Punkterna går motsols,
+   och varvet börjar vid brunn 14.
+   ========================================================================== */
+const SPAR_PTS = [
+  [58.506815,13.086985],[58.50682,13.086814],[58.506818,13.086712],[58.506808,13.086593],
+  [58.506789,13.086479],[58.506763,13.08637],[58.506738,13.086299],[58.5067,13.086228],
+  [58.506647,13.086163],[58.506591,13.086108],[58.506532,13.086067],[58.506462,13.086039],
+  [58.50639,13.086027],[58.506265,13.086034],[58.506143,13.086067],[58.506075,13.0861],
+  [58.506007,13.086099],[58.505948,13.086136],[58.505812,13.086268],[58.505727,13.086391],
+  [58.505681,13.086485],[58.505647,13.086518],[58.505622,13.086555],[58.505387,13.086927],
+  [58.505328,13.087004],[58.505272,13.087059],[58.50514,13.087166],[58.505089,13.087199],
+  [58.504729,13.087348],[58.504538,13.087444],[58.504445,13.087504],[58.504305,13.087623],
+  [58.503995,13.087849],[58.503782,13.087986],[58.503686,13.088022],[58.503578,13.088036],
+  [58.503444,13.088031],[58.503346,13.088003],[58.503278,13.087957],[58.503164,13.087859],
+  [58.50281,13.087488],[58.502675,13.087395],[58.502622,13.08738],[58.502577,13.087383],
+  [58.502507,13.087412],[58.502422,13.087464],[58.502268,13.087603],[58.502052,13.087881],
+  [58.501905,13.088132],[58.50185,13.08819],[58.501775,13.088245],[58.501723,13.088266],
+  [58.50166,13.08826],[58.501545,13.088226],[58.501387,13.088161],[58.50121,13.088108],
+  [58.501147,13.088109],[58.501013,13.08814],[58.500892,13.088198],[58.500629,13.088376],
+  [58.500514,13.088469],[58.500476,13.088513],[58.50039,13.088573],[58.500299,13.088664],
+  [58.500261,13.088719],[58.5002,13.088763],[58.500121,13.088791],[58.499914,13.088801],
+  [58.49987,13.08881],[58.499835,13.088827],[58.499813,13.088852],[58.499792,13.088904],
+  [58.499781,13.088969],[58.499781,13.089036],[58.499789,13.089084],[58.499808,13.08914],
+  [58.499878,13.089243],[58.499912,13.089266],[58.499956,13.089279],[58.499992,13.089278],
+  [58.500027,13.089264],[58.500051,13.089244],[58.500073,13.089215],[58.500128,13.089077],
+  [58.500171,13.088996],[58.500219,13.088921],[58.500318,13.088799],[58.500458,13.088658],
+  [58.50055,13.088586],[58.500645,13.088489],[58.500703,13.088443],[58.50078,13.088396],
+  [58.500867,13.088356],[58.501013,13.088268],[58.501126,13.088218],[58.501215,13.088198],
+  [58.501367,13.088214],[58.501439,13.088233],[58.501605,13.0883],[58.501695,13.088318],
+  [58.501793,13.088313],[58.501873,13.088287],[58.501914,13.088255],[58.501959,13.088199],
+  [58.502,13.088132],[58.502095,13.08795],[58.502168,13.087851],[58.502418,13.087581],
+  [58.50251,13.087513],[58.502579,13.087478],[58.502624,13.087478],[58.502668,13.087491],
+  [58.50283,13.087589],[58.502903,13.087658],[58.503014,13.087801],[58.503126,13.087911],
+  [58.503256,13.088027],[58.503375,13.088107],[58.503454,13.088138],[58.503534,13.088151],
+  [58.503623,13.088136],[58.503729,13.0881],[58.503816,13.088054],[58.504079,13.087881],
+  [58.504237,13.087761],[58.504359,13.087651],[58.50441,13.087615],[58.504582,13.087521],
+  [58.504975,13.087367],[58.50501,13.087359],[58.505159,13.087266],[58.505282,13.087164],
+  [58.505386,13.087062],[58.505448,13.086993],[58.505637,13.086732],[58.50572,13.086602],
+  [58.505747,13.086543],[58.505783,13.086505],[58.505895,13.08636],[58.505958,13.086295],
+  [58.506059,13.086224],[58.506226,13.086161],[58.506369,13.086129],[58.506431,13.086132],
+  [58.506545,13.086174],[58.506587,13.086207],[58.506625,13.086251],[58.506682,13.086335],
+  [58.506713,13.086395],[58.50675,13.086493],[58.506775,13.086584],[58.506792,13.086699],
+  [58.506801,13.086938],[58.506798,13.08704],[58.506774,13.087276],[58.506776,13.087361],
+  [58.506785,13.087497],[58.506798,13.087614],[58.506816,13.087729],[58.506912,13.088191],
+  [58.506929,13.088325],[58.506937,13.088444],[58.506939,13.088615],[58.506934,13.088734],
+  [58.506922,13.088835],[58.506898,13.088963],[58.506852,13.08915],[58.50681,13.089281],
+  [58.506625,13.089655],[58.506595,13.08974],[58.506575,13.089835],[58.506563,13.089935],
+  [58.506563,13.090037],[58.506571,13.090139],[58.506596,13.090285],[58.506632,13.090404],
+  [58.506676,13.090511],[58.506737,13.090613],[58.506799,13.090682],[58.506866,13.090727],
+  [58.506919,13.090742],[58.506982,13.090732],[58.507041,13.090709],[58.507154,13.09061],
+  [58.507219,13.090517],[58.5073,13.090384],[58.507387,13.090286],[58.507484,13.090132],
+  [58.507528,13.090023],[58.507547,13.089947],[58.507554,13.089863],[58.507554,13.089709],
+  [58.507545,13.089626],[58.507529,13.089566],[58.5075,13.089502],[58.507456,13.089443],
+  [58.507423,13.089415],[58.507371,13.08939],[58.507238,13.089361],[58.507168,13.089331],
+  [58.507121,13.089283],[58.507095,13.089216],[58.507061,13.089039],[58.507017,13.08885],
+  [58.506985,13.088602],[58.506968,13.08833],[58.506949,13.088145],[58.506902,13.08785],
+  [58.506848,13.087577],[58.50683,13.087462],[58.50681,13.087191],[58.506815,13.086985]
+];
+const BRUNNAR = [
+  {no:1,lat:58.5000251,lon:13.0888591},{no:2,lat:58.5007883,lon:13.0884306},
+  {no:3,lat:58.501446,lon:13.0883199},{no:4,lat:58.5020553,lon:13.0881364},
+  {no:5,lat:58.5026144,lon:13.0875538},{no:6,lat:58.5031421,lon:13.0880276},
+  {no:7,lat:58.5037755,lon:13.0879116,station:true},{no:8,lat:58.5042417,lon:13.0878237},
+  {no:9,lat:58.504721,lon:13.0875332},{no:10,lat:58.5052341,lon:13.0873162},
+  {no:11,lat:58.5056589,lon:13.086779},{no:12,lat:58.5060168,lon:13.0862999},
+  {no:13,lat:58.5066904,lon:13.086078},{no:14,lat:58.5068476,lon:13.0871011},
+  {no:15,lat:58.5070145,lon:13.0881917},{no:16,lat:58.5069455,lon:13.089078},
+  {no:17,lat:58.506789,lon:13.0903636},{no:18,lat:58.5070813,lon:13.0904723},
+  {no:19,lat:58.5074957,lon:13.0896091},{no:20,lat:58.50341,lon:13.086911,spare:true},
+];
+
+/* Barmarkens rutnät i Snöprognos och Snökoll: en meters rutor, origo vid
+   brunn 7, x österut och y norrut. Högen vid brunn 5 är mätt i samma rutnät. */
+const ORIGO = {lat:58.503781, lon:13.087922};
+const MLAT = (()=>{const p=ORIGO.lat*Math.PI/180;return 111132.92-559.82*Math.cos(2*p)+1.175*Math.cos(4*p)})();
+const MLON = (()=>{const p=ORIGO.lat*Math.PI/180;return 111412.84*Math.cos(p)-93.5*Math.cos(3*p)})();
+const tillXY = (lat,lon)=>[(lon-ORIGO.lon)*MLON,(lat-ORIGO.lat)*MLAT];
+const tillLL = (x,y)=>[ORIGO.lat+y/MLAT, ORIGO.lon+x/MLON];
+const lngLat = ([x,y])=>{const [la,lo]=tillLL(x,y);return [lo,la]};
+
+const P = SPAR_PTS.map(p=>tillXY(p[0],p[1]));
+const CUM = [0];
+for(let i=1;i<P.length;i++) CUM.push(CUM[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+const L = CUM[CUM.length-1];               // varvets längd, m
+const mod = s=>((s%L)+L)%L;
+function punkt(s){
+  s=mod(s); let lo=0, hi=CUM.length-1;
+  while(hi-lo>1){const m=(lo+hi)>>1; if(CUM[m]<=s)lo=m; else hi=m;}
+  const t=(s-CUM[lo])/((CUM[hi]-CUM[lo])||1);
+  return [P[lo][0]+t*(P[hi][0]-P[lo][0]), P[lo][1]+t*(P[hi][1]-P[lo][1])];
+}
+// Alla ställen där varvet passerar närmare än maxd meter. Gatan körs åt
+// båda hållen, så de flesta brunnar passeras två gånger per varv.
+function passager(x,y,maxd){
+  const d=[], s=[];
+  for(let i=0;i<P.length-1;i++){
+    const a=P[i], b=P[i+1], dx=b[0]-a[0], dy=b[1]-a[1];
+    let t=((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1); t=Math.max(0,Math.min(1,t));
+    d.push(Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)); s.push(CUM[i]+t*Math.hypot(dx,dy));
+  }
+  const ut=[];
+  for(let i=0;i<d.length;i++){
+    if(d[i]>maxd)continue;
+    if(i>0&&d[i]>d[i-1])continue;
+    if(i<d.length-1&&d[i]>d[i+1])continue;
+    ut.push({s:mod(s[i]),d:d[i]});
+  }
+  ut.sort((a,b)=>a.s-b.s);
+  const slut=[];
+  for(const p of ut){
+    const f=slut[slut.length-1];
+    if(f&&p.s-f.s<20){if(p.d<f.d)slut[slut.length-1]=p;continue;}
+    slut.push(p);
+  }
+  if(slut.length>1&&slut[0].s+L-slut[slut.length-1].s<20){const a=slut.shift(), b=slut.pop(); slut.push(a.d<b.d?a:b);}
+  return slut.sort((a,b)=>a.s-b.s);
+}
+BRUNNAR.forEach(b=>{[b.x,b.y]=tillXY(b.lat,b.lon); b.pass=b.spare?[]:passager(b.x,b.y,18);});
+const brunn = no=>BRUNNAR.find(b=>b.no===no);
+function dS(t,s){let d=mod(t-s);return d>L/2?d-L:d}
+
+/* ==========================================================================
+   DJUPETS STEG OCH FÄRGER — SAMMA SOM I SNÖKOLL
+   ========================================================================== */
+const PIST_KRIS=20, PIST_LITE=40, PIST_MAL=70, PIST_MYCKET=100;
+const DJUP_STEG=[
+  {till:PIST_KRIS,   ord:'Alldeles för lite', fran:'#5c0a0a', mot:'#991b1b'},
+  {till:PIST_LITE,   ord:'För lite',          fran:'#dc2626', mot:'#f87171'},
+  {till:PIST_MAL,    ord:'Okej',              fran:'#f59e0b', mot:'#fde047'},
+  {till:PIST_MYCKET, ord:'Perfekt',           fran:'#86efac', mot:'#16a34a'},
+  {till:150,         ord:'Över en meter',     fran:'#93c5fd', mot:'#2563eb'}];
+const djupSteg=d=>{const c=Math.round(d); return DJUP_STEG.find((s,i)=>i===DJUP_STEG.length-1||(i===DJUP_STEG.length-2?c<=s.till:c<s.till));};
+function djupFarg(d){
+  if(d==null||!Number.isFinite(d))return '#22314a';
+  const i=DJUP_STEG.indexOf(djupSteg(d)), s=DJUP_STEG[i], fran=i?DJUP_STEG[i-1].till:0;
+  const f=Math.max(0,Math.min(1,(d-fran)/(s.till-fran)));
+  const rgb=h=>[1,3,5].map(j=>parseInt(h.slice(j,j+2),16));
+  const a=rgb(s.fran), b=rgb(s.mot);
+  return '#'+a.map((v,j)=>Math.round(v+(b[j]-v)*f).toString(16).padStart(2,'0')).join('');
+}
+const FARG=Array.from({length:151},(_,c)=>{const h=djupFarg(c);return [1,3,5].map(j=>parseInt(h.slice(j,j+2),16));});
+
+/* ==========================================================================
+   SNÖDJUPET RUTA FÖR RUTA — PÅHITTAT
+   --------------------------------------------------------------------------
+   Samma påhittade snö som i förslag 6, så att svackorna ligger på samma
+   ställen: vändslingan i söder, slingan vid brunn 17 och 18 och några
+   kortare. Rutnätet går här längre ut från spåret (R_NARA), eftersom
+   högarna når utanför spårgatan.
+   ========================================================================== */
+const SNOKALLOR = [[3,1,0],[7,1,1],[10,1,0],[12,0,0],[5,1,1],[8,0,0],[15,1,1]];
+const HOGAR = SNOKALLOR.map(([no,kor,andra])=>{
+  const b=brunn(no);
+  const ref=b.pass.length?b.pass.reduce((a,p)=>(andra?p.d>a.d:p.d<a.d)?p:a):null;
+  let x=b.x+8, y=b.y;
+  if(ref){const [px,py]=punkt(ref.s), dx=px-b.x, dy=py-b.y, d=Math.hypot(dx,dy)||1;
+    const k=andra?(d+7)/d:Math.max(.35,(d-5)/d); x=b.x+dx*k; y=b.y+dy*k;}
+  return {x, y, A:kor?54:26, sig:kor?13:11};
+});
+const TUNNA = [
+  {s:905, A:-46, sig:26},          // vändslingan i söder
+  {s:2032, A:-40, sig:24},         // stora slingan vid brunn 17 och 18
+  {s:1292, A:-34, sig:9},
+  {s:158, A:-30, sig:9},
+  {s:612, A:-24, sig:12},
+].map(t=>{const [x,y]=punkt(t.s);return {...t,x,y}});
+function djupFalt(x,y){
+  let d=60+8*Math.sin(x/41+.7)*Math.cos(y/57-.3)+4.5*Math.sin((x-y)/19)+2*Math.cos(x/9+y/13);
+  for(const k of HOGAR) d+=k.A*Math.exp(-((x-k.x)**2+(y-k.y)**2)/(2*k.sig*k.sig));
+  for(const k of TUNNA) d+=k.A*Math.exp(-((x-k.x)**2+(y-k.y)**2)/(2*k.sig*k.sig));
+  return d;
+}
+const R_GATA = 3.5;    // så långt från spårlinjen det finns mätta rutor, m
+const GATA_HALV = 5;   // snö inom 5 m från spårlinjen går att schakta in i spåret
+const R_NARA = 9;      // så långt ut avståndet till spåret räknas
+const MARG = 16;
+const GX0=Math.floor(Math.min(...P.map(p=>p[0]))-MARG), GY0=Math.floor(Math.min(...P.map(p=>p[1]))-MARG);
+const GW=Math.ceil(Math.max(...P.map(p=>p[0]))+MARG)-GX0, GH=Math.ceil(Math.max(...P.map(p=>p[1]))+MARG)-GY0;
+// Avståndet från varje ruta till spårlinjen, och var på varvet den ligger.
+const AVST=new Float32Array(GW*GH).fill(99), SVID=new Float32Array(GW*GH);
+for(let s=0;s<L;s+=.5){
+  const [x,y]=punkt(s), ci=x-GX0, cj=y-GY0;
+  for(let j=Math.floor(cj-R_NARA-1);j<=cj+R_NARA+1;j++)for(let i=Math.floor(ci-R_NARA-1);i<=ci+R_NARA+1;i++){
+    if(i<0||j<0||i>=GW||j>=GH)continue;
+    const d=Math.hypot(i+.5-ci,j+.5-cj), k=j*GW+i; if(d<AVST[k]){AVST[k]=d;SVID[k]=s;}
+  }
+}
+const MATT=new Float32Array(GW*GH).fill(NaN);
+const brus=(i,j)=>{const h=Math.sin(i*127.1+j*311.7)*43758.5453;return h-Math.floor(h);};
+const [OMX,OMY]=punkt(1745);   // det omätta partiet, som i förslag 6
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){
+  const k=j*GW+i; if(AVST[k]>R_GATA)continue;
+  const x=GX0+i+.5, y=GY0+j+.5, kant=Math.max(0,Math.min(1,(AVST[k]-2)/1.5));
+  const d=Math.max(0,Math.min(150,djupFalt(x,y)+7*kant*kant+(brus(i,j)-.5)*5));
+  const om=Math.hypot(x-OMX,y-OMY);
+  MATT[k]=om<15&&brus(j,i)>(om-9)/7?NaN:d;
+}
+const ruta = (x,y)=>{const i=Math.floor(x-GX0), j=Math.floor(y-GY0);return i<0||j<0||i>=GW||j>=GH?-1:j*GW+i;};
+// Spårets rutor i bitar om två meter längs varvet.
+const SEK=2, NSEK=Math.ceil(L/SEK);
+const SEKCELL=Array.from({length:NSEK},()=>[]);
+for(let k=0;k<GW*GH;k++) if(AVST[k]<=R_GATA) SEKCELL[Math.min(NSEK-1,Math.floor(SVID[k]/SEK))].push(k);
+
+/* ==========================================================================
+   KASTBILDEN: HÖGEN VID BRUNN 5
+   --------------------------------------------------------------------------
+   Uppmätt med pucken 27 november (snowgun-forecast, matdata/
+   ppk-2026-11-27-hog5): kanon 8 vid brunn 5 hade gjort 133 m³ vatten till
+   189 m³ snö på spåret. Högens mitt låg 29,6 m från brunnen, i bäringen
+   175°. MALL är snön längs kastet, meter för meter från brunnen, i
+   kvadratmeter per meter och per m³ vatten: summan, 1,42, är snön på spåret
+   per m³ vatten. Räknad ur högens rutor, var och en efter sitt avstånd
+   längs siktet.
+   Tvärs över skar skogen av högen, så bredden är inte mätt. Där används en
+   klocka (normalfördelning) med MALL_SIG = 2,6 m, som ger samma största
+   djup som högen hade, 126 cm. Det är ett antagande.
+   Vädret när högen gjordes var nästan stilla, 1–2,7 m/s enligt Open-Meteo,
+   så kastbilden räknas som kastbilden utan vind.
+   ========================================================================== */
+const MALL=[0,0,0,0,0,0,0,0,0,0,0,.0018,.0047,.0087,.0163,.0239,.0294,.0324,.0343,.0382,.0434,.0485,.0495,.0512,.0533,
+  .056,.0579,.0571,.057,.062,.0605,.0541,.0565,.0548,.0564,.048,.0455,.0423,.0408,.0366,.0335,.0276,.0239,.0226,.0202,
+  .0178,.0159,.0116,.0084,.0065,.0043,.0032,.003,.0008,0,0,0,0,0,0,0];
+const MALL_SIG=2.6, MALL_FRAN=10, MALL_TILL=54;
+const SNO_PER_VATTEN=MALL.reduce((a,b)=>a+b,0);   // 1,42 m³ snö på spåret per m³ vatten
+const KAST=30;           // m till högens mitt: Snöprognos kastlängd, och 29,6 vid brunn 5
+const KNUFF_BRA=25, KNUFF_MAX=50;   // Kristians tumregel för schaktbladet
+const mallF=a=>{const i=Math.floor(a), t=a-i; if(i<0||i>=MALL.length-1)return 0; return MALL[i]+(MALL[i+1]-MALL[i])*t;};
+const GAUSS=1/(MALL_SIG*Math.sqrt(2*Math.PI));
+const klocka=c=>GAUSS*Math.exp(-c*c/(2*MALL_SIG*MALL_SIG));
+const MALL_TOPP=Math.max(...MALL)*GAUSS;   // största djupet i meter per m³ vatten
+const R=Math.PI/180;
+// Kastbilden som punkter var halvmeter i kanonens egen ram: [a, c, m³ snö
+// per m³ vatten i den halvmetersrutan].
+const MALL_PUNKTER=(()=>{const ut=[];for(let a=MALL_FRAN;a<=MALL_TILL;a+=.5){const F=mallF(a);if(F<=0)continue;
+  for(let c=-8;c<=8;c+=.5)ut.push([a,c,F*klocka(c)*.25]);}return ut;})();
+/* En hög vid brunnen b, siktad i bäringen th, med V m³ vatten. skift
+   flyttar den åt höger (vinden). Varje halvmeter läggs i sin ruta, så att
+   snön inte försvinner när högen vrids. Ger snön per ruta i cm, och hur
+   mycket som hamnar inom GATA_HALV från spårlinjen. */
+function hog(b,th,V,skift=0){
+  const ux=Math.sin(th*R), uy=Math.cos(th*R), hx=Math.cos(th*R), hy=-Math.sin(th*R);
+  const celler=new Map(); let pa=0, tot=0;
+  for(const [a,c0,w] of MALL_PUNKTER){
+    const vol=V*w, c=c0+skift, k=ruta(b.x+ux*a+hx*c, b.y+uy*a+hy*c);
+    tot+=vol; if(k<0)continue;
+    if(AVST[k]<=GATA_HALV)pa+=vol;
+    celler.set(k,(celler.get(k)||0)+vol*100);
+  }
+  return {celler, pa, tot};
+}
+// Högens kant (där den är 5 cm) som en ring av punkter, för kartan.
+function hogKant(b,th,V,skift=0){
+  const ux=Math.sin(th*R), uy=Math.cos(th*R), hx=Math.cos(th*R), hy=-Math.sin(th*R), hoger=[], vanster=[];
+  for(let a=MALL_FRAN;a<=MALL_TILL;a+=1){
+    const topp=V*mallF(a)*GAUSS; if(topp<.05)continue;
+    const w=MALL_SIG*Math.sqrt(2*Math.log(topp/.05));
+    hoger.push([b.x+ux*a+hx*(skift+w), b.y+uy*a+hy*(skift+w)]);
+    vanster.push([b.x+ux*a+hx*(skift-w), b.y+uy*a+hy*(skift-w)]);
+  }
+  const ring=[...hoger,...vanster.reverse()]; if(ring.length)ring.push(ring[0]);
+  return ring;
+}
+// Hur stor del av högen vid brunn 5 som landar inom GATA_HALV i det här
+// rutnätet. Andra platser jämförs med den: kastar en brunn mer utanför
+// spåret behövs mer vatten för samma snö på spåret.
+const REF=(()=>{const h=hog(brunn(5),174.7,1);return h.pa/h.tot;})();
+
+/* ==========================================================================
+   NATTEN, FLÖDET OCH VINDEN — PÅHITTAT OCH GISSAT
+   --------------------------------------------------------------------------
+   Natten är påhittad, timme för timme från klockan 21. I Snökoll kommer
+   den ur Körfönstret, med samma våttemperatur och startgräns som där.
+   Flödet per fläkt är en GISSNING ur kanon 8 vid brunn 5 (26–28 november:
+   5,1, 6,5 och 8,3 m³/h med stegen, i −2 till −5 grader): 5 m³/h vid
+   startgränsen, 1,2 mer per grad kallare, högst 12. Byts mot kanonernas
+   eget flöde ur styrsystemet när det finns för fler grader.
+   Vinden flyttar högen som i Snöprognos (driftDistance): snön faller
+   1,2 m/s från fanans höjd 5 m, och fläktens tyngdpunkt landar efter
+   0,6 av den tiden.
+   ========================================================================== */
+const FLAKT_START=-2.5, PUMP_TARGET=69, PUMP_MAX=70;
+const flode=tw=>tw>FLAKT_START?0:Math.min(12,5+1.2*(FLAKT_START-tw));
+const NATT_FRAN=21;
+const NATTER={
+  kall:{namn:'kall', vat:[-4.2,-4.9,-5.5,-6.1,-6.6,-7,-7.3,-7.5,-7.2,-6.6,-5.8]},
+  mild:{namn:'mild', vat:[-2.1,-2.6,-3,-3.3,-3.6,-3.9,-4.1,-4.3,-4.2,-3.8,-3.1]},
+};
+const VINDAR={
+  stilla:{namn:'stilla', v:.5, fran:200},
+  sv:{namn:'3 m/s SV', v:3, fran:225},
+  v:{namn:'6 m/s V', v:6, fran:270},
+};
+const VIND_VARNA=5, VIND_STOPP=9;
+let natt='kall', vind='sv';
+const DIRS16=['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSV','SV','VSV','V','VNV','NV','NNV'];
+const dirName=d=>DIRS16[Math.round((((d%360)+360)%360)/22.5)%16];
+function nattInfo(){
+  const v=NATTER[natt].vat, kor=v.map(flode);
+  return {v, kor, tim:kor.filter(f=>f>0).length, vatten:kor.reduce((a,b)=>a+b,0), min:Math.min(...v), max:Math.max(...v), topp:Math.max(...kor)};
+}
+// När V m³ är gjorda, räknat från klockan 21 med nattens flöde.
+function klarTid(V){
+  const n=nattInfo(); let acc=0;
+  for(let h=0;h<n.kor.length;h++){
+    if(n.kor[h]<=0)continue;
+    if(acc+n.kor[h]>=V){const t=NATT_FRAN+h+(V-acc)/n.kor[h];return {iNatt:true, kl:Math.round(t)%24, tim:n.kor.slice(0,h+1).filter(f=>f>0).length};}
+    acc+=n.kor[h];
+  }
+  return {iNatt:false, natter:n.vatten>0?Math.ceil(V/n.vatten):Infinity};
+}
+// Sidodriften: positiv åt höger om siktet.
+function drift(th){
+  const w=VINDAR[vind], till=(w.fran+180)%360, tvars=w.v*Math.sin((till-th)*R);
+  const sid=tvars*(5/1.2)*.6;
+  return {tvars, sid, vrid:Math.atan2(Math.abs(sid),KAST)/R};
+}
+
+/* ==========================================================================
+   FLÄKTARNA I DAG — PÅHITTAT
+   I Snökoll kommer det ur brunnen ("Shelter") som varje enhet skickar.
+   Lansarna planeras inte här: ingen lanshög är mätt.
+   ========================================================================== */
+const FLAKTAR=[{namn:'Kanon 1',brunn:3},{namn:'Kanon 3',brunn:7},{namn:'Kanon 4',brunn:10},
+  {namn:'Kanon 5',brunn:12},{namn:'Kanon 7',brunn:15},{namn:'Kanon 8',brunn:5}];
+
+/* ==========================================================================
+   HJÄLPARE FÖR TEXT
+   ========================================================================== */
+const fmt = (n,d=0)=>{if(n==null||!isFinite(n))return '–';let s=n.toFixed(d);if(/^-0(\.0+)?$/.test(s))s=s.slice(1);return s.replace('.',',').replace('-','−');};
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kl = h=>String(((h%24)+24)%24).padStart(2,'0');
+function varPaVarvet(s){
+  const alla=[]; BRUNNAR.forEach(b=>b.pass.forEach(p=>alla.push({no:b.no,s:p.s})));
+  alla.sort((a,b)=>Math.abs(dS(a.s,s))-Math.abs(dS(b.s,s)));
+  if(!alla.length)return '';
+  if(Math.abs(dS(alla[0].s,s))<25)return 'vid brunn '+alla[0].no;
+  const fram=alla.filter(a=>dS(a.s,s)>0)[0], bak=alla.filter(a=>dS(a.s,s)<0)[0];
+  return fram&&bak&&fram.no!==bak.no?'mellan brunn '+bak.no+' och '+fram.no:'vid brunn '+alla[0].no;
+}
+// Avståndet mellan två brunnar längs spåret, för att välja vilken fläkt som flyttas.
+function brunnAvst(a,b){
+  let m=1e9; for(const p of brunn(a).pass)for(const q of brunn(b).pass)m=Math.min(m,Math.abs(dS(p.s,q.s)));
+  return m;
+}
+
+/* ==========================================================================
+   DE KRITISKA PUNKTERNA
+   --------------------------------------------------------------------------
+   Medeldjupet över spårets bredd, två meter i taget. En svacka är där det
+   är under 40 cm; glapp på högst fyra meter räknas in, och den ska vara
+   minst sex meter lång. Längre än 90 m delas den: en hög är cirka 43 m
+   lång, och bladet når 25 m åt varje håll. Behovet är snön som saknas upp
+   till målet (40 eller 70 cm) i de mätta rutorna.
+   ========================================================================== */
+const DEL_MAX=90;
+let mal=PIST_LITE, vy='nu';
+function sektionsDjup(){
+  const D=new Float64Array(NSEK).fill(NaN);
+  for(let i=0;i<NSEK;i++){let s=0,n=0;for(const k of SEKCELL[i]){const d=MATT[k];if(!Number.isNaN(d)){s+=d;n++;}}if(n)D[i]=s/n;}
+  return D;
+}
+function svackor(D){
+  const lag=i=>{const v=D[((i%NSEK)+NSEK)%NSEK];return Number.isFinite(v)&&v<PIST_LITE;};
+  let start=0; while(start<NSEK&&lag(start))start++;
+  const runs=[]; let cur=null, glapp=0;
+  for(let n=1;n<=NSEK;n++){
+    const i=start+n;
+    if(lag(i)){if(cur&&glapp<=2)cur.i1=i; else{cur={i0:i,i1:i};runs.push(cur);} glapp=0;}
+    else{glapp++; if(glapp>2)cur=null;}
+  }
+  const delar=[];
+  for(const r of runs){
+    const n=r.i1-r.i0+1; if(n*SEK<6)continue;
+    const bitar=Math.ceil(n*SEK/DEL_MAX), per=Math.ceil(n/bitar);
+    for(let b=0;b<bitar;b++){
+      const i0=r.i0+b*per, i1=Math.min(r.i1,i0+per-1); if(i1<i0)continue;
+      let min=Infinity; for(let i=i0;i<=i1;i++){const v=D[i%NSEK];if(Number.isFinite(v))min=Math.min(min,v);}
+      const s0=mod(i0*SEK), len=(i1-i0+1)*SEK;
+      delar.push({i0,i1,s0,len,mid:mod(s0+len/2),min});
+    }
+  }
+  return delar;
+}
+function behov(d,m){
+  let v=0;
+  for(let i=d.i0;i<=d.i1;i++)for(const k of SEKCELL[i%NSEK]){const x=MATT[k];if(!Number.isNaN(x))v+=Math.max(0,m-x)/100;}
+  return v;
+}
+// Hur långt från svackan en punkt ligger längs spåret: 0 om den är i den.
+function avstTillDel(s,d){const t=mod(s-d.s0);return t<=d.len?0:Math.min(t-d.len,L-t);}
+
+/* ==========================================================================
+   FÖRSLAGEN
+   --------------------------------------------------------------------------
+   För varje svacka provas varje brunn inom 60 m, i alla riktningar (var
+   femte grad). För varje riktning räknas hur mycket av högens snö som kommer
+   till nytta i svackan: allt som landar i den, 0,9 av det som landar på
+   spåret inom 25 m från den (bladet skjuter in det, och en tiondel rinner
+   ut åt sidorna), sedan mindre ut till 50 m. Samma tal som tipset i
+   förslag 6. Snö utanför spåret, eller på ett annat ben av spåret, kommer
+   inte till nytta. Riktningen väljs med snön bredvid svackan till hälften
+   (se kandidater), och mindre än en tredjedel till
+   nytta föreslås inte. Att prova alla riktningar behövs i slingorna: där
+   ligger det bästa siktet ofta tvärs över, inte längs spåret.
+   En brunn där en fläkt redan står går före, om den är nästan lika bra.
+   Svackorna tas i ordning efter hur mycket snö de saknar, en brunn per
+   fläkt, och högst så många som det finns fläktar. Vattnet räcker för
+   behovet med den snö som kommer till nytta.
+   ========================================================================== */
+const nyttaVid=g=>g<=0?1:g<=KNUFF_BRA?.9:g<=KNUFF_MAX?.9-.25*(g-KNUFF_BRA)/(KNUFF_MAX-KNUFF_BRA):0;
+function sikt(b,th,d){
+  const ux=Math.sin(th*R), uy=Math.cos(th*R), hx=Math.cos(th*R), hy=-Math.sin(th*R);
+  let tot=0, nytta=0, i=0, nara=0, lang=0;
+  for(const [a,c,w] of MALL_PUNKTER){
+    const k=ruta(b.x+ux*a+hx*c, b.y+uy*a+hy*c); tot+=w;
+    if(k<0||AVST[k]>GATA_HALV)continue;
+    const g=avstTillDel(SVID[k],d); nytta+=w*nyttaVid(g);
+    if(g<=0)i+=w; else if(g<=KNUFF_BRA)nara+=w; else if(g<=KNUFF_MAX)lang+=w;
+  }
+  // Var högens mitt hamnar: i svackan, så här långt från den, eller utanför spåret.
+  const km=ruta(b.x+ux*KAST, b.y+uy*KAST), mitt=km>=0&&AVST[km]<=GATA_HALV?avstTillDel(SVID[km],d):null;
+  return {th, nytta:nytta/tot, iAndel:i/tot, naraAndel:nara/tot, langAndel:lang/tot, mitt};
+}
+// Snödjupet ändras inte medan sidan är öppen, så varje svackas brunnar räknas en gång.
+const KAND=new Map();
+function kandidater(d){
+  const nyckel=d.i0+'-'+d.i1; if(KAND.has(nyckel))return KAND.get(nyckel);
+  const pts=[]; for(let s=0;s<=d.len;s+=4)pts.push(punkt(d.s0+s));
+  const ut=[];
+  for(const b of BRUNNAR){
+    if(b.spare)continue;
+    if(Math.min(...pts.map(([x,y])=>Math.hypot(x-b.x,y-b.y)))>60)continue;
+    // Riktningen väljs efter snö i svackan först: snö som bladet måste skjuta
+    // in räknas bara till hälften i valet, eftersom det kostar ett pass med
+    // maskinen. Utan det vann en riktning som lade allt bredvid svackan.
+    let bast=null;
+    for(let th=0;th<360;th+=5){const r=sikt(b,th,d); r.val=r.iAndel+.5*(r.nytta-r.iAndel); if(!bast||r.val>bast.val)bast=r;}
+    if(!bast||bast.nytta<1/3)continue;
+    // Snö till nytta per m³ vatten, jämfört med högen vid brunn 5 (REF).
+    ut.push({b, ...bast, snoPerV:Math.min(SNO_PER_VATTEN,SNO_PER_VATTEN*bast.nytta/REF), star:FLAKTAR.some(k=>k.brunn===b.no)});
+  }
+  ut.sort((a,c)=>c.val*(c.star?1.15:1)-a.val*(a.star?1.15:1));
+  KAND.set(nyckel,ut); return ut;
+}
+let plan=null, vald=-1;
+function planera(){
+  const D=sektionsDjup(), delar=svackor(D);
+  delar.forEach(d=>d.behov=behov(d,mal));
+  delar.sort((a,b)=>b.behov-a.behov);
+  delar.forEach((d,i)=>d.nr=i+1);
+  const anvanda=new Set(), forslag=[], utan=[], vantar=[];
+  for(const d of delar){
+    const alla=kandidater(d), c=alla.filter(c=>!anvanda.has(c.b.no))[0];
+    if(!alla.length){utan.push(d);continue;}
+    // Brunnarna som når hit har redan ett förslag, eller fläktarna är slut.
+    if(!c||forslag.length>=FLAKTAR.length){d.upptagen=!c;vantar.push(d);continue;}
+    anvanda.add(c.b.no);
+    const V=Math.max(5,Math.ceil(d.behov/c.snoPerV/5)*5);
+    forslag.push({...c, del:d, V});
+  }
+  // Vilken fläkt: den som står vid brunnen, annars den närmaste som inte
+  // står vid en brunn med ett eget förslag.
+  const lediga=FLAKTAR.filter(k=>!forslag.some(f=>f.b.no===k.brunn));
+  for(const f of forslag){
+    const har=FLAKTAR.find(k=>k.brunn===f.b.no);
+    if(har){f.flakt=har;f.flytta=false;continue;}
+    lediga.sort((a,c)=>brunnAvst(a.brunn,f.b.no)-brunnAvst(c.brunn,f.b.no));
+    f.flakt=lediga.shift(); f.flytta=true;
+  }
+  // En annan brunn i linje med siktet går att sikta mot.
+  for(const f of forslag){
+    let bast=null;
+    for(const w of BRUNNAR){
+      if(w.spare||w===f.b)continue;
+      const dx=w.x-f.b.x, dy=w.y-f.b.y, d=Math.hypot(dx,dy); if(d<20||d>250)continue;
+      const v=Math.abs((((Math.atan2(dx,dy)/R-f.th)%360)+540)%360-180);
+      if(v<7&&(!bast||v<bast.v))bast={no:w.no,v,d};
+    }
+    f.linje=bast;
+  }
+  plan={delar, forslag, utan, vantar};
+}
+// Snön från alla högar i planen, per ruta, för "Med högarna".
+let EXTRA=new Float32Array(GW*GH);
+function raknaExtra(){
+  EXTRA=new Float32Array(GW*GH);
+  for(const f of plan.forslag)for(const [k,cm] of hog(f.b,f.th,f.V).celler)EXTRA[k]+=cm;
+}
+
+/* ==========================================================================
+   KARTAN
+   --------------------------------------------------------------------------
+   Flygbilden från Esri, nedtonad. Spårets rutor som en bild, en
+   bildpunkt per kvadratmeter. I "Med högarna" läggs högarna till, också
+   utanför spåret, så att det syns hur högt det blir innan bladet tar det.
+   ========================================================================== */
+const PX7M = z=>7*512*Math.pow(2,z)/(40075016.686*Math.cos(ORIGO.lat*Math.PI/180));
+const BREDD = f=>['interpolate',['exponential',2],['zoom'],12,5*f,15,Math.max(8,PX7M(15))*f,17,PX7M(17)*f,22,PX7M(22)*f];
+const STIL = {
+  version:8,
+  sources:{flyg:{type:'raster',tileSize:256,maxzoom:18,
+    tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    attribution:'Flygbild © Esri, Maxar, Earthstar Geographics'}},
+  layers:[
+    {id:'bakgrund',type:'background',paint:{'background-color':'#070d18'}},
+    {id:'flyg',type:'raster',source:'flyg',paint:{'raster-brightness-max':.55,'raster-saturation':-.35,'raster-contrast':.1,'raster-fade-duration':200}}
+  ]
+};
+let karta=null, kartaKlar=false;
+const HORN=[lngLat([GX0,GY0+GH]),lngLat([GX0+GW,GY0+GH]),lngLat([GX0+GW,GY0]),lngLat([GX0,GY0])];
+const bildDuk=document.createElement('canvas'); bildDuk.width=GW; bildDuk.height=GH;
+const bctx=bildDuk.getContext('2d'), bdata=bctx.createImageData(GW,GH);
+function bildUrl(){
+  const D=bdata.data, med=vy==='hogar';
+  for(let j=0;j<GH;j++){const r=GH-1-j;
+    for(let i=0;i<GW;i++){
+      const k=j*GW+i, o=(r*GW+i)*4, e=med?EXTRA[k]:0;
+      if(AVST[k]>R_GATA){
+        // Utanför spåret syns bara högarna, och bara där de är minst 5 cm.
+        if(e>=5){const c=FARG[Math.min(150,Math.round(e))];D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=170;} else D[o+3]=0;
+        continue;
+      }
+      const d=MATT[k];
+      if(Number.isNaN(d)){D[o]=34;D[o+1]=49;D[o+2]=74;D[o+3]=170;continue;}   // inte mätt: grått
+      const c=FARG[Math.max(0,Math.min(150,Math.round(d+e)))]; D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=238;
+    }
+  }
+  bctx.putImageData(bdata,0,0);
+  return bildDuk.toDataURL();
+}
+// Långt ut: varvet som en linje i samma färger.
+function linjeGrad(){
+  const g=['interpolate',['linear'],['line-progress']], n=400, med=vy==='hogar';
+  for(let q=0;q<=n;q++){
+    const i=Math.min(NSEK-1,Math.floor(q/n*L/SEK)); let s=0,c=0;
+    for(const k of SEKCELL[i]){const d=MATT[k];if(!Number.isNaN(d)){s+=d+(med?EXTRA[k]:0);c++;}}
+    g.push(q/n, djupFarg(c?s/c:null));
+  }
+  return g;
+}
+const fc=f=>({type:'FeatureCollection',features:f});
+function laggTillLager(){
+  // De kritiska punkterna: ett rött sken under rutorna, så att de syns också långt ut.
+  karta.addSource('svackor',{type:'geojson',data:fc([])});
+  karta.addLayer({id:'svackor',type:'line',source:'svackor',layout:{'line-join':'round','line-cap':'round'},
+    paint:{'line-color':['case',['get','plan'],'#f87171','#94a3b8'],'line-width':BREDD(3.2),'line-blur':BREDD(.6),'line-opacity':.55}});
+  karta.addSource('rutor',{type:'image',url:bildUrl(),coordinates:HORN});
+  karta.addLayer({id:'rutor',type:'raster',source:'rutor',paint:{'raster-resampling':'nearest','raster-fade-duration':0,
+    'raster-opacity':['interpolate',['linear'],['zoom'],15.3,0,15.9,.95]}});
+  karta.addSource('varv',{type:'geojson',lineMetrics:true,data:{type:'Feature',properties:{},
+    geometry:{type:'LineString',coordinates:SPAR_PTS.map(p=>[p[1],p[0]])}}});
+  karta.addLayer({id:'varv-djup',type:'line',source:'varv',layout:{'line-join':'round','line-cap':'round'},
+    paint:{'line-gradient':linjeGrad(),'line-width':BREDD(1),'line-opacity':['interpolate',['linear'],['zoom'],15.4,.92,16,0]}});
+  // Högarna: ljusblå kant runt där de blir minst 5 cm, den valda tydligast.
+  karta.addSource('hogar',{type:'geojson',data:fc([])});
+  karta.addLayer({id:'hogar-fyll',type:'fill',source:'hogar',filter:['!',['get','sned']],
+    paint:{'fill-color':'#67e8f9','fill-opacity':['case',['get','vald'],.22,.1]}});
+  karta.addLayer({id:'hogar-kant',type:'line',source:'hogar',filter:['!',['get','sned']],layout:{'line-join':'round'},
+    paint:{'line-color':['case',['get','vald'],'#ffffff','#a5f3fc'],'line-width':['case',['get','vald'],3,1.8]}});
+  // Utan att vrida mot vinden: streckad, där snön hamnar annars.
+  karta.addLayer({id:'hogar-sned',type:'line',source:'hogar',filter:['get','sned'],layout:{'line-join':'round'},
+    paint:{'line-color':'#fde68a','line-width':2.2,'line-dasharray':[2,1.6]}});
+  // Siktet: från brunnen till högens mitt, vitt med mörk kant och en pilspets.
+  karta.addSource('sikte',{type:'geojson',data:fc([])});
+  const linje=['==',['geometry-type'],'LineString'];
+  karta.addLayer({id:'sikte-kant',type:'line',source:'sikte',filter:linje,layout:{'line-cap':'round'},
+    paint:{'line-color':'#020617','line-width':['case',['get','vald'],7,5],'line-opacity':.75}});
+  karta.addLayer({id:'sikte',type:'line',source:'sikte',filter:linje,layout:{'line-cap':'round'},
+    paint:{'line-color':'#ffffff','line-width':['case',['get','vald'],3.5,2.2]}});
+  karta.addLayer({id:'sikte-pil',type:'fill',source:'sikte',filter:['==',['geometry-type'],'Polygon'],
+    paint:{'fill-color':'#ffffff','fill-outline-color':'#020617'}});
+}
+function nyMarkor(el,xy,opt={}){
+  return new maplibregl.Marker({element:el,anchor:opt.anchor||'center'}).setLngLat(lngLat(xy)).addTo(karta);
+}
+function div(cls,html){const e=document.createElement('div');e.className=cls;e.innerHTML=html||'';return e;}
+let svackMarkorer=[], avstMarkorer=[];
+function skapaFastaMarkorer(){
+  BRUNNAR.filter(b=>!b.spare).forEach(b=>nyMarkor(div('mk-brunn',String(b.no)),[b.x,b.y]));
+  // Fläktarna där de står i dag, en bit från brunnens nummer.
+  FLAKTAR.forEach(k=>{const b=brunn(k.brunn);nyMarkor(div('mk-flakt',k.namn.replace('Kanon ','K')),[b.x,b.y],{anchor:'top-left'}).setOffset([10,8]);});
+}
+// Allt som hör till planen ritas om när planen ändras.
+function planTillKarta(){
+  if(!kartaKlar)return;
+  const sv=[];
+  for(const d of plan.delar){
+    const pts=[]; for(let s=d.s0;s<=d.s0+d.len+.01;s+=2)pts.push(lngLat(punkt(s)));
+    sv.push({type:'Feature',properties:{plan:plan.forslag.some(f=>f.del===d)},geometry:{type:'LineString',coordinates:pts}});
+  }
+  karta.getSource('svackor').setData(fc(sv));
+  const hg=[], si=[];
+  plan.forslag.forEach((f,i)=>{
+    const v=i===vald;
+    hg.push({type:'Feature',properties:{vald:v,sned:false},geometry:{type:'Polygon',coordinates:[hogKant(f.b,f.th,f.V).map(lngLat)]}});
+    const dr=drift(f.th);
+    if(v&&Math.abs(dr.sid)>=2)hg.push({type:'Feature',properties:{vald:v,sned:true},geometry:{type:'LineString',coordinates:hogKant(f.b,f.th,f.V,dr.sid).map(lngLat)}});
+    const ux=Math.sin(f.th*R), uy=Math.cos(f.th*R), hx=Math.cos(f.th*R), hy=-Math.sin(f.th*R);
+    const spets=[f.b.x+ux*KAST,f.b.y+uy*KAST], bas=[f.b.x+ux*(KAST-4.5),f.b.y+uy*(KAST-4.5)];
+    si.push({type:'Feature',properties:{vald:v},geometry:{type:'LineString',coordinates:[lngLat([f.b.x+ux*2,f.b.y+uy*2]),lngLat(bas)]}});
+    si.push({type:'Feature',properties:{vald:v},geometry:{type:'Polygon',coordinates:[[lngLat(spets),lngLat([bas[0]+hx*2.2,bas[1]+hy*2.2]),lngLat([bas[0]-hx*2.2,bas[1]-hy*2.2]),lngLat(spets)]]}});
+  });
+  karta.getSource('hogar').setData(fc(hg));
+  karta.getSource('sikte').setData(fc(si));
+  svackMarkorer.forEach(m=>m.remove());
+  svackMarkorer=plan.delar.map(d=>{
+    const i=plan.forslag.findIndex(f=>f.del===d);
+    const el=div('mk-svacka'+(i<0?' gra':'')+(i>=0&&i===vald?' vald':''),String(d.nr));
+    el.setAttribute('role','button'); el.setAttribute('aria-label','Svacka '+d.nr);
+    el.addEventListener('click',ev=>{ev.stopPropagation(); if(i>=0)visaForslag(i); else visaToast('Svacka '+d.nr+': '+(plan.vantar.includes(d)?(d.upptagen?'brunnarna som når hit används redan':'ingen fläkt ledig i natt'):'ingen brunn når hit inom 50 m'));});
+    return nyMarkor(el,punkt(d.mid));
+  });
+  avstMarkorer.forEach(m=>m.remove()); avstMarkorer=[];
+  if(vald>=0){
+    const f=plan.forslag[vald], ux=Math.sin(f.th*R), uy=Math.cos(f.th*R), hx=Math.cos(f.th*R), hy=-Math.sin(f.th*R);
+    // Avstånden längs siktet, till vänster om linjen så att de inte ligger på högen.
+    avstMarkorer=[10,30,53].map(m=>nyMarkor(div('mk-avst',m+' m'),[f.b.x+ux*m-hx*9,f.b.y+uy*m-hy*9]));
+  }
+}
+function bildTillKarta(){
+  if(!kartaKlar)return;
+  karta.getSource('rutor').updateImage({url:bildUrl(),coordinates:HORN});
+  karta.setPaintProperty('varv-djup','line-gradient',linjeGrad());
+}
+// Den del av skärmen som panelen täcker: under kartan stående, till vänster liggande.
+function taktAv(){
+  const p=document.getElementById('panel').getBoundingClientRect(), H=innerHeight;
+  return p.top<2&&p.height>H*.8?{bottom:0,left:Math.round(p.width)}:{bottom:Math.round(H-p.top),left:0};
+}
+function helaSparet(tid=700){
+  if(!kartaKlar)return;
+  const b=new maplibregl.LngLatBounds(); SPAR_PTS.forEach(p=>b.extend([p[1],p[0]]));
+  const t=taktAv(), noll={top:0,bottom:0,left:0,right:0}, gammal=karta.getPadding();
+  // Närbilden lämnar kvar sin padding i kartan, och fitBounds lägger sin egen
+  // ovanpå: då fick spåret inte plats. Räkna utan den och ta bort den mjukt.
+  // Nederst lämnas plats för raden om flygbilden.
+  karta.setPadding(noll);
+  const kam=karta.cameraForBounds(b,{padding:{top:Math.min(110,innerHeight*.14),bottom:t.bottom+40,left:t.left+20,right:20},bearing:0});
+  karta.setPadding(gammal);
+  if(kam)karta.easeTo({...kam,bearing:0,pitch:0,padding:noll,duration:tid});
+}
+// Vid brunnen: kartan vrids så att siktet pekar uppåt, och visar 0–60 m.
+function tillBrunnen(f,tid=900){
+  if(!kartaKlar)return;
+  const t=taktAv(), c=karta.getContainer(), h=Math.max(160,c.clientHeight-t.bottom-70);
+  const mpp=72/h, z=Math.max(16.5,Math.min(19.8,Math.log2(40075016.686*Math.cos(ORIGO.lat*R)/(512*mpp))));
+  const ux=Math.sin(f.th*R), uy=Math.cos(f.th*R), mitt=[f.b.x+ux*27,f.b.y+uy*27];
+  // Padding och inte förskjutning: med lutad karta flyttar padding också
+  // perspektivets mitt, så att siktet pekar rakt upp även i liggande läge.
+  karta.easeTo({center:lngLat(mitt),bearing:f.th,pitch:35,zoom:z,padding:{top:70,bottom:t.bottom,left:t.left,right:0},duration:tid});
+}
+function startaKarta(){
+  if(!window.maplibregl){document.getElementById('karta').innerHTML='<p style="padding:90px 20px;color:#fde68a">Kartan kunde inte laddas (MapLibre saknas). Kontrollera nätet.</p>';return;}
+  const b=new maplibregl.LngLatBounds(); SPAR_PTS.forEach(p=>b.extend([p[1],p[0]]));
+  karta=new maplibregl.Map({container:'karta', style:STIL, bounds:b, maxPitch:60, attributionControl:false, fadeDuration:0, dragRotate:false, pitchWithRotate:false});
+  karta.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');
+  karta.touchZoomRotate.disableRotation();
+  // Flygbildens rutor och avbrutna hämtningar (när kartan flyttas) är inga fel att visa.
+  karta.on('error',e=>{const f=e&&e.error; if(e&&(e.sourceId==='flyg'||(e.tile&&e.source)))return; if(f&&(f.name==='AbortError'||/abort/i.test(f.message||'')))return; console.warn('Kartan:',f&&(f.message||f));});
+  karta.on('zoom',()=>document.body.classList.toggle('nara',karta.getZoom()>=17));
+  karta.once('style.load',()=>{
+    laggTillLager(); skapaFastaMarkorer(); kartaKlar=true;
+    planTillKarta(); helaSparet(0);
+  });
+}
+
+/* ==========================================================================
+   PANELEN: LISTAN, ELLER ETT FÖRSLAG VID BRUNNEN
+   ========================================================================== */
+const panelin=document.getElementById('panelin');
+const kompass=th=>`<svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="26" fill="#0b1526" stroke="#ffffff40" stroke-width="1.5"/>
+  <text x="29" y="13" text-anchor="middle" font-size="10" font-weight="800" fill="#cbd5e1" font-family="Barlow,system-ui">N</text>
+  <g transform="rotate(${th.toFixed(1)} 29 29)"><path d="M29 9 36 33H22z" fill="#67e8f9"/><path d="M29 49 23 33h12z" fill="#475569"/></g><circle cx="29" cy="29" r="3" fill="#0b1220"/></svg>`;
+function nattText(){
+  const n=nattInfo();
+  return n.tim?`I natt ${kl(NATT_FRAN)}–${kl(NATT_FRAN+n.v.length)}: våt ${fmt(n.max,1)} till ${fmt(n.min,1)}, kallt nog ${n.tim} h`:'I natt blir det inte kallt nog för fläktarna';
+}
+function vindText(){const w=VINDAR[vind];return w.v<1?'nästan stilla':`vind ${fmt(w.v)} m/s från ${dirName(w.fran)}`;}
+function tidText(V){
+  const k=klarTid(V);
+  return k.iNatt?`klar cirka kl ${kl(k.kl)}`:k.natter===Infinity?'inte i natt':`${k.natter} nätter som denna`;
+}
+function siktText(f){return `sikta ${Math.round(f.th)}° ${dirName(f.th)}`+(f.linje?`, mot brunn ${f.linje.no}`:'');}
+function ritaLista(){
+  vald=-1;
+  const n=nattInfo(), pump=plan.forslag.length*n.topp, w=VINDAR[vind];
+  let h=`<div class="valrad">
+    <div class="seg" role="group" aria-label="Fyll till"><span>Fyll till</span>${[PIST_LITE,PIST_MAL].map(m=>`<button data-mal="${m}" class="${m===mal?'pa':''}">${m} cm</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Kartan visar">${[['nu','Nu'],['hogar','Med högarna']].map(([k,t])=>`<button data-vy="${k}" class="${k===vy?'pa':''}">${t}</button>`).join('')}</div>
+  </div>
+  <div class="sammanf">${nattText()}, ${vindText()}.<br>
+    <b>${plan.forslag.length} av ${FLAKTAR.length} fläktar</b> behövs. Pumparna som mest <b>${fmt(pump)} av ${PUMP_TARGET} m³/h</b>${pump>PUMP_TARGET?' <span class="varn">— för mycket, kör en färre</span>':''}.
+    ${w.v>=VIND_STOPP?'<br><span class="varn">Över 9 m/s: vänta, snön blåser bort.</span>':w.v>=VIND_VARNA?'<br><span class="varn">Blåsigt: sänk kastbanan och rikta om ofta.</span>':''}</div>`;
+  if(!plan.delar.length)h+=`<p class="tips">Inga svackor under 40 cm. Inget att föreslå.</p>`;
+  h+='<div class="lista">'+plan.forslag.map((f,i)=>`<button class="fkort" data-i="${i}">
+      <span class="nr">${f.del.nr}</span>
+      <span><b>Svacka ${esc(varPaVarvet(f.del.mid))}</b>
+        <small>Saknar ${fmt(f.del.behov)} m³ snö till ${mal} cm · tunnast ${fmt(f.del.min)} cm · ${fmt(f.del.len)} m</small>
+        <em>Fläkt vid brunn ${f.b.no}, ${siktText(f)} · ${fmt(f.V)} m³ vatten · ${tidText(f.V)}</em>
+        <small>${esc(f.flakt.namn)} ${f.flytta?'flyttas hit från brunn '+f.flakt.brunn:'står redan här'}</small></span>
+      <span class="pil">›</span></button>`).join('')+'</div>';
+  const ovr=[...plan.vantar.map(d=>[d,d.upptagen?'Brunnarna som når hit används redan i natt. Ta den när grannen är fylld.':'Ingen fläkt ledig i natt. Ta den när en annan svacka är fylld.']),
+    ...plan.utan.map(d=>[d,'Ingen brunn når hit inom 50 m. Schakta in snö från grannsträckan.'])].sort((a,b)=>a[0].nr-b[0].nr);
+  if(ovr.length)h+='<div class="ovriga">'+ovr.map(([d,t])=>`<div class="ovrig"><span class="nr gra">${d.nr}</span><span><b>Svacka ${esc(varPaVarvet(d.mid))}</b>, saknar ${fmt(d.behov)} m³. ${t}</span></div>`).join('')+'</div>';
+  h+=`<p class="tips">Tryck på ett förslag för att se hur kanonen ska stå vid brunnen.</p>`;
+  panelin.innerHTML=h; panelin.scrollTop=0;
+  panelin.querySelectorAll('[data-mal]').forEach(b=>b.addEventListener('click',()=>{mal=+b.dataset.mal;omPlan();}));
+  panelin.querySelectorAll('[data-vy]').forEach(b=>b.addEventListener('click',()=>{vy=b.dataset.vy;bildTillKarta();ritaLista();}));
+  panelin.querySelectorAll('.fkort').forEach(b=>b.addEventListener('click',()=>visaForslag(+b.dataset.i)));
+  planTillKarta();
+}
+function visaForslag(i){
+  vald=i; const f=plan.forslag[i], d=f.del, dr=drift(f.th), n=nattInfo(), k=klarTid(f.V), w=VINDAR[vind];
+  const djupast=f.V*MALL_TOPP, snoPa=f.V*f.snoPerV, pr=x=>fmt(Math.round(x*20)*5)+' %';
+  const sida=dr.sid>0?'höger':'vänster', mot=dr.sid>0?'vänster':'höger';
+  const vindRad=w.v<1?'<li><b>Vinden</b> är nästan stilla: sikta rakt.</li>'
+    :Math.abs(dr.sid)<2?`<li><b>Vinden</b> (${vindText()}) går nästan längs siktet och flyttar högen mindre än 2 m: sikta rakt.</li>`
+    :`<li class="${w.v>=VIND_VARNA?'varn':''}"><b>Vinden</b> (${vindText()}): vrid kanonen <b>${fmt(dr.vrid)}° åt ${mot}</b>, mot vinden. Annars hamnar högen ${fmt(Math.abs(dr.sid))} m åt ${sida} (streckad på kartan).${w.v>=VIND_VARNA?' Blåsigt: sänk kastbanan.':''}</li>`;
+  // Var snön landar: i svackan, nära den (bladet skjuter in det) eller längre bort.
+  const mitt=f.mitt==null?'Högens mitt hamnar bredvid spåret.'
+    :f.mitt<=0?'Högens mitt hamnar i svackan.':`Högens mitt hamnar ${fmt(f.mitt)} m från svackan.`;
+  // Bara de delar som finns sägs: "0 % i svackan" lästes som ett fel.
+  const ovr=1-f.iAndel-f.naraAndel-f.langAndel, bredvid=f.naraAndel+f.langAndel;
+  const delar=[[f.iAndel,'i svackan'],[f.naraAndel,'på spåret inom 25 m från den'],[f.langAndel,'på spåret 25–50 m bort']]
+    .filter(([a])=>a>=.05).map(([a,t])=>pr(a)+' '+t);
+  const schakt=`${mitt} Av snön landar ${delar.length>1?delar.slice(0,-1).join(', ')+' och '+delar[delar.length-1]:delar[0]}.`
+    +(bredvid>=.05?(f.iAndel>=.05?' Ta toppen och skjut in det som landar bredvid svackan med bladet.':' Skjut in det med bladet.'):'')
+    +(ovr>=.1?` Resten, ${pr(ovr)}, hamnar utanför spåret eller för långt bort.`:'')
+    // Högen ligger alltid 10–53 m bort. En svacka tätt intill en brunn går inte att träffa med den.
+    +(f.iAndel<.05?` Med kastet från mätningen (högen ${MALL_FRAN}–${MALL_TILL-1} m bort) når snön inte in i svackan härifrån. Ett kortare kast kan vara bättre, men det går inte att räkna än.`:'');
+  panelin.innerHTML=`<div class="det">
+    <div class="dethuv"><button id="tillbaka">‹ Alla förslag</button>
+      <button id="forra" aria-label="Förra förslaget"${i?'':' disabled'}>‹</button><button id="nasta" aria-label="Nästa förslag"${i<plan.forslag.length-1?'':' disabled'}>›</button>
+      <span class="av">${i+1} av ${plan.forslag.length}</span></div>
+    <h2><span class="nr">${d.nr}</span>Fläkt vid brunn ${f.b.no}</h2>
+    <div class="sikte">${kompass(f.th)}<div><b>${Math.round(f.th)}°</b><span>${dirName(f.th)} · högens mitt ${KAST} m bort</span>
+      <small>${f.linje?`I linje med brunn ${f.linje.no}: sikta mot den.`:'Ingen brunn i linje med siktet. Använd kompassen.'}</small></div></div>
+    <ul class="punkter">
+      ${vindRad}
+      <li><b>Högen</b> blir ${MALL_FRAN}–${MALL_TILL - 1} m från brunnen, djupast 25–30 m bort, cirka ${fmt(djupast,1)} m.</li>
+      <li><b>Vattnet:</b> ${fmt(f.V)} m³ ger cirka ${fmt(snoPa)} m³ snö på spåret. ${k.iNatt?`I natt räcker det: klar cirka kl ${kl(k.kl)}, efter ${k.tim} h.`:k.natter===Infinity?'Det blir inte kallt nog i natt.':`Det tar ${k.natter} nätter som denna (${fmt(n.vatten)} m³ per natt).`}</li>
+      <li><b>Svackan</b> ${esc(varPaVarvet(d.mid))} saknar ${fmt(d.behov)} m³ snö till ${mal} cm. ${schakt}</li>
+      <li><b>Fläkten:</b> ${f.flytta?`flytta ${esc(f.flakt.namn)} hit från brunn ${f.flakt.brunn}.`:`${esc(f.flakt.namn)} står redan här. Vrid den bara.`}</li>
+    </ul>
+    <p class="tips">Allt är räknat på påhittat snödjup och en påhittad natt. Högen är kanon 8:s hög vid brunn 5.</p></div>`;
+  panelin.scrollTop=0;
+  document.getElementById('tillbaka').addEventListener('click',()=>{ritaLista();helaSparet();});
+  document.getElementById('forra').addEventListener('click',()=>visaForslag(i-1));
+  document.getElementById('nasta').addEventListener('click',()=>visaForslag(i+1));
+  planTillKarta(); tillBrunnen(f);
+}
+function omPlan(){
+  const i=vald; planera(); raknaExtra(); bildTillKarta();
+  if(i>=0&&i<plan.forslag.length)visaForslag(i); else ritaLista();
+}
+
+/* ---------- liten ruta som säger vad som hände ---------- */
+let toastTimer=null;
+function visaToast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('syns');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('syns'),2600);}
+
+/* ---------- knappar ---------- */
+document.getElementById('hela').addEventListener('click',()=>{if(vald>=0)ritaLista();helaSparet();});
+const info=document.getElementById('info');
+document.getElementById('infoknapp').addEventListener('click',()=>{info.hidden=false;});
+document.getElementById('infostang').addEventListener('click',()=>{info.hidden=true;});
+info.addEventListener('click',e=>{if(e.target===info)info.hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')info.hidden=true;});
+document.getElementById('provnatt').addEventListener('click',e=>{
+  natt=natt==='kall'?'mild':'kall'; e.currentTarget.textContent='Natt: '+NATTER[natt].namn; omPlan();
+  visaToast(natt==='kall'?'Kall natt: ner mot −7,5 i våttemperatur':'Mild natt: bara strax under startgränsen');
+});
+document.getElementById('provvind').addEventListener('click',e=>{
+  const k=Object.keys(VINDAR); vind=k[(k.indexOf(vind)+1)%k.length];
+  e.currentTarget.textContent='Vind: '+VINDAR[vind].namn; omPlan();
+});
+
+/* ---------- start ---------- */
+planera(); raknaExtra(); ritaLista(); startaKarta();
+new ResizeObserver(()=>{if(kartaKlar)karta.resize();}).observe(document.getElementById('panel'));
+// Ingen service worker: förslagen ligger bara på förhandslänken och ska alltid hämtas färska.
+</script>
+</body>
+</html>

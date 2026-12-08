@@ -228,6 +228,317 @@ att kopiera.
 - **Hur sidan hör ihop med förslag 4** (spårläget med 3D-bilden), som
   ligger kvar på grenen `claude/lucid-wu-02ffe1`.
 
+## Förslag 6, förarpanelen (8 december)
+
+`forslag/pist-panel.html`. Kristian, 8 december: vyn Pist i Snökoll duger
+för att samla data, men den är kort som staplas på varandra, och det behövs
+bättre orientering, till exempel när man schaktar för att jämna ut ställen
+med för lite snö. Basstationen antas vara på plats, så att höjden är känd
+medan maskinen kör. Han vill ha en enhetlig panel på en mobilskärm, med
+förslag 2 som grund men utan text som ändå inte hinner läsas, och med:
+djupet under maskinen, kartan med brunnar och snödjup, uppdragen som
+knappar, de närmaste 100 metrarna (får strykas om platsen inte räcker),
+zoomlägena hela, 3 brunnar och 1 brunn, och klockan och vädret med
+temperaturen just nu först.
+
+**Så ser den ut.** Kartan fyller skärmen. Överst klockan, en lampa och
+temperaturen. Till höger kompassen, zoomlägena, menyn och markera. Längst
+ner en panel med mätaren (djupet under maskinen), profilen över de
+närmaste 100 metrarna och de fyra uppdragen. Liggande blir panelen en
+spalt till vänster, och på en platta blir spalten bredare och allt större.
+Inget går att rulla.
+
+Val som gjorts i förslaget, för att prata om:
+- **Kartan visar snödjupet per kvadratmeter**, som 3D-vyn i Snökoll, och
+  inte per tio meter som kartan där. Det är det som ska hjälpa när man
+  schaktar: det syns var i bredden det är tunt, och vallarna längs
+  kanterna. Längst ut (Hela) blir rutorna en linje. Grått är inte mätt, och
+  rutorna under maskinen fylls i medan den kör med RTK-fix.
+- **Färgerna betyder bara snödjup**, i Snökolls steg (`DJUP_STEG`, mål
+  70 cm). Uppdragen har därför ingen egen färg; i förslag 2 var Schakta
+  gult och Spåra grönt, samma som djupets Okej och Perfekt.
+- **Mätaren** är en båge från 0 till 130 cm med ett streck vid 70, siffran i
+  mitten och stegets ord under. Ramen runt skärmen lyser bara när det är
+  för lite (rött), och blinkar under 20 cm. Förslag 2 lyste också vid
+  överskott, men när man schaktar är överskottet det man letar efter, inte
+  ett larm.
+- **Profilen** visar 100 m framåt, och **50 m bakåt och 50 framåt när
+  uppdraget är Schakta**, eftersom man kör fram och tillbaka. Linjer vid 40
+  och 70 cm. Raden ovanför ("För lite om 40 m · 14 cm", som remsan i
+  Snökoll) syns bara när det finns något att säga.
+- **Uppdragen är knapparna.** Utan pass startar ett tryck passet. Att byta
+  eller stoppa kräver två tryck inom tre sekunder, som när något tas bort i
+  Snökoll, så att en stöt i hytten inte avslutar passet. "Hur blev det?"
+  kommer efteråt och går undan av sig själv efter 20 sekunder. I Snökoll
+  väljs uppdraget före start och ligger fast; här ersätter knapparna både
+  valet och knappen Starta.
+- **Lampan** är en: "RTK-fix" när allt fungerar, annars det som är fel
+  ("RTK float", "GPS utan RTK", "Ingen position", "Inget nät · 3 väntar").
+  Ett tryck visar pucken, RTK, nätet och telefonens batteri, som de tre
+  lamporna i Snökoll.
+- **Temperaturen** är luften just nu ur kanonernas givare (som översikten i
+  Snökoll), med en pil för om den sjunker. Ett tryck visar
+  våttemperaturen, snötemperaturen (och knappen för att rapportera den),
+  väderstationen vid brunn 7 med anmärkningen att den visar för varmt, och
+  natten.
+- **Borta från huvudskärmen jämfört med förslag 2:** bandet över hela
+  varvet (läget Hela visar varvet), skyltarna "Pistat 04:10" och
+  manchesterns ränder. Det som körts i passet syns som en ljus linje, som
+  i Snökoll. Markeringarna, passen och snötemperaturen ligger i menyn, och
+  det som finns i Snökoll i dag (skriv in en spårning, anslagstavlan,
+  efterberäkningen) ligger kvar där.
+
+**I provet flyttar bladet snö** när uppdraget är Schakta: rutor över 70 cm
+jämnas ut mot 70 och snön läggs där det är under 70 framför maskinen. Det
+är påhittat och bara till för att visa hur kartan och mätaren ändras medan
+man schaktar. Riktigt är det pucken som mäter ytan efter bladet.
+
+Påhittat: snödjupet, maskinens läge och fart, vädret, lamporna och
+schaktningen. Riktigt: spåret, brunnarna, flygbilden och djupets steg och
+färger. Markeringarna och passen sparas under samma namn som i förslag 2
+(`snokollPist2Markeringar`, `snokollPist2Pass`), så att de syns i båda.
+
+**Inkopplingen** (inte gjord): panelen byggs in som vyn Pist i
+`app/index.html`, med pucken, kön och reglerna som redan finns. Djupet ur
+`pistDjup()`, profilen ur passets mätningar och `pist/strack`, kartans
+rutor ur `pist/yta` minus barmarken, hämtat en gång när vyn öppnas (aldrig
+med en lyssnare, cirka 0,7 MB) och med passets mätningar ovanpå, gamla
+rutor nedtonade som i 3D-vyn. Temperaturen ur `/live`.
+
+### Tipset när man schaktar (8 december, senare)
+
+Kristian, samma dag: bygg in tips som "ta med snö" och "släpp snö" när det
+är en svacka framför. Men det kan vara bättre att ta snön till svackan
+från andra hållet, och man vänder inte mitt på spåret, bara i ändarna,
+eftersom larvfötterna lätt gräver ner sig. Då blir tipset "fyll svackan
+från andra hållet". Finns inga gröna eller blå områden nära får man ta
+från gult till rött. Han skickade också en tumregel för bladet: 0–25 m är
+bäst, och längre än 40–50 m tappas för mycket snö åt sidorna (och man nöter
+snön under maskinen när man backar för att ta omtag).
+
+Så fungerar tipset i förslaget (`schaktTips`, bara när uppdraget är
+Schakta):
+- **Svackan** är den första sträckan inom 50 m framåt där djupet är under
+  40 cm, minst tre meter. Högst 40 m av den fylls åt gången; en längre
+  svacka, som vändslingan, får nya tips bit för bit.
+- **Behovet** är snön som lyfter svackan till 40 cm, ur det röda. Föraren
+  ser i profilen när det blir gult eller grönt.
+- **Snö att ta** är det som ligger över 70 cm, högst 50 m före svackan (det
+  bladet kan skjuta dit nu) eller efter den (från andra hållet), aldrig
+  inne i svackan. Närmast först. Det räcker om det täcker fyra femtedelar
+  av behovet.
+- **Ordningen:** härifrån, sedan från andra hållet, sedan från båda hållen.
+  Räcker inte grönt och blått: samma räkning med det som ligger över
+  40 cm, alltså också gult. Annars "För lite snö inom 50 m".
+- **Andra hållet.** Man vänder i ändarna, och där går varvet runt, så
+  "andra hållet" är när maskinen kommer tillbaka. I gatan, där spåret går
+  åt båda hållen, står det därför "Fyll den på vägen tillbaka"; i
+  slingorna "från andra hållet". Raderna är korta ("Fyll svackan
+  härifrån", "Ta från gult härifrån", "För lite snö inom 50 m") för att
+  läsas med en blick och få plats när telefonen ligger.
+- **Det syns** som raden ovanför profilen (i stället för "För lite om
+  … m"), en båge i profilen från "ta" till "släpp", Kristians ord, och en
+  vit pil längs spåret på kartan. Bågen och pilen är streckade när det är
+  från andra hållet. Raden är vit och lugn: det är ett råd, inte ett larm,
+  och det röda syns redan. Siffrorna 70 och 40 i profilen står nu i en
+  egen marginal till höger, så att bågen inte hamnar över dem.
+- **Kartan vänder först efter 60 m** när uppdraget är Schakta (annars
+  25 m). Mottagaren kan inte skilja en backning från en vändning, och
+  eftersom man bara vänder i ändarna är en lång körning bakåt mitt på
+  spåret ett omtag. Med 25 m vände både kartan och tipset mitt i omtaget.
+
+Gissningar att ställa in efter hur det blir: hur mycket som kommer fram
+(10 % tappas upp till 25 m, upp mot 35 % vid 50 m), gränsen fyra
+femtedelar, och att behovet räknas mot 40 cm. Tipset räknar bara på det
+som är mätt och vet inte hur mycket som redan ligger på bladet.
+
+I provet hoppar knappen **Svacka** (under Prov) till fem svackor i den
+påhittade snön, en sorts tips i taget, och startar Schakta: snön efter
+svackan vid brunn 6, samma svacka på vägen tillbaka (där samma snö ligger
+före den), lite snö på båda sidor vid brunn 4, bara gult vid vändslingan
+och en lång svacka utan snö vid brunn 18. Låter man maskinen köra flyttar
+bladet snön och svackan fylls.
+
+Öppna frågor:
+- Räcker tipset vid schaktning, eller behövs mer, till exempel hur mycket
+  snö som behövs eller hur många omtag?
+- Ska behovet räknas mot 70 cm i stället för 40?
+- Ska profilen vara kvar, eller räcker kartan och mätaren?
+- Telefon eller platta i hytten, stående eller liggande?
+
+### När pucken eller RTK faller bort (8 december, kväll)
+
+Kristian frågade hur förarvyn klarar att köra utan basstationen (ingen
+fix) och utan svar från pucken, och om den kan ta telefonens GPS som
+reserv. Även utan snödjupet kan man orientera sig till rätt plats, och
+tills basen är i drift ser man resultatet dagen efter. Fel kan också hända
+när allt borde fungera. Han sa "Ja, bygg det" till förslaget nedan.
+
+**Så är det i Snökoll i dag** (`puckLage` i `app/index.html`):
+- Utan korrektioner ger pucken läget på några meter ("GPS utan RTK" eller
+  "RTK float"). Kartan, "Var du är" och gästernas sträcka fungerar, men
+  snödjupet mäts inte.
+- Över ±5 m i sidled (`PIST_OSAKER_M`) blir det "Osäkert läge", och inget
+  skickas eller markeras.
+- "Pucken tyst" kommer efter 5 s utan rader.
+- Bryts Bluetooth provar appen 5 gånger med 3 s emellan, och sedan måste
+  man ansluta igen.
+- Under tiden finns inget läge alls. Telefonens GPS används inte
+  någonstans.
+
+**Så fungerar förslag 6 nu:**
+- **Läget byts av sig själv** till det bästa som finns: pucken med fix,
+  pucken utan fix, telefonens egen GPS, inget. När pucken hörs igen byts
+  det tillbaka. Föraren gör ingenting. Lampan överst säger vad som gäller,
+  och en ruta säger till en gång när det byts ("Pucken svarar inte ·
+  telefonens GPS tar över", "Pucken svarar igen · RTK-fix", "Inget läge ·
+  kartan står kvar").
+- **Med telefonens GPS** står maskinen där telefonen säger, med en
+  streckad ring som är lika stor som telefonens egen osäkerhet. Profilen
+  har ett band lika brett, och mätaren säger "Telefonens GPS" i stället
+  för ett djup.
+  - Kartan, profilen och tipset visar det som mättes förut, så man hittar
+    svackan.
+  - **Den mäter inget och skickar inget**: varken läget till medlemmarna
+    eller "spårat" till gästerna. Skälet är detsamma som för
+    `PIST_OSAKER_M`: ett läge på fel håll i gatan fick maskinen att se ut
+    att vara 2,1 km bort på premiären.
+  - Spårningen skrivs in för hand efteråt.
+  - En markering sparas, märkt "ungefär, ±8 m".
+- **I gatan** kan telefonen inte skilja hållen åt, eftersom de ligger
+  5–8 m isär. Ringen täcker då båda. Panelen letar bara längs spåret nära
+  där maskinen nyss var, så profilen och tipset hoppar inte till andra
+  hållet.
+- **Utan läge** (pucken tyst, och telefonen har inget eller är osäkrare än
+  30 m):
+  - Kartan och profilen står kvar där maskinen senast var.
+  - Maskinen blir grå, och raden ovanför profilen säger "Inget läge sedan
+    hh:mm".
+  - Markeringar går inte att lägga.
+- **Snödjupet i efterhand:** loggar pucken rådata till minneskortet kan
+  passet räknas fram dagen efter mot Swepos, som 3 december, vad som än
+  föll bort under passet. Panelen kan inte se om pucken loggar (Bluetooth
+  bär bara lägena). Lampbladet påminner om att titta på puckens skärm före
+  passet, som för batteriet.
+- **Mät telefonens GPS:** i lampbladet finns raden "Den här telefonens GPS"
+  med knappen Mät.
+  - Den visar telefonens riktiga osäkerhet medan arket är öppet, så att
+    Kristian kan sitta i hytten och se talet innan något bestäms.
+  - Provet använder det riktiga talet i tio minuter.
+  - Koordinaterna visas aldrig, och inget sparas eller skickas.
+
+Gissningar: 30 m som gräns för "inget läge", och provets påhittade
+osäkerhet på 8 m. Hur bra telefonens GPS är under hyttaket vet vi inte.
+
+I provet väljer knappen **RTK** under Prov vad som fallerat: fix, float,
+utan korrektioner, telefon, ingen.
+
+Rättat på köpet: pricken på mätaren flyttades förut utanför bilden när
+inget djup mättes, och på plattan hamnade den då över klockan. Nu göms den.
+
+**Inkopplingen i Snökoll** (inte gjord):
+- `watchPosition` startas bara när pucken är tyst under ett pass, och
+  stängs när den hörs igen.
+- `puckTappad` ska inte ge upp efter fem försök, utan leta vidare med
+  `puckTyst` var 20:e sekund.
+- Inga nya grenar eller regler i Firebase, eftersom telefonens läge aldrig
+  skickas.
+
+Öppna frågor:
+- Hur säker är telefonens GPS i hytten? (Mät med knappen.)
+- Ska lampan vara röd eller gul när telefonen tagit över? Nu röd, eftersom
+  pucken ofta går att få tillbaka (taket, strömmen).
+- Ska pucken alltid logga rådata, också när basen går, som skydd?
+
+## Förslag 7, kanonplaneringen (8 december)
+
+`forslag/kanon-plan.html`. Kristian, 8 december: snart drar vi igång
+snökanonerna igen, och då vore det bra att få förslag på hur kanonerna ska
+placeras vid de kritiska punkterna, och att kunna orientera sig på plats.
+Högen vid brunn 5, där kanon 8 stod siktad mot brunn 4, ger ett bra mått på
+hur snön sprids från en fläktkanon.
+
+Sidan visar svackorna i snödjupet och ett förslag per svacka: vilken brunn,
+vilken kompassriktning, hur mycket vatten och när det är klart i natt.
+Trycker man på ett förslag vrids kartan så att siktet pekar uppåt, med
+högens kant, avstånden 10, 30 och 53 m, och en streckad hög där vinden
+lägger den om man inte vrider kanonen. Ligger en annan brunn i linje med
+siktet (inom 7°) står det "sikta mot den", annars "använd kompassen".
+"Med högarna" visar djupet som det blir efter alla förslagen.
+
+**Mallen är högen vid brunn 5**, uppmätt med pucken 27 november (se
+`docs/kolumnmappning.md`): 133 m³ vatten blev 189 m³ snö på 444 m², från 10
+till 53 m från brunnen, djupast cirka 1,3 m 25–30 m bort, med mitten 29,6 m
+bort. Längs kastet används högen som den låg, per m³ vatten. Tvärs över var
+den avskuren av skogen, så där används en klocka med samma största djup
+(2,6 m åt varje håll räcker till två tredjedelar av snön). Det blåste
+0,9–2,7 m/s medan högen gjordes (Open-Meteos arkiv), så den räknas som
+gjord i stilla väder. Snön på spåret blir 1,42 m³ per m³ vatten, det som
+mättes. Snökoll räknar 1,5 (`SNO_FAKTOR`), som tar med skogskanten. Vid
+inkopplingen ska det vara samma tal.
+
+Så räknas förslagen:
+- **Svackorna** är där medeldjupet över spårets bredd, två meter i taget,
+  är under 40 cm (eller 70, knappen "Fyll till"). Glapp på högst fyra meter
+  räknas in, och en svacka är minst sex meter. Längre än 90 m delas den.
+  Behovet är snön som saknas upp till målet i de mätta rutorna; omätt
+  räknas inte.
+- **Riktningen.** Varje brunn inom 60 m provas, var femte grad. Snö till
+  nytta är allt som landar i svackan, nio tiondelar av det som landar på
+  spåret inom 25 m från den och mindre ut till 50 m (samma tal som tipset i
+  förslag 6, ur Kristians tumregel för bladet), och inget utanför spåret.
+  Riktningen väljs efter snön i svackan: det bladet måste skjuta in räknas
+  bara till hälften i valet, eftersom det kostar ett pass med maskinen.
+  Utan det vann en riktning som lade allt bredvid svackan vid brunn 18.
+  Kommer mindre än en tredjedel till nytta föreslås brunnen inte. En brunn
+  där en fläkt redan står går före om den är nästan lika bra (15 %).
+- **Ordningen.** Svackorna tas efter hur mycket snö de saknar, en brunn
+  per förslag, och högst så många förslag som det finns fläktar (sex). Den
+  som inte får någon står kvar längst ner med skälet.
+- **Fläkten** är den som står vid brunnen, annars den närmaste längs spåret
+  som inte behövs vid en egen brunn.
+- **Vattnet** räcker till behovet med den snö som kommer till nytta,
+  avrundat uppåt till jämna 5 m³. Tiden räknas från kl 21 med nattens
+  flöde. Pumparna räknas mot 69 m³/h, och går summan över står det "kör
+  en färre".
+- **Vinden** flyttar högen som i Snöprognos: tvärvinden × (5/1,2) × 0,6.
+  Kanonen vrids lika mycket mot vinden. Från 5 m/s står det "sänk
+  kastbanan".
+
+Påhittat: snödjupet (samma som i förslag 6), natten (en kall och en mild,
+våttemperatur per timme 21–08), var fläktarna står i dag, vinden, och
+flödet per fläkt. Flödet är en gissning ur kanon 8:s uppmätta 5,1, 6,5 och
+8,3 m³/h: 5 m³/h vid −2,5, 1,2 till per grad kallare, högst 12. Riktigt:
+spåret, brunnarna, högen vid brunn 5 och flygbilden.
+
+Inte med än:
+- **Lansarna.** Ingen lanshög är mätt.
+- **Kastlängden per kanon.** Högen ligger alltid 10–53 m bort. En svacka
+  tätt intill en brunn går därför inte att träffa; då står det i förslaget
+  att snön inte når in, och att ett kortare kast kan vara bättre.
+- **Fler högar.** En hög, en kanon och en mätning. En andra mätning (av
+  samma hög, eller av en annan kanon) gör mallen säkrare.
+- **Lutningen** i terrängen, och var snön blåser när det är blåsigt på
+  riktigt.
+
+Provat i en osynlig Chrome i 320, 360, 375, 390 och 412 punkters bredd,
+liggande (844 × 390) och på datorn: inget sticker ut, och konsolen är tom.
+Inte provat i en riktig telefon.
+
+**Inkopplingen** (inte gjord): djupet ur `pist/yta` minus barmarken,
+hämtat en gång när vyn öppnas, aldrig med en lyssnare; fläktarnas brunnar
+ur `/live` (brunnen, "Shelter"); natten och vinden ur Körfönstret
+(Open-Meteo, samma som Snöprognos); flödet ur kanonernas uppmätta flöde.
+Det blir alltid förslag. Människan ställer in kanonerna, och sidan kan
+inte styra något.
+
+Öppna frågor:
+- 40 eller 70 cm som mål i början av säsongen?
+- Är hälften rätt för snö som bladet måste skjuta in, eller ska den räknas
+  lägre?
+- Stämmer 30 m till högens mitt för alla fläktar?
+- Ska lansarna med, och var finns en lanshög att mäta?
+
 ## Dela förslagen med förarna
 
 `forslag/forslag.html` är startsidan, med en knapp per förslag. Förslagen
@@ -243,13 +554,27 @@ snow.pettersson.app och slutar gälla av sig själv. Från repots rot:
 `--config firebase.forslag.json` är det som gör att mappen `forslag/` läggs
 ut och inte appen. Glöms den läggs hela Snökoll på förhandslänken i stället.
 Adressen blir ungefär `https://snoprognos--forslag-xxxxxxxx.web.app`, och
-länken till förarna är den med `/forslag.html` på slutet. Samma kommando
-igen lägger ut ändringar på samma adress. Förslagen loggar inte in och läser
-ingenting ur Firebase.
+länken till förarna är den med `/forslag.html` på slutet. Sedan 8 december
+leder adressen utan något efter också dit (en omdirigering i
+`firebase.forslag.json`, med ett prov): `forslag/` har ingen `index.html`,
+och roten gav "Page Not Found". Samma kommando igen lägger ut ändringar på
+samma adress. Förslagen loggar inte in och läser ingenting ur Firebase.
 
-Kommandot med `--config` är inte provat än (28 november). Nya förslag läggs
-i `forslag/`, aldrig i `app/`. Märket "Prototyp · påhittad data" ska synas
-på alla skärmstorlekar.
+**Kommandot lägger ut mappen `forslag/` där det körs.** Står man i en kopia
+av repot som är på en annan gren än förslagen kommer förslagen därifrån.
+8 december lades förslagen ut från huvudkopian på main, och förslag 6
+saknades (`pist-panel.html` gav 404). Kör det i den mapp där grenen med
+förslagen är utcheckad, och se att antalet filer i "found … files in
+forslag" stämmer.
+
+Senast utlagt 8 december 15:35, från `claude/forarpanel` efter
+sammanslagningen med telefonens GPS som reserv: förslag 6 med GPS-reserven
+och förslag 7. Kontrollerat utifrån: roten leder till startsidan, sidorna
+är samma filer som i repot, och konsolen är tom. Länken gäller till
+7 januari.
+
+Nya förslag läggs i `forslag/`, aldrig i `app/`. Märket "Prototyp ·
+påhittad data" ska synas på alla skärmstorlekar.
 
 Inte som en artifact på claude.ai: där får sidan troligen inte hämta
 flygbilden från Esri, förarna skulle behöva konto för att kommentera, och
