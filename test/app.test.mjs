@@ -4156,3 +4156,28 @@ test('meny: stilarna som håller sidan inom skärmen i en telefon', () => {
   // Meny-knappen syns bara där sidomenyn inte gör det.
   assert.match(css, /\.menyknapp\{display:none\}[\s\S]*@media\(max-width:860px\)\{\s*\.menyknapp\{display:inline-flex/);
 });
+
+test('meny: sidomenyn rullar fram vyn man går till, men hoppar inte när ny data kommer', () => {
+  const app = medKlocka();
+  app.kor('window.innerWidth=1280');
+  app.visa('map');
+  const nav = app.kor("document.getElementById('nav')");
+  let lank = { top: 800, bottom: 834 };
+  nav.scrollTop = 0;
+  nav.getBoundingClientRect = () => ({ top: 80, bottom: 700 });
+  nav.querySelector = () => ({ getBoundingClientRect: () => lank });
+  // Min profil står sist och ligger nedanför kanten på en låg skärm.
+  app.kor("go('profil')");
+  assert.equal(nav.scrollTop, 142);
+  // Menyn byggs om när ny data kommer: har man rullat själv ska den stå kvar.
+  nav.scrollTop = 0;
+  app.kor('buildNav()'); app.kor('applyLive')(liveVid(app.nu())); app.tick();
+  assert.equal(nav.scrollTop, 0);
+  // En vy ovanför kanten rullas ner, och en som redan syns rör ingenting.
+  lank = { top: 20, bottom: 54 };
+  app.kor("go('map')");
+  assert.equal(nav.scrollTop, -68);
+  lank = { top: 300, bottom: 334 };
+  app.kor("go('dam')");
+  assert.equal(nav.scrollTop, -68);
+});

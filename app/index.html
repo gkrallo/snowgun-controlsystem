@@ -1559,6 +1559,7 @@ let current=location.hash==='#larm'?'alarms':startVy(), charts={};
 // go() tar emot alla vyer som funnits (också de gamla namnen i sparade
 // länkar och notiser); vyRatt gör om en okänd eller otillåten till startmenyn.
 function go(id){id=vyRatt(id);if((id==='pist'||id==='panel')&&current!==id){puckAuto=true;puckTystSist=0;}current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
+let navSist=null;
 function buildNav(){
   const a=activeAlarms().length;
   // I enhetsvyn lyser vyn man kom ifrån, och i en vy utan egen knapp i raden den hon nås från.
@@ -1566,11 +1567,18 @@ function buildNav(){
   const badge=id=>id==='alarms'&&a?`<span class="badge">${a}</span>`:'';
   // Sidomenyn (bred skärm): avdelningarna som rubriker med vyerna under. En
   // avdelning med en enda vy blir en rad med avdelningens namn.
-  document.getElementById('nav').innerHTML=Object.keys(AVD).filter(farSe).map(k=>{
+  const nav=document.getElementById('nav');
+  nav.innerHTML=Object.keys(AVD).filter(farSe).map(k=>{
     const A=AVD[k], L=(A.sido||A.rad).filter(farSe);
     return (L.length>1?`<div class="nav-rub">${A.namn}</div>`:'<div class="nav-rub tom"></div>')+
       L.map(id=>`<a class="${id===cur?'active':''}" onclick="go('${id}')">${icon(VY[id].icon)}<span>${L.length>1?VY[id].namn:A.namn}</span>${badge(id)}</a>`).join('');
   }).join('');
+  // På en låg skärm rullar sidomenyn. Vyn man går till rullas fram, men bara
+  // vid bytet: menyn byggs om vid varje ny data och får inte hoppa då.
+  const tand=cur!==navSist?nav.querySelector('a.active'):null;
+  if(tand){const r=tand.getBoundingClientRect(), n=nav.getBoundingClientRect();
+    if(r.top<n.top)nav.scrollTop-=n.top-r.top+8; else if(r.bottom>n.bottom)nav.scrollTop+=r.bottom-n.bottom+8;}
+  navSist=cur;
   // Telefonens rad visar avdelningen man är i. Startmenyn har ingen rad
   // (rutorna är menyn), och inte heller en avdelning med en enda vy: där
   // leder Meny-knappen överst tillbaka.
