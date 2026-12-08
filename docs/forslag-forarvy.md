@@ -366,6 +366,90 @@ bladet snön och svackan fylls.
 - Ska profilen vara kvar, eller räcker kartan och mätaren?
 - Telefon eller platta i hytten, stående eller liggande?
 
+### När pucken eller RTK faller bort (8 december, kväll)
+
+Kristian frågade hur förarvyn klarar att köra utan basstationen (ingen
+fix) och utan svar från pucken, och om den kan ta telefonens GPS som
+reserv. Även utan snödjupet kan man orientera sig till rätt plats, och
+tills basen är i drift ser man resultatet dagen efter. Fel kan också hända
+när allt borde fungera. Han sa "Ja, bygg det" till förslaget nedan.
+
+**Så är det i Snökoll i dag** (`puckLage` i `app/index.html`):
+- Utan korrektioner ger pucken läget på några meter ("GPS utan RTK" eller
+  "RTK float"). Kartan, "Var du är" och gästernas sträcka fungerar, men
+  snödjupet mäts inte.
+- Över ±5 m i sidled (`PIST_OSAKER_M`) blir det "Osäkert läge", och inget
+  skickas eller markeras.
+- "Pucken tyst" kommer efter 5 s utan rader.
+- Bryts Bluetooth provar appen 5 gånger med 3 s emellan, och sedan måste
+  man ansluta igen.
+- Under tiden finns inget läge alls. Telefonens GPS används inte
+  någonstans.
+
+**Så fungerar förslag 6 nu:**
+- **Läget byts av sig själv** till det bästa som finns: pucken med fix,
+  pucken utan fix, telefonens egen GPS, inget. När pucken hörs igen byts
+  det tillbaka. Föraren gör ingenting. Lampan överst säger vad som gäller,
+  och en ruta säger till en gång när det byts ("Pucken svarar inte ·
+  telefonens GPS tar över", "Pucken svarar igen · RTK-fix", "Inget läge ·
+  kartan står kvar").
+- **Med telefonens GPS** står maskinen där telefonen säger, med en
+  streckad ring som är lika stor som telefonens egen osäkerhet. Profilen
+  har ett band lika brett, och mätaren säger "Telefonens GPS" i stället
+  för ett djup.
+  - Kartan, profilen och tipset visar det som mättes förut, så man hittar
+    svackan.
+  - **Den mäter inget och skickar inget**: varken läget till medlemmarna
+    eller "spårat" till gästerna. Skälet är detsamma som för
+    `PIST_OSAKER_M`: ett läge på fel håll i gatan fick maskinen att se ut
+    att vara 2,1 km bort på premiären.
+  - Spårningen skrivs in för hand efteråt.
+  - En markering sparas, märkt "ungefär, ±8 m".
+- **I gatan** kan telefonen inte skilja hållen åt, eftersom de ligger
+  5–8 m isär. Ringen täcker då båda. Panelen letar bara längs spåret nära
+  där maskinen nyss var, så profilen och tipset hoppar inte till andra
+  hållet.
+- **Utan läge** (pucken tyst, och telefonen har inget eller är osäkrare än
+  30 m):
+  - Kartan och profilen står kvar där maskinen senast var.
+  - Maskinen blir grå, och raden ovanför profilen säger "Inget läge sedan
+    hh:mm".
+  - Markeringar går inte att lägga.
+- **Snödjupet i efterhand:** loggar pucken rådata till minneskortet kan
+  passet räknas fram dagen efter mot Swepos, som 3 december, vad som än
+  föll bort under passet. Panelen kan inte se om pucken loggar (Bluetooth
+  bär bara lägena). Lampbladet påminner om att titta på puckens skärm före
+  passet, som för batteriet.
+- **Mät telefonens GPS:** i lampbladet finns raden "Den här telefonens GPS"
+  med knappen Mät.
+  - Den visar telefonens riktiga osäkerhet medan arket är öppet, så att
+    Kristian kan sitta i hytten och se talet innan något bestäms.
+  - Provet använder det riktiga talet i tio minuter.
+  - Koordinaterna visas aldrig, och inget sparas eller skickas.
+
+Gissningar: 30 m som gräns för "inget läge", och provets påhittade
+osäkerhet på 8 m. Hur bra telefonens GPS är under hyttaket vet vi inte.
+
+I provet väljer knappen **RTK** under Prov vad som fallerat: fix, float,
+utan korrektioner, telefon, ingen.
+
+Rättat på köpet: pricken på mätaren flyttades förut utanför bilden när
+inget djup mättes, och på plattan hamnade den då över klockan. Nu göms den.
+
+**Inkopplingen i Snökoll** (inte gjord):
+- `watchPosition` startas bara när pucken är tyst under ett pass, och
+  stängs när den hörs igen.
+- `puckTappad` ska inte ge upp efter fem försök, utan leta vidare med
+  `puckTyst` var 20:e sekund.
+- Inga nya grenar eller regler i Firebase, eftersom telefonens läge aldrig
+  skickas.
+
+Öppna frågor:
+- Hur säker är telefonens GPS i hytten? (Mät med knappen.)
+- Ska lampan vara röd eller gul när telefonen tagit över? Nu röd, eftersom
+  pucken ofta går att få tillbaka (taket, strömmen).
+- Ska pucken alltid logga rådata, också när basen går, som skydd?
+
 ## Dela förslagen med förarna
 
 `forslag/forslag.html` är startsidan, med en knapp per förslag. Förslagen

@@ -35,6 +35,12 @@
   andra hållet (man vänder bara i spårets ändar). Se "TIPSET NÄR DU
   SCHAKTAR" i skriptet.
 
+  8 december, kväll: när pucken eller RTK faller bort, också när allt
+  borde fungera. Panelen tar det bästa läge som finns, av sig själv:
+  pucken med fix, pucken utan fix, telefonens egen GPS, inget. Telefonens
+  GPS räcker för att hitta rätt, men den mäter inget och skickar inget.
+  Se "VAR LÄGET KOMMER IFRÅN" i skriptet.
+
   Allt som rör sig är PÅHITTAT: snödjupet, maskinens läge och fart, vädret,
   lamporna och schaktningen i provet. Riktigt är spåret och brunnarna
   (samma kopior ur Snöprognos som i förslag 2), flygbilden från Esri och
@@ -188,6 +194,9 @@ body[data-niva="hela"] .mk-mark svg{width:14px;height:14px}
 .mk-maskin{pointer-events:none}
 .mk-maskin svg{display:block;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 9px #ffffff70) drop-shadow(0 6px 8px #000)}
 .mk-maskin.gra svg{filter:grayscale(1) opacity(.45)}
+/* Ringen runt maskinen när läget kommer från telefonens GPS: lika stor som
+   osäkerheten, så att det syns hur ungefärligt läget är. */
+.mk-ring{border-radius:50%;border:2.5px dashed #fff;background:#ffffff29;box-shadow:0 0 0 1px #02061799,inset 0 0 0 1px #02061799;pointer-events:none}
 body[data-niva="tre"] .mk-maskin svg{width:32px;height:52px}
 body[data-niva="hela"] .mk-maskin svg{width:20px;height:32px}
 .fyr{animation:fyr 1.1s steps(2,start) infinite}
@@ -253,6 +262,8 @@ body[data-niva="hela"] .mk-maskin svg{width:20px;height:32px}
 .lampa b{display:block;font-size:1rem}
 .lampa small{display:block;color:var(--muted);font-size:.82rem;margin-top:2px;line-height:1.35}
 .lampa .v{font-family:var(--num);font-size:1.45rem;font-weight:700;white-space:nowrap}
+.lampa .v button{height:44px;padding:0 16px;border-radius:12px;border:1px solid #fff;background:#e2e8f0;color:#0b1220;font-family:Barlow,system-ui,sans-serif;
+  font-size:1rem;font-weight:800;cursor:pointer}
 .steg{display:flex;align-items:center;gap:12px;justify-content:center;margin:6px 0 4px}
 .steg button{width:64px;height:64px;border-radius:18px;border:1px solid var(--kant2);background:#0f1d31;font-size:1.8rem;font-weight:700;cursor:pointer}
 .steg output{font-family:var(--num);font-size:3rem;font-weight:700;min-width:4.2ch;text-align:center}
@@ -411,6 +422,16 @@ body.natt #app{filter:brightness(.7)}
       <li>I provet flyttar bladet snö när uppdraget är Schakta: högar jämnas ut mot 70 cm och snön läggs där det är tunt framför. Det är bara för att visa hur kartan ändras. Riktigt är det pucken som mäter vad bladet gjort.</li>
       <li>Utan fix mäts inget: mätaren visar ett streck, lampan blir gul, och kartan visar det som mättes senast.</li>
     </ul>
+    <h4>När något faller bort</h4>
+    <ul>
+      <li><b>Panelen byter av sig själv</b> till det bästa läge som finns: pucken med RTK-fix, pucken utan fix, telefonens egen GPS, inget. Så fort pucken hörs igen går den tillbaka. Lampan överst säger vad som gäller, och en ruta säger till när det byts. Föraren behöver inte göra något.</li>
+      <li><b>Utan RTK-fix</b> (basen, wifi eller korrektionerna borta) ger pucken läget på någon meter när. Kartan, profilen och tipset visar det som mättes senast, så du hittar rätt, men snödjupet mäts inte.</li>
+      <li><b>Svarar inte pucken</b> visar telefonens egen GPS var du är, med en ring på kartan och ett band i profilen som är lika stora som osäkerheten. Den mäter aldrig och skickar ingenting: varken läget till medlemmarna eller "spårat" till gästerna, av samma skäl som efter premiären, när ett läge på fel håll i gatan fick maskinen att se ut att vara 2,1 km bort. Spårningen skrivs in för hand efteråt.</li>
+      <li><b>I gatan</b> ligger hållen 5–8 m isär, så telefonens GPS kan inte skilja dem åt, och ringen täcker båda. Panelen letar bara nära där maskinen nyss var, så profilen och tipset hoppar inte till andra hållet.</li>
+      <li><b>Utan läge</b> står kartan och profilen kvar där du senast var, maskinen blir grå, och raden ovanför profilen säger sedan när. Sämre än 30 m från telefonen räknas som utan läge. Talet är en gissning.</li>
+      <li><b>Snödjupet i efterhand:</b> loggar pucken rådata till minneskortet kan passet räknas fram dagen efter mot Swepos, som schaktningen 3 december, vad som än föll bort under passet. Panelen kan inte se om pucken loggar, så det kontrolleras på puckens skärm före passet.</li>
+      <li><b>Hur bra telefonens GPS är i hytten vet vi inte.</b> Tryck på lampan överst och sedan Mät: telefonens riktiga osäkerhet visas, och provet använder den. Läget visas inte och skickas ingenstans.</li>
+    </ul>
     <h4>Påhittat</h4>
     <ul>
       <li>Snödjupet, maskinens läge och fart, vädret, lamporna, och snön som flyttas i provet.</li>
@@ -421,7 +442,7 @@ body.natt #app{filter:brightness(.7)}
     </ul>
     <h4>Prova</h4>
     <ul>
-      <li>Tryck på <b>Prov</b> uppe till vänster: paus och fart, Backa (kartan står kvar), Vänd (kartan vänder efter 25 m, 60 m när du schaktar), RTK (växlar mellan fix, float, utan korrektioner och ingen position) och Nät.</li>
+      <li>Tryck på <b>Prov</b> uppe till vänster: paus och fart, Backa (kartan står kvar), Vänd (kartan vänder efter 25 m, 60 m när du schaktar), RTK (växlar mellan fix, float, utan korrektioner, telefonens GPS och ingen position) och Nät.</li>
       <li><b>Svacka</b> under Prov startar Schakta och hoppar till en svacka, en sorts tips i taget: snön efter svackan, samma svacka på vägen tillbaka, lite snö på båda sidor, bara gult nära och en lång svacka utan snö. Låt maskinen köra, så fylls svackan.</li>
       <li>Välj Schakta och kör genom en blå hög, till exempel vid brunn 10. Se hur den blir grön och hur det gula framför fylls på.</li>
       <li>I läget Hela: tryck på spåret för att flytta maskinen dit.</li>
@@ -699,7 +720,88 @@ const vandEfter = ()=>pass&&pass.upp==='schakta'?VAND_EFTER_SCHAKTA:VAND_EFTER;
 let kartRikt=1, motVag=0, backaKvar=0, simFart=1;
 const riktNamn = r=>r>0?'motsols':'medsols';
 let rtk='fix', nat=true, ko=0, sistSkickat=Date.now();
-const RTK_LAGEN=['fix','float','grov','ingen'];
+
+/* ==========================================================================
+   VAR LÄGET KOMMER IFRÅN
+   --------------------------------------------------------------------------
+   Kristian, 8 december kväll: fel kan hända också när allt borde fungera,
+   och då ska föraren ändå kunna hitta rätt. Panelen tar det bästa läge som
+   finns, av sig själv, och går tillbaka så fort pucken hörs igen. Föraren
+   behöver inte göra något.
+     fix    pucken med RTK-fix: läget på centimetern, snödjupet mäts
+     float  pucken får korrektioner men har inte fix: inget snödjup
+     grov   pucken utan korrektioner (basen, wifi eller onocoy borta):
+            läget på någon meter, inget snödjup
+     tel    pucken svarar inte: telefonens egen GPS
+     ingen  varken pucken eller telefonen vet var maskinen är
+   Loggar pucken rådata till minneskortet räknas snödjupet fram dagen efter,
+   vad som än föll bort, som schaktningen 3 december. Panelen kan inte se
+   om den loggar (Bluetooth bär bara lägena): det syns på puckens skärm.
+   I provet väljs felet med knappen RTK under Prov.
+
+   Telefonens GPS (riktigt: navigator.geolocation.watchPosition med
+   enableHighAccuracy, som Chrome på Android har) säger själv hur säker den
+   är, som en radie i meter. Den visas som en ring på kartan och ett band i
+   profilen. Reglerna:
+   - Den mäter aldrig snödjup och skickar ingenting: inte läget till
+     medlemmarna, inte sträckan eller "spårat" till gästerna. Samma skäl
+     som PIST_OSAKER_M i Snökoll: ett läge på fel håll i gatan fick
+     gästerna att se maskinen "2,1 km från starten" (premiären 2 december).
+     Spårningen skrivs in för hand efteråt.
+   - Den letar bara längs spåret nära där maskinen nyss var, så att
+     profilen och tipset inte hoppar till andra hållet i gatan, där benen
+     ligger 5–8 m isär. Ringen täcker då båda benen, och det ska synas.
+   - Sämre än TEL_MAX_M räknas som inget läge. Talet är en GISSNING: med
+     30 m vet man ändå vid vilken brunn man är.
+   I provet är telefonens fel påhittat. Det vandrar långsamt, som GPS-fel
+   gör, med osäkerheten TEL_PROV_M. Har telefonens GPS mätts i lampbladet
+   används det riktiga talet i stället, i tio minuter.
+   ========================================================================== */
+const RTK_LAGEN=['fix','float','grov','tel','ingen'];
+const RTK_KNAPP={fix:'fix',float:'float',grov:'utan',tel:'telefon',ingen:'ingen'};
+const PUCKLAGEN=['fix','float','grov'];
+const TEL_MAX_M=30, TEL_PROV_M=8, TEL_RIKTIG_MS=10*60e3;
+let telFel=[0,0], telMal=[0,0], telRiktig=null, telVakt=null, puckTystSedan=null;
+const telAcc = ()=>telRiktig&&Date.now()-telRiktig.t<TEL_RIKTIG_MS?telRiktig.acc:TEL_PROV_M;
+const lageKalla = ()=>rtk==='tel'&&telAcc()>TEL_MAX_M?'ingen':rtk;
+// Läget skickas bara när det kommer från pucken, som i Snökoll.
+const skickarLage = ()=>PUCKLAGEN.includes(lageKalla());
+let sistKand={s:M.s, xy:null, t:Date.now()};   // det senast kända läget
+// Spårets riktning vid s, som en vektor med längden 1.
+function tangent(s){const a=punkt(s-1), b=punkt(s+1), dx=b[0]-a[0], dy=b[1]-a[1], n=Math.hypot(dx,dy)||1; return [dx/n,dy/n];}
+// Var på varvet panelen tror att maskinen är. Profilen, tipset och kameran
+// följer det, aldrig maskinens verkliga läge i provet.
+function visatS(){
+  const k=lageKalla();
+  if(k==='ingen')return sistKand.s;
+  if(k!=='tel')return M.s;
+  // Bara felets del längs spåret flyttar läget på varvet. Då letar panelen
+  // nära där maskinen var och kan aldrig hamna på andra benet i gatan.
+  const [tx,ty]=tangent(M.s);
+  return mod(M.s+telFel[0]*tx+telFel[1]*ty);
+}
+// Var markören ritas. Med telefonens GPS där telefonen säger, också vid
+// sidan av spåret: att den hamnar snett är just det föraren ska se.
+function visatXY(){
+  const k=lageKalla();
+  if(k==='ingen')return sistKand.xy||punkt(sistKand.s);
+  const p=punkt(M.s);
+  return k==='tel'?[p[0]+telFel[0],p[1]+telFel[1]]:p;
+}
+// En gång i sekunden, som telefonens GPS: målet för felet vandrar och dras
+// tillbaka mot noll (×0,95 per sekund, ungefär 20 sekunders minne). σ per
+// axel blir 0,66 × osäkerheten, så att två lägen av tre hamnar i ringen.
+const normal = ()=>{const u=Math.random()||1e-9, v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+let telAccForr=TEL_PROV_M;
+function telSteg(){
+  // Blir telefonen säkrare (eller osäkrare) krymper felet med det på en
+  // gång, som när en riktig GPS får fler satelliter: annars låg markören
+  // kvar långt utanför den nya, mindre ringen i 20 sekunder.
+  const a=telAcc();
+  if(a!==telAccForr){const f=a/telAccForr; telMal=telMal.map(x=>x*f); telFel=telFel.map(x=>x*f); telAccForr=a;}
+  const sd=a*.66*Math.sqrt(1-.95*.95);
+  telMal=[telMal[0]*.95+normal()*sd, telMal[1]*.95+normal()*sd];
+}
 
 const UPPDRAG = {
   schakta:{namn:'Schakta', verb:'Schaktat', fart:6,
@@ -855,7 +957,7 @@ function kalibrera(){
   if(!kartaKlar)return;
   const c=karta.getContainer(), w=c.clientWidth, h=c.clientHeight; if(!w||!h)return;
   const spar={center:karta.getCenter(),zoom:karta.getZoom(),bearing:karta.getBearing(),pitch:karta.getPitch()}, sparFyll=karta.getPadding();
-  const xy=punkt(M.s), f=fyllning(), mx=f.left+(w-f.left)/2;
+  const xy=punkt(visatS()), f=fyllning(), mx=f.left+(w-f.left)/2;
   karta.setPadding(f);
   for(const k of ['tre','en']){
     karta.jumpTo({center:lngLat(xy),zoom:17,bearing:0,pitch:NIVA[k].pitch});
@@ -875,8 +977,8 @@ function bytNiva(ny,direkt){
     const t=taktAv();
     karta.fitBounds(b,{padding:{top:70,bottom:t.bottom+18,left:t.left+24,right:76},bearing:0,pitch:0,duration:tid});
   } else {
-    satInteraktion(false); kamKurs=kurs(M.s,kartRikt,6,22); sistKam='';
-    karta.easeTo({center:lngLat(punkt(M.s)),bearing:kamKurs,zoom:zoomFor[ny],pitch:NIVA[ny].pitch,padding:fyllning(),duration:tid});
+    const sv=visatS(); satInteraktion(false); kamKurs=kurs(sv,kartRikt,6,22); sistKam='';
+    karta.easeTo({center:lngLat(punkt(sv)),bearing:kamKurs,zoom:zoomFor[ny],pitch:NIVA[ny].pitch,padding:fyllning(),duration:tid});
     flygerTill=performance.now()+tid+50;
   }
   kulla();
@@ -948,10 +1050,13 @@ function pistmaskin(){
     <rect x="5" y="69" width="38" height="7" rx="1.5" fill="#e5e7eb" opacity=".8"/>
     <path d="M9 69v7M13 69v7M17 69v7M21 69v7M25 69v7M29 69v7M33 69v7M37 69v7M41 69v7" stroke="#94a3b8" stroke-width=".9"/></svg>`;
 }
-let maskinMarkor=null, avstMarkorer=[];
+let maskinMarkor=null, ringMarkor=null, avstMarkorer=[];
 function skapaMarkorer(){
   BRUNNAR.filter(b=>!b.spare).forEach(b=>nyMarkor(div('mk-brunn',String(b.no)),[b.x,b.y],{typ:'brunn'}));
   avstMarkorer=[50,100].map(m=>({m,o:nyMarkor(div('mk-avst',m+' m'),punkt(M.s+m),{anchor:'left',kulla:false})}));
+  // Ringen läggs före maskinen, så att maskinen ritas ovanpå den. Den ligger
+  // i kartans plan (rot och pitch 'map') och blir en ellips när kartan lutar.
+  ringMarkor=nyMarkor(div('mk-ring'),punkt(M.s),{rot:'map',pitch:'map',kulla:false}); ringMarkor.el.hidden=true;
   maskinMarkor=nyMarkor(div('mk-maskin',pistmaskin()),punkt(M.s),{rot:'map',pitch:'map',kulla:false});
 }
 
@@ -987,8 +1092,11 @@ function ritaMatare(v,ord,ordFarg){
   if(nyckel===sistMatare)return; sistMatare=nyckel;
   document.querySelectorAll('#gfram path').forEach(p=>p.setAttribute('opacity',v!=null&&+p.dataset.v<v?'1':'0'));
   const pr=document.getElementById('gprick');
-  if(v==null){pr.setAttribute('cx',-20);pr.setAttribute('cy',-20);}
-  else{const [x,y]=gp(v);pr.setAttribute('cx',x.toFixed(1));pr.setAttribute('cy',y.toFixed(1));}
+  // Utan djup göms pricken. Att flytta den utanför bilden räckte inte:
+  // mätaren får rita utanför sin ruta, och på plattan hamnade pricken över
+  // klockan.
+  pr.setAttribute('visibility',v==null?'hidden':'visible');
+  if(v!=null){const [x,y]=gp(v);pr.setAttribute('cx',x.toFixed(1));pr.setAttribute('cy',y.toFixed(1));}
   const tal=document.getElementById('gtal'); tal.textContent=v==null?'–':Math.round(v); tal.setAttribute('fill',v==null?'#64748b':'#fff');
   const o=document.getElementById('gord'); o.textContent=ord; o.setAttribute('fill',ordFarg);
 }
@@ -1002,9 +1110,9 @@ function ritaMatare(v,ord,ordFarg){
    behöver se både var snön finns och var den behövs. Grått längst ner är
    inte mätt.
    ========================================================================== */
-function profilProv(){
+function profilProv(s0){
   const sch=pass&&pass.upp==='schakta', m0=sch?-50:-8, m1=sch?50:100, ut=[];
-  for(let m=m0;m<=m1;m+=2)ut.push({m,d:djupS(M.s+kartRikt*m)});
+  for(let m=m0;m<=m1;m+=2)ut.push({m,d:djupS(s0+kartRikt*m)});
   return {m0,m1,sch,ut};
 }
 function ritaProfil(){
@@ -1012,7 +1120,10 @@ function ritaProfil(){
   const B=box.clientWidth, H=box.clientHeight; if(!B||!H)return;
   // Siffrorna 70 och 40 står i en egen marginal till höger, så att kurvan
   // och tipsets båge aldrig hamnar över dem. W är bredden för kurvan.
-  const W=B-17, {m0,m1,sch,ut}=profilProv(), top=24, bot=H-17;
+  // Profilen ritas kring där panelen tror att maskinen är (visatS). Utan
+  // läge står den kvar kring det senast kända läget, nedtonad.
+  const k=lageKalla(), sv=visatS();
+  const W=B-17, {m0,m1,sch,ut}=profilProv(sv), top=24, bot=H-17;
   const X=m=>(m-m0)/(m1-m0)*W, Y=d=>bot-Math.min(d,VMAX)/VMAX*(bot-top);
   let stops='', fyll='', linje='', glapp='', cur=[];
   const tom=()=>{
@@ -1037,17 +1148,33 @@ function ritaProfil(){
   h+=`<text x="${B-1}" y="${Y(PIST_LITE)+3.5}" font-size="10" font-weight="700" fill="#f87171" text-anchor="end">40</text>`;
   const etikett=(m,t,a)=>`<text x="${X(m)}" y="${H-3}" font-size="10.5" font-weight="600" fill="#8296b5" text-anchor="${a||'middle'}">${t}</text>`;
   h+=sch?etikett(m0,'50 m bakåt','start')+etikett(m1,'50 m framåt','end'):etikett(50,'50 m')+etikett(m1,'100 m','end');
-  const x0=X(0), d0=djupS(M.s);
+  const x0=X(0), d0=PUCKLAGEN.includes(k)?djupS(sv):null;
+  // Med telefonens GPS: ett band runt maskinen, lika brett som osäkerheten.
+  // Svackan kan ligga var som helst i bandet, och pricken för djupet under
+  // maskinen ritas inte, eftersom panelen inte vet exakt var maskinen står.
+  if(k==='tel'){
+    const a=telAcc(), xa=Math.max(0,X(-a)), xb=Math.min(W,X(a));
+    h+=`<rect x="${xa.toFixed(1)}" y="${top-6}" width="${Math.max(0,xb-xa).toFixed(1)}" height="${bot-top+6}" fill="#fff" fill-opacity=".13"/>`;
+    // Siffran står bredvid maskinens pil, om den får plats före nästa
+    // etikett. I liggande läge är profilen smal, och då räcker bandet.
+    const txt='±'+Math.round(a)+' m', slut=x0+9+txt.length*6, nasta=sch?W-64:X(50)-14;
+    if(slut<nasta)h+=`<text x="${x0+9}" y="${H-3}" font-size="10.5" font-weight="700" fill="#e2e8f0">${txt}</text>`;
+  }
   h+=`<line x1="${x0}" x2="${x0}" y1="${top-6}" y2="${bot}" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/>`;
   h+=`<path d="M${x0-5.5},${bot+10} L${x0+5.5},${bot+10} L${x0},${bot+2.5}Z" fill="#fff"/>`;
   if(d0!=null)h+=`<circle cx="${x0}" cy="${Y(d0)}" r="4" fill="#fff" stroke="#0b1220" stroke-width="2"/>`;
   // När man schaktar: tipset, som en båge från snön som kan tas till svackan.
-  // Utan läge vet panelen inte var maskinen är, och då ges inget tips.
-  const tips=sch&&rtk!=='ingen'?schaktTips(M.s,kartRikt):null;
+  // Utan läge vet panelen inte var maskinen är, och då ges inget tips. Med
+  // telefonens GPS ges det, eftersom det bygger på det som mättes förut.
+  const tips=sch&&k!=='ingen'?schaktTips(sv,kartRikt):null;
   if(tips)h+=tipsBagar(tips,X,Y,W,top,bot,m0,m1);
   tipsTillKarta(tips);
-  svg.setAttribute('viewBox',`0 0 ${B} ${H}`); svg.innerHTML=h;
+  svg.setAttribute('viewBox',`0 0 ${B} ${H}`);
+  svg.innerHTML=k==='ingen'?`<g opacity=".38">${h}</g>`:h;
   const el=document.getElementById('fram');
+  // Utan läge går det före allt annat: det föraren behöver veta är att
+  // kartan och profilen står kvar, och sedan när.
+  if(k==='ingen'){el.textContent='Inget läge sedan '+hhmm(sistKand.t);el.className='';el.hidden=false;return;}
   if(sch){
     // Raden ovanför säger tipset i stället för "För lite om …": svackan syns
     // redan i profilen, och det föraren behöver veta är var snön finns.
@@ -1233,7 +1360,7 @@ document.getElementById('upp').addEventListener('click',e=>{
   armTimer=setTimeout(()=>{arm=null;ritaUpp();},3000);
 });
 function startaPass(u){
-  pass={id:'p'+Date.now().toString(36), upp:u, start:Date.now(), meter:0, fran:varPaVarvet(M.s)};
+  pass={id:'p'+Date.now().toString(36), upp:u, start:Date.now(), meter:0, fran:varPaVarvet(visatS())};
   passRutor=new Set(); korda=[];
   M.v=UPPDRAG[u].fart/3.6; sparaJson(AKTIVT,pass); ritaUpp(); stangArk();
   visaToast(UPPDRAG[u].namn+' · passet har startat');
@@ -1242,7 +1369,7 @@ function startaPass(u){
 function avslutaPass(){
   const p=pass; pass=null; tabort(AKTIVT); arm=null;
   if(!p||p.upp==='transport'||p.meter<100)return null;
-  const klart={...p, slut:Date.now(), till:varPaVarvet(M.s), meter:Math.round(p.meter), rutor:passRutor.size, kalla:'gps'};
+  const klart={...p, slut:Date.now(), till:varPaVarvet(visatS()), meter:Math.round(p.meter), rutor:passRutor.size, kalla:'gps'};
   sparaJson(PASSLAGRING,[...lasJson(PASSLAGRING,[]),klart]);
   return klart;
 }
@@ -1275,33 +1402,56 @@ function fragaBetyg(p){
 /* ==========================================================================
    ÖVERST: KLOCKAN, LAMPAN OCH TEMPERATUREN
    ========================================================================== */
+/* Lampan säger det viktigaste felet. Pucken som inte svarar är rött: det är
+   ofta något föraren kan göra något åt (pucken på taket, strömmen). Att
+   kartan ändå visar ungefär var man är syns på ringen. */
 function statusLage(){
-  if(rtk==='ingen')return {k:'rod',t:'Ingen position'};
+  const k=lageKalla();
+  if(k==='ingen')return {k:'rod',t:'Ingen position'};
+  if(k==='tel')return {k:'rod',t:'Pucken svarar inte'};
   if(!nat)return {k:'rod',t:'Inget nät'+(ko?' · '+ko+' väntar':'')};
-  if(rtk==='float')return {k:'gul',t:'RTK float'};
-  if(rtk==='grov')return {k:'gul',t:'GPS utan RTK'};
+  if(k==='float')return {k:'gul',t:'RTK float'};
+  if(k==='grov')return {k:'gul',t:'GPS utan RTK'};
   return {k:'',t:'RTK-fix'};
 }
+// Vad rutan säger när läget byts av sig självt. Lampan kan missas medan man
+// kör, så bytet sägs en gång. Mellan float och utan korrektioner är det
+// tyst: för föraren är det samma sak.
+function bytesText(fore,nu){
+  const franPuck=PUCKLAGEN.includes(fore);
+  if(nu==='fix')return franPuck?'RTK-fix igen · snödjupet mäts':'Pucken svarar igen · RTK-fix';
+  if(nu==='float'||nu==='grov'){
+    if(!franPuck)return 'Pucken svarar igen · utan RTK-fix';
+    return fore==='fix'?'RTK-fix tappad · snödjupet mäts inte':'';
+  }
+  if(nu==='tel')return fore==='ingen'?'Telefonens GPS har ett läge':'Pucken svarar inte · telefonens GPS tar över';
+  return 'Inget läge · kartan står kvar';
+}
+let visadKalla=lageKalla();
 function ritaToppen(){
   document.getElementById('klocka').textContent=hhmm(Date.now());
   const s=statusLage(), el=document.getElementById('status');
   el.className=s.k; el.querySelector('span').textContent=s.t;
   document.getElementById('temp').textContent=fmt(VADER.luft,1)+'°';
   document.getElementById('trend').textContent=VADER.trend<-.2?'↘':VADER.trend>.2?'↗':'→';
-  maskinMarkor&&maskinMarkor.el.classList.toggle('gra',rtk==='ingen');
+  const k=lageKalla();
+  if(k!==visadKalla){const t=bytesText(visadKalla,k); visadKalla=k; if(t)visaToast(t);}
+  maskinMarkor&&maskinMarkor.el.classList.toggle('gra',k==='ingen');
   // Säg till när maskinen rör sig åt andra hållet än kartan visar.
   const ri=document.getElementById('riktinfo');
   if(motVag>.5){ri.hidden=false;ri.textContent=backaKvar>0?'Backar · kartan står kvar':`Andra hållet · kartan vänder om ${fmt(vandEfter()-motVag)} m`;}
   else ri.hidden=true;
 }
 /* Djupet under maskinen, och vad mätaren ska säga. Djupet visas bara när
-   passet går och pucken har RTK-fix, som i Snökoll. */
+   passet går och pucken har RTK-fix, som i Snökoll. Annars ett streck och
+   varför. */
 function ritaPanelen(){
-  let v=null, ord, farg='#9db0c9';
+  let v=null, ord, farg='#9db0c9'; const kalla=lageKalla();
   if(!pass)ord='Inte igång';
-  else if(rtk==='ingen')ord='Ingen position';
-  else if(rtk==='float')ord='Väntar på fix';
-  else if(rtk==='grov')ord='Mäts inte utan RTK';
+  else if(kalla==='ingen')ord='Ingen position';
+  else if(kalla==='tel')ord='Telefonens GPS';
+  else if(kalla==='float')ord='Väntar på fix';
+  else if(kalla==='grov')ord='Mäts inte utan RTK';
   else{v=djupS(M.s); if(v==null)ord='Inte mätt här'; else{const s=djupSteg(v);ord=s.ord;farg=s.text;}}
   ritaMatare(v,ord,farg);
   // Ramen runt skärmen: bara när det är för lite. Under 20 cm blinkar den.
@@ -1318,30 +1468,84 @@ function ritaPanelen(){
 const ark=document.getElementById('ark'), arkIn=document.getElementById('arkinnehall');
 let arkTimer=null, igenkanning=null, oppenMark=null;
 function stangArk(){
-  clearTimeout(arkTimer); arkTimer=null; clearTimeout(betygTimer);
+  clearTimeout(arkTimer); arkTimer=null; clearTimeout(betygTimer); telSluta();
   if(igenkanning){try{igenkanning.abort()}catch(e){} igenkanning=null;}
   if(oppenMark){sparaKommentar();oppenMark=null;}
   ark.classList.remove('oppen');
 }
 function oppnaArk(html){
-  clearTimeout(arkTimer); arkTimer=null; clearTimeout(betygTimer);
+  clearTimeout(arkTimer); arkTimer=null; clearTimeout(betygTimer); telSluta();
   arkIn.innerHTML=html; ark.classList.add('oppen'); ark.scrollTop=0;
 }
 const huvud=(t,u)=>`<div class="arkhuv"><div><b>${t}</b>${u?`<small>${u}</small>`:''}</div><button class="stang" aria-label="Stäng">✕</button></div>`;
 const lampa=(k,t,u,v)=>`<div class="lampa"><i class="${k}"></i><span><b>${t}</b>${u?`<small>${u}</small>`:''}</span><span class="v">${v||''}</span></div>`;
+// Raden om läget. Den ritas om när telefonens GPS mäts, eftersom det riktiga
+// talet kan göra läget bättre, eller så dåligt att det räknas som inget läge.
+function lageRad(){
+  const k=lageKalla(), a=Math.round(telAcc());
+  const lage={fix:['','RTK-fix','Korrektioner från basen vid spåret, 1 s gamla. Höjden säker på ±1,4 cm.','±1,4 cm'],
+    float:['gul','RTK float','Korrektioner kommer, men inte fix än. Snödjupet mäts inte.','±18 cm'],
+    grov:['gul','GPS utan RTK','Inga korrektioner. Läget räcker för att hitta rätt, inte för snödjupet.','±0,4 m'],
+    tel:['gul','Telefonens GPS','Pucken svarar inte, så telefonens egen GPS visar var du är: ringen på kartan. Det räcker för att hitta rätt, inte för snödjupet. Inget skickas, och inget markeras som spårat för gästerna.','±'+a+' m'],
+    ingen:['rod','Ingen position',(rtk==='tel'?`Telefonens GPS är för osäker (±${a} m, och över ${TEL_MAX_M} m räknas som inget läge). `:'Varken pucken eller telefonen vet var du är. ')
+      +`Kartan står kvar där du var kl. ${hhmm(sistKand.t)}.`,'']}[k];
+  return lampa(lage[0],lage[1],lage[2],lage[3]);
+}
 function visaLampor(){
   oppenMark=null;
-  const fix={fix:['','RTK-fix','Korrektioner från basen vid spåret, 1 s gamla. Höjden säker på ±1,4 cm.','±1,4'],
-    float:['gul','RTK float','Korrektioner kommer, men inte fix än. Snödjupet mäts inte.','±18'],
-    grov:['gul','GPS utan RTK','Inga korrektioner. Läget räcker för kartan men inte för snödjupet.','±0,4 m'],
-    ingen:['rod','Ingen position','Pucken har inget läge. Inget mäts.','']}[rtk];
+  const tyst=!PUCKLAGEN.includes(rtk);
+  const puckRad=tyst
+    ?lampa('rod','Pucken svarar inte',`Sedan kl. ${hhmm(puckTystSedan||Date.now())}. Panelen letar efter den var 20:e sekund och byter tillbaka själv. Loggar den rådata kan passet räknas fram dagen efter.`,'')
+    :lampa('','Pucken','Ansluten med Bluetooth · 14 satelliter','');
+  // Det som inte kommer från pucken skickas inte, så då väntar inget nytt i kön.
+  const natRad=skickarLage()
+    ?lampa(nat?'':'rod',nat?'Nät':'Inget nät',nat?'Skickat '+hhmm(sistSkickat)+'. Rutorna skickas var femtonde sekund.':'Mätningarna väntar i telefonen och skickas när nätet kommer tillbaka.',nat?'':ko+' väntar')
+    :lampa(nat?'':'rod',nat?'Nät':'Inget nät','Inget skickas medan läget inte kommer från pucken.'+(ko?' Det som väntar sedan förut skickas när nätet finns.':''),ko?ko+' väntar':'');
+  const telText=(telRiktig?`Senast mätt kl. ${hhmm(telRiktig.t)}: ±${fmt(telRiktig.acc,telRiktig.acc<10?1:0)} m.`
+      +(Date.now()-telRiktig.t<TEL_RIKTIG_MS?' Provet använder det talet. ':' ')
+    :'')+'Mät hur säker den är här och nu, till exempel i hytten. Läget visas inte och skickas ingenstans.';
   oppnaArk(huvud('Pucken, RTK och nätet','påhittat i provet')+`<div class="lampor">
-    ${lampa(rtk==='ingen'?'gul':'','Pucken',rtk==='ingen'?'Ansluten, men utan läge.':'Ansluten med Bluetooth · 14 satelliter','')}
-    ${lampa(fix[0],fix[1],fix[2],fix[3]?fix[3]+(fix[3].includes('m')?'':' cm'):'')}
-    ${lampa(nat?'':'rod',nat?'Nät':'Inget nät',nat?'Skickat '+hhmm(sistSkickat)+'. Rutorna skickas var femtonde sekund.':'Mätningarna väntar i telefonen och skickas när nätet kommer tillbaka.',nat?'':ko+' väntar')}
+    ${puckRad}
+    <div id="lagerad">${lageRad()}</div>
+    ${natRad}
     ${lampa('','Telefonen','Laddar från hytten.','78 %')}
-  </div><p class="arktips">Puckens batteri syns bara på puckens egen skärm. Titta på den före passet.</p>`);
+    <div class="lampa"><i class="gra"></i><span><b>Den här telefonens GPS</b><small id="telmattext">${telText}</small></span><span class="v" id="telmatv"></span></div>
+  </div><p class="arktips">Puckens batteri, och att den loggar rådata till minneskortet, syns bara på puckens egen skärm. Titta på den före passet.</p>`);
   arkIn.querySelector('.stang').addEventListener('click',stangArk);
+  telKnapp();
+}
+/* Den här telefonens riktiga GPS, för att se hur säker den är i hytten
+   innan något bestäms. Den mäts bara medan lampbladet är öppet, eftersom
+   GPS:en drar batteri. Bara osäkerheten visas, aldrig koordinaterna, och
+   inget sparas eller skickas: talet finns bara i minnet, och provet
+   använder det i tio minuter i stället för det påhittade. */
+function telSluta(){if(telVakt!=null&&navigator.geolocation)navigator.geolocation.clearWatch(telVakt); telVakt=null;}
+function telKnapp(){
+  const v=document.getElementById('telmatv'); if(!v)return;
+  v.innerHTML='<button>Mät</button>';
+  v.querySelector('button').addEventListener('click',telMata);
+}
+function telMata(){
+  const txt=document.getElementById('telmattext'), v=document.getElementById('telmatv'); if(!txt||!v)return;
+  if(!navigator.geolocation){txt.textContent='Den här webbläsaren kan inte läsa telefonens GPS.';return;}
+  telSluta(); let n=0;
+  v.textContent='…'; txt.textContent='Väntar på telefonens GPS. Det första läget kan ta en halv minut.';
+  telVakt=navigator.geolocation.watchPosition(p=>{
+    if(!document.getElementById('telmattext'))return;
+    const acc=p.coords.accuracy; if(!Number.isFinite(acc))return;
+    n++; telRiktig={acc,t:Date.now()};
+    v.textContent='±'+fmt(acc,acc<10?1:0)+' m';
+    txt.textContent=`Riktigt värde från den här telefonen, ${n} ${n===1?'läge':'lägen'}. `
+      +(acc>TEL_MAX_M?`Över ${TEL_MAX_M} m räknas som inget läge. `:'Provet använder talet i tio minuter. ')+'Mäts så länge arket är öppet.';
+    ritaToppen();
+    const lr=document.getElementById('lagerad'); if(lr)lr.innerHTML=lageRad();
+  },e=>{
+    if(!document.getElementById('telmattext'))return;
+    txt.textContent=e.code===1?'Telefonen gav inte lov. Tillåt platsen för sidan i Chrome och tryck Mät igen.'
+      :e.code===3?'Inget läge på 30 sekunder. Under tak och inomhus tar det längre tid, eller går inte alls.'
+      :'Telefonen har inget läge just nu.';
+    telSluta(); telKnapp();
+  },{enableHighAccuracy:true,maximumAge:0,timeout:30000});
 }
 function senasteSnotemp(){const e=lasJson(SNOTEMP,[]).filter(x=>Date.now()-x.t<24*3600e3);return e.length?e[e.length-1]:EXEMPEL_SNOTEMP;}
 function visaVader(){
@@ -1361,7 +1565,7 @@ function visaVader(){
    Här sparas den bara i den här telefonen. Närmaste brunn är förvald. */
 function visaSnotemp(){
   oppenMark=null;
-  let g=-3, b=narmasteBrunn(M.s)||7;
+  let g=-3, b=narmasteBrunn(visatS())||7;
   const nummer=BRUNNAR.filter(x=>!x.spare).map(x=>x.no);
   oppnaArk(huvud('Snötemperatur','närmaste brunn är vald')+`
     <select id="stbrunn" aria-label="Brunn">${nummer.map(n=>`<option value="${n}"${n===b?' selected':''}>Brunn ${n}</option>`).join('')}</select>
@@ -1443,8 +1647,14 @@ function markeringarTillKarta(nyId){
   }
 }
 function markera(){
-  const s=M.s, [la,lo]=tillLL(...punkt(s));
+  // Utan läge vet panelen inte var markeringen ska ligga, och en markering
+  // på det gamla stället vore fel. Med telefonens GPS sparas den, märkt som
+  // ungefärlig, med osäkerheten.
+  const kalla=lageKalla();
+  if(kalla==='ingen'){visaToast('Inget läge: markeringen kan inte placeras');return;}
+  const s=visatS(), [la,lo]=tillLL(...punkt(s));
   const mk={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), s, t:Date.now(), text:'', lat:+la.toFixed(7), lon:+lo.toFixed(7)};
+  if(kalla==='tel')mk.ca=Math.round(telAcc());
   egna=[...lasEgna(),mk]; sparaJson(LAGRING,egna);
   markeringarTillKarta(mk.id);
   const k=document.getElementById('markknapp'); k.classList.add('blink'); setTimeout(()=>k.classList.remove('blink'),400);
@@ -1459,7 +1669,7 @@ function oppnaMarkering(id,ny){
   const egen=!mk.exempel, plats=varPaVarvet(mk.s);
   oppenMark=egen?id:null;
   const huv=`<div class="arkhuv"><span class="mk-ikon">${ikonFor(mk)}</span>
-    <div><b>${ny?'Markerat ':'Markering '}${esc(plats)}</b><small>${ny?'kl. '+hhmm(mk.t):sedan(mk.t)}${mk.exempel?' · exempel från en annan förare':' · sparad i den här telefonen'}</small></div>
+    <div><b>${ny?'Markerat ':'Markering '}${esc(plats)}</b><small>${ny?'kl. '+hhmm(mk.t):sedan(mk.t)}${Number.isFinite(mk.ca)?' · ungefär, ±'+mk.ca+' m':''}${mk.exempel?' · exempel från en annan förare':' · sparad i den här telefonen'}</small></div>
     <button class="stang" aria-label="Stäng">✕</button></div>`;
   if(!egen){
     oppnaArk(huv+`<div class="lastext${mk.text?'':' tom'}">${mk.text?esc(mk.text):'Ingen kommentar.'}</div><div class="arkknappar"><button class="huvud stang2">Stäng</button></div>`);
@@ -1568,49 +1778,80 @@ function schakta(r,ds){
 let sist=performance.now(), sistTick=0, sistSek=0, sistKort=0, sistKo=Date.now();
 function steg(t){
   const dt=Math.min(.12,(t-sist)/1000); sist=t;
+  const k=lageKalla();
+  // Telefonens fel glider mot sitt mål, så att markören inte rycker en gång i sekunden.
+  const glid=Math.min(1,dt*1.5);
+  telFel=[telFel[0]+(telMal[0]-telFel[0])*glid, telFel[1]+(telMal[1]-telFel[1])*glid];
   if(simFart>0){
     const r=backaKvar>0?-M.rikt:M.rikt, ds=(backaKvar>0?4/3.6:M.v)*dt*simFart;
     if(backaKvar>0)backaKvar=Math.max(0,backaKvar-ds);
-    if(pass&&pass.upp==='schakta'&&backaKvar===0&&rtk!=='ingen')schakta(r,ds);
+    // Bladet flyttar snö vad läget än säger. Det är bara mätningen som kräver fix.
+    if(pass&&pass.upp==='schakta'&&backaKvar===0)schakta(r,ds);
     M.s=mod(M.s+r*ds);
     if(pass){
       pass.meter+=ds;
-      if(rtk==='fix')matRutor();
-      const xy=punkt(M.s), f=korda[korda.length-1];
-      if(!f||Math.hypot(xy[0]-f[0],xy[1]-f[1])>=5){korda.push(xy);if(korda.length>2000)korda.shift();}
+      if(k==='fix')matRutor();
+      if(k!=='ingen'){
+        const xy=visatXY(), f=korda[korda.length-1];
+        if(!f||Math.hypot(xy[0]-f[0],xy[1]-f[1])>=5){korda.push(xy);if(korda.length>2000)korda.shift();}
+      }
     }
-    if(r===kartRikt)motVag=0;
-    else{motVag+=ds; if(motVag>=vandEfter()){kartRikt=r;motVag=0;visaToast('Kartan vände: du kör '+riktNamn(kartRikt));}}
+    /* Kartans håll följer bara det panelen vet: utan läge står det kvar.
+       Riktigt ska hållet med telefonens GPS räknas ur förflyttningar som är
+       större än osäkerheten, annars vänder bruset kartan. I provet bär
+       felet inte hållet. */
+    if(k!=='ingen'){
+      if(r===kartRikt)motVag=0;
+      else{motVag+=ds; if(motVag>=vandEfter()){kartRikt=r;motVag=0;visaToast('Kartan vände: du kör '+riktNamn(kartRikt));}}
+    }
   }
+  if(k!=='ingen')sistKand={s:visatS(), xy:visatXY(), t:Date.now()};
   if(kartaKlar){
-    const xy=punkt(M.s), mal=kurs(M.s,kartRikt,6,22);
+    // Kameran följer spåret där panelen tror att maskinen är; markören står
+    // där läget säger, med telefonens GPS också vid sidan av spåret.
+    const sv=visatS(), xy=visatXY(), mitt=punkt(sv), mal=kurs(sv,kartRikt,6,22);
     if(kamKurs==null)kamKurs=mal;
     else{const d=((mal-kamKurs+540)%360)-180; kamKurs=(kamKurs+d*Math.min(1,dt*1.8*Math.max(1,Math.sqrt(simFart)))+360)%360;}
-    maskinMarkor.m.setLngLat(lngLat(xy)).setRotation(kurs(M.s,kartRikt,2,6));
-    avstMarkorer.forEach(a=>a.o.m.setLngLat(lngLat(punkt(M.s+kartRikt*a.m))));
+    maskinMarkor.m.setLngLat(lngLat(xy)).setRotation(kurs(sv,kartRikt,2,6));
+    ringTillKarta(k,xy);
+    avstMarkorer.forEach(a=>a.o.m.setLngLat(lngLat(punkt(sv+kartRikt*a.m))));
     // Kameran flyttas bara när något ändrats, så att batteriet räcker när provet står still.
-    const kamNyckel=M.s.toFixed(2)+'|'+kamKurs.toFixed(2)+'|'+niva+'|'+zoomFor[niva];
+    const kamNyckel=mitt[0].toFixed(2)+','+mitt[1].toFixed(2)+'|'+kamKurs.toFixed(2)+'|'+niva+'|'+zoomFor[niva];
     if(niva!=='hela'&&t>flygerTill&&kamNyckel!==sistKam){sistKam=kamNyckel;
-      karta.jumpTo({center:lngLat(xy),bearing:kamKurs,zoom:zoomFor[niva],pitch:NIVA[niva].pitch});}
+      karta.jumpTo({center:lngLat(mitt),bearing:kamKurs,zoom:zoomFor[niva],pitch:NIVA[niva].pitch});}
     document.querySelector('#kompass svg').style.transform=`rotate(${-karta.getBearing()}deg)`;
     rutorTillKarta(t);
     if(t-sistKort>1000){sistKort=t;
       karta.getSource('kort').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:korda.length>1?korda.map(lngLat):[]}});}
   }
   if(t-sistTick>250){sistTick=t; ritaPanelen(); kulla();}
-  if(t-sistSek>1000){sistSek=t; ritaToppen(); simuleraNat();
+  if(t-sistSek>1000){sistSek=t; telSteg(); ritaToppen(); simuleraNat();
     if(pass&&!arm){sparaJson(AKTIVT,pass); const b=document.querySelector('#upp .pa small'); if(b)b.textContent=minuter(pass.start);}}
   requestAnimationFrame(steg);
 }
+/* Ringen runt maskinen syns bara när läget kommer från telefonen. Den är i
+   kartans plan, så storleken räknas om från meter till punkter på skärmen
+   vid kartans zoom (MapLibre: 512 punkter för hela jorden vid zoom 0). */
+function ringTillKarta(k,xy){
+  const el=ringMarkor.el, syns=k==='tel';
+  if(el.hidden===syns)el.hidden=!syns;
+  if(!syns)return;
+  const mpp=40075016.686*Math.cos(ORIGO.lat*Math.PI/180)/(512*Math.pow(2,karta.getZoom()));
+  const d=Math.max(10,2*telAcc()/mpp).toFixed(0)+'px';
+  if(el.style.width!==d){el.style.width=d;el.style.height=d;}
+  ringMarkor.m.setLngLat(lngLat(xy));
+}
 // Utan nät läggs sändningarna i kön, var femtonde sekund, och skickas när nätet kommer tillbaka.
+// Med telefonens GPS eller utan läge skickas ingenting, så då växer inte kön.
 function simuleraNat(){
+  if(!skickarLage())return;
   if(nat){sistSkickat=Date.now();return;}
   if(pass&&Date.now()-sistKo>=15000){ko++;sistKo=Date.now();}
 }
 // Markörer bakom maskinen och långt bort döljs när kartan följer maskinen.
 function kulla(){
   if(!kartaKlar)return;
-  const [x,y]=punkt(M.s), k=(kamKurs||0)*Math.PI/180, hx=Math.sin(k), hy=Math.cos(k);
+  const [x,y]=punkt(visatS()), k=(kamKurs||0)*Math.PI/180, hx=Math.sin(k), hy=Math.cos(k);
   const folj=niva!=='hela', rack=folj?NIVA[niva].fram*1.7+40:0;
   for(const o of kullas){
     let syns=true;
@@ -1673,9 +1914,12 @@ document.getElementById('provsvacka').addEventListener('click',()=>{
   if(niva==='hela')bytNiva('en');
   visaToast('Prov: '+t.namn);
 });
+/* Provet RTK: väljer vad som fallerat. Riktigt byts läget av sig självt, och
+   rutan och lampan säger det på samma sätt. */
 document.getElementById('provrtk').addEventListener('click',e=>{
-  rtk=RTK_LAGEN[(RTK_LAGEN.indexOf(rtk)+1)%RTK_LAGEN.length];
-  e.currentTarget.textContent='RTK: '+{fix:'fix',float:'float',grov:'utan',ingen:'ingen'}[rtk]; ritaToppen();
+  const fore=rtk; rtk=RTK_LAGEN[(RTK_LAGEN.indexOf(rtk)+1)%RTK_LAGEN.length];
+  if(PUCKLAGEN.includes(fore)&&!PUCKLAGEN.includes(rtk))puckTystSedan=Date.now();
+  e.currentTarget.textContent='RTK: '+RTK_KNAPP[rtk]; ritaToppen(); ritaPanelen();
 });
 document.getElementById('provnat').addEventListener('click',e=>{
   nat=!nat; e.currentTarget.textContent='Nät: '+(nat?'på':'av');
@@ -1726,6 +1970,12 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
       i passet ovanpå. Gamla rutor tonas ner som i 3D-vyn.
    4. Temperaturen ur /live, kanonernas givare först.
    5. Flygbilden kräver nät. Utan nät visas rutorna och brunnarna ändå.
+   6. Telefonens GPS som reserv: watchPosition startas bara när pucken är
+      tyst (puckLage 'tyst', 'bruten' eller 'ingen' under ett pass) och
+      stängs när den hörs igen, eftersom GPS:en drar batteri. puckTappad
+      ger i dag upp efter fem försök; den ska i stället fortsätta leta med
+      puckTyst var 20:e sekund medan passet går. Läget från telefonen
+      skickas aldrig, så det behövs inga nya grenar eller regler i Firebase.
    ========================================================================== */
 
 /* ---------- start ---------- */
