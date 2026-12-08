@@ -243,7 +243,7 @@ test('K3: dammens uttag är okänt när värdena är gamla, inte "det senaste"',
   assert.deepEqual(utanNat(app.fel), []);
 });
 
-const VYER = ['overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'forecast', 'map', 'rtk', 'pist', 'panel'];
+const VYER = ['start', 'overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'forecast', 'map', 'snodjup', 'rtk', 'pist', 'efter', 'pistinst', 'panel', 'bemanning', 'profil'];
 test('K3: alla vyer går att rita i alla lägen utan fel', () => {
   for (const meta of [{}, { sqlOk: false }, { gssAlder: 900 }, null]) {
     const app = medKlocka(), nu = app.nu();
@@ -1548,10 +1548,14 @@ test('pist: det medlemmarna ser blir gammalt efter tjugo sekunder', () => {
 test('pist: administratören lägger upp maskinen och vilka som får mäta', async () => {
   const app = medPist(undefined, { konto: null, maskin: null }), gjort = [];
   app.ctx.pistAdmin = (adress, data) => { gjort.push([adress, JSON.parse(JSON.stringify(data))]); return Promise.resolve(); };
-  assert.doesNotMatch(app.visa('pist'), /Maskinen och vilka som får mäta/, 'bara administratörer ser inställningarna');
+  // Kortet står under Admin sedan 9 december. Utan administratör finns varken kortet eller länken dit.
+  for (const vy of ['pist', 'efter', 'pistinst', 'maskin']) assert.doesNotMatch(app.visa(vy), /Maskinen och vilka som får mäta/, 'bara administratörer ser inställningarna: ' + vy);
+  assert.equal(app.kor('current'), 'start', 'Admins vy visas inte för andra');
   app.kor('setAdmin(true,"admin@example,com")');
   app.kor('applyPistKonton')({ annan123: 'pb100', "x');alert(1);('": 'pb100' });
-  let html = app.visa('pist');
+  assert.match(app.visa('pistinst'), /id="pistmaskinlank"[\s\S]*?onclick="go\('maskin'\)"/, 'Inställningar under Pistmaskin leder dit');
+  let html = app.visa('maskin');
+  assert.match(html, /<div class="crumb">Admin<\/div><h2>Pistmaskinen<\/h2>[\s\S]*id="pistadmin"/);
   assert.match(html, /Maskinen och vilka som får mäta/);
   assert.doesNotMatch(html, /alert/);
   for (const kod of onclick(html)) assert.deepEqual(korOnclick(kod, ['go', 'pistStarta', 'pistStoppa', 'pistUppdrag', 'pistMaskinSpara', 'pistKontoLagg', 'pistKontoBort', 'pistUid', 'pistSvar', 'pistKoSlang']).intrang.filter(x => x[0] !== 'fel'), [], kod);
@@ -1614,29 +1618,36 @@ test('pist: ?demo kör låtsaspucken längs spåret och skickar ingenting', asyn
 test('pist: nås från menyn och från översikten', () => {
   const app = medKlocka();
   app.kor('applyLive')(liveVid(app.nu()));
-  // Överst på Översikt, före korten, som en stor knapp: på telefonen finns Pist inte i raden längst ner.
+  // Överst på Översikt, före korten, som en stor knapp (Kristian, 4 december).
   const html = app.visa('overview');
-  // Knappen till förarpanelen (prov) står närmast före, och ändrar inget i Pist-knappen.
-  assert.match(html, /<div class="view">(<div class="banner[\s\S]*?<\/div>)?<button class="fp-genvag" onclick="go\('panel'\)">[^]*?<\/button><button class="linkbtn fram pist-genvag" onclick="go\('pist'\)">[\s\S]*?Pist — mät medan du kör<\/button>\s*<div class="grid g-kpi">/);
+  // Knappen till förarpanelen togs bort när panelen fick sin plats under Pistmaskin (9 december).
+  assert.doesNotMatch(html, /fp-genvag|go\('panel'\)/);
+  assert.match(html, /<div class="view">(<div class="banner[\s\S]*?<\/div>)?<button class="linkbtn fram pist-genvag" onclick="go\('pist'\)">[\s\S]*?Pist — mät medan du kör<\/button>\s*<div class="grid g-kpi">/);
   assert.equal(html.split("go('pist')").length, 2, 'en knapp, inte två');
   assert.match(app.kor("document.getElementById('nav').innerHTML"), /go\('pist'\)/);
+  // Raden längst ner hör till avdelningen: Snösystem har inte Pist, Pistmaskin har den.
   assert.doesNotMatch(app.kor("document.getElementById('botnav').innerHTML"), /go\('pist'\)/);
+  app.visa('pist');
+  assert.match(app.kor("document.getElementById('botnav').innerHTML"), /<a class="active" onclick="go\('pist'\)">/);
   const demo = medKlocka(undefined, { search: '?demo' }).visa('overview');
   assert.ok(demo.indexOf('class="linkbtn fram pist-genvag" onclick="go(\'pist\')"') > 0, 'också i ?demo');
   assert.ok(demo.indexOf('pist-genvag') < demo.indexOf('class="grid g-kpi"'), 'före korten');
 });
 
 test('pist: telefonen kan öppna appen i Pist, och inställningen gäller bara den telefonen', async () => {
-  // Utan inställning öppnas kartan.
+  // Utan inställning öppnas startmenyn (förut kartan; 9 december).
   const app = medPist();
-  assert.equal(app.kor('current'), 'map');
-  let html = app.visa('pist');
-  // Tre val sedan förarpanelen kom till (9 december): Karta, Pist och Förarpanel (prov).
-  assert.match(html, /Den här telefonen<\/h3>[\s\S]*?<div class="seg"[^>]*><button class="on" onclick="startSatt\('map'\)">Karta<\/button><button class="" onclick="startSatt\('pist'\)">Pist<\/button><button class="" onclick="startSatt\('panel'\)">Förarpanel \(prov\)<\/button><\/div>/);
+  assert.equal(app.kor('current'), 'start');
+  // Valet står under Pistmaskin → Inställningar och i Min profil.
+  let html = app.visa('pistinst');
+  const VAL = /Den här telefonen<\/h3>[\s\S]*?<div class="seg"[^>]*><button class="on" onclick="startSatt\('start'\)">Startmenyn<\/button><button class="" onclick="startSatt\('map'\)">Kartan<\/button><button class="" onclick="startSatt\('panel'\)">Förarpanelen<\/button><button class="" onclick="startSatt\('pist'\)">Pist<\/button><\/div>/;
+  assert.match(html, VAL);
+  assert.match(app.visa('profil'), VAL);
+  app.visa('pistinst');
   // Välj Pist: sparas i telefonen, och knappen lyser.
   app.kor("startSatt('pist')");
   assert.equal(app.lager.get('snokollStart'), 'pist');
-  assert.match(app.main(), /<button class="" onclick="startSatt\('map'\)">Karta<\/button><button class="on" onclick="startSatt\('pist'\)">Pist<\/button>/);
+  assert.match(app.main(), /<button class="" onclick="startSatt\('start'\)">Startmenyn<\/button>[\s\S]*?<button class="on" onclick="startSatt\('pist'\)">Pist<\/button>/);
   // Nästa gång appen öppnas står den i Pist, och telefonen letar efter pucken direkt.
   const nasta = medPist({ lagrat: { snokollStart: 'pist', snokollPuck: 'p1' } });
   assert.equal(nasta.kor('current'), 'pist');
@@ -1645,14 +1656,20 @@ test('pist: telefonen kan öppna appen i Pist, och inställningen gäller bara d
   nasta.kor('showApp()'); await vanta(); await vanta();
   assert.match(nasta.main(), /Pist — mät medan du kör/);
   assert.equal(nasta.kor('puck.dev'), bt.dev);
-  // Tillbaka till Karta: inställningen tas bort.
+  // Kartan är ett eget val nu, och sparas.
   nasta.kor("startSatt('map')");
+  assert.equal(nasta.lager.get('snokollStart'), 'map');
+  assert.equal(medKlocka(undefined, { lagrat: { snokollStart: 'map' } }).kor('current'), 'map');
+  // Tillbaka till startmenyn: inställningen tas bort.
+  nasta.kor("startSatt('start')");
   assert.equal(nasta.lager.has('snokollStart'), false);
-  // Ett okänt värde ger kartan, aldrig en vy som inte finns.
-  assert.equal(medKlocka(undefined, { lagrat: { snokollStart: 'members' } }).kor('current'), 'map');
+  // Ett okänt värde ger startmenyn, aldrig en vy som inte finns.
+  assert.equal(medKlocka(undefined, { lagrat: { snokollStart: 'members' } }).kor('current'), 'start');
+  nasta.kor("startSatt('members')");
+  assert.equal(nasta.lager.has('snokollStart'), false);
   // Inställningen syns också för en telefon som inte får mäta (den gäller bara startvyn).
   const inte = medPist(undefined, { maskin: null });
-  assert.match(inte.visa('pist'), /id="piststart"/);
+  assert.match(inte.visa('pistinst'), /id="piststart"/);
   assert.deepEqual(utanNat(app.fel), []);
   assert.deepEqual(utanNat(nasta.fel), []);
 });
@@ -1712,7 +1729,7 @@ test('efterberäknat: en .pos-fil blir snöytan i barmarkens system, med mätnin
   assert.deepEqual(str[0][1], { d: 310, min: 310, n: 1, t: T });
   assert.ok(T < app.nu() / 1000 - 3600);
   assert.deepEqual(app.ko(), [], 'kön är tom när databasen tagit emot allt');
-  assert.match(app.visa('pist'), /Passet ligger i kön: 2 sändningar/);
+  assert.match(app.visa('efter'), /Passet ligger i kön: 2 sändningar/);
   assert.deepEqual(utanNat(app.fel), []);
 });
 
@@ -1730,22 +1747,22 @@ test('efterberäknat: stunden med pucken på marken syns i sammanfattningen och 
   const app = medEfter([...mark, ...kor]);
   assert.deepEqual([app.kor('efter.fran'), app.kor('efter.till')], [klocka(KVALL), klocka(KVALL + 7 * 60000)], 'förvalet är hela filen');
   assert.equal(app.rakna().rutor.length, 7);
-  let html = app.visa('pist');
+  let html = app.visa('efter');
   assert.match(html, /mer än 30 cm under marken/);
   assert.match(html, /Lägsta rutan: [−-]240 cm/);
   app.kor(`efter.fran=${JSON.stringify(klocka(KVALL + 5 * 60000))}`);
   assert.equal(app.rakna().rutor.length, 6);
-  html = app.visa('pist');
+  html = app.visa('efter');
   assert.doesNotMatch(html, /under marken/);
   assert.match(html, /<b>6 rutor<\/b>[\s\S]*median <b>33 cm<\/b>[\s\S]*Lägsta rutan: 30 cm/);
   assert.match(html, /2 sträckor under 40 cm\. Lägsta/, 'ingen under 20 cm');
   // Tjugo centimeter högre antenn: samma sträckor är nu under 20 cm, och det sägs för sig.
   app.kor("efter.antenn='2,90'");
-  assert.match(app.visa('pist'), /median <b>13 cm<\/b>[\s\S]*2 sträckor under 40 cm, varav 2 under 20 cm\. Lägsta/);
+  assert.match(app.visa('efter'), /median <b>13 cm<\/b>[\s\S]*2 sträckor under 40 cm, varav 2 under 20 cm\. Lägsta/);
   app.kor("efter.antenn='2,70'");
   // Fel antennhöjd syns också: en halv meter för mycket lägger snöytan under marken.
   app.kor("efter.antenn='3,20'");
-  assert.match(app.visa('pist'), /Snöytan hamnar under marken\. Kontrollera antennhöjden/);
+  assert.match(app.visa('efter'), /Snöytan hamnar under marken\. Kontrollera antennhöjden/);
 });
 
 test('efterberäknat: ett pass över midnatt tolkar klockslagen på rätt dygn', () => {
@@ -1783,7 +1800,7 @@ test('efterberäknat: en sträcka som redan har en nyare mätning skrivs inte ö
   // Någon har mätt sträckan en timme efter filens pass.
   app.kor('applyPistStrack')({ [seg]: { d: 400, min: 380, n: 5, t: T + 3600 } });
   assert.deepEqual(app.rakna().hoppa, [seg]);
-  assert.match(app.visa('pist'), /1 sträcka har redan en nyare mätning sparad och skrivs inte över/);
+  assert.match(app.visa('efter'), /1 sträcka har redan en nyare mätning sparad och skrivs inte över/);
   let S = await app.spara();
   assert.deepEqual(S.flatMap(p => Object.keys(p)).filter(x => /^(yta|strack)\//.test(x)), [], 'varken rutan eller sträckan skrivs');
   assert.equal(S.flatMap(p => Object.keys(p)).filter(x => x.startsWith('passdata/')).length, 1, 'men passets logg är hel');
@@ -1836,14 +1853,14 @@ test('efterberäknat: kön tål att nätet är borta, och en ny inläsning vänt
   assert.equal(app.ko().length, 2, 'allt ligger kvar i telefonen');
   app.las([{ t: KVALL, n: 0.5, h: 133 }]);
   app.kor('efterSpara()'); app.kor('efterSpara()');
-  assert.match(app.visa('pist'), /osända mätningar i kön/);
+  assert.match(app.visa('efter'), /osända mätningar i kön/);
   assert.equal(app.ko().length, 2);
 });
 
 test('efterberäknat: sparas först efter två tryck, och inte med fel i fälten eller under ett pass', async () => {
   const app = medEfter([{ t: KVALL, n: 0.5, h: 133 }]);
   app.kor('efterSpara()');
-  assert.match(app.visa('pist'), /Spara 1 rutor som pista[\s\S]*Tryck en gång till/);
+  assert.match(app.visa('efter'), /Spara 1 rutor som pista[\s\S]*Tryck en gång till/);
   assert.match(app.main(), /Tryck igen för att spara/);
   await vanta();
   assert.deepEqual(app.skickat, [], 'ett tryck sparar ingenting');
@@ -1852,19 +1869,19 @@ test('efterberäknat: sparas först efter två tryck, och inte med fel i fälten
     const forr = app.kor('efter.' + falt);
     app.kor(`efter.${falt}=${JSON.stringify(v)}`);
     app.kor('efterSpara()'); app.kor('efterSpara()');
-    assert.match(app.visa('pist'), /Skriv tiderna som klockslag/, falt + '=' + v);
+    assert.match(app.visa('efter'), /Skriv tiderna som klockslag/, falt + '=' + v);
     app.kor(`efter.${falt}=${JSON.stringify(forr)}`);
   }
   // En tid utan lägen i.
   app.kor("efter.fran='03:00';efter.till='03:10'");
   app.kor('efterSpara()');
-  assert.match(app.visa('pist'), /Det finns inget att spara i den valda tiden/);
+  assert.match(app.visa('efter'), /Det finns inget att spara i den valda tiden/);
   assert.match(app.main(), /Inget att spara: inga lägen i den valda tiden/);
   app.kor(`efter.fran=${JSON.stringify(klocka(KVALL))};efter.till=${JSON.stringify(klocka(KVALL + 60000))}`);
   await app.kor('pistStarta()'); await vanta();
   app.skickat.length = 0;
   app.kor('efterSpara()'); app.kor('efterSpara()'); await vanta();
-  assert.match(app.visa('pist'), /Avsluta passet som pågår först/);
+  assert.match(app.visa('efter'), /Avsluta passet som pågår först/);
   assert.deepEqual(app.skickat, []);
 });
 
@@ -1878,7 +1895,7 @@ test('efterberäknat: filer som inte går att använda sägs ifrån, och filnamn
   // En fil utan höjdosäkerhet: raderna tas inte med.
   assert.match(fel('2026/11/27 12:04:57.500   58.503366312   13.087682990   126.7628   1  25\n'), /Hittade inga lägen/);
   await app.kor('efterFil')({ name: '<img src=x onerror=alert(1)>.pos', size: 10, text: () => Promise.resolve('skräp') });
-  const html = app.visa('pist');
+  const html = app.visa('efter');
   assert.doesNotMatch(html, /<img src=x/);
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;\.pos/);
   await app.kor('efterFil')({ name: 'jatte.pos', size: 50e6, text: () => { throw new Error('ska inte läsas'); } });
@@ -1887,9 +1904,9 @@ test('efterberäknat: filer som inte går att använda sägs ifrån, och filnamn
 
 test('efterberäknat: bara den som får mäta ser inläsningen, och utloggning glömmer filen', () => {
   const utanKonto = medPist(undefined, { konto: null });
-  assert.doesNotMatch(utanKonto.visa('pist'), /id="pistefter"/);
+  assert.doesNotMatch(utanKonto.visa('efter'), /id="pistefter"/);
   const app = medEfter([{ t: KVALL, n: 0.5, h: 133 }]);
-  assert.match(app.visa('pist'), /id="pistefter"[\s\S]*Välj \.pos-fil[\s\S]*id="efter_fran"/);
+  assert.match(app.visa('efter'), /id="pistefter"[\s\S]*Välj \.pos-fil[\s\S]*id="efter_fran"/);
   app.kor('pistRensa()');
   assert.equal(app.kor('efter.rader'), null);
 });
@@ -1899,9 +1916,9 @@ test('efterberäknat: ?demo räknar men skickar ingenting', async () => {
   app.ctx.pistSkicka = (...a) => { anrop.push(a); return Promise.resolve(); };
   const m = app.varde('demoLangsSparet(30)');
   app.kor('efterTaEmot')(posFil([{ t: KVALL, lat: m.lat, lon: m.lon, h: 133 }]));
-  assert.match(app.visa('pist'), /id="pistefter"[\s\S]*<b>1 rutor<\/b>/);
+  assert.match(app.visa('efter'), /id="pistefter"[\s\S]*<b>1 rutor<\/b>/);
   app.kor('efterSpara()'); app.kor('efterSpara()'); await vanta();
-  assert.match(app.visa('pist'), /I \?demo sparas ingenting/);
+  assert.match(app.visa('efter'), /I \?demo sparas ingenting/);
   assert.deepEqual(anrop, []);
   assert.equal(app.lager.has('snokollPistKo'), false);
 });
@@ -2112,7 +2129,7 @@ test('publikt: kortet "Det allmänheten ser" visar det som står där, och gamma
 
 test('snötemperatur: föraren skriver in grader och brunn, och databasen sätter tiden', async () => {
   const app = medPub();
-  const html = app.visa('pist');
+  const html = app.visa('efter');
   assert.match(html, /id="pistsnotemp"[\s\S]*id="st_c"[\s\S]*<option value="">Välj brunn<\/option>[\s\S]*>Brunn 19<\/option>/);
   assert.doesNotMatch(html, />Brunn 20</, 'reservbrunnen går inte att välja');
   // Det som inte går att spara, och varför.
@@ -2143,7 +2160,7 @@ test('snötemperatur: föraren skriver in grader och brunn, och databasen sätte
   // Har pucken ett läge är närmaste brunn förvald.
   app.kor("pist.st.brunn=''");
   mata(app, [gga({ kl: '140000.00' }), gst('140000.00')]);
-  assert.match(app.visa('pist'), /<option value="4" selected>Brunn 4<\/option>/);
+  assert.match(app.visa('efter'), /<option value="4" selected>Brunn 4<\/option>/);
   await app.kor('snotempSpara()');
   assert.deepEqual(app.pubSkrivet, [['snotemp/4', { c: -7, t: SERVERTID }]]);
   assert.deepEqual(utanNat(app.fel), []);
@@ -2153,7 +2170,7 @@ test('snötemperatur: listan visar senaste dygnet, och en mätning tas bort med 
   const app = medPub(), nu = app.nu();
   app.kor('applyPub')({ snotemp: { 9: { c: -4.5, t: nu - 3600e3 }, 4: { c: -6, t: nu - 60e3 }, 2: { c: -2, t: nu - 25 * 3600e3 }, 7: { c: 5, t: nu },
     21: { c: -1, t: nu }, "x');alert(1);('": { c: -1, t: nu }, 5: { c: '-3', t: nu }, 6: { c: -3, t: nu + 3600e3 } } });
-  const html = app.visa('pist'), lista = /id="pist_st">([\s\S]*?)<\/table>/.exec(html)[1];
+  const html = app.visa('efter'), lista = /id="pist_st">([\s\S]*?)<\/table>/.exec(html)[1];
   assert.deepEqual([...lista.matchAll(/<b>([^<]*)<\/b> vid brunn (\d+)([^<]*)/g)].map(m => [m[1], +m[2], m[3]]),
     [['−6,0 °C', 4, ' · visas för allmänheten'], ['−4,5 °C', 9, '']], 'den senaste först; inte gamla, orimliga eller felformade');
   // Knapparna bär bara brunnens nummer.
@@ -2172,7 +2189,7 @@ test('snötemperatur: listan visar senaste dygnet, och en mätning tas bort med 
 
 test('snötemperatur: bara den som får mäta rapporterar, och ?demo sparar ingenting', async () => {
   const utan = medPist(undefined, { konto: null });
-  assert.doesNotMatch(utan.visa('pist'), /id="pistsnotemp"/);
+  assert.doesNotMatch(utan.visa('efter'), /id="pistsnotemp"/);
   utan.kor("pist.st.c='-4';pist.st.brunn='4'");
   await utan.kor('snotempSpara()');
   assert.equal(utan.kor('pist.st.msg'), 'Det här kontot får inte rapportera.');
@@ -2184,7 +2201,7 @@ test('snötemperatur: bara den som får mäta rapporterar, och ?demo sparar inge
   const demo = medKlocka(undefined, { search: '?demo' }), anrop = [];
   demo.ctx.pubSkriv = (...a) => { anrop.push(a); return Promise.resolve(); };
   demo.ctx.pubSkicka = (...a) => { anrop.push(a); return Promise.resolve(); };
-  assert.match(demo.visa('pist'), /id="pistsnotemp"/);
+  assert.match(demo.visa('efter'), /id="pistsnotemp"/);
   demo.kor("pist.st.c='-4';pist.st.brunn='4'");
   await demo.kor('snotempSpara()');
   assert.match(demo.main(), /I \?demo sparas ingenting\./);
@@ -2235,7 +2252,7 @@ test('publikt: bara maskinens ställe, sträckornas tider och snötemperaturen k
 test('efterberäknat: ett orimligt stort snödjup varnar, men en vanlig snöhög gör det inte', () => {
   // Sex rutor norrut från brunn 4, barmarken på 130,000 m, pucken 2,70 m över en snöyta på 30–35 cm.
   const kor = (h, extra = []) => [...Array.from({ length: 6 }, (_, i) => ({ t: KVALL + i * 1000, n: 0.5 + i, h: h + i * 0.01 })), ...extra];
-  const varning = app => [...app.visa('pist').matchAll(/<p class="mt-msg fel">([^<]*)<\/p>/g)].map(m => m[1]);
+  const varning = app => [...app.visa('efter').matchAll(/<p class="mt-msg fel">([^<]*)<\/p>/g)].map(m => m[1]);
   const app = medEfter(kor(133.00));
   assert.deepEqual(varning(app), []);
   assert.match(app.main(), /Lägsta rutan: 30 cm, högsta: 35 cm\./, 'den högsta rutan står med, så att det syns om något sticker ut');
@@ -2275,7 +2292,7 @@ const DYGN_MS = 864e5;
 
 test('anslagstavlan: en administratör sätter upp ett meddelande med två tider, och databasen sätter klockan', async () => {
   const app = medAnslag(), nu = app.nu();
-  const html = app.visa('pist');
+  const html = app.visa('anslag');
   assert.match(html, /id="pistanslag"[\s\S]*<textarea id="an_text" maxlength="240"[\s\S]*id="an_fran"[\s\S]*id="an_till"[\s\S]*>Sätt upp<\/button>/);
   assert.match(html, /det som skrivs här kan vem som helst läsa/);
   // Det som inte går att sätta upp, och varför.
@@ -2315,13 +2332,14 @@ test('anslagstavlan: en administratör sätter upp ett meddelande med två tider
 
 test('anslagstavlan: listan säger vad som gäller, och ett meddelande ändras eller tas bort med två tryck', async () => {
   const app = medAnslag(), nu = app.nu(), H = 3600e3;
-  const pubkort = () => /id="pist_pub">([\s\S]*?)<\/div>\s*<p class="muted small"/.exec(app.visa('pist'))[1];
+  // Kortet "Det allmänheten ser" står i Pist och tavlan under Admin: titta i Pist och gå tillbaka.
+  const pubkort = () => { const kort = /id="pist_pub">([\s\S]*?)<\/div>\s*<p class="muted small"/.exec(app.visa('pist'))[1]; app.visa('anslag'); return kort; };
   assert.match(pubkort(), /<b>Anslag<\/b> <span class="muted small">inget visas just nu<\/span>/);
   assert.match(app.main(), /id="pist_anslag"><p class="muted small"[^>]*>Inga meddelanden\./);
   app.kor('applyPub')({ anslag: { a1: { text: 'Premiär på torsdag', fran: nu - H, till: nu + H, t: nu }, a2: { text: 'Kaffe i värmestugan', fran: nu + H, till: nu + 2 * H, t: nu },
     a3: { text: 'Gammalt', fran: nu - 3 * H, till: nu - 2 * H, t: nu }, a5: { text: '<img src=x onerror=alert(1)>', fran: nu - 1000, till: nu + H, t: nu },
     "x');alert(1);('": { text: 'Elak nyckel', fran: nu - H, till: nu + H, t: nu }, a6: { text: '   ', fran: nu - H, till: nu + H }, a7: { text: 'Bakvänt', fran: nu, till: nu - 1 }, a8: { text: 5, fran: nu - H, till: nu + H }, a9: null } });
-  const html = app.visa('pist'), lista = /id="pist_anslag">([\s\S]*?)<\/table>/.exec(html)[1];
+  const html = app.visa('anslag'), lista = /id="pist_anslag">([\s\S]*?)<\/table>/.exec(html)[1];
   assert.deepEqual([...lista.matchAll(/<b>(Visas nu|Kommer|Har tagits ned)<\/b><br>([^<]*)/g)].map(m => [m[1], m[2]]),
     [['Visas nu', 'Premiär på torsdag'], ['Visas nu', '&lt;img src=x onerror=alert(1)&gt;'], ['Kommer', 'Kaffe i värmestugan'], ['Har tagits ned', 'Gammalt']], 'det som visas först; felformat och elaka nycklar är inte med');
   assert.doesNotMatch(html, /<img src=x/, 'text i ett meddelande blir aldrig kod');
@@ -2335,7 +2353,7 @@ test('anslagstavlan: listan säger vad som gäller, och ett meddelande ändras e
   assert.doesNotMatch(kort, /Kaffe i värmestugan|Gammalt|<img/);
   // Ändra: fälten fylls, och meddelandet behåller sitt id.
   app.kor('anslagAndra("a2")');
-  assert.match(app.visa('pist'), />Spara ändringen<\/button><button class="linkbtn" onclick="anslagAvbryt\(\)">Avbryt<\/button>/);
+  assert.match(app.visa('anslag'), />Spara ändringen<\/button><button class="linkbtn" onclick="anslagAvbryt\(\)">Avbryt<\/button>/);
   assert.deepEqual(app.varde('[anslagForm.id,anslagForm.text,anslagForm.fran,anslagForm.till]'), ['a2', 'Kaffe i värmestugan', app.dt(nu + H), app.dt(nu + 2 * H)]);
   app.kor("anslagForm.text='Kaffe och lussekatt i värmestugan'");
   await app.kor('anslagSpara()');
@@ -2352,23 +2370,40 @@ test('anslagstavlan: listan säger vad som gäller, och ett meddelande ändras e
   assert.deepEqual(app.pubSkrivet, [], 'ett id som inte är ett id skickas aldrig');
   // Tiden går: det som skulle komma visas, och det som visades har tagits ned.
   app.fram(61);
-  const senare = /id="pist_anslag">([\s\S]*?)<\/table>/.exec(app.visa('pist'))[1];
+  const senare = /id="pist_anslag">([\s\S]*?)<\/table>/.exec(app.visa('anslag'))[1];
   assert.deepEqual([...senare.matchAll(/<b>(Visas nu|Kommer|Har tagits ned)<\/b><br>([^<]*)/g)].map(m => [m[1], m[2]]).filter(x => /Premiär|Kaffe/.test(x[1])),
     [['Visas nu', 'Kaffe i värmestugan'], ['Har tagits ned', 'Premiär på torsdag']]);
   assert.deepEqual(utanNat(app.fel), []);
 });
 
-test('anslagstavlan: bara administratörer ser rutan och kan skriva, och ?demo sparar ingenting', async () => {
-  // En medlem som får mäta, men inte är administratör.
-  const medlem = medPist();
+test('anslagstavlan: administratörer och den som får mäta ser rutan och kan skriva, andra inte, och ?demo sparar ingenting', async () => {
+  // En förare som får mäta men inte är administratör (reglerna släpper in dem sedan 9 december).
+  const forare = medPist();
+  forare.kor('applyPub')({ anslag: { a1: { text: 'Premiär', fran: forare.nu() - 1000, till: forare.nu() + 3600e3, t: 1 } } });
+  assert.doesNotMatch(forare.visa('anslag'), /id="pistanslag"/, 'Admins vy är inte förarens');
+  assert.equal(forare.kor('current'), 'start');
+  assert.match(forare.visa('efter'), /id="pistanslag"[\s\S]*<textarea id="an_text"/, 'föraren har tavlan under Efter passet');
+  assert.match(forare.visa('pist'), /<b>Anslag<\/b> <span class="muted small">Premiär · tas ned /, 'och alla ser vad som står på tavlan');
+  forare.kor(`anslagForm.text='Spårat till brunn 9';anslagForm.till=${JSON.stringify(forare.kor('toLocalDT')(forare.nu() + 864e5))}`);
+  await forare.kor('anslagSpara()');
+  assert.equal(forare.pubSkrivet.length, 1);
+  assert.match(forare.pubSkrivet[0][0], /^anslag\/a[a-z0-9]{6,20}$/);
+  assert.equal(forare.pubSkrivet[0][1].text, 'Spårat till brunn 9');
+  // En medlem som inte får mäta: ingen ruta, och inget skrivs.
+  const medlem = medPist(undefined, { konto: null });
   medlem.kor('applyPub')({ anslag: { a1: { text: 'Premiär', fran: medlem.nu() - 1000, till: medlem.nu() + 3600e3, t: 1 } } });
-  assert.doesNotMatch(medlem.visa('pist'), /id="pistanslag"/);
-  assert.match(medlem.main(), /<b>Anslag<\/b> <span class="muted small">Premiär · tas ned /, 'men alla ser vad som står på tavlan');
+  for (const vy of ['pist', 'efter', 'pistinst', 'anslag']) assert.doesNotMatch(medlem.visa(vy), /id="pistanslag"/, vy);
   medlem.kor(`anslagForm.text='Hej';anslagForm.till=${JSON.stringify(medlem.kor('toLocalDT')(medlem.nu() + 864e5))}`);
   await medlem.kor('anslagSpara()');
-  assert.equal(medlem.kor('anslagForm.msg'), 'Bara administratörer skriver på anslagstavlan.');
+  assert.equal(medlem.kor('anslagForm.msg'), 'Bara administratörer och den som får mäta skriver på anslagstavlan.');
   await medlem.kor('anslagBort("a1")'); await medlem.kor('anslagBort("a1")');
   assert.deepEqual(medlem.pubSkrivet, []);
+  // En avstängd maskin: kontot står kvar men får inte skriva (som i reglerna).
+  const avstangd = medPist(undefined, { maskin: { namn: 'PistenBully 100', antenn: 3, dh: 0, dn: 0, de: 0, aktiv: false } });
+  assert.doesNotMatch(avstangd.visa('efter'), /id="pistanslag"/);
+  avstangd.kor(`anslagForm.text='Hej';anslagForm.till=${JSON.stringify(avstangd.kor('toLocalDT')(avstangd.nu() + 864e5))}`);
+  await avstangd.kor('anslagSpara()');
+  assert.deepEqual(avstangd.pubSkrivet, []);
   // Utloggning tömmer det halvskrivna.
   medlem.kor('pistRensa()');
   assert.equal(medlem.kor('anslagForm.text'), '');
@@ -2376,7 +2411,7 @@ test('anslagstavlan: bara administratörer ser rutan och kan skriva, och ?demo s
   const demo = medKlocka(undefined, { search: '?demo' }), anrop = [];
   demo.ctx.pubSkriv = (...a) => { anrop.push(a); return Promise.resolve(); };
   demo.kor('setAdmin(true,"admin@example,com")');
-  assert.doesNotMatch(demo.visa('pist'), /id="pistanslag"/);
+  for (const vy of ['efter', 'anslag']) assert.doesNotMatch(demo.visa(vy), /id="pistanslag"/, vy);
   demo.kor(`anslagForm.text='Hej';anslagForm.till=${JSON.stringify(demo.kor('toLocalDT')(demo.nu() + 864e5))}`);
   await demo.kor('anslagSpara()');
   assert.equal(demo.kor('anslagForm.msg'), 'I ?demo sparas ingenting.');
@@ -2442,13 +2477,13 @@ function medHand(fran, till, nar = '', strack = {}) {
 
 test('spårning för hand: sparas efter två tryck, med den valda tiden, och bara som spårat', async () => {
   const app = medHand(4, 9), nu = app.nu(), s = app.varde('handSegment(4,9)');
-  const html = app.visa('pist');
+  const html = app.visa('efter');
   assert.match(html, /id="pistsparhand"[\s\S]*>Hela varvet<\/button><button class="on"[^>]*>Brunn till brunn<\/button>[\s\S]*id="sh_fran"[\s\S]*id="sh_till"[\s\S]*id="sh_nar"/);
   assert.match(html, /id="sh_sum"[^>]*>Från brunn 4 till brunn 9, åt båda hållen: 0,7 km\.</);
   // Första trycket frågar, med hur långt och när.
   await app.kor('sparHandSpara()');
   assert.deepEqual(app.pubSant, []);
-  assert.match(app.visa('pist'), /Markera 0,7 km som spårat 12:00\? Det visas för gästerna\. Tryck en gång till\./);
+  assert.match(app.visa('efter'), /Markera 0,7 km som spårat 12:00\? Det visas för gästerna\. Tryck en gång till\./);
   assert.match(app.main(), />Tryck igen för att spara<\/button>/);
   await app.kor('sparHandSpara()');
   assert.equal(app.pubSant.length, 1);
@@ -2469,7 +2504,7 @@ test('spårning för hand: sparas efter två tryck, med den valda tiden, och bar
   andrad.kor("pist.sh.till='12'");
   await andrad.kor('sparHandSpara()');
   assert.deepEqual(andrad.pubSant, [], 'det andra trycket gällde ett annat val');
-  assert.match(andrad.visa('pist'), /Markera 1,0 km som spårat/);
+  assert.match(andrad.visa('efter'), /Markera 1,0 km som spårat/);
   assert.deepEqual(utanNat(app.fel), []);
 });
 
@@ -2478,7 +2513,7 @@ test('spårning för hand: hela varvet, det senaste gäller, och det som inte g�
   // Hela varvet.
   const hela = medHand('', '');
   hela.kor('sparHandHela(true)');
-  assert.match(hela.visa('pist'), /id="sh_sum"[^>]*>Hela varvet, 2,3 km\.</);
+  assert.match(hela.visa('efter'), /id="sh_sum"[^>]*>Hela varvet, 2,3 km\.</);
   assert.doesNotMatch(hela.main(), /id="sh_fran"/);
   await hela.kor('sparHandSpara()'); await hela.kor('sparHandSpara()');
   assert.equal(Object.keys(hela.pubSant[0]).length, hela.kor('sparAntalSeg()'));
@@ -2487,11 +2522,11 @@ test('spårning för hand: hela varvet, det senaste gäller, och det som inte g�
   const nyare = medHand(4, 9, '', { [s[0]]: { spara: nu0 + 1000 }, [s[1]]: { spara: nu0 }, [s[2]]: { spara: nu0 - 1000, pista: nu0 + 5000 } });
   await nyare.kor('sparHandSpara()'); await nyare.kor('sparHandSpara()');
   assert.deepEqual(Object.keys(nyare.pubSant[0]).sort(), s.slice(2).map(i => `strack/${i}/spara`).sort(), 'två sträckor hade redan en lika ny eller nyare spårning; pistningen spelar ingen roll');
-  assert.match(nyare.visa('pist'), /2 sträckor hade redan en nyare tid och rördes inte\./);
+  assert.match(nyare.visa('efter'), /2 sträckor hade redan en nyare tid och rördes inte\./);
   const alla = medHand(4, 9, '', Object.fromEntries(s.map(i => [i, { spara: nu0 + 1000 }])));
   await alla.kor('sparHandSpara()'); await alla.kor('sparHandSpara()');
   assert.deepEqual(alla.pubSant, []);
-  assert.match(alla.visa('pist'), /Hela den sträckan har redan en nyare spårning\./);
+  assert.match(alla.visa('efter'), /Hela den sträckan har redan en nyare spårning\./);
   // Det som inte går.
   const dt = (app, ms) => app.kor('toLocalDT')(ms);
   for (const [fran, till, nar, fel] of [['', '', '', /Välj från vilken brunn till vilken brunn/], [4, '', '', /Välj från vilken brunn/], [4, 20, '', /Välj från vilken brunn/],
@@ -2499,20 +2534,20 @@ test('spårning för hand: hela varvet, det senaste gäller, och det som inte g�
     const app = medHand(fran, till);
     app.kor(`pist.sh.nar=${JSON.stringify(typeof nar === 'function' ? nar(app) : nar)}`);
     await app.kor('sparHandSpara()'); await app.kor('sparHandSpara()');
-    assert.match(app.visa('pist'), fel, JSON.stringify([fran, till]));
+    assert.match(app.visa('efter'), fel, JSON.stringify([fran, till]));
     assert.deepEqual(app.pubSant, []);
   }
   // Den publika delen är inte läst än: då vet rutan inte vad som redan står där.
   const olast = medPist();
   olast.kor("pist.sh.fran='4';pist.sh.till='9'");
   await olast.kor('sparHandSpara()'); await olast.kor('sparHandSpara()');
-  assert.match(olast.visa('pist'), /Den publika delen är inte hämtad än/);
+  assert.match(olast.visa('efter'), /Den publika delen är inte hämtad än/);
   assert.deepEqual(olast.pubSant, []);
   // Säger databasen nej står valet kvar.
   const nej = medHand(4, 9);
   nej.svaraPubMed(NEJ);
   await nej.kor('sparHandSpara()'); await nej.kor('sparHandSpara()');
-  assert.match(nej.visa('pist'), /Kunde inte spara: databasen sa nej/);
+  assert.match(nej.visa('efter'), /Kunde inte spara: databasen sa nej/);
   assert.deepEqual(nej.varde('[pist.sh.fran,pist.sh.till]'), ['4', '9']);
 });
 
@@ -2524,7 +2559,7 @@ test('spårning för hand: samma som sist, och tiden står på nu men går att �
     Object.fromEntries(s49.map((i, n) => [i, { spara: n ? igar : igar - 3600e3 }])),
     { [s1214[0]]: { spara: gammal, pista: nu0 - 1000 } });
   const app = medHand('', '', '', strack);
-  let html = app.visa('pist');
+  let html = app.visa('efter');
   // Tre val; tiden står på nu.
   assert.match(html, />Hela varvet<\/button><button class="on" onclick="sparHandHela\(false\)">Brunn till brunn<\/button><button class="" onclick="sparHandSist\(\)">Samma som sist<\/button>/);
   assert.ok(html.includes(`id="sh_nar" value="${app.kor('toLocalDT(Date.now())')}"`), 'tiden står på nu');
@@ -2544,12 +2579,12 @@ test('spårning för hand: samma som sist, och tiden står på nu men går att �
   // Inget spårat än, eller den publika delen inte hämtad: inget att upprepa, och inget sparas.
   const tom = medHand('', '', '', { 3: { pista: nu0 } });
   tom.kor('sparHandSist()');
-  assert.match(tom.visa('pist'), /id="sh_sum"[^>]*>Inget står som spårat än, så det finns inget att upprepa\.</);
+  assert.match(tom.visa('efter'), /id="sh_sum"[^>]*>Inget står som spårat än, så det finns inget att upprepa\.</);
   await tom.kor('sparHandSpara()'); await tom.kor('sparHandSpara()');
   assert.deepEqual(tom.pubSant, []);
   const olast = medPist();
   olast.kor('sparHandSist()');
-  assert.match(olast.visa('pist'), /id="sh_sum"[^>]*>Den publika delen är inte hämtad än/);
+  assert.match(olast.visa('efter'), /id="sh_sum"[^>]*>Den publika delen är inte hämtad än/);
   await olast.kor('sparHandSpara()'); await olast.kor('sparHandSpara()');
   assert.deepEqual(olast.pubSant, []);
   // Byte till ett annat val mellan trycken frågar om igen.
@@ -2564,22 +2599,22 @@ test('spårning för hand: samma som sist, och tiden står på nu men går att �
 test('spårning för hand: bara den som får mäta skriver in, bara en administratör tar bort allt, och ?demo sparar ingenting', async () => {
   const utan = medPist(undefined, { konto: null });
   utan.kor('applyPub')({});
-  assert.doesNotMatch(utan.visa('pist'), /id="pistsparhand"/);
+  assert.doesNotMatch(utan.visa('efter'), /id="pistsparhand"/);
   utan.kor("pist.sh.fran='4';pist.sh.till='9'");
   await utan.kor('sparHandSpara()'); await utan.kor('sparHandSpara()');
   assert.equal(utan.kor('pist.sh.msg'), 'Det här kontot får inte skriva in spårningar.');
   assert.deepEqual(utan.pubSant, []);
   // Att ta bort allt som står som spårat: bara för administratörer, med två tryck.
   const medlem = medHand(4, 9);
-  assert.doesNotMatch(medlem.visa('pist'), /sparHandTom/);
+  assert.doesNotMatch(medlem.visa('efter'), /sparHandTom/);
   await medlem.kor('sparHandTom()'); await medlem.kor('sparHandTom()');
   assert.deepEqual(medlem.pubSkrivet, []);
   const admin = medHand(4, 9);
   admin.kor('setAdmin(true,"admin@example,com")');
-  assert.match(admin.visa('pist'), /onclick="sparHandTom\(\)">Ta bort allt som står som spårat<\/button>/);
+  assert.match(admin.visa('efter'), /onclick="sparHandTom\(\)">Ta bort allt som står som spårat<\/button>/);
   await admin.kor('sparHandTom()');
   assert.deepEqual(admin.pubSkrivet, []);
-  assert.match(admin.visa('pist'), /Ta bort allt som står som spårat och pistat för gästerna\? Tryck en gång till\./);
+  assert.match(admin.visa('efter'), /Ta bort allt som står som spårat och pistat för gästerna\? Tryck en gång till\./);
   assert.match(admin.main(), /onclick="sparHandTom\(\)">Tryck igen för att ta bort<\/button>/);
   await admin.kor('sparHandTom()');
   assert.deepEqual(admin.pubSkrivet, [['strack', null]]);
@@ -2587,7 +2622,7 @@ test('spårning för hand: bara den som får mäta skriver in, bara en administr
   const demo = medKlocka(undefined, { search: '?demo' }), anrop = [];
   demo.ctx.pubSkicka = (...a) => { anrop.push(a); return Promise.resolve(); };
   demo.ctx.pubSkriv = (...a) => { anrop.push(a); return Promise.resolve(); };
-  assert.match(demo.visa('pist'), /id="pistsparhand"/);
+  assert.match(demo.visa('efter'), /id="pistsparhand"/);
   demo.kor("pist.sh.fran='4';pist.sh.till='9'");
   await demo.kor('sparHandSpara()'); await demo.kor('sparHandSpara()');
   assert.equal(demo.kor('pist.sh.msg'), 'I ?demo sparas ingenting.');
@@ -2801,7 +2836,8 @@ test('pist: vyn får plats på bredden i en telefon, också med långa meddeland
   app.kor('setAdmin(true,"admin@example,com")');
   app.kor('applyPub')({ anslag: { a1: { text: 'x'.repeat(240), fran: nu - 1000, till: nu + 3600e3, t: nu } }, snotemp: { 9: { c: -4.5, t: nu - 3600e3 } } });
   app.kor('applyPistKonton')({ abcDEF123456789abcDEF123456789: 'pb100' });
-  const html = app.visa('pist');
+  // Korten står i flera vyer sedan 9 december: alla Pistmaskins och Admins vyer läses ihop.
+  const html = ['pist', 'efter', 'pistinst', 'anslag', 'maskin', 'profil'].map(vy => app.visa(vy)).join('');
   // Varje lista i vyn där första kolumnen är löpande text får brytas.
   for (const id of ['pist_anslag', 'pist_st', 'pistadmin']) {
     const tabell = new RegExp('id="' + id + '"[\\s\\S]*?<table class="([^"]*)"').exec(html);
@@ -3139,12 +3175,13 @@ test('3d: vyn säger vad som saknas, och nås från kartan och Pist', async () =
   nej.ctx.pistYtaHamta = () => Promise.reject(new Error('Permission denied'));
   nej.visa('sno3d'); await vanta();
   assert.match(nej.kor('sno3dInfoHTML()'), /Snöytan gick inte att hämta: Permission denied/);
-  // Kartan och Pist har en knapp dit, och i menyn lyser Karta.
+  // Kartan, Snödjup och Pist har en knapp dit. 3D har egen plats under Snöplanering (9 december) och lyser själv.
   const app = medPist();
-  for (const vy of ['map', 'pist']) assert.ok(onclick(app.visa(vy)).includes("go('sno3d')"), vy);
-  app.visa('sno3d');
-  assert.match(app.kor('document.getElementById("nav").innerHTML'), /<a class="active" onclick="go\('map'\)">/);
-  assert.match(app.kor('document.getElementById("botnav").innerHTML'), /<a class="active" onclick="go\('map'\)">/);
+  for (const vy of ['map', 'snodjup', 'pist']) assert.ok(onclick(app.visa(vy)).includes("go('sno3d')"), vy);
+  const html3d = app.visa('sno3d');
+  assert.match(app.kor('document.getElementById("nav").innerHTML'), /<a class="active" onclick="go\('sno3d'\)">/);
+  assert.match(app.kor('document.getElementById("botnav").innerHTML'), /<a class="" onclick="go\('snodjup'\)">[\s\S]*<a class="active" onclick="go\('sno3d'\)">/);
+  assert.ok(onclick(html3d).includes("go('snodjup')"), 'knappen Kartan leder till kartan med djupet');
 });
 
 /* ---------- Snöytan mellan dragen ---------- */
@@ -3639,18 +3676,19 @@ test('panel: markera är gömd, och förklaringarna ligger bakom frågetecknet',
   assert.deepEqual(utanNat(app.fel), []);
 });
 
-test('panel: nås från Översikt, Pist och menyn, och går att välja som startvy', async () => {
+test('panel: ligger under Pistmaskin, och går att välja som startvy', async () => {
   const app = medPist();
   app.kor('applyLive')(liveVid(app.nu()));
-  assert.equal(app.visa('overview').split("go('panel')").length, 2, 'en knapp på Översikt');
-  const pistvy = app.visa('pist');
-  assert.match(pistvy, /<div class="view"><button class="fp-genvag" onclick="go\('panel'\)">[\s\S]*?Förarpanelen \(prov\)<\/button>/);
+  // Genvägsknapparna på Översikt och överst i Pist är borta: panelen står först i Pistmaskins rad.
+  assert.doesNotMatch(app.visa('overview'), /go\('panel'\)|fp-genvag/);
+  assert.doesNotMatch(app.visa('pist'), /fp-genvag/);
   assert.match(app.kor("document.getElementById('nav').innerHTML"), /go\('panel'\)[^>]*>[\s\S]*?Förarpanel \(prov\)/);
-  assert.doesNotMatch(app.kor("document.getElementById('botnav').innerHTML"), /go\('panel'\)/);
+  assert.match(app.kor("document.getElementById('botnav').innerHTML"), /^<a class="" onclick="go\('panel'\)">/);
   // Startvyn: sparas i telefonen, och nästa gång öppnas appen i panelen och letar efter pucken.
+  app.visa('pistinst');
   app.kor("startSatt('panel')");
   assert.equal(app.lager.get('snokollStart'), 'panel');
-  assert.match(app.main(), /<button class="on" onclick="startSatt\('panel'\)">Förarpanel \(prov\)<\/button>/);
+  assert.match(app.main(), /<button class="on" onclick="startSatt\('panel'\)">Förarpanelen<\/button>/);
   const nasta = medPist({ lagrat: { snokollStart: 'panel', snokollPuck: 'p1' } });
   assert.equal(nasta.kor('current'), 'panel');
   nasta.kor('puckNer()');
@@ -3747,4 +3785,374 @@ test('panel: egna stilnamn, och sidans övriga stilar är orörda av panelen', (
     for (const sel of m[2].split(',').map(s => s.trim()).filter(Boolean))
       assert.match(sel, /^(\.fp\b|\.fp-|\.hj\b|\.hj-|html\.fp-las)/, 'regeln "' + sel + '" kan ändra resten av appen');
   }
+});
+
+/* ---------- startmenyn och avdelningarna (9 december) ---------- */
+// Raden längst ner och sidomenyn, som listor av vyer.
+const radAv = app => [...app.kor("document.getElementById('botnav').innerHTML").matchAll(/<a class="(active)?" onclick="go\('(\w+)'\)">[\s\S]*?<span>([^<]*)<\/span>/g)].map(m => (m[1] ? '*' : '') + m[2] + ':' + m[3]);
+const sidoAv = app => [...app.kor("document.getElementById('nav').innerHTML").matchAll(/<div class="nav-rub(?: tom)?">([^<]*)<\/div>|<a class="(active)?" onclick="go\('(\w+)'\)">[\s\S]*?<span>([^<]*)<\/span>/g)].map(m => m[3] ? (m[2] ? '*' : '') + m[3] + ':' + m[4] : '# ' + m[1]);
+const rutorAv = html => [...html.matchAll(/class="st-(ruta|liten)" onclick="avdGa\('(\w+)'\)">[\s\S]*?<(?:b|span)>([^<]*)</g)].map(m => m[1] + ':' + m[2] + ':' + m[3]);
+const medAdmin = val => { const app = medPist(val); app.kor('setAdmin(true,"admin@example,com")'); return app; };
+
+test('meny: appen öppnas i startmenyn, med kartan, läget och en ruta per avdelning', () => {
+  const app = medKlocka();
+  app.kor('applyLive')(liveVid(app.nu()));
+  const html = app.visa();
+  assert.equal(app.kor('current'), 'start');
+  assert.deepEqual(rutorAv(html), ['ruta:sno:Snösystem', 'ruta:pist:Pistmaskin', 'ruta:plan:Snöplanering', 'ruta:bem:Bemanning', 'liten:profil:Min profil'], 'Admin visas inte för den som inte är administratör');
+  // Kartan ligger bakom, raden Läget nu överst, och stämpeln som säger om värdena är färska.
+  assert.match(html, /<div class="st" id="st">\s*<div class="st-kartbox"><div id="opsmap"><\/div>/);
+  assert.match(html, /id="liveChip"/);
+  assert.match(html, /<button class="st-lage" onclick="go\('overview'\)">[\s\S]*?Läget nu/);
+  // Startmenyn har ingen rad längst ner och ingen rubrikrad: rutorna är menyn.
+  assert.equal(app.kor("document.getElementById('botnav').innerHTML"), '');
+  assert.doesNotMatch(html, /class="topbar"|menyknapp/);
+  // Kartan ritas inte om när ny data kommer (den skulle hoppa); raden Läget nu fräschas upp på plats.
+  assert.equal(app.kor("KARTVY('start')&&LKARTA('start')"), true);
+  assert.match(appKod, /function drawMapUnits\(\)\{[\s\S]{0,400}getElementById\('st_lage'\); if\(sl\)sl\.innerHTML=startLageHTML\(\);/);
+  // Alla knappar på startmenyn kör bara det de ska.
+  for (const kod of onclick(html)) assert.deepEqual(korOnclick(kod, ['go', 'avdGa']).intrang, [], kod);
+  // ?demo: samma meny, märkt som exempel.
+  const demo = medKlocka(undefined, { search: '?demo' }).visa();
+  assert.match(demo, /EXEMPELDATA/);
+  assert.equal(rutorAv(demo).length, 5);
+  assert.doesNotMatch(demo, /undefined|NaN/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('meny: raden Läget nu säger samma som Översikt, och larmen står under den', () => {
+  const app = medKlocka(), nu = app.nu();
+  app.kor('applyLive')(Object.assign(liveVid(nu), { larm: [{ id: 'SGC400_1_3', maskin: 'SGC400', namn: '3', text: '<img src=x onerror=alert(1)>', sedan: '2026-11-28 10:00' }] }));
+  const chip = app.kor('lagetChip(twNu())');
+  assert.match(chip, /Kallt nog vid kanonen/);
+  const start = app.visa('start'), oversikt = app.visa('overview');
+  assert.ok(start.includes(chip) && oversikt.includes(chip), 'samma besked på båda ställena');
+  assert.match(start, /class="st-tw">.6,2 °C · 1 går</);   // minustecknet är det typografiska
+  // Larmen: antalet och det allvarligaste, och texten ur styrsystemet blir aldrig kod.
+  assert.match(start, /<button class="st-larm" onclick="go\('alarms'\)">[\s\S]*?<b>1 larm<\/b><span>[^<]*&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(start, /<img/);
+  // Gammal data: inget besked om nu, och inget "går".
+  app.fram(30); app.tick();
+  const gammal = app.visa('start');
+  assert.match(gammal, /Inget värde just nu/);
+  assert.doesNotMatch(gammal, /Kallt nog| går</);
+  // Utan larm finns ingen larmrad.
+  const lugn = medKlocka();
+  lugn.kor('applyLive')(liveVid(lugn.nu()));
+  assert.doesNotMatch(lugn.visa('start'), /st-larm/);
+});
+
+test('meny: varje ruta leder till sin avdelning, och Meny leder hem', () => {
+  const app = medAdmin();
+  app.kor('applyLive')(liveVid(app.nu()));
+  for (const [ruta, vy] of [['sno', 'map'], ['pist', 'panel'], ['plan', 'forecast'], ['bem', 'bemanning'], ['admin', 'members'], ['profil', 'profil']]) {
+    app.visa('start');
+    app.kor(`avdGa('${ruta}')`);
+    assert.equal(app.kor('current'), vy, ruta);
+    assert.deepEqual(utanNat(app.fel), [], ruta);
+  }
+  // En ruta som inte finns gör ingenting.
+  app.visa('start'); app.kor("avdGa('finnsinte')"); app.kor("avdGa('__proto__')");
+  assert.equal(app.kor('current'), 'start');
+  // Meny-knappen står uppe till vänster i varje vy utom startmenyn och förarpanelen (som har Till Snökoll i sin meny).
+  for (const vy of ['map', 'overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'pist', 'efter', 'pistinst', 'rtk', 'forecast', 'snodjup', 'sno3d', 'bemanning', 'members', 'anslag', 'maskin', 'profil']) {
+    const html = app.visa(vy);
+    assert.equal(app.kor('current'), vy);
+    assert.match(html, /^<div class="topbar"><div class="tb-v"><button class="menyknapp" onclick="go\('start'\)" aria-label="Till startmenyn">/, vy);
+  }
+  app.kor("go('start')");
+  assert.equal(app.kor('current'), 'start');
+  assert.match(appKod, /k\("go\('start'\)",'Till Snökoll'\)/, 'panelens Till Snökoll går till startmenyn');
+  app.visa('panel'); app.kor("go('start')");
+  assert.match(app.main(), /id="st"/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('meny: varje avdelning har sin egen rad längst ner', () => {
+  const app = medAdmin();
+  app.kor('applyLive')(liveVid(app.nu()));
+  const SNO = ['map:Karta', 'overview:Översikt', 'water:Vatten', 'dam:Damm', 'cannons:Enheter', 'alarms:Larm'];
+  const PIST = ['panel:Panel (prov)', 'pist:Pist', 'efter:Efter passet', 'pistinst:Inställningar'];
+  const PLAN = ['forecast:Körfönster', 'snodjup:Snödjup', 'sno3d:3D'];
+  const ADMIN = ['members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen'];
+  const lyser = (rad, vy) => rad.map(r => r.startsWith(vy + ':') ? '*' + r : r);
+  // Vyn man står i lyser. En vy utan egen knapp tänder den hon nås från.
+  for (const [vy, rad, tand] of [['map', SNO], ['overview', SNO], ['water', SNO], ['dam', SNO], ['cannons', SNO], ['alarms', SNO], ['advisor', SNO, 'water'], ['lances', SNO, 'cannons'],
+    ['pist', PIST], ['efter', PIST], ['pistinst', PIST], ['rtk', PIST, 'pistinst'], ['forecast', PLAN], ['snodjup', PLAN], ['sno3d', PLAN],
+    ['members', ADMIN], ['anslag', ADMIN], ['maskin', ADMIN]]) {
+    app.visa(vy);
+    assert.deepEqual(radAv(app), lyser(rad, tand || vy), vy);
+  }
+  // Förarpanelen täcker skärmen, men raden under är Pistmaskins.
+  app.visa('panel');
+  assert.deepEqual(radAv(app), lyser(PIST, 'panel'));
+  // Enhetsvyn hör till vyn man kom ifrån.
+  app.visa('cannons'); app.kor("openUnit('K5')");
+  assert.equal(app.kor('current'), 'unit');
+  assert.deepEqual(radAv(app), lyser(SNO, 'cannons'));
+  // En avdelning med en enda vy har ingen rad; Meny leder tillbaka.
+  for (const vy of ['bemanning', 'profil', 'start']) { app.visa(vy); assert.deepEqual(radAv(app), [], vy); }
+  // Larmknappens siffra står kvar i Snösystems rad.
+  const larm = medKlocka();
+  larm.kor('applyLive')(Object.assign(liveVid(larm.nu()), { larm: [{ id: 'SGC400_1_3', maskin: 'SGC400', namn: '3', text: 'Fault', sedan: '2026-11-28 10:00' }] }));
+  larm.visa('overview');
+  assert.match(larm.kor("document.getElementById('botnav').innerHTML"), /go\('alarms'\)">[\s\S]*?<span>Larm<\/span><span class="badge">1<\/span>/);
+  // Utanför Snösystem står larmen som en klocka överst, så att de nås från varje del.
+  assert.doesNotMatch(larm.main(), /class="tb-larm"/);
+  for (const vy of ['forecast', 'pist', 'efter', 'bemanning', 'profil'])
+    assert.match(larm.visa(vy), /<span id="tbLarm"><button class="tb-larm" onclick="go\('alarms'\)" aria-label="1 aktiva larm">/, vy);
+  assert.doesNotMatch(app.visa('forecast'), /class="tb-larm"/, 'ingen klocka utan larm');
+});
+
+test('meny: sidomenyn har avdelningarna som rubriker, och bred skärm har ingen startmeny', () => {
+  const app = medKlocka();
+  app.kor('applyLive')(liveVid(app.nu()));
+  app.visa('dam');
+  assert.deepEqual(sidoAv(app), ['# Snösystem', 'map:Karta', 'overview:Översikt', 'water:Vattenbalans', '*dam:Damm', 'advisor:Vattenråd (skiss)', 'cannons:Kanoner', 'lances:Lansar', 'alarms:Larm',
+    '# Pistmaskin', 'panel:Förarpanel (prov)', 'pist:Pist', 'efter:Efter passet', 'pistinst:Inställningar', 'rtk:Mätprov',
+    '# Snöplanering', 'forecast:Körfönster', 'snodjup:Snödjup', 'sno3d:Snödjupet i 3D', '# ', 'bemanning:Bemanning', '# ', 'profil:Min profil']);
+  // Administratören får Admin före Min profil.
+  const adm = medAdmin();
+  adm.visa('anslag');
+  assert.deepEqual(sidoAv(adm).slice(-7), ['bemanning:Bemanning', '# Admin', 'members:Medlemmar', '*anslag:Anslagstavlan', 'maskin:Pistmaskinen', '# ', 'profil:Min profil']);
+  // På bred skärm står avdelningarna alltid i sidomenyn: den som skulle till startmenyn får kartan.
+  const bred = medKlocka();
+  bred.kor('window.innerWidth=1280');
+  bred.visa();
+  assert.equal(bred.kor('current'), 'map');
+  bred.kor("go('pist')"); bred.kor("go('start')");
+  assert.equal(bred.kor('current'), 'map');
+  assert.match(bred.main(), /id="opsmap"/);
+  assert.doesNotMatch(bred.main(), /id="st"/);
+});
+
+test('meny: startvyn väljs per telefon, gamla val gäller, och en larmnotis öppnar larmen', () => {
+  const oppna = (lagrat, val = {}) => { const app = medKlocka(undefined, Object.assign({ lagrat }, val)); app.visa(); return app.kor('current'); };
+  assert.equal(oppna({}), 'start', 'förvalet är startmenyn');
+  // Val sparade före startmenyn fanns: Pist och förarpanelen står kvar.
+  assert.equal(oppna({ snokollStart: 'pist' }), 'pist');
+  assert.equal(oppna({ snokollStart: 'panel' }), 'panel');
+  assert.equal(oppna({ snokollStart: 'map' }), 'map');
+  for (const skrap of ['members', 'anslag', 'overview', '', 'constructor', '__proto__']) assert.equal(oppna({ snokollStart: skrap }), 'start', JSON.stringify(skrap));
+  // En larmnotis öppnar appen på #larm, vad telefonen än är inställd på.
+  assert.equal(oppna({}, { hash: '#larm' }), 'alarms');
+  assert.equal(oppna({ snokollStart: 'panel' }, { hash: '#larm' }), 'alarms');
+  // De fyra valen, i den ordningen, och bara de sparas.
+  const app = medKlocka();
+  assert.deepEqual([...app.visa('profil').matchAll(/onclick="startSatt\('(\w+)'\)">([^<]*)</g)].map(m => m[1] + ':' + m[2]), ['start:Startmenyn', 'map:Kartan', 'panel:Förarpanelen', 'pist:Pist']);
+  for (const [val, sparat] of [['map', 'map'], ['panel', 'panel'], ['pist', 'pist'], ['start', undefined], ['members', undefined]]) {
+    app.kor(`startSatt('${val}')`);
+    assert.equal(app.lager.get('snokollStart'), sparat, val);
+  }
+});
+
+test('meny: vem som ser vad avgörs på ett ställe, och Admin är bara för administratörer', () => {
+  const app = medPist();
+  app.kor('applyLive')(liveVid(app.nu()));
+  // Inte administratör: ingen ruta, inget i sidomenyn, och vyerna går inte att nå.
+  assert.doesNotMatch(app.visa('start'), /avdGa\('admin'\)/);
+  assert.ok(!sidoAv(app).some(r => /# Admin|^\*?(members|anslag|maskin):/.test(r)), sidoAv(app).join());
+  for (const vy of ['members', 'anslag', 'maskin']) { app.kor(`go('${vy}')`); assert.equal(app.kor('current'), 'start', vy); }
+  app.kor("avdGa('admin')");
+  assert.equal(app.kor('current'), 'start');
+  // Administratör: rutan står bredvid Min profil, och raden är Admins.
+  app.kor('setAdmin(true,"admin@example,com")');
+  assert.deepEqual(rutorAv(app.visa('start')).slice(-2), ['liten:admin:Admin', 'liten:profil:Min profil']);
+  assert.match(app.visa('members'), /<div class="crumb">Admin<\/div><h2>Medlemmar<\/h2>/);
+  assert.match(app.visa('anslag'), /<div class="crumb">Admin<\/div><h2>Anslagstavlan<\/h2>[\s\S]*id="pistanslag"/);
+  // Tas rätten bort medan man står i Admin hamnar man på startmenyn.
+  app.kor('setAdmin(false,"admin@example,com")');
+  assert.equal(app.kor('current'), 'start');
+  assert.doesNotMatch(app.main(), /id="pistanslag"|avdGa\('admin'\)/);
+  // ?demo: ingen blir administratör där.
+  const demo = medKlocka(undefined, { search: '?demo' });
+  demo.kor('setAdmin(true,"admin@example,com")');
+  assert.doesNotMatch(demo.visa('start'), /avdGa\('admin'\)/);
+  demo.kor("go('members')");
+  assert.equal(demo.kor('current'), 'start');
+  // Ett ställe: bara farSe känner rollen. Menyn, rutorna och go() frågar den.
+  const kropp = namn => { const i = appKod.search(new RegExp('^function ' + namn + '\\(', 'm')); assert.ok(i > 0, namn); return appKod.slice(i, i + appKod.slice(i).search(/\r?\n\}/)); };
+  assert.match(kropp('farSe'), /if\(avd==='admin'\)return isAdmin;/);
+  for (const f of ['buildNav', 'vStart', 'vyRatt', 'avdAv']) assert.doesNotMatch(kropp(f), /isAdmin/, f + ' ska fråga farSe');
+  assert.match(kropp('buildNav'), /Object\.keys\(AVD\)\.filter\(farSe\)[\s\S]*\.rad\.filter\(farSe\)/);
+  assert.match(kropp('vStart'), /\.filter\(farSe\)[\s\S]*\.filter\(farSe\)/);
+  assert.match(kropp('vyRatt'), /!farSe\(v\)/);
+  /* Nästa steg lägger rollen volontär i farSe: Snösystem och Snöplanering men inte Pistmaskin.
+     Här provas att en enda ändring där räcker för rutan, raden, sidomenyn, genvägen och go(). */
+  const vol = medPist();
+  vol.kor('applyLive')(liveVid(vol.nu()));
+  vol.kor("farSe=(f=>id=>(Object.hasOwn(AVD,id)?id:avdAv(id))==='pist'?false:f(id))(farSe)");
+  assert.deepEqual(rutorAv(vol.visa('start')), ['ruta:sno:Snösystem', 'ruta:plan:Snöplanering', 'ruta:bem:Bemanning', 'liten:profil:Min profil']);
+  assert.match(vol.main(), /class="st-rutor udda"/, 'tre rutor: den sista tar hela bredden');
+  assert.ok(!sidoAv(vol).some(r => /Pistmaskin|panel|pist|efter|rtk/.test(r)), sidoAv(vol).join());
+  for (const vy of ['pist', 'panel', 'efter', 'pistinst', 'rtk']) { vol.kor(`go('${vy}')`); assert.equal(vol.kor('current'), 'start', vy); }
+  assert.doesNotMatch(vol.visa('overview'), /pist-genvag/);
+  assert.equal(vol.kor('current'), 'overview');
+  assert.equal(vol.visa('forecast').includes('Körfönster'), true);
+});
+
+test('meny: gamla vägar fungerar, och en okänd vy blir startmenyn', () => {
+  const app = medPist();
+  app.kor('applyLive')(liveVid(app.nu()));
+  // Alla vy-id som fanns före startmenyn går att gå till, och ritas utan fel.
+  for (const vy of ['map', 'overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'forecast', 'pist', 'panel', 'rtk', 'sno3d']) {
+    const html = app.visa(vy);
+    assert.equal(app.kor('current'), vy);
+    assert.doesNotMatch(html, /Kunde inte visa vyn/, vy);
+  }
+  app.visa('overview'); app.kor("openUnit('K5')");
+  assert.equal(app.kor('current'), 'unit');
+  assert.match(app.main(), /onclick="go\('overview'\)">← Tillbaka/);
+  // Mätprov nås som förut från Översikt, och nu också från Inställningar.
+  assert.ok(onclick(app.visa('overview')).includes("go('rtk')"));
+  assert.ok(onclick(app.visa('pistinst')).includes("go('rtk')"));
+  assert.match(app.visa('rtk'), /Mätprov — pucken mot barmarken/);
+  // Genvägarna till Körfönster står kvar: från Översikt och från kartan.
+  assert.ok(onclick(app.visa('overview')).includes("go('forecast')"));
+  assert.ok(onclick(app.visa('map')).includes("go('forecast')"));
+  // Det som inte finns blir startmenyn, aldrig en tom sida.
+  for (const vy of ['finnsinte', '', 'constructor', '__proto__', 'toString']) {
+    app.kor(`go(${JSON.stringify(vy)})`);
+    assert.equal(app.kor('current'), 'start', JSON.stringify(vy));
+    assert.match(app.main(), /id="st"/);
+  }
+  // ?demo går igenom alla delar utan fel och utan att sakna värden.
+  const demo = medKlocka(undefined, { search: '?demo' });
+  for (const vy of ['start', 'map', 'overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'panel', 'pist', 'efter', 'pistinst', 'rtk', 'forecast', 'snodjup', 'bemanning', 'profil']) {
+    const html = demo.visa(vy);
+    assert.equal(demo.kor('current'), vy);
+    assert.doesNotMatch(html, /Kunde inte visa vyn|undefined|NaN/, vy);
+    assert.match(html, /EXEMPELDATA/, vy + ' säger att det är exempel');
+  }
+  assert.deepEqual(utanNat(app.fel), []);
+  assert.deepEqual(utanNat(demo.fel), []);
+});
+
+test('meny: uppdelningen av Pist har inte tappat något kort', async () => {
+  const app = medAdmin();
+  app.kor('applyPub')({ snotemp: { 9: { c: -4.5, t: app.nu() - 3600e3 } } });
+  const kort = vy => [...app.visa(vy).matchAll(/<div class="card[^"]*"(?: style="[^"]*")? id="(\w+)"/g)].map(m => m[1]);
+  // Varje kort som låg i gamla Pist finns kvar, i den vy det hör hemma.
+  assert.deepEqual(kort('pist'), ['pistkort', 'pistkarta', 'pistpub']);
+  assert.deepEqual(kort('efter'), ['pistsparhand', 'pistsnotemp', 'pistefter', 'pistanslag']);
+  assert.deepEqual(kort('pistinst'), ['piststart', 'pistmatprov', 'pistmaskinlank']);
+  assert.deepEqual(kort('anslag'), ['pistanslag']);
+  assert.deepEqual(kort('maskin'), ['pistadmin']);
+  assert.deepEqual(kort('profil'), ['profildu', 'piststart']);
+  const alla = ['pist', 'efter', 'pistinst', 'anslag', 'maskin'].flatMap(kort);
+  for (const id of ['pistkort', 'pistkarta', 'pistpub', 'pistsparhand', 'pistsnotemp', 'pistefter', 'piststart', 'pistanslag', 'pistadmin']) assert.ok(alla.includes(id), id + ' saknas');
+  // Rubrikerna, så att ett kort inte står kvar tomt.
+  const RUBRIK = { pist: ['PistenBully 100', 'Var du är', 'Det medlemmarna ser', 'Det allmänheten ser'], efter: ['Skriv in en spårning', 'Snötemperatur', 'Läs in ett efterberäknat pass', 'Anslagstavlan'],
+    pistinst: ['Den här telefonen', 'Mätprov', 'Maskinen och vilka som får mäta'], anslag: ['Anslagstavlan'], maskin: ['Maskinen och vilka som får mäta'] };
+  for (const [vy, rubriker] of Object.entries(RUBRIK))
+    assert.deepEqual([...app.visa(vy).matchAll(/<h3>(?:<svg[\s\S]*?<\/svg>)? ?([^<]*)<\/h3>/g)].map(m => m[1].trim()), rubriker, vy);
+  // Det som bara fräschas upp på plats har kvar sina fästen.
+  for (const [vy, ids] of [['pist', ['pist_live', 'pist_karta', 'pist_nu', 'pist_pub']], ['efter', ['pist_st', 'pist_anslag']], ['anslag', ['pist_anslag']]])
+    for (const id of ids) assert.ok(app.visa(vy).includes(`id="${id}"`), vy + ': ' + id);
+  // "Hur blev det?" står kvar i Pist efter ett pass.
+  app.visa('pist');
+  await app.kor('pistStarta()'); await vanta();
+  app.prov(); app.prov({ n: 5 });
+  app.kor('pistStoppa()'); await vanta();
+  assert.match(app.main(), /Hur blev det\?/);
+  // Den som inte får mäta ser varför i Efter passet, i stället för korten.
+  const inte = medPist(undefined, { konto: null });
+  const efter = inte.visa('efter');
+  assert.match(efter, /Den här telefonen är inte upplagd för att mäta/);
+  assert.doesNotMatch(efter, /id="pistsparhand"|id="pistsnotemp"|id="pistefter"|id="pistanslag"/);
+  assert.match(inte.visa('pistinst'), /id="piststart"/, 'startvyn går att ställa in ändå');
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+// Samma pass två gånger: en gång stående i Pist, en gång medan man bläddrar runt i appen.
+async function passMedVyer(vyer) {
+  const app = medPist();
+  app.kor('applyLive')(liveVid(app.nu()));
+  const [gx, gy] = app.ruta(B4.lat, B4.lon);
+  app.kor('barTaEmot')(BARFIL(Array.from({ length: 40 }, (_, i) => [gx, gy + i, 130500, 3, 10])));
+  app.visa('pist');
+  app.kor("pistUppdrag('spara')");
+  await app.kor('pistStarta()'); await vanta();
+  for (let i = 0; i < 36; i++) {
+    if (vyer) app.kor(`go('${vyer[i % vyer.length]}')`);
+    app.prov({ n: 0.4 + i, yta: 130.9 + (i % 5) / 100 });
+    app.sekunder(1);
+    await vanta();
+  }
+  if (vyer) app.kor("go('pist')");
+  app.kor('pistStoppa()');
+  for (let i = 0; i < 30; i++) await vanta();
+  return { skickat: app.skickat, lagen: app.lagen, pubSant: app.pubSant, pubSkrivet: app.pubSkrivet, ko: app.ko(), fel: utanNat(app.fel) };
+}
+test('meny: det som skickas under ett pass är detsamma vilken vy man står i', async () => {
+  const still = await passMedVyer(null);
+  const runt = await passMedVyer(['start', 'efter', 'pistinst', 'overview', 'snodjup', 'profil', 'bemanning', 'alarms', 'forecast', 'pist']);
+  // Passet har verkligen skickat något av varje slag, annars jämförs två tomma listor.
+  assert.ok(still.skickat.length >= 3, 'buntar: ' + still.skickat.length);
+  assert.ok(still.skickat.some(b => Object.keys(b).some(k => k.startsWith('yta/'))), 'rutor');
+  assert.ok(still.skickat.some(b => Object.keys(b).some(k => k.startsWith('strack/'))), 'sträckor');
+  assert.ok(still.lagen.length >= 5 && still.lagen[still.lagen.length - 1][1] === null, 'läget, och att det tas bort');
+  assert.ok(still.pubSkrivet.some(([p]) => p === 'maskin/pb100'), 'maskinens ställe för gästerna');
+  assert.ok(still.pubSant.length >= 1, 'sträckornas tider för gästerna');
+  assert.deepEqual(still.fel, []);
+  assert.deepEqual(runt, still);
+});
+
+test('meny: Snödjup är kartan med djupet, utan enheterna', () => {
+  const app = medPist();
+  app.kor('applyLive')(liveVid(app.nu()));
+  const html = app.visa('snodjup');
+  assert.match(html, /<div class="crumb">Snöplanering<\/div><h2>Snödjup<\/h2>/);
+  assert.match(html, /id="opsmap"[\s\S]*id="snoLegend"/);
+  assert.doesNotMatch(html, /id="mapBanner"|Väderstation|Dammens krön/, 'enheternas förklaring hör till Karta');
+  assert.ok(onclick(html).includes("hjalp('snodjup')") && onclick(html).includes("go('sno3d')"));
+  assert.match(html, /Inget snödjup är mätt än/);
+  assert.equal(app.kor("LKARTA('snodjup')&&KARTVY('snodjup')"), true);
+  // Enheterna och pumphuset ritas inte i den vyn (kartan går inte att rita i provet, så källan vaktas).
+  assert.match(appKod, /const djup=current==='snodjup';\s*if\(!djup\)cannons\.forEach/);
+  assert.match(appKod, /if\(!djup\)\{\s*const lat=KRON\.horn/);
+  // Kartan under Snösystem är som förut, och säger inget om att snödjup saknas.
+  const karta = app.visa('map');
+  assert.match(karta, /id="mapBanner"[\s\S]*Dammens krön[\s\S]*id="snoLegend"><\/div>/);
+  // Förklaringarna finns för de frågetecken som används.
+  for (const id of ['snodjup', 'pistdel']) assert.ok(app.kor(`hjalpKnapp('${id}')`).includes(`hjalp('${id}')`), id);
+  assert.ok(onclick(app.visa('pist')).includes("hjalp('pistdel')"));
+});
+
+test('meny: Min profil visar vem som är inloggad, och Bemanning är en lugn sida', () => {
+  const app = medPist();
+  app.ctx.profilJag = () => ({ namn: '<img src=x onerror=alert(1)>', epost: 'prov@example.com', via: 'Google' });
+  let html = app.visa('profil');
+  assert.match(html, /id="profildu"[\s\S]*<span>Namn<\/span><b>&lt;img src=x onerror=alert\(1\)&gt;<\/b>[\s\S]*<span>E-post<\/span><b>prov@example\.com<\/b>[\s\S]*<span>Inloggad med<\/span><b>Google<\/b>[\s\S]*<span>Roll<\/span><b>Snögruppen<\/b>/);
+  assert.doesNotMatch(html, /<img/);
+  assert.ok(onclick(html).includes('logout()'), 'Logga ut finns också i telefonen');
+  app.kor('setAdmin(true,"admin@example,com")');
+  assert.match(app.visa('profil'), /<span>Roll<\/span><b>Administratör<\/b>/);
+  // Startvyn ställs in här också, och valet ritas om på plats.
+  app.kor("startSatt('map')");
+  assert.match(app.main(), /<button class="on" onclick="startSatt\('map'\)">Kartan<\/button>/);
+  // ?demo: ingen är inloggad, och ingen utloggning att trycka på.
+  const demo = medKlocka(undefined, { search: '?demo' }).visa('profil');
+  assert.match(demo, /I \?demo är ingen inloggad\./);
+  assert.doesNotMatch(demo, /logout\(\)/);
+  // Bemanning: säger att funktionen kommer, och har inget att trycka på utom vägen tillbaka.
+  const bem = app.visa('bemanning');
+  assert.match(bem, /<b>Bemanningen kommer<\/b>[\s\S]*Funktionen är inte byggd än\./);
+  assert.deepEqual(onclick(bem), ["go('start')"]);
+  assert.doesNotMatch(bem, /<input|<select|<textarea/);
+});
+
+test('meny: stilarna som håller sidan inom skärmen i en telefon', () => {
+  const css = appHtml.slice(appHtml.indexOf('<style>'), appHtml.indexOf('</style>'));
+  /* Översikt gick att dra i sidled i 320 punkter: kolumnen växte efter det bredaste kortet.
+     Bredden går inte att mäta här, men reglerna som rättade det går att vakta. */
+  assert.match(css, /@media\(max-width:860px\)\{[\s\S]{0,400}#app\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(css, /\.dam-grid\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(css, /#main \.adv-row\{grid-template-columns:minmax\(0,1fr\) /);
+  assert.match(css, /\.tb-v\{[^}]*max-width:100%/);
+  // Startmenyn fyller skärmen och rullar inte; raden längst ner göms när den är tom.
+  assert.match(css, /\.st\{position:fixed;inset:0;/);
+  assert.match(css, /#botnav:empty\{display:none\}/);
+  // Meny-knappen syns bara där sidomenyn inte gör det.
+  assert.match(css, /\.menyknapp\{display:none\}[\s\S]*@media\(max-width:860px\)\{\s*\.menyknapp\{display:inline-flex/);
 });

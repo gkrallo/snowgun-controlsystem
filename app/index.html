@@ -238,7 +238,8 @@ canvas{max-width:100%}
 /* mobile bottom nav */
 #botnav{display:none}
 @media(max-width:860px){
-  #app{grid-template-columns:1fr}
+  /* minmax(0,…): annars växer kolumnen efter det bredaste kortet, och sidan gick att dra i sidled i 320 punkter. */
+  #app{grid-template-columns:minmax(0,1fr)}
   #sidebar{display:none}
   #main{padding:16px 15px 86px}
   #botnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;
@@ -253,11 +254,13 @@ canvas{max-width:100%}
   /* smala skärmar: namnkolumnen får inte äta upp stapeln */
   .flow-row{grid-template-columns:104px 1fr 70px;gap:8px}
   .flow-row .u-well{display:none}
-  .adv-row{grid-template-columns:1fr 62px 10px 88px;gap:6px}
+  /* #main framför: grundregeln för .adv-row står längre ner i filen och vann
+     annars över den här, så att förslagen stack ut ur kortet i en telefon. */
+  #main .adv-row{grid-template-columns:minmax(0,1fr) 60px 10px 80px;gap:6px}
   /* namnet på en rad, brunn och våttemperatur på raden under */
   .adv-row .fname{display:block;white-space:nowrap}
   .adv-row .fname svg{vertical-align:-3px;margin-right:5px}
-  .adv-row .u-well{display:block;padding-left:23px}
+  .adv-row .u-well{display:block;padding-left:23px;white-space:normal}
   .chartbox{height:175px}
   .live{font-size:.74rem;padding:6px 10px}
 }
@@ -333,7 +336,7 @@ canvas{max-width:100%}
 
 /* ---------- damm-koll (digital tvilling av magasinet) ---------- */
 .dam-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:14px}
-@media(max-width:820px){.dam-grid{grid-template-columns:1fr}}
+@media(max-width:820px){.dam-grid{grid-template-columns:minmax(0,1fr)}}
 /* Pumphuset: liggande skiss på bred skärm, stående på telefon. Den liggande
    behöver 700 px och fick annars rullas i sidled. */
 .pump-tall{display:none}
@@ -452,6 +455,83 @@ canvas{max-width:100%}
 .linkbtn.fram{background:#13304d;border-color:#38bdf8;color:var(--text)}
 .pist-genvag{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 14px;padding:14px 16px;font-size:1rem;font-weight:700}
 .linkbtn:disabled{opacity:.5}
+/* ---------- AVDELNINGARNA: sidomenyns rubriker, Meny-knappen och startmenyn (9 december) ---------- */
+/* Sidomenyn har fler rader än förut. Den rullar för sig om skärmen är låg. */
+.nav{overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#ffffff22 transparent}
+.nav a{padding-top:7px;padding-bottom:7px}
+.nav a.active::before{top:6px;bottom:6px}
+.nav-rub{font-size:.66rem;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.8px;padding:10px 12px 3px}
+.nav-rub:first-child{padding-top:2px}
+.nav-rub.tom{padding:0;margin:8px 12px 6px;border-top:1px solid var(--border)}
+.tb-v{display:flex;align-items:center;gap:12px;min-width:0;max-width:100%}
+.tb-t{min-width:0}
+.tb-t h2{overflow-wrap:anywhere}
+.menyknapp{display:none}
+#tbLarm:empty{display:none}
+.tb-larm{display:inline-flex;align-items:center;gap:5px;background:#2b1414;border:1px solid #f8717166;color:#fca5a5;border-radius:999px;
+  padding:4px 10px;font:inherit;font-size:.76rem;cursor:pointer}
+/* Startmenyn och en avdelning med en enda vy har ingen rad längst ner. */
+#botnav:empty{display:none}
+@media(max-width:860px){
+  .menyknapp{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;width:46px;height:46px;
+    border-radius:12px;background:#132544;border:1px solid var(--border);color:var(--accent);font:inherit;font-size:.6rem;font-weight:700;cursor:pointer}
+}
+.tomvy{text-align:center;padding:40px 22px}
+.tomvy b{display:block;font-size:1.05rem;margin:14px 0 6px}
+.tomvy p{margin:0 auto;max-width:34ch;line-height:1.6}
+.pf-rad{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-bottom:1px solid var(--border);font-size:.9rem}
+.pf-rad:first-of-type{margin-top:6px}
+.pf-rad span{color:var(--muted);flex:0 0 auto}
+.pf-rad b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+/* Startmenyn fyller skärmen: kartan i bakgrunden, bladet med rutorna över
+   kartans nederkant. Inget rullar. */
+.st{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--bg)}
+.st-kartbox{position:relative;flex:1 1 auto;min-height:0}
+/* z-index 0 gör kartan till ett eget lager, så att raderna överst hamnar ovanpå den. */
+.st .st-kartbox #opsmap{position:absolute;inset:0;height:auto;z-index:0}
+.st-topp{position:absolute;left:0;right:0;top:0;z-index:2;padding:calc(8px + env(safe-area-inset-top)) 10px 0;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.st-topp>*{pointer-events:auto}
+.st-huvud{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 0 4px}
+.st-huvud b{font-size:1.05rem;letter-spacing:.3px;text-shadow:0 1px 6px #000,0 0 2px #000}
+.st-huvud .live{background:#0c1626e6}
+#st_lage{display:flex;flex-direction:column;gap:6px}
+.st-lage,.st-larm{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--text);cursor:pointer;
+  border-radius:13px;padding:9px 12px;background:#0c1626e6;border:1px solid var(--border-hi);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.st-mitt{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.st-et{font-size:.64rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted2)}
+.st-besked{display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap}
+.st-tw{font-size:.86rem;font-weight:600;white-space:nowrap}
+.st-tw:empty{display:none}
+.st-larm{background:#2b1414e6;border-color:#f8717166}
+.st-larm b{white-space:nowrap;font-size:.88rem}
+.st-larm span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:.82rem}
+.st-pil{flex:0 0 auto;color:var(--muted2)}
+.st-ark{position:relative;z-index:3;margin-top:-14px;background:#0f1c2e;border-top:1px solid var(--border-hi);border-radius:18px 18px 0 0;
+  padding:14px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0008}
+.st-rutor{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st-rutor.udda .st-ruta:last-child{grid-column:1/-1}
+.st-ruta{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:center;text-align:left;font:inherit;color:var(--text);cursor:pointer;
+  background:linear-gradient(180deg,#16294399,#11203399);border:1px solid var(--border-hi);border-radius:14px;padding:12px 11px;min-height:68px}
+.st-ruta svg{grid-row:1/3}
+.st-ruta b{font-size:.97rem;align-self:end;min-width:0}
+.st-ruta small{color:var(--muted);font-size:.71rem;line-height:1.3;align-self:start;min-width:0}
+.st-ruta:active,.st-liten:active{border-color:#38bdf8}
+.st-sma{display:flex;gap:10px;margin-top:10px}
+.st-liten{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:.86rem;font-weight:600;color:var(--accent);
+  background:#132544;border:1px solid var(--border);border-radius:11px;padding:10px;cursor:pointer}
+/* Kartans källrad ska synas ovanför bladets rundade kant. */
+.st .leaflet-bottom{bottom:14px}
+/* Liggande telefon: bladet står till höger om kartan i stället för under den. */
+@media (orientation:landscape) and (max-height:520px){
+  .st{flex-direction:row}
+  .st-ark{margin:0 0 0 -14px;border-top:0;border-left:1px solid var(--border-hi);border-radius:18px 0 0 18px;width:min(340px,50%);overflow-y:auto;
+    padding:10px 12px 10px 14px;display:flex;flex-direction:column;justify-content:center}
+  .st-ruta{min-height:56px;padding:8px 10px;grid-template-columns:minmax(0,1fr)}
+  .st-ruta svg{display:none}
+  .st-ruta b{font-size:.9rem}
+  .st .leaflet-bottom{bottom:0}
+}
+
 /* ---------- hjälprutan ----------
    Förklaringar ligger bakom ett litet frågetecken i stället för som text i
    vyn (Kristian, 8 december). Samma knapp och samma ruta överallt. */
@@ -682,9 +762,7 @@ canvas{max-width:100%}
 @media (prefers-reduced-motion:reduce){.fp-status.rod i,.fp-fyr,.fp-ram.puls,.fp-nedrakning i,.fp-fram.kris,.fp-upp button.arm,.fp-upp.vantar button{animation:none}}
 /* Sidan bakom panelen ska inte gå att rulla medan panelen är öppen. */
 html.fp-las,html.fp-las body{overflow:hidden}
-/* Knappen till förarpanelen, överst på Översikt och i gamla Pist. */
-.fp-genvag{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 10px;padding:16px;font-size:1.05rem;font-weight:800;
-  border-radius:12px;border:1px solid #67e8f9;background:linear-gradient(180deg,#0e7490,#155e75);color:#ecfeff;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -1154,12 +1232,15 @@ const agoHTML=(t,abs)=>`<span class="ago" title="${esc(abs||'')}">${icon('clock'
 const histSeg=()=>real?`<div class="histbar"><div class="seg sm">${HIST_RANGES.map(r=>`<button class="${histRange===r.h?'on':''}" onclick="setHistRange(${r.h})">${r.t}</button>`).join('')}</div>${histInfo?`<span class="muted small">${histInfo}</span>`:''}</div>`:'';
 // Ny data ritar om vyn, men inte medan någon skriver i ett fält (dammen) och
 // inte kartan, som annars hoppar tillbaka till utgångsläget.
-const KARTVY=v=>v==='map'||v==='sno3d'||v==='panel';
+// LKARTA är vyerna som ritar spårkartan (Leaflet): kartan, startmenyn med
+// kartan i bakgrunden och Snödjup under Snöplanering.
+const LKARTA=v=>v==='map'||v==='start'||v==='snodjup';
+const KARTVY=v=>LKARTA(v)||v==='sno3d'||v==='panel';
 function liveRefresh(){
   if(document.getElementById('app').classList.contains('hidden'))return;
   const typing=document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
   if(!KARTVY(current)&&!typing)safeRender(true);
-  else{refreshLive(); if(current==='map')drawMapUnits();}
+  else{refreshLive(); if(LKARTA(current))drawMapUnits();}
 }
 
 /* Sparbanksspåret och de tjugo brunnarna. Brunn 7 bär väderstationen; brunn 20
@@ -1238,27 +1319,96 @@ const WELLS = [
 /* enheternas lägesfärger på kartan (matchar statuschippen) */
 const UCOL={run:'#34d399',standby:'#60a5fa',limit:'#fbbf24',alarm:'#f87171',off:'#9fb0c7'};
 
-const NAV = [
-  // Kartan först: den är startvyn sedan 27 november (Kristian: den ger hela
-  // bilden på en gång, med värdena vid varje enhet).
-  {id:'map',      label:'Karta',       icon:'map'},
-  {id:'overview', label:'Översikt',    icon:'grid'},
-  {id:'water',    label:'Vattenbalans',icon:'drop'},
-  {id:'dam',      label:'Damm',        icon:'dam'},
-  {id:'advisor',  label:'Vattenråd (skiss)', icon:'sliders'},
-  {id:'cannons',  label:'Kanoner',     icon:'fan'},
-  {id:'lances',   label:'Lansar',      icon:'lance'},
-  {id:'alarms',   label:'Larm',        icon:'bell'},
-  {id:'forecast', label:'Körfönster',  icon:'clock'},
-  {id:'pist',     label:'Pist',        icon:'track'},   // förarvyn; på telefon nås den från Översikt
-  {id:'panel',    label:'Förarpanel (prov)', icon:'track'},   // förarvyn som en enda skärm (provvy, 8 december); samma mätning som Pist
-  {id:'rtk',      label:'Mätprov',     icon:'track'},   // pucken mot barmarken; på telefon nås den från Översikt
-  {id:'members',  label:'Medlemmar',   icon:'users'},   // bara för administratörer, se buildNav
-];
+/* ============================================================
+   AVDELNINGARNA (9 december)
+   Appen hade vuxit till femton vyer i en rad, och vyn Pist var en hög av
+   kort. Nu är vyerna ordnade i avdelningar: startmenyn har en ruta per
+   avdelning, telefonens rad längst ner visar den avdelning man är i, och
+   sidomenyn på bred skärm har avdelningarna som rubriker.
+   VY är alla vyer som finns (go() tar bara emot dem). "under" pekar ut vyn
+   som lyser i raden när man står i en vy som inte har egen knapp där.
+   AVD är avdelningarna: "rad" är telefonens rad, "sido" sidomenyn när den
+   ska visa fler.
+   ============================================================ */
+const VY={
+  start:    {namn:'Startmenyn',        icon:'grid'},
+  // Snösystem
+  map:      {namn:'Karta',             icon:'map'},
+  overview: {namn:'Översikt',          icon:'grid'},
+  water:    {namn:'Vattenbalans',      kort:'Vatten',  icon:'drop'},
+  dam:      {namn:'Damm',              icon:'dam'},
+  advisor:  {namn:'Vattenråd (skiss)', icon:'sliders', under:'water'},
+  cannons:  {namn:'Kanoner',           kort:'Enheter', icon:'fan'},
+  lances:   {namn:'Lansar',            icon:'lance',   under:'cannons'},
+  alarms:   {namn:'Larm',              icon:'bell'},
+  unit:     {namn:'Enhet',             icon:'fan'},     // lyser där man kom ifrån (backTo)
+  // Pistmaskin
+  panel:    {namn:'Förarpanel (prov)', kort:'Panel (prov)', icon:'gauge'},   // förarvyn som en enda skärm; samma mätning som Pist
+  pist:     {namn:'Pist',              icon:'track'},
+  efter:    {namn:'Efter passet',      icon:'clock'},
+  pistinst: {namn:'Inställningar',     icon:'sliders'},
+  rtk:      {namn:'Mätprov',           icon:'track',   under:'pistinst'},   // pucken mot barmarken
+  // Snöplanering
+  forecast: {namn:'Körfönster',        icon:'clock'},
+  snodjup:  {namn:'Snödjup',           icon:'map'},
+  sno3d:    {namn:'Snödjupet i 3D',    kort:'3D',      icon:'kub'},
+  // Bemanning, Admin och Min profil
+  bemanning:{namn:'Bemanning',         icon:'cal'},
+  members:  {namn:'Medlemmar',         icon:'users'},
+  anslag:   {namn:'Anslagstavlan',     kort:'Anslag',  icon:'bell'},
+  maskin:   {namn:'Pistmaskinen',      kort:'Maskinen',icon:'sliders'},
+  profil:   {namn:'Min profil',        icon:'user'},
+};
+const AVD={
+  sno:   {namn:'Snösystem',    icon:'fan',   om:'Karta, vatten, damm och larm',
+          rad:['map','overview','water','dam','cannons','alarms'],
+          sido:['map','overview','water','dam','advisor','cannons','lances','alarms']},
+  pist:  {namn:'Pistmaskin',   icon:'track', om:'Mät snödjupet medan du kör',
+          rad:['panel','pist','efter','pistinst'], sido:['panel','pist','efter','pistinst','rtk']},
+  plan:  {namn:'Snöplanering', icon:'clock', om:'Körfönster och snödjup',
+          rad:['forecast','snodjup','sno3d']},
+  bem:   {namn:'Bemanning',    icon:'cal',   om:'Kommer',
+          rad:['bemanning']},
+  // Nästa steg (roller) lägger Ansökningar och Åtkomst först i Admins rad.
+  admin: {namn:'Admin',        icon:'users', rad:['members','anslag','maskin']},
+  profil:{namn:'Min profil',   icon:'user',  rad:['profil']},
+};
+// Avdelningen en vy hör till. Enhetsvyn hör dit man kom ifrån.
+function avdAv(v){
+  if(v==='unit')v=backTo;
+  v=VY[v]&&VY[v].under||v;
+  return Object.keys(AVD).find(k=>(AVD[k].sido||AVD[k].rad).includes(v))||null;
+}
+/* VEM SOM SER VAD avgörs här och bara här: startmenyns rutor, raden längst
+   ner, sidomenyn och go() frågar alla den här funktionen, med en avdelning
+   ("pist") eller en vy ("members"). I dag finns en enda gräns: Admin är
+   för administratörer. Rollen volontär (nästa steg) läggs till här och
+   ingen annanstans. Det här styr bara vad som visas; det som skyddar datan
+   är reglerna i databasen. */
+function farSe(id){
+  const avd=Object.hasOwn(AVD,id)?id:avdAv(id);
+  if(avd==='admin')return isAdmin;
+  return true;
+}
+// Sidomenyn syns från 861 punkters bredd (samma gräns som i stilmallen).
+const bred=()=>window.innerWidth>860;
+// Vyn som faktiskt visas: en okänd vy, eller en man inte får se, blir
+// startmenyn. På bred skärm finns ingen startmeny (sidomenyn har allt), och
+// den som skulle dit får kartan.
+function vyRatt(v){
+  if(!Object.hasOwn(VY,v)||!farSe(v))v='start';
+  if(v==='start'&&bred())v='map';
+  return v;
+}
+// Rutan på startmenyn öppnar avdelningens första vy.
+function avdGa(k){if(Object.hasOwn(AVD,k)&&farSe(k))go(AVD[k].rad.filter(farSe)[0]);}
 
 /* ---------- ikoner ---------- */
 function icon(name,c='currentColor',s=20){
   const p={
+    user:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/>',
+    cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    kub:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
     grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     drop:'<path d="M12 2.5c3.5 4.5 6 7.8 6 11a6 6 0 1 1-12 0c0-3.2 2.5-6.5 6-11z"/>',
     bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/>',
@@ -1390,30 +1540,43 @@ function activeAlarms(){return alarms.filter(a=>!a.ack)}
    ROUTER
    ============================================================ */
 // En notis öppnar appen på #larm (functions/index.js).
-// Startvyn ställs per telefon i Pist ("Den här telefonen"): telefonen i
-// pistmaskinen öppnar i förarvyn. En larmnotis öppnar ändå larmen.
+// Startvyn ställs per telefon ("Den här telefonen", under Pistmaskin →
+// Inställningar och i Min profil): telefonen i pistmaskinen öppnar i
+// förarvyn. En larmnotis öppnar ändå larmen. Förvalet är startmenyn sedan
+// 9 december (förut kartan). Den som redan valt Pist eller panelen har kvar
+// sitt val: nyckeln och värdena är desamma.
 const START_NYCKEL='snokollStart';
-const START_VYER={pist:'Pist',panel:'Förarpanel (prov)'};
-function startVy(){try{const v=localStorage.getItem(START_NYCKEL);return Object.hasOwn(START_VYER,v)?v:'map';}catch(e){return 'map';}}
-function startSatt(v){try{if(Object.hasOwn(START_VYER,v))localStorage.setItem(START_NYCKEL,v);else localStorage.removeItem(START_NYCKEL);}catch(e){} if(current==='pist')render();}
+const START_VYER={start:'Startmenyn',map:'Kartan',panel:'Förarpanelen',pist:'Pist'};
+function startVy(){try{const v=localStorage.getItem(START_NYCKEL);return Object.hasOwn(START_VYER,v)?v:'start';}catch(e){return 'start';}}
+function startSatt(v){try{if(Object.hasOwn(START_VYER,v)&&v!=='start')localStorage.setItem(START_NYCKEL,v);else localStorage.removeItem(START_NYCKEL);}catch(e){} if(current==='pistinst'||current==='profil')render();}
 function startHTML(){const s=startVy();
-  return `<h3>${icon('track','#7dd3fc',15)} Den här telefonen</h3>
-    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Vyn appen öppnas i på den här telefonen. Välj Pist på telefonen i pistmaskinen. En larmnotis öppnar ändå larmen.</p>
-    <div class="seg" style="margin-top:12px;flex-wrap:wrap"><button class="${s==='map'?'on':''}" onclick="startSatt('map')">Karta</button>${Object.entries(START_VYER).map(([k,t])=>`<button class="${s===k?'on':''}" onclick="startSatt('${k}')">${t}</button>`).join('')}</div>`;}
-// Pist står överst på Översikt: på telefonen finns den inte i raden längst ner.
-const pistGenvag=()=>`<button class="linkbtn fram pist-genvag" onclick="go('pist')">${icon('track','#7dd3fc',18)} Pist — mät medan du kör</button>`;
+  return `<h3>${icon('grid','#7dd3fc',15)} Den här telefonen</h3>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Vyn appen öppnas i på den här telefonen. Välj Förarpanelen eller Pist på telefonen i pistmaskinen. En larmnotis öppnar ändå larmen.</p>
+    <div class="seg" style="margin-top:12px;flex-wrap:wrap">${Object.entries(START_VYER).map(([k,t])=>`<button class="${s===k?'on':''}" onclick="startSatt('${k}')">${t}</button>`).join('')}</div>`;}
+// Pist står överst på Översikt (Kristian, 4 december), för den som får se Pistmaskin.
+const pistGenvag=()=>farSe('pist')?`<button class="linkbtn fram pist-genvag" onclick="go('pist')">${icon('track','#7dd3fc',18)} Pist — mät medan du kör</button>`:'';
 let current=location.hash==='#larm'?'alarms':startVy(), charts={};
-function go(id){if((id==='pist'||id==='panel')&&current!==id){puckAuto=true;puckTystSist=0;}current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
+// go() tar emot alla vyer som funnits (också de gamla namnen i sparade
+// länkar och notiser); vyRatt gör om en okänd eller otillåten till startmenyn.
+function go(id){id=vyRatt(id);if((id==='pist'||id==='panel')&&current!==id){puckAuto=true;puckTystSist=0;}current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
 function buildNav(){
   const a=activeAlarms().length;
-  const cur=current==='unit'?backTo:current==='sno3d'?'map':current;      // i enhetsvyn lyser vyn man kom ifrån
-  document.getElementById('nav').innerHTML=NAV.filter(n=>n.id!=='members'||isAdmin).map(n=>`<a class="${n.id===cur?'active':''}" onclick="go('${n.id}')">${icon(n.icon)}<span>${n.label}</span>${n.id==='alarms'&&a?`<span class="badge">${a}</span>`:''}</a>`).join('');
-  // Telefonens rad rymmer sex knappar. Kanoner och lansar delar därför på en
-  // ("Enheter", med växel i vyn); rådgivaren nås från Vatten och körfönstret
-  // från Översikt.
-  const mob=NAV.filter(n=>!['forecast','advisor','lances','members','rtk','pist','panel'].includes(n.id));
-  const on=n=>n.id===cur||(n.id==='cannons'&&cur==='lances')||(n.id==='water'&&cur==='advisor')||(n.id==='overview'&&['forecast','rtk','pist','panel'].includes(cur));
-  document.getElementById('botnav').innerHTML=mob.map(n=>`<a class="${on(n)?'active':''}" onclick="go('${n.id}')">${icon(n.icon,'currentColor',22)}<span>${n.id==='cannons'?'Enheter':n.id==='water'?'Vatten':n.label}</span>${n.id==='alarms'&&a?`<span class="badge">${a}</span>`:''}</a>`).join('');
+  // I enhetsvyn lyser vyn man kom ifrån, och i en vy utan egen knapp i raden den hon nås från.
+  const cur=current==='unit'?backTo:current, lyser=VY[cur]&&VY[cur].under||cur, avd=avdAv(current);
+  const badge=id=>id==='alarms'&&a?`<span class="badge">${a}</span>`:'';
+  // Sidomenyn (bred skärm): avdelningarna som rubriker med vyerna under. En
+  // avdelning med en enda vy blir en rad med avdelningens namn.
+  document.getElementById('nav').innerHTML=Object.keys(AVD).filter(farSe).map(k=>{
+    const A=AVD[k], L=(A.sido||A.rad).filter(farSe);
+    return (L.length>1?`<div class="nav-rub">${A.namn}</div>`:'<div class="nav-rub tom"></div>')+
+      L.map(id=>`<a class="${id===cur?'active':''}" onclick="go('${id}')">${icon(VY[id].icon)}<span>${L.length>1?VY[id].namn:A.namn}</span>${badge(id)}</a>`).join('');
+  }).join('');
+  // Telefonens rad visar avdelningen man är i. Startmenyn har ingen rad
+  // (rutorna är menyn), och inte heller en avdelning med en enda vy: där
+  // leder Meny-knappen överst tillbaka.
+  const rad=avd?AVD[avd].rad.filter(farSe):[];
+  document.getElementById('botnav').innerHTML=current==='start'||rad.length<2?'':
+    rad.map(id=>`<a class="${id===lyser?'active':''}" onclick="go('${id}')">${icon(VY[id].icon,'currentColor',22)}<span>${VY[id].kort||VY[id].namn}</span>${badge(id)}</a>`).join('');
 }
 
 /* Hård regel: gammal data får aldrig se live ut. Stämpeln visar klockslaget
@@ -1438,10 +1601,17 @@ function liveHTML(){
   if(l==='gss')return chip('⚠ Styrsystemet står · värden från '+narKort(dataTid()));
   return chip('<span class="dot"></span>Live · '+narKort(lastData,true),true);
 }
-function refreshLive(){const e=document.getElementById('liveChip');if(e)e.outerHTML=liveHTML();}
+// Larmen hör inte till en avdelning: utanför Snösystem (som har Larm i sin
+// rad) står en klocka med antalet överst, så att de nås från varje del.
+const tbLarmHTML=()=>{const a=activeAlarms().length; return a&&avdAv(current)!=='sno'?`<button class="tb-larm" onclick="go('alarms')" aria-label="${a} aktiva larm">${icon('bell','currentColor',15)}<b>${a}</b></button>`:'';};
+function refreshLive(){const e=document.getElementById('liveChip');if(e)e.outerHTML=liveHTML();
+  const t=document.getElementById('tbLarm');if(t)t.innerHTML=tbLarmHTML();}
+// Meny-knappen uppe till vänster leder hem till startmenyn från varje vy. På
+// bred skärm är den gömd: där står avdelningarna i sidomenyn hela tiden.
+const menyKnapp=()=>`<button class="menyknapp" onclick="go('start')" aria-label="Till startmenyn">${icon('grid','currentColor',16)}<span>Meny</span></button>`;
 function topbar(crumb,title,extra=''){
-  return `<div class="topbar"><div><div class="crumb">${crumb}</div><h2>${title}</h2></div>
-    <div class="row">${extra}${liveHTML()}</div></div>`;
+  return `<div class="topbar"><div class="tb-v">${menyKnapp()}<div class="tb-t"><div class="crumb">${crumb}</div><h2>${title}</h2></div></div>
+    <div class="row">${extra}<span id="tbLarm">${tbLarmHTML()}</span>${liveHTML()}</div></div>`;
 }
 
 /* ============================================================
@@ -1455,7 +1625,7 @@ function vOverview(){
   const banner = aa.length
     ? `<div class="banner">${icon('bell','#f87171')}<div style="flex:1"><b>${aa.length} aktiva larm</b> <span class="muted small">· allvarligast: ${esc(aa.find(a=>a.sev==='crit')?.title||aa[0].title)}</span></div><button class="linkbtn" onclick="go('alarms')">Visa larm</button></div>`
     : `<div class="banner ok">${icon('bell','#34d399')}<div style="flex:1"><b>Inga aktiva larm</b> <span class="muted small">· allt rullar på</span></div></div>`;
-  return topbar('Driftövervakning','Översikt')+ `<div class="view">${banner}${fpGenvag()}${pistGenvag()}
+  return topbar('Driftövervakning','Översikt')+ `<div class="view">${banner}${pistGenvag()}
   <div class="grid g-kpi">
     <div class="card kpi"><h3>${icon('fan','#7dd3fc',15)} I drift</h3><div class="val">${run}<small> / ${cannons.length} enheter</small></div><div class="foot">${cannons.filter(c=>c.state==='limit').length} strypta · ${nOff} ${nOff===1?'avstängd':'avstängda'}</div></div>
     <div class="card kpi" style="cursor:pointer" onclick="go('water')"><h3>${icon('drop','#7dd3fc',15)} Vattenuttag</h3><div class="val">${totalWater()}<small> / ${PUMP_TARGET} m³/h</small></div><div class="bar ${ps==='over'||ps==='at'?'red':ps==='near'?'amber':''}"><i style="width:${Math.min(100,wpct)}%"></i></div><div class="foot ${ps==='ok'?'':ps==='near'?'warn':'down'}">${PUMP_TXT[ps]} · tak ${PUMP_MAX}</div></div>
@@ -1492,7 +1662,7 @@ function setAdmin(b,key){
   // I ?demo finns ingen medlemsvy: den skrev förut i den riktiga listan (K6).
   if(!real)b=false;
   const was=isAdmin; isAdmin=!!b; myKey=key||'';
-  if(!isAdmin){members=null; if(current==='members')current='overview';}
+  if(!isAdmin){members=null; if(avdAv(current)==='admin')current='start';}
   if(was!==isAdmin&&!document.getElementById('app').classList.contains('hidden'))safeRender(true);
 }
 function applyMembers(o){if(!real)return; members=o||{}; if(current==='members')liveRefresh();}
@@ -1532,7 +1702,7 @@ function vMembers(){
   const admins=rows.filter(([,m])=>m&&m.role==='admin').length;
   const inp='width:100%;background:#0c1626;border:1px solid var(--border-hi);border-radius:10px;color:var(--text);padding:10px 12px;font:inherit;font-size:.92rem';
   const btn=(what,key,txt,arm)=>`<button class="linkbtn" style="flex:0 0 auto${memArm===what+':'+key?';border-color:var(--alarm);color:var(--alarm)':''}" onclick="memAsk('${what}',${jsArg(key)})">${memArm===what+':'+key?arm:txt}</button>`;
-  return topbar('Åtkomst','Medlemmar')+`<div class="view">
+  return topbar('Admin','Medlemmar')+`<div class="view">
    ${admins<2?'<div class="banner">'+icon('bell','#f87171')+'<div style="flex:1"><b>Bara en administratör.</b> <span class="muted small">Tappar du ditt konto kan ingen släppa in eller ta bort någon. Gör en person till som du litar på till administratör.</span></div></div>':''}
    <div class="card">
      <h3>${icon('users','#7dd3fc',15)} Släpp in någon</h3>
@@ -1596,23 +1766,31 @@ function twNu(){
 const nuChip=(kl,t)=>`<span class="chip ${kl}"><span class="d"></span>${t}</span>`;
 const antalTxt=n=>n.n===1?'en enhet':'medianen av '+n.n+' enheter';
 // Kortet "Läget nu": ett besked, med källan utskriven.
+// Beskedet i en rad. Samma i kortet "Läget nu" och på startmenyn, så att de aldrig säger olika.
+function lagetChip(n){
+  if(n.kalla==='kanoner'){
+    const under=n.hors-n.over.length;
+    return under===n.hors?nuChip('s-run',n.hors===1?'Kallt nog vid kanonen':'Kallt nog vid alla '+n.hors)
+      :under===0?nuChip('s-limit','För varmt vid kanonerna'):nuChip('s-limit',under+' av '+n.hors+' under sin startgräns');
+  }
+  if(n.kalla==='station')return n.kallt?nuChip('s-run','Kallt nog enligt väderstationen'):nuChip('s-off','För varmt enligt väderstationen');
+  if(n.kalla==='prognos')return kfChip(assess(n.pt).state)+'<span class="muted small">enligt prognosen</span>';
+  return nuChip('s-off','Inget värde just nu')+(dataOld()?agoHTML(dataTid(),gammalText()):'');
+}
 function lagetNu(n){
   const P='<p class="muted small" style="line-height:1.6;margin:11px 0 0">', B=t=>`<b style="color:var(--text)">${t}</b>`;
   if(n.kalla==='kanoner'){
-    const under=n.hors-n.over.length;
-    const chip=under===n.hors?nuChip('s-run',n.hors===1?'Kallt nog vid kanonen':'Kallt nog vid alla '+n.hors)
-      :under===0?nuChip('s-limit','För varmt vid kanonerna'):nuChip('s-limit',under+' av '+n.hors+' under sin startgräns');
-    return `<div class="row" style="margin-top:8px">${chip}</div>
+    return `<div class="row" style="margin-top:8px">${lagetChip(n)}</div>
       ${P}${B(fmt1(n.tw)+' °C')} våttemperatur vid kanonerna: ${antalTxt(n)} ${n.gar?'som går':'som hörs (ingen går)'}${n.n>1?', från '+fmt1(n.min)+' till '+fmt1(n.max):''}. Gränsen är den som står inställd på varje enhet i styrsystemet.${n.over.length?' Över sin gräns: '+n.over.map(c=>esc(c.namn)+' ('+fmt1(c.tw)+' mot '+fmt1(startGrans(c))+')').join(', ')+'.':''}</p>`;
   }
   if(n.kalla==='station')
-    return `<div class="row" style="margin-top:8px">${n.kallt?nuChip('s-run','Kallt nog enligt väderstationen'):nuChip('s-off','För varmt enligt väderstationen')}</div>
+    return `<div class="row" style="margin-top:8px">${lagetChip(n)}</div>
       ${P}${B(fmt1(n.tw)+' °C')} vid väderstationen, mot startgränsen ${fmt1(KF.fanBase)} °C. Ingen kanon hörs just nu. Väderstationen visar ofta för varmt${n.kallt?'.':', så det kan vara kallare än så.'}</p>`;
   const varfor=dataOld()?esc(gammalText())+'.':'Varken kanonerna eller väderstationen ger något värde just nu.';
   if(n.kalla==='prognos')
-    return `<div class="row" style="margin-top:8px">${kfChip(assess(n.pt).state)}<span class="muted small">enligt prognosen</span></div>
+    return `<div class="row" style="margin-top:8px">${lagetChip(n)}</div>
       ${P}${varfor} Prognosen säger ${B(fmt1(n.tw)+' °C')}.</p>`;
-  return `<div class="row" style="margin-top:8px">${nuChip('s-off','Inget värde just nu')}${dataOld()?agoHTML(dataTid(),gammalText()):''}</div>${P}${varfor}</p>`;
+  return `<div class="row" style="margin-top:8px">${lagetChip(n)}</div>${P}${varfor}</p>`;
 }
 // Samma källa i rutan överst.
 function twKort(n){
@@ -1626,7 +1804,7 @@ function twKort(n){
 function vOverviewR(){
   const con=running().length, nu=twNu();
   const p1=pumps&&pumps.dep11||{}, p2=pumps&&pumps.dep12||{};
-  return topbar('Driftövervakning','Översikt')+`<div class="view">${alarmBanner()}${fpGenvag()}${pistGenvag()}
+  return topbar('Driftövervakning','Översikt')+`<div class="view">${alarmBanner()}${pistGenvag()}
   <div class="grid g-kpi">
     <div class="card kpi${dataOld()?' old':''}"><h3>${icon('fan','#7dd3fc',15)} Med kontakt</h3><div class="val">${con}<small> / ${cannons.length} enheter</small></div><div class="foot">${dataOld()?agoHTML(dataTid(),gammalText()):cannons.filter(c=>mapUnitState(c).kor).length+' kör just nu'}</div></div>
     <div class="card kpi${dataOld()?' old':''}${HC}"${histAttr('tryckUt','Tryck efter högtryckspumpen (PT02)','bar')}><h3>${icon('gauge','#7dd3fc',15)} Tryck ut i ledningarna</h3><div class="val">${num(p2.tryckUt)}<small> bar</small></div><div class="foot">${dataOld()?agoHTML(dataTid(),gammalText()):'efter högtryckspumpen · FT01 '+num(ft01(p2.k125))+' m³/h'+(cannons.some(c=>Number.isFinite(c.q)&&c.state==='conn')?' · kanonerna '+num(sum(cannons.filter(c=>c.state==='conn'&&Number.isFinite(c.q)),c=>c.q))+' m³/h':'')}</div></div>
@@ -2756,8 +2934,16 @@ function vAdvisor(){
 function setAdv(g){advGoal=g;render()}
 function setDays(d){advDays=d;render()}
 
+// Samma karta i två vyer: Karta under Snösystem (enheterna och snödjupet) och
+// Snödjup under Snöplanering (bara snödjupet och pistmaskinen, se drawMapUnits).
 function vMap(){
   const lg=(c,t)=>`<span class="row"><i style="background:${c};border:1px solid #0a111e"></i><span class="muted small">${t}</span></span>`;
+  const knapp3d=`<button class="linkbtn" style="flex:0 0 auto" onclick="go('sno3d')">${icon('map','currentColor',14)} Snödjupet i 3D</button>`;
+  if(current==='snodjup')return topbar('Snöplanering','Snödjup',hjalpKnapp('snodjup'))+`<div class="view">
+   <div class="card" style="padding:0;overflow:hidden"><div id="opsmap"></div></div>
+   <div class="map-legend" id="snoLegend">${snoLegendHTML()}</div>
+   <div class="row" style="margin-top:10px">${knapp3d}</div>
+  </div>`;
   return topbar('Driftövervakning','Karta',`<button class="linkbtn" style="flex:0 0 auto" onclick="go('forecast')">Körfönster</button>`)+`<div class="view">
    <div id="mapBanner">${alarmBanner()}</div>
    <div class="card" style="padding:0;overflow:hidden"><div id="opsmap"></div></div>
@@ -2770,7 +2956,7 @@ function vMap(){
      <span class="row"><i style="background:#0e5a7a;border:2px solid #22d3ee;border-radius:2px"></i><span class="muted small">Dammens krön</span></span>
    </div>
    <div class="map-legend" id="snoLegend">${snoLegendHTML()}</div>
-   <div class="row" style="margin-top:10px"><button class="linkbtn" style="flex:0 0 auto" onclick="go('sno3d')">${icon('map','currentColor',14)} Snödjupet i 3D</button></div>
+   <div class="row" style="margin-top:10px">${knapp3d}</div>
    ${real&&!cannons.some(c=>c.brunn)?missing('<b>Enheterna ritas inte ut än.</b> Brunnen varje enhet står vid saknas i datan från bryggan. Kartan visar spåret och brunnarna.'):''}
    <div class="note" style="margin-top:12px">Vid varje enhet står <b>våttemperaturen</b> från enhetens egen givare (blå under enhetens startgräns i styrsystemet, gul över) och <b>flödet</b> i m³/h. Flödet är styrsystemets beräknade, ingen kanon mäter det. Står två enheter vid samma brunn visas den som är aktiv; den andra står i rutan. Vid dammen står summan av enheternas flöde och dammens nivå i procent; flödesmätaren FT01, rättad, står i rutan när man trycker. Utzoomat syns bara ikonerna. Tryck för detaljer. Spårlinjen är medellinjen ur drygt sex varv med klocka, och brunnarna och dammens krön är inmätta med pucken. Brunn 17 och 18 ligger en bit från linjen: gatan är 15–20 m bred längst ner i stora slingan, och varven gick på andra sidan. Kartan speglar styrsystemet — appen visar bara, styr aldrig.</div>
   </div>`;
@@ -2781,7 +2967,7 @@ function initMap(){
   if(mapInst){try{mapInst.remove();}catch(e){} mapInst=null;}
   // Halva och kvarts zoomsteg: med hela steg hamnade spåret på 15 i en telefon,
   // för långt ut för etiketterna, medan 16 inte rymde hela spåret.
-  mapInst=L.map(el,{zoomControl:true,attributionControl:true,scrollWheelZoom:true,zoomSnap:0.25,zoomDelta:0.5,wheelPxPerZoomLevel:120});
+  mapInst=L.map(el,{zoomControl:current!=='start',attributionControl:true,scrollWheelZoom:true,zoomSnap:0.25,zoomDelta:0.5,wheelPxPerZoomLevel:120});
   // Flygbild från Esri (förval i prognosappen); referrerPolicy satt om OSM används
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     {maxZoom:19,attribution:'Flygbild © Esri'}).addTo(mapInst);
@@ -2801,11 +2987,16 @@ function initMap(){
   // spåret syns utan att man rullar. Med en fast höjd hamnade södra änden
   // under menyraden på en liten telefon, och kartan zoomades in för att
   // rymma det som inte syntes.
-  const fitH=()=>{const nav=document.getElementById('botnav'), nh=nav&&nav.offsetHeight||0;
+  // På startmenyn fyller kartan rutan ovanför bladet (stilmallen), och hela
+  // spåret passas in under raderna överst.
+  const fitH=()=>{if(current==='start')return;
+    const nav=document.getElementById('botnav'), nh=nav&&nav.offsetHeight||0;
     const h=Math.round(window.innerHeight-(el.getBoundingClientRect().top+window.scrollY)-nh-10);
     el.style.height=Math.max(320,Math.min(h,900))+'px';};
   fitH();
-  const fit=()=>{if(mapInst){fitH();mapInst.invalidateSize();mapInst.fitBounds(line.getBounds(),{padding:[12,12]});}};
+  const pad=()=>{const t=document.getElementById('st_topp');
+    return current==='start'?{paddingTopLeft:[12,(t&&t.offsetHeight||0)+10],paddingBottomRight:[12,24]}:{padding:[12,12]};};
+  const fit=()=>{if(mapInst){fitH();mapInst.invalidateSize();mapInst.fitBounds(line.getBounds(),pad());}};
   fit();
   // containern kan sakna sin höjd när kartan skapas (vyn fejdas in) — passa in igen
   // när layouten satt sig, annars hamnar zoomen på världsnivå.
@@ -2885,11 +3076,14 @@ function unitLabel(c,m,side,rad){
 function drawMapUnits(){
   // Larmraden och larmknappens siffra följer med, eftersom vyn inte ritas om.
   const b=document.getElementById('mapBanner'); if(b)b.innerHTML=alarmBanner();
+  const sl=document.getElementById('st_lage'); if(sl)sl.innerHTML=startLageHTML();
   buildNav();
   if(!mapInst)return;
   const want={};
   const byWell={};
-  cannons.forEach(c=>{if(WELLS.some(w=>w.no===c.brunn))(byWell[c.brunn]=byWell[c.brunn]||[]).push(c);});
+  // Under Snöplanering visar kartan snödjupet: enheterna och pumphuset ritas inte där.
+  const djup=current==='snodjup';
+  if(!djup)cannons.forEach(c=>{if(WELLS.some(w=>w.no===c.brunn))(byWell[c.brunn]=byWell[c.brunn]||[]).push(c);});
   for(const [no,list] of Object.entries(byWell)){
     const w=WELLS.find(x=>x.no===+no), c=mapPick(list), m=mapUnitState(c), side=msida(w);
     const andra=list.filter(x=>x!==c);
@@ -2904,7 +3098,7 @@ function drawMapUnits(){
   }
   // Pumphuset står vid dammen. Summan är kanonernas eget beräknade flöde;
   // FT01 står i rutan, rättad (se FT01_FAKTOR).
-  {
+  if(!djup){
     const lat=KRON.horn.reduce((a,k)=>a+k.lat,0)/KRON.horn.length, lon=KRON.horn.reduce((a,k)=>a+k.lon,0)/KRON.horn.length;
     const lv=real?cannons.filter(c=>mapUnitState(c).live&&Number.isFinite(c.q)):cannons;
     const q=real?(lv.length?sum(lv,c=>c.q):null):totalWater(), pct=damPctTxt();
@@ -3323,7 +3517,7 @@ function fcBrief(opt={}){
 
 function vForecast(){
   fcEnsure();
-  const head=topbar('Prognos','Körfönster',`<button class="linkbtn" onclick="fcFetch();render()"${fc.busy?' disabled':''}>${fc.busy?'Hämtar …':'Hämta nu'}</button>`);
+  const head=topbar('Snöplanering','Körfönster',`<button class="linkbtn" onclick="fcFetch();render()"${fc.busy?' disabled':''}>${fc.busy?'Hämtar …':'Hämta nu'}</button>`);
   if(!fc.pts.length)return head+`<div class="view"><div class="card"><p class="muted" style="margin:0">${fc.err?esc(fc.err)+' Kontrollera nätet och tryck <b>Hämta nu</b>.':'Hämtar prognosen …'}</p></div></div>`;
   const pt=fcNow(), a=pt?assess(pt):null, th=thresholds(), wins=kfWins().slice(0,5), now=Date.now(), old=fcOld();
   const stamp=`Prognos från Open-Meteo, hämtad ${hhmm(new Date(fc.at))}${fc.err?' · '+esc(fc.err)+' Visar den senast hämtade.':''}`;
@@ -4183,7 +4377,7 @@ function vRtk(){
   const barTxt=!real?'Barmarken här är påhittad.'
     :bar.rutor?`Barmarken har ${bar.rutor.size.toLocaleString('sv-SE')} mätta rutor ur ${bar.pass} pass.`
     :bar.hamtar?'Hämtar barmarken …':esc(bar.fel)+' <button class="linkbtn" onclick="barOm()">Försök igen</button>';
-  return topbar('Snödjup','Mätprov — pucken mot barmarken')+`<div class="view">
+  return topbar('Pistmaskin','Mätprov — pucken mot barmarken')+`<div class="view">
    <div class="banner ok">${icon('track','#34d399',20)}<div style="flex:1"><b>Stämmer pucken med barmarken?</b> <span class="muted small">Barmarken är räknad mot Swepos. Livemätningen kommer via den egna basen och onocoy, och de två behöver inte stämma på centimetern. Lägg pucken med RTK-fix på mark som finns i barmarken och mät: skillnaden ska bli densamma överallt, och blir då en fast rättning för säsongen. ${barTxt}</span></div></div>
    ${kontrollErr?`<div class="banner">${icon('bell','#f87171')}<div style="flex:1"><b>${kontrollErr}</b></div></div>`:''}
    <div class="dam-grid">
@@ -4454,7 +4648,7 @@ function applyPub(v,nekad){
   if(!real)return;
   const o=v&&typeof v==='object'?v:{}, del=x=>x&&typeof x==='object'?x:{};
   pub={maskin:del(o.maskin),strack:del(o.strack),snotemp:del(o.snotemp),anslag:del(o.anslag),laddad:!nekad,nekad:!!nekad};
-  if(current==='pist')pistRita();
+  if(pistVy())pistRita();
 }
 const pubSegMax=seg=>Math.max(0,Math.min(sparAntalSeg()-1,seg));
 /* Var på spåret maskinen är: sträckans nummer, och uppdraget. Tiden sätts av
@@ -4560,7 +4754,7 @@ function snotempNara(){
   for(const w of WELLS){if(w.spare)continue; const d=Math.hypot((g.lat-w.lat)*BAR_M.lat,(g.lon-w.lon)*BAR_M.lon); if(!b||d<b.d)b={no:w.no,d};}
   return b&&b.d<=100?String(b.no):'';
 }
-const snotempSag=(t,err)=>{pist.st.msg=t;pist.st.err=!!err;if(current==='pist')render();};
+const snotempSag=(t,err)=>{pist.st.msg=t;pist.st.err=!!err;if(pistVy())render();};
 async function snotempSpara(){
   const f=pist.st, c=talTeck(f.c), b=+(f.brunn||snotempNara()), k=pistConf();
   if(real&&(pist.konto!=='ja'||!k||k.aktiv!==true))return snotempSag('Det här kontot får inte rapportera.',true);
@@ -4604,8 +4798,10 @@ function snotempHTML(){
    Korta meddelanden från snögruppen till gästerna (Kristian, 1 december:
    premiären, kaffe i värmestugan). De ligger i den publika delen, visas
    överst på den publika sidan mellan två tider och försvinner sedan av sig
-   själva. Bara administratörer skriver. Inget namn sparas: det som står här
+   själva. Administratörer och den som får mäta skriver (farAnsla, reglerna
+   sedan 9 december). Inget namn sparas: det som står här
    kan vem som helst läsa. */
+const farAnsla=()=>isAdmin||(pist.konto==='ja'&&!!pistConf()&&pistConf().aktiv===true);
 const ANSLAG_MAX=240, ANSLAG_LANGST_MS=366*864e5, ANSLAG_ID=/^[A-Za-z0-9_-]{1,40}$/;
 const ANSLAG_LAGE={visas:'Visas nu',kommer:'Kommer',slut:'Har tagits ned'};
 const anslagTom=()=>({id:'',text:'',fran:'',till:'',msg:'',err:false});
@@ -4617,13 +4813,13 @@ function anslagLista(){
     .map(([id,a])=>({id,text:a.text.trim().slice(0,ANSLAG_MAX),fran:a.fran,till:a.till,lage:nu<a.fran?'kommer':nu<a.till?'visas':'slut'}))
     .sort((a,b)=>ordn[a.lage]-ordn[b.lage]||a.fran-b.fran||(a.id<b.id?-1:1));
 }
-const anslagSag=(t,err)=>{anslagForm.msg=t;anslagForm.err=!!err;if(current==='pist')render();};
+const anslagSag=(t,err)=>{anslagForm.msg=t;anslagForm.err=!!err;if(pistVy())render();};
 // Ett datum-och-tid-fält som millisekunder. NaN om det inte går att tolka.
 const anslagTid=s=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(s||''))?new Date(String(s)).getTime():NaN;
 async function anslagSpara(){
   const f=anslagForm, text=String(f.text||'').trim(), nu=Date.now(), fran=f.fran?anslagTid(f.fran):nu, till=anslagTid(f.till);
   if(!real)return anslagSag('I ?demo sparas ingenting.');
-  if(!isAdmin)return anslagSag('Bara administratörer skriver på anslagstavlan.',true);
+  if(!farAnsla())return anslagSag('Bara administratörer och den som får mäta skriver på anslagstavlan.',true);
   if(!text)return anslagSag('Skriv meddelandet.',true);
   if(text.length>ANSLAG_MAX)return anslagSag('Meddelandet är '+text.length+' tecken. Högst '+ANSLAG_MAX+' får plats.',true);
   if(!Number.isFinite(fran))return anslagSag('Välj när meddelandet ska börja visas, eller lämna fältet tomt för att visa det nu.',true);
@@ -4643,11 +4839,11 @@ async function anslagSpara(){
 function anslagAndra(id){
   const a=anslagLista().find(x=>x.id===String(id)); if(!a)return;
   anslagForm={id:a.id,text:a.text,fran:toLocalDT(a.fran),till:toLocalDT(a.till),msg:'',err:false};
-  if(current==='pist')render();
+  if(pistVy())render();
 }
-function anslagAvbryt(){anslagForm=anslagTom(); if(current==='pist')render();}
+function anslagAvbryt(){anslagForm=anslagTom(); if(pistVy())render();}
 async function anslagBort(id){
-  id=String(id); if(!real||!isAdmin||!ANSLAG_ID.test(id)||!window.pubSkriv)return;
+  id=String(id); if(!real||!farAnsla()||!ANSLAG_ID.test(id)||!window.pubSkriv)return;
   if(!tvaTryck('anslag:'+id,()=>{anslagForm.msg='';}))return anslagSag('Ta bort meddelandet? Tryck en gång till.',true);
   try{await window.pubSkriv('anslag/'+id,null); if(anslagForm.id===id)anslagForm=anslagTom(); anslagSag('Borttaget.');}
   catch(e){anslagSag('Kunde inte ta bort: '+felText(e),true);}
@@ -4661,7 +4857,7 @@ function anslagListaHTML(){
 function anslagHTML(){
   const f=anslagForm;
   return `<h3>${icon('bell','#7dd3fc',15)} Anslagstavlan</h3>
-    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Korta meddelanden till gästerna. De visas överst på den publika sidan mellan de två tiderna och försvinner sedan av sig själva. Bara administratörer ser den här rutan, men det som skrivs här kan vem som helst läsa.</p>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Korta meddelanden till gästerna. De visas överst på den publika sidan mellan de två tiderna och försvinner sedan av sig själva. Bara administratörer och den som får mäta ser den här rutan, men det som skrivs här kan vem som helst läsa.</p>
     <label for="an_text">Meddelande (högst ${ANSLAG_MAX} tecken)</label>
     <textarea id="an_text" maxlength="${ANSLAG_MAX}" rows="4" oninput="anslagForm.text=this.value">${esc(f.text)}</textarea>
     <label for="an_fran">Visas från (tomt betyder nu)</label>
@@ -4736,9 +4932,9 @@ function sparHandVal(){
     :(a===b?'Vid brunn '+a:'Från brunn '+a+' till brunn '+b)+', åt båda hållen: '+num(m/1000,1)+' km.'+(a<=1?' Vändslingan i söder följer med.':'')+(b>=HAND_OGLA?' Hela öglan i norr följer med.':'');
   return {segs,m,text};
 }
-const sparHandSag=(t,err)=>{pist.sh.msg=t;pist.sh.err=!!err;if(current==='pist')render();};
-function sparHandHela(b){pist.sh.hela=!!b; pist.sh.sist=false; pist.sh.msg=''; if(current==='pist')render();}
-function sparHandSist(){pist.sh.sist=true; pist.sh.hela=false; pist.sh.msg=''; if(current==='pist')render();}
+const sparHandSag=(t,err)=>{pist.sh.msg=t;pist.sh.err=!!err;if(pistVy())render();};
+function sparHandHela(b){pist.sh.hela=!!b; pist.sh.sist=false; pist.sh.msg=''; if(pistVy())render();}
+function sparHandSist(){pist.sh.sist=true; pist.sh.hela=false; pist.sh.msg=''; if(pistVy())render();}
 // Vad som fattas när valet inte är klart.
 const sparHandSaknas=()=>!pist.sh.sist?'Välj från vilken brunn till vilken brunn det är spårat.'
   :!pub.laddad?'Den publika delen är inte hämtad än. Försök igen om en stund.':'Inget står som spårat än, så det finns inget att upprepa.';
@@ -4939,7 +5135,7 @@ async function pistStarta(){
   pist.pubNekad=false; pist.pubNej=0; pist.pubSist=null;
   pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.pubSegs.clear(); pist.s=pist.forr=pist.kurs=pist.ben=null;
   pistPassSpara();
-  if(current==='pist')render();
+  if(pistVy())render();
 }
 /* behallPuck: förarpanelens byte av uppdrag avslutar passet på samma sätt men
    kopplar inte från pucken, eftersom nästa pass börjar direkt. Det som
@@ -4955,13 +5151,13 @@ function pistStoppa(behallPuck){
   pist.svarFor={id:P.id,rutor:pistRutorAntal()};
   pist.pass=null; pist.gar=false; pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.pubSegs.clear();
   pistPassSpara(); if(behallPuck!==true){puckAuto=false; puckNer();}
-  if(current==='pist')render();
+  if(pistVy())render();
 }
 function pistSvar(v){
   const s=pist.svarFor; if(!s||!PIST_SVAR[v])return;
   pistKoLagg({['pass/'+pist.maskin+'/'+s.id+'/svar']:v});
   pist.svarFor=null; pist.msg='Tack. Passet är sparat.'; pist.err=false;
-  if(current==='pist')render();
+  if(pistVy())render();
 }
 /* Pucken går att ansluta för sig i förarvyn, så att lamporna för pucken och
    fixen syns innan passet startas (Kristian, 1 december). Starta ansluter
@@ -4969,9 +5165,9 @@ function pistSvar(v){
 async function pistAnslut(){
   if(pist.gar)return;
   await puckAnslut();
-  if(current==='pist')render();
+  if(pistVy())render();
 }
-function pistUppdrag(u){if(pist.pass||!PIST_UPPDRAG[u])return; pist.uppdrag=u; if(current==='pist')render();}
+function pistUppdrag(u){if(pist.pass||!PIST_UPPDRAG[u])return; pist.uppdrag=u; if(pistVy())render();}
 function pistTick(){
   pist.tick++;
   if(pist.tick%PIST_BUNT_S===0){const p=pistBunt(); if(p){pistKoLagg(p);pistPassSpara();}}
@@ -4982,7 +5178,7 @@ function pistTick(){
   }
   pistRita();
 }
-setInterval(()=>{if(pist.gar&&pist.pass)pistTick(); else if(current==='pist')pistRita();},1000);
+setInterval(()=>{if(pist.gar&&pist.pass)pistTick(); else if(pistVy())pistRita();},1000);
 
 /* ---------- efterberäknat pass ----------
    Får pucken inga korrektioner under passet sparar den rådata på
@@ -5040,7 +5236,7 @@ async function efterFil(f){
   efter=efterTom(); efter.fil=String(f.name||'').slice(0,80);
   if(f.size>40e6)efter.fel='Filen är större än 40 MB. Det är inte en .pos-fil för ett pass.';
   else try{efterTaEmot(await f.text());}catch(e){efter.fel='Kunde inte läsa filen.';}
-  if(current==='pist')render();
+  if(pistVy())render();
 }
 // Klockslagen som tider, räknat från det dygn filen börjar. Går filen över midnatt hamnar klockslag efter tolv på dygnet efter.
 function efterFonster(){
@@ -5123,7 +5319,7 @@ function efterBuntar(R){
   return ut;
 }
 function efterSpara(){
-  const sag=(t,err)=>{efter.msg=t;efter.err=!!err;if(current==='pist')render();};
+  const sag=(t,err)=>{efter.msg=t;efter.err=!!err;if(pistVy())render();};
   const c=pistConf(), R=efterRakna();
   if(real&&(pist.konto!=='ja'||!c||c.aktiv!==true))return sag('Det här kontot får inte spara mätningar.',true);
   if(pist.pass)return sag('Avsluta passet som pågår först.',true);
@@ -5145,8 +5341,8 @@ function efterSpara(){
   for(const [seg,t] of R.pub)pubMarkera(seg,uppdrag,t);
   pubStrackSand();
 }
-function efterAvbryt(){efter=efterTom(); if(current==='pist')render();}
-function efterUppdrag(u){if(!PIST_UPPDRAG[u])return; efter.uppdrag=u; if(current==='pist')render();}
+function efterAvbryt(){efter=efterTom(); if(pistVy())render();}
+function efterUppdrag(u){if(!PIST_UPPDRAG[u])return; efter.uppdrag=u; if(pistVy())render();}
 function efterRita(){const e=document.getElementById('efter_res'); if(e)e.innerHTML=efterResHTML();}
 // Det som blir av filen med tiderna och antennhöjden som står i fälten, innan något sparas.
 function efterResHTML(){
@@ -5198,12 +5394,12 @@ function applyPistKonto(v,nekad){
   pist.konto=nekad?'nekad':typeof v==='string'&&PIST_ID.test(v)?'ja':'nej';
   pist.maskin=pist.konto==='ja'?v:null;
   if(pist.konto==='ja'){pist.nekad=false;pistAterta();pistSand();}
-  if(current==='pist')liveRefresh();
+  if(pistVy())liveRefresh();
 }
-function applyPistMaskiner(v){if(!real)return; pist.maskiner=v&&typeof v==='object'?v:{}; pist.nekad=false; pist.pubNekad=false; pist.pubNej=0; if(current==='pist')liveRefresh();}
-function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?v:{}; if(current==='pist')liveRefresh();}
-function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(current==='pist')pistRita(); if(current==='map'){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
-function applyPistNat(b){pist.nat=!!b; if(b){pistSand();pubStrackSand();} if(current==='pist')pistRita();}
+function applyPistMaskiner(v){if(!real)return; pist.maskiner=v&&typeof v==='object'?v:{}; pist.nekad=false; pist.pubNekad=false; pist.pubNej=0; if(pistVy())liveRefresh();}
+function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?v:{}; if(pistVy())liveRefresh();}
+function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(pistVy())pistRita(); if(LKARTA(current)){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
+function applyPistNat(b){pist.nat=!!b; if(b){pistSand();pubStrackSand();} if(pistVy())pistRita();}
 // Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
 function pistRensa(){pist=pistTom();pistKo=[];efter=efterTom();pub=pubTom();anslagForm=anslagTom();}
 
@@ -5215,7 +5411,7 @@ function pistFormLas(){
   const tal=v=>Number.isFinite(v)?String(v).replace('.',','):'0';
   return pist.form={id,namn:typeof c.namn==='string'?c.namn:'PistenBully 100',antenn:Number.isFinite(c.antenn)?tal(c.antenn):'',dh:tal(c.dh),dn:tal(c.dn),de:tal(c.de),aktiv:c.aktiv!==false};
 }
-const pistSag=(t,err)=>{pist.msg=t;pist.err=!!err;if(current==='pist')render();};
+const pistSag=(t,err)=>{pist.msg=t;pist.err=!!err;if(pistVy())render();};
 async function pistMaskinSpara(){
   const f=pistFormLas(), antenn=talTeck(f.antenn), d={dh:talTeck(f.dh),dn:talTeck(f.dn),de:talTeck(f.de)}, namn=String(f.namn||'').trim();
   if(!PIST_ID.test(f.id))return pistSag('Maskinens id får bara ha små bokstäver, siffror och bindestreck.',true);
@@ -5353,7 +5549,7 @@ function pistNuHTML(){
    (pist/nu), aldrig hela rutnätet. Sträckor äldre än ett dygn ritas
    streckade, och en maskin vars läge är äldre än tjugo sekunder tonas ner:
    gammalt får inte se färskt ut. */
-function applyPistStrack(v){if(!real)return; pist.strack=v&&typeof v==='object'?v:{}; if(current==='map')drawMapSno();}
+function applyPistStrack(v){if(!real)return; pist.strack=v&&typeof v==='object'?v:{}; if(LKARTA(current))drawMapSno();}
 function snoSegment(){
   const ut=[], nu=Date.now(), antal=sparAntalSeg();
   for(const [k,v] of Object.entries(pist.strack||{})){
@@ -5379,7 +5575,8 @@ function snoSammanfattning(){
 let snoLager=null, maskinLager=null;
 function snoLegendHTML(){
   const s=snoSammanfattning(), M=snoMaskiner();
-  if(!s&&!M.length)return '';
+  // Under Snöplanering är linjen hela vyn: där sägs det när inget finns att rita.
+  if(!s&&!M.length)return current==='snodjup'?`<span class="muted small">${real?'Inget snödjup är mätt än. Linjen ritas när pistmaskinen har mätt ett pass.':'I ?demo finns inget mätt snödjup att visa.'}</span>`:'';
   const lg=(c,t)=>`<span class="row"><i style="background:${c};border:1px solid #0a111e"></i><span class="muted small">${t}</span></span>`;
   return (s?djupLegend(lg)
       +`<span class="muted small" style="flex-basis:100%">Snödjupet är pistmaskinens senaste mätning, per tio meter: ${s.n} av ${s.antal} sträckor, median ${num(s.d*100,0)} cm, tunnast ${num(s.tunnast*100,0)} cm ${esc(s.var)}. Senast mätt ${narKort(s.nyast)}.${s.gamla?' Streckat är äldre än ett dygn.':''}</span>`:'')
@@ -5407,7 +5604,7 @@ function drawMapMaskiner(){
   }
 }
 // Maskinens läge åldras också när inget nytt kommer.
-setInterval(()=>{if(current==='map'&&Object.keys(pist.nu||{}).length)drawMapMaskiner();},5000);
+setInterval(()=>{if(LKARTA(current)&&Object.keys(pist.nu||{}).length)drawMapMaskiner();},5000);
 /* ---------- snödjupet i 3D ----------
    Varje mätt kvadratmeter av spåret som en stapel på flygbilden: höjden är
    snödjupet, överdrivet så att centimetrarna syns, och färgen samma tre
@@ -5665,14 +5862,14 @@ function sno3dInfo(){const e=document.getElementById('sno3d_info'); if(e)e.inner
 function vSno3d(){
   if(!sno3d.yta&&!sno3d.hamtar&&!sno3d.fel)sno3dHamta();
   if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();
-  return topbar('Snödjup','Snödjupet i 3D',`<button class="linkbtn" style="flex:0 0 auto" onclick="go('map')">Kartan</button>`)+`<div class="view">
+  return topbar('Snöplanering','Snödjupet i 3D',`<button class="linkbtn" style="flex:0 0 auto" onclick="go('snodjup')">Kartan</button>`)+`<div class="view">
    <div class="card" style="padding:0;overflow:hidden"><div id="sno3d" class="sno3d"></div></div>
    <div class="sno3d-ktrl" id="sno3d_ktrl">${sno3dKtrlHTML()}</div>
    <div id="sno3d_info">${sno3dInfoHTML()}</div>
   </div>`;
 }
 function pistRita(){
-  if(current!=='pist')return;
+  if(!pistVy())return;
   const a=document.getElementById('pist_live'), b=document.getElementById('pist_nu'), c=document.getElementById('pist_pub'), d=document.getElementById('pist_st');
   if(a)a.innerHTML=pistLiveHTML();
   const k=document.getElementById('pist_karta'); if(k)k.innerHTML=pistKartaHTML();
@@ -5681,24 +5878,36 @@ function pistRita(){
   if(d)d.innerHTML=snotempListaHTML();
   const an=document.getElementById('pist_anslag'); if(an)an.innerHTML=anslagListaHTML();
 }
+/* Vyerna som delar på förarvyns tillstånd (9 december). Korten låg förut alla
+   i vyn Pist. Nu står mätningen i Pist, det som görs efteråt i Efter passet,
+   det som ställs in en gång i Inställningar, och administratörens kort under
+   Admin. Mätmotorn är orörd: det enda som ändrats är var korten ritas, och
+   att den ritar om den av vyerna man står i. */
+const PISTVYER=['pist','efter','pistinst','anslag','maskin'];
+const pistVy=()=>PISTVYER.includes(current);
+// Varför den här telefonen inte får mäta. Tomt när den får.
+function pistHinder(){
+  if(!real)return '';
+  const c=pistConf();
+  return pist.konto==='vantar'?'Kontrollerar om den här telefonen får mäta …'
+    :pist.konto==='nekad'?'Databasen svarar nej. Reglerna för pistmaskinen är inte utlagda än, eller så har du inte åtkomst.'
+    :pist.konto==='nej'?`Den här telefonen är inte upplagd för att mäta. Be en administratör lägga till ditt konto. Ditt id: <code style="user-select:all">${esc(pistUid())}</code>`
+    :!c?`Maskinen <b>${esc(pist.maskin)}</b> är inte upplagd än. En administratör behöver spara den.`
+    :c.aktiv!==true?'Maskinen är avstängd av en administratör.':'';
+}
 function vPist(){
   if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();
   battStart();
-  const c=pistConf(), jag=pistUid();
-  const hinder=!real?'':pist.konto==='vantar'?'Kontrollerar om den här telefonen får mäta …'
-    :pist.konto==='nekad'?'Databasen svarar nej. Reglerna för pistmaskinen är inte utlagda än, eller så har du inte åtkomst.'
-    :pist.konto==='nej'?`Den här telefonen är inte upplagd för att mäta. Be en administratör lägga till ditt konto. Ditt id: <code style="user-select:all">${esc(jag)}</code>`
-    :!c?`Maskinen <b>${esc(pist.maskin)}</b> är inte upplagd än. En administratör behöver spara den.`
-    :c.aktiv!==true?'Maskinen är avstängd av en administratör.':'';
+  const c=pistConf(), hinder=pistHinder();
   // Telefonen som får mäta letar själv efter pucken den känner (puckTyst).
   if(!hinder)puckTyst();
   const medd=pist.msg?`<p class="mt-msg ${pist.err?'fel':''}">${esc(pist.msg)}</p>`:'';
   const svar=pist.svarFor?`<div class="card" style="margin-top:14px"><h3>${icon('track','#7dd3fc',15)} Hur blev det?</h3>
       <p class="muted small" style="margin:8px 0 0">Passet är avslutat, ${pist.svarFor.rutor.toLocaleString('sv-SE')} rutor mätta. Svara om du vill.</p>
       <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${Object.entries(PIST_SVAR).map(([k,t])=>`<button class="linkbtn" onclick="pistSvar('${k}')">${t}</button>`).join('')}</div></div>`:'';
-  return topbar('Snödjup','Pist — mät medan du kör')+`<div class="view">${fpGenvag()}
+  return topbar('Pistmaskin','Pist — mät medan du kör',hjalpKnapp('pistdel'))+`<div class="view">
    ${real&&pist.annans?`<div class="banner">${icon('bell','#f87171')}<div style="flex:1"><b>${pist.annans} osända sändningar från ett annat konto ligger i telefonen.</b> <span class="muted small">Logga in med det kontot för att skicka dem.</span></div>${armKnapp('pistko','pistKoSlang','Släng dem')}</div>`:''}
-   <div class="dam-grid">
+   <div class="dam-grid" style="margin-top:0">
      <div class="card" id="pistkort">
        <h3>${icon('track','#7dd3fc',15)} ${c?esc(c.namn||pist.maskin):'Mätningen'}</h3>
        ${hinder?`<p class="muted small" style="margin:10px 0 0;line-height:1.6">${hinder}</p>`:`
@@ -5723,12 +5932,99 @@ function vPist(){
      </div>
    </div>
    ${svar}
-   ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistsparhand">${sparHandHTML()}</div>`}
-   ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistsnotemp">${snotempHTML()}</div>`}
-   ${hinder?'':`<div class="card dam-ctrl" style="margin-top:14px" id="pistefter">${efterHTML()}</div>`}
+  </div>`;
+}
+/* Efter passet: det som skrivs in för hand när maskinen står. Anslagstavlan
+   står här för den som får mäta (reglerna släpper in dem sedan 9 december);
+   administratörer har den också under Admin. */
+function vEfter(){
+  if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();   // det efterberäknade passet räknas mot barmarken
+  const hinder=pistHinder();
+  return topbar('Pistmaskin','Efter passet')+`<div class="view">
+   ${hinder?`<div class="card"><p class="muted small" style="margin:0;line-height:1.6">${hinder}</p></div>`:`
+   <div class="card dam-ctrl" id="pistsparhand">${sparHandHTML()}</div>
+   <div class="card dam-ctrl" style="margin-top:14px" id="pistsnotemp">${snotempHTML()}</div>
+   <div class="card dam-ctrl" style="margin-top:14px" id="pistefter">${efterHTML()}</div>`}
+   ${real&&farAnsla()?`<div class="card dam-ctrl" style="margin-top:14px" id="pistanslag">${anslagHTML()}</div>`:''}
+  </div>`;
+}
+// Inställningar: det som ställs in en gång. Maskinens egna inställningar är administratörens och står under Admin.
+function vPistInst(){
+  return topbar('Pistmaskin','Inställningar')+`<div class="view">
+   <div class="card dam-ctrl" id="piststart">${startHTML()}</div>
+   <div class="card" style="margin-top:14px" id="pistmatprov"><h3>${icon('track','#7dd3fc',15)} Mätprov</h3>
+     <p class="muted small" style="margin:8px 0 0;line-height:1.5">Jämför pucken med barmarken och spara kontrollpunkter.</p>
+     <div class="row" style="margin-top:12px"><button class="linkbtn" style="flex:0 0 auto" onclick="go('rtk')">Öppna Mätprov</button></div></div>
+   ${farSe('maskin')?`<div class="card" style="margin-top:14px" id="pistmaskinlank"><h3>${icon('sliders','#7dd3fc',15)} Maskinen och vilka som får mäta</h3>
+     <p class="muted small" style="margin:8px 0 0;line-height:1.5">Antennhöjden, rättningen och kontona ställs in under Admin.</p>
+     <div class="row" style="margin-top:12px"><button class="linkbtn" style="flex:0 0 auto" onclick="go('maskin')">Öppna Pistmaskinen</button></div></div>`:''}
+  </div>`;
+}
+/* Admin. Raden står i AVD.admin.rad; nästa steg (roller) lägger Ansökningar
+   och Åtkomst först där, med var sin vy här. Medlemmar är vMembers. */
+function vAnslag(){
+  return topbar('Admin','Anslagstavlan')+`<div class="view"><div class="card dam-ctrl" id="pistanslag">${anslagHTML()}</div></div>`;
+}
+function vMaskin(){
+  return topbar('Admin','Pistmaskinen')+`<div class="view"><div class="card dam-ctrl" id="pistadmin">${pistAdminHTML()}</div></div>`;
+}
+// Bemanning: en lugn sida tills funktionen finns. Ingen funktion, inga data.
+function vBemanning(){
+  return topbar('Snögruppen','Bemanning')+`<div class="view"><div class="card tomvy">${icon('cal','#7dd3fc',36)}
+    <b>Bemanningen kommer</b><p class="muted small">Här kommer passen i snögruppen att stå, och vem som är anmäld till dem. Funktionen är inte byggd än.</p></div></div>`;
+}
+/* Min profil: det som hör till personen och telefonen. Nästa steg (roller)
+   lägger mobilnummer, notisval och "ta bort mina uppgifter" som egna kort
+   mellan "Du" och "Den här telefonen". */
+function vProfil(){
+  const jag=real&&window.profilJag?window.profilJag():null;
+  const rad=(e,v)=>`<div class="pf-rad"><span>${e}</span><b>${v}</b></div>`;
+  return topbar('Snökoll','Min profil')+`<div class="view">
+   <div class="card" id="profildu"><h3>${icon('user','#7dd3fc',15)} Du</h3>
+     ${!real?'<p class="muted small" style="margin:10px 0 0">I ?demo är ingen inloggad.</p>'
+       :jag?rad('Namn',esc(jag.namn||'–'))+rad('E-post',esc(jag.epost||'–'))+rad('Inloggad med',esc(jag.via))+rad('Roll',isAdmin?'Administratör':'Snögruppen')
+       :'<p class="muted small" style="margin:10px 0 0">Ingen är inloggad.</p>'}
+     ${real?`<div class="row" style="margin-top:14px"><button class="linkbtn" style="flex:0 0 auto" onclick="logout()">Logga ut</button></div>`:''}
+   </div>
    <div class="card dam-ctrl" style="margin-top:14px" id="piststart">${startHTML()}</div>
-   ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistanslag">${anslagHTML()}</div>`:''}
-   ${real&&isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="pistadmin">${pistAdminHTML()}</div>`:''}
+  </div>`;
+}
+
+/* ============================================================
+   STARTMENYN (9 december)
+   Kartan i bakgrunden och ett blad med en ruta per avdelning över kartans
+   nederkant (skissen Kristian godkänt). Överst en rad med "Läget nu" och en
+   med larmen när det finns några. Allt ryms utan att rulla i en telefon.
+   Bara på smal skärm: på bred står avdelningarna i sidomenyn (vyRatt).
+   Vilka rutor som visas avgör farSe.
+   ============================================================ */
+const ST_PIL='<svg class="st-pil" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+// Raden "Läget nu" är samma besked som kortet på Översikt (lagetChip), i en rad.
+// Den ritas om på plats när ny data kommer (drawMapUnits), för kartan ritas inte om.
+function startLageHTML(){
+  const aa=activeAlarms();
+  let chip, txt='';
+  if(real){
+    const n=twNu(), gar=cannons.filter(c=>mapUnitState(c).kor).length;
+    chip=lagetChip(n);
+    txt=(Number.isFinite(n.tw)?fmt1(n.tw)+' °C':'')+(dataOld()?'':(Number.isFinite(n.tw)?' · ':'')+(gar?gar+' går':'ingen går'));
+  }else{
+    const gar=running().length, tw=(cannons.find(c=>c.state==='run')||{}).tw;
+    chip=nuChip('s-run',gar+' av '+cannons.length+' i drift');
+    txt=Number.isFinite(tw)?fmt1(tw)+' °C':'';
+  }
+  return `<button class="st-lage" onclick="go('overview')"><span class="st-mitt"><span class="st-et">Läget nu</span><span class="st-besked">${chip}<span class="st-tw">${txt}</span></span></span>${ST_PIL}</button>`+
+    (aa.length?`<button class="st-larm" onclick="go('alarms')">${icon('bell','#f87171',17)}<b>${aa.length} larm</b><span>${esc((aa.find(a=>a.sev==='crit')||aa[0]).title)}</span>${ST_PIL}</button>`:'');
+}
+function vStart(){
+  const stor=k=>`<button class="st-ruta" onclick="avdGa('${k}')">${icon(AVD[k].icon,'#7dd3fc',24)}<b>${AVD[k].namn}</b><small>${AVD[k].om}</small></button>`;
+  const liten=k=>`<button class="st-liten" onclick="avdGa('${k}')">${icon(AVD[k].icon,'currentColor',17)}<span>${AVD[k].namn}</span></button>`;
+  const stora=['sno','pist','plan','bem'].filter(farSe), sma=['admin','profil'].filter(farSe);
+  return `<div class="st" id="st">
+    <div class="st-kartbox"><div id="opsmap"></div>
+      <div class="st-topp" id="st_topp"><div class="st-huvud"><b>Snökoll</b>${liveHTML()}</div><div id="st_lage">${startLageHTML()}</div></div>
+    </div>
+    <div class="st-ark" id="st_ark"><div class="st-rutor${stora.length%2?' udda':''}">${stora.map(stor).join('')}</div><div class="st-sma">${sma.map(liten).join('')}</div></div>
   </div>`;
 }
 
@@ -5740,6 +6036,16 @@ function vPist(){
    (hjalp) för hela appen. Texterna står här och kommer aldrig från data.
    ============================================================ */
 const HJALP={
+  pistdel:{t:'Pistmaskin',p:[
+    '<b>Förarpanelen</b> och <b>Pist</b> är två utseenden på samma mätning. Ett pass som startas i den ena syns i den andra. Förarpanelen är ny och på prov. Pist är den beprövade vyn.',
+    '<b>Efter passet:</b> skriv in en spårning för hand, snötemperaturen, och läs in ett efterberäknat pass.',
+    '<b>Inställningar:</b> vilken vy telefonen öppnar appen i, och Mätprov.',
+    'Raden längst ner byter mellan dem. Meny uppe till vänster leder tillbaka till startmenyn.']},
+  snodjup:{t:'Snödjupet på kartan',p:[
+    'Den färgade linjen längs spåret är pistmaskinens senaste mätning, en färg per tio meter: mörkrött under 20 cm, rött 20–40, gult 40–70, grönt 70–100 (målet är 70) och blått över en meter.',
+    'Streckad linje är mätt för mer än ett dygn sedan. Där spåret bara är ljusblått är inget mätt.',
+    'Tryck på linjen för djupet och när det mättes. Ringen är pistmaskinen medan ett pass går.',
+    'Snödjupet ruta för ruta, en kvadratmeter i taget, finns under 3D.']},
   panel:{t:'Förarpanelen',p:[
     '<b>Kartan</b> visar snödjupet ruta för ruta, en kvadratmeter i taget: mörkrött under 20 cm, rött 20–40, gult 40–70, grönt 70–100 (målet är 70) och blått över en meter. Grått är mark där ingen snö är mätt. Nedtonade rutor är mätta för mer än ett dygn sedan.',
     '<b>Mätaren</b> visar djupet under maskinen just nu, och bara det pucken mäter med RTK-fix. Utan fix står det att inget djup mäts. Ramen runt skärmen lyser rött under 40 cm och blinkar under 20.',
@@ -6661,7 +6967,8 @@ function fpMeny(){
     ${k('fpSnotemp()','Snötemperatur')}${k('fpLampor()','Lamporna')}
     ${k('fpNatt()','Nattläge <small>'+(fp.natt?'på':'av')+'</small>',fp.natt)}${k('fpHelskarm()','Helskärm')}
     ${k("go('sno3d')",'Snödjupet i 3D')}${k("go('pist')",'Gamla Pist')}
-    ${k("go('overview')",'Till Snökoll')}${!real&&pist.gar?k('fpDemoTyst()','Prov: pucken '+(fp.demoTyst?'svarar':'tyst'),fp.demoTyst):''}
+    ${k("go('efter')",'Efter passet')}${k("go('pistinst')",'Inställningar')}
+    ${k("go('start')",'Till Snökoll')}${!real&&pist.gar?k('fpDemoTyst()','Prov: pucken '+(fp.demoTyst?'svarar':'tyst'),fp.demoTyst):''}
   </div>`);
 }
 function fpToast(t){
@@ -6726,7 +7033,6 @@ function fpStang(){
   hjalpStang(); fpLas(false);
 }
 function fpLas(pa){const de=document.documentElement; if(de&&de.classList)de.classList.toggle('fp-las',pa);}
-const fpGenvag=()=>`<button class="fp-genvag" onclick="go('panel')">${icon('track','#ecfeff',20)} Förarpanelen (prov)</button>`;
 function vPanel(){
   if(real&&!bar.rutor&&!bar.hamtar&&!bar.fel)barLadda();
   battStart();
@@ -6771,6 +7077,8 @@ function vPanel(){
    blinkade hela tiden annars. */
 function render(soft){
   softRender=!!soft;
+  // En okänd vy, eller en man inte får se, blir startmenyn (vyRatt).
+  current=vyRatt(current);
   buildNav();
   const m=document.getElementById('main');
   m.classList.toggle('soft',softRender);
@@ -6779,7 +7087,8 @@ function render(soft){
   else if(current==='water')m.innerHTML=real?vWaterR():vWater();
   else if(current==='dam')m.innerHTML=vDam();
   else if(current==='advisor')m.innerHTML=vAdvisor();
-  else if(current==='map')m.innerHTML=vMap();
+  else if(current==='start')m.innerHTML=vStart();
+  else if(current==='map'||current==='snodjup')m.innerHTML=vMap();
   else if(current==='cannons')m.innerHTML=vUnits('kanon');
   else if(current==='lances')m.innerHTML=vUnits('lans');
   else if(current==='alarms')m.innerHTML=vAlarms();
@@ -6787,20 +7096,26 @@ function render(soft){
   else if(current==='members')m.innerHTML=vMembers();
   else if(current==='rtk')m.innerHTML=vRtk();
   else if(current==='pist')m.innerHTML=vPist();
+  else if(current==='efter')m.innerHTML=vEfter();
+  else if(current==='pistinst')m.innerHTML=vPistInst();
+  else if(current==='anslag')m.innerHTML=vAnslag();
+  else if(current==='maskin')m.innerHTML=vMaskin();
+  else if(current==='bemanning')m.innerHTML=vBemanning();
+  else if(current==='profil')m.innerHTML=vProfil();
   else if(current==='sno3d')m.innerHTML=vSno3d();
   // Förarpanelen byggs en gång och fräschas sedan upp på plats: byggs den om försvinner kartan.
   else if(current==='panel'){if(document.getElementById('fp'))fpRita(); else m.innerHTML=vPanel();}
   // Grafer och karta som hör till en vy man lämnat ska bort, annars ligger de
   // kvar i minnet mot en canvas som inte längre finns.
   for(const k in charts){if(!document.getElementById(k)){charts[k].destroy();delete charts[k];}}
-  if(current!=='map'&&mapInst){try{mapInst.remove();}catch(e){} mapInst=null;}
+  if(!LKARTA(current)&&mapInst){try{mapInst.remove();}catch(e){} mapInst=null;}
   if(current!=='sno3d')sno3dStang();
   if(current!=='panel')fpStang();
   // Bara EN väntande ritning åt gången. setTimeout och inte
   // requestAnimationFrame: den senare körs inte alls när sidan inte syns
   // (dold flik, inbäddad panel), och då blev graferna aldrig ritade.
   clearTimeout(drawTimer);
-  drawTimer=setTimeout(()=>{drawCharts();if(current==='map')initMap();if(current==='sno3d')sno3dInit();if(current==='panel')fpInit();},0);
+  drawTimer=setTimeout(()=>{drawCharts();if(LKARTA(current))initMap();if(current==='sno3d')sno3dInit();if(current==='panel')fpInit();},0);
 }
 let drawTimer=0;
 /* Går något snett när en vy byggs (ett värde av oväntad sort i datan) ska det
@@ -6840,7 +7155,7 @@ setInterval(()=>{
   // Kartan ritas inte om; den skulle hoppa tillbaka till utgångsläget.
   const typing=document.activeElement&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
   if(!KARTVY(current)&&!typing) safeRender(true);
-  else{refreshLive(); if(current==='map')drawMapUnits();}
+  else{refreshLive(); if(LKARTA(current))drawMapUnits();}
 },5000);
 // Stämpeln ska åldras även om inga nya värden kommer — det är hela poängen.
 setInterval(refreshLive,15000);
@@ -6874,7 +7189,7 @@ function clearApp(){
   sno3dStang(); sno3d=Object.assign(sno3d,{yta:null,minne:null,hamtad:0,fel:'',msg:'',kamera:null});
   fpStang(); fp=fpTom();
   isAdmin=false;myKey='';members=null;memMsg='';memForm={email:'',name:'',role:'viewer'};
-  if(current==='members')current='overview';
+  if(avdAv(current)==='admin')current='start';
 }
 
 /* ---------- installerad app ---------- */
@@ -7048,6 +7363,14 @@ window.pistAdmin = (path, data) => {
 window.dammMe = () => {
   const u = fb && fb.auth.currentUser;
   return u ? { uid: u.uid, namn: String(u.displayName || u.email || '').slice(0, 80) } : null;
+};
+// Min profil: vem som är inloggad och hur. Visas bara för en själv och sparas inte.
+window.profilJag = () => {
+  const u = fb && fb.auth.currentUser;
+  if (!u) return null;
+  const p = (u.providerData && u.providerData[0] || {}).providerId || '';
+  return { namn: String(u.displayName || '').slice(0, 80), epost: String(u.email || '').slice(0, 120),
+    via: p === 'google.com' ? 'Google' : p === 'facebook.com' ? 'Facebook' : p === 'password' ? 'E-post och lösenord' : 'Okänt' };
 };
 /* Notiser (pushlarm). Telefonens adress hos Firebase Cloud Messaging sparas
    under /notis/<uid>/<telefon>, och molnfunktionen skickar till alla som

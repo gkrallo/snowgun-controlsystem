@@ -30,8 +30,9 @@ function element() {
 
 /* search: adressens frågedel, till exempel '?demo'.
    lagrat: det som ligger i telefonens localStorage när appen startar.
-   nu:     en funktion som ger klockan (ms). Utan den går den riktiga. */
-export function laddaApp({ search = '', lagrat = {}, nu = null } = {}) {
+   nu:     en funktion som ger klockan (ms). Utan den går den riktiga.
+   hash:   adressens ankare, till exempel '#larm' som en larmnotis öppnar. */
+export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '' } = {}) {
   const els = { app: element(), login: element(), main: element(), nav: element(), botnav: element(), flakes: element() };
   els.app.classList.add('hidden');
   const lager = new Map(Object.entries(lagrat));
@@ -44,7 +45,7 @@ export function laddaApp({ search = '', lagrat = {}, nu = null } = {}) {
   const ctx = {
     console: { log() { }, warn() { }, info() { }, error: (...a) => fel.push(a.map(x => x && x.stack || String(x)).join(' ')) },
     Date: Klocka,
-    location: { search, hash: '', protocol: 'http:', hostname: 'localhost', reload() { } },
+    location: { search, hash, protocol: 'http:', hostname: 'localhost', reload() { } },
     navigator: { userAgent: 'prov' },
     localStorage: {
       getItem: k => lager.has(k) ? lager.get(k) : null,
