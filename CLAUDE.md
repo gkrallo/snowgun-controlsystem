@@ -663,7 +663,9 @@ de gamla exempelsiffrorna.
   (förslag 3, när ska vi schakta, pista och spåra, efter SLF:s handbok),
   `pist-panel.html` (förslag 6, 8 december: förarvyn som en enda skärm,
   med snödjupet per kvadratmeter på kartan; tänkt att byggas in som vyn
-  Pist), och startsidan `forslag.html`. Förslag 5 (spårkartan för gästerna) har
+  Pist), `kanon-plan.html` (förslag 7, 8 december: var fläktarna ska stå
+  och sikta vid svackorna i snödjupet, med högen vid brunn 5 som mall för
+  hur snön landar), och startsidan `forslag.html`. Förslag 5 (spårkartan för gästerna) har
   blivit den publika sidan i `publik/` och ligger inte kvar här. **Ligger inte under `app/` och läggs aldrig på
   snow.pettersson.app** (Kristian, 28 november): bara på förhandslänken, med
   `firebase hosting:channel:deploy forslag --expires 30d --config

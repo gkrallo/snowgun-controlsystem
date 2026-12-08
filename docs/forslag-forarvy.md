@@ -366,6 +366,95 @@ bladet snön och svackan fylls.
 - Ska profilen vara kvar, eller räcker kartan och mätaren?
 - Telefon eller platta i hytten, stående eller liggande?
 
+## Förslag 7, kanonplaneringen (8 december)
+
+`forslag/kanon-plan.html`. Kristian, 8 december: snart drar vi igång
+snökanonerna igen, och då vore det bra att få förslag på hur kanonerna ska
+placeras vid de kritiska punkterna, och att kunna orientera sig på plats.
+Högen vid brunn 5, där kanon 8 stod siktad mot brunn 4, ger ett bra mått på
+hur snön sprids från en fläktkanon.
+
+Sidan visar svackorna i snödjupet och ett förslag per svacka: vilken brunn,
+vilken kompassriktning, hur mycket vatten och när det är klart i natt.
+Trycker man på ett förslag vrids kartan så att siktet pekar uppåt, med
+högens kant, avstånden 10, 30 och 53 m, och en streckad hög där vinden
+lägger den om man inte vrider kanonen. Ligger en annan brunn i linje med
+siktet (inom 7°) står det "sikta mot den", annars "använd kompassen".
+"Med högarna" visar djupet som det blir efter alla förslagen.
+
+**Mallen är högen vid brunn 5**, uppmätt med pucken 27 november (se
+`docs/kolumnmappning.md`): 133 m³ vatten blev 189 m³ snö på 444 m², från 10
+till 53 m från brunnen, djupast cirka 1,3 m 25–30 m bort, med mitten 29,6 m
+bort. Längs kastet används högen som den låg, per m³ vatten. Tvärs över var
+den avskuren av skogen, så där används en klocka med samma största djup
+(2,6 m åt varje håll räcker till två tredjedelar av snön). Det blåste
+0,9–2,7 m/s medan högen gjordes (Open-Meteos arkiv), så den räknas som
+gjord i stilla väder. Snön på spåret blir 1,42 m³ per m³ vatten, det som
+mättes. Snökoll räknar 1,5 (`SNO_FAKTOR`), som tar med skogskanten. Vid
+inkopplingen ska det vara samma tal.
+
+Så räknas förslagen:
+- **Svackorna** är där medeldjupet över spårets bredd, två meter i taget,
+  är under 40 cm (eller 70, knappen "Fyll till"). Glapp på högst fyra meter
+  räknas in, och en svacka är minst sex meter. Längre än 90 m delas den.
+  Behovet är snön som saknas upp till målet i de mätta rutorna; omätt
+  räknas inte.
+- **Riktningen.** Varje brunn inom 60 m provas, var femte grad. Snö till
+  nytta är allt som landar i svackan, nio tiondelar av det som landar på
+  spåret inom 25 m från den och mindre ut till 50 m (samma tal som tipset i
+  förslag 6, ur Kristians tumregel för bladet), och inget utanför spåret.
+  Riktningen väljs efter snön i svackan: det bladet måste skjuta in räknas
+  bara till hälften i valet, eftersom det kostar ett pass med maskinen.
+  Utan det vann en riktning som lade allt bredvid svackan vid brunn 18.
+  Kommer mindre än en tredjedel till nytta föreslås brunnen inte. En brunn
+  där en fläkt redan står går före om den är nästan lika bra (15 %).
+- **Ordningen.** Svackorna tas efter hur mycket snö de saknar, en brunn
+  per förslag, och högst så många förslag som det finns fläktar (sex). Den
+  som inte får någon står kvar längst ner med skälet.
+- **Fläkten** är den som står vid brunnen, annars den närmaste längs spåret
+  som inte behövs vid en egen brunn.
+- **Vattnet** räcker till behovet med den snö som kommer till nytta,
+  avrundat uppåt till jämna 5 m³. Tiden räknas från kl 21 med nattens
+  flöde. Pumparna räknas mot 69 m³/h, och går summan över står det "kör
+  en färre".
+- **Vinden** flyttar högen som i Snöprognos: tvärvinden × (5/1,2) × 0,6.
+  Kanonen vrids lika mycket mot vinden. Från 5 m/s står det "sänk
+  kastbanan".
+
+Påhittat: snödjupet (samma som i förslag 6), natten (en kall och en mild,
+våttemperatur per timme 21–08), var fläktarna står i dag, vinden, och
+flödet per fläkt. Flödet är en gissning ur kanon 8:s uppmätta 5,1, 6,5 och
+8,3 m³/h: 5 m³/h vid −2,5, 1,2 till per grad kallare, högst 12. Riktigt:
+spåret, brunnarna, högen vid brunn 5 och flygbilden.
+
+Inte med än:
+- **Lansarna.** Ingen lanshög är mätt.
+- **Kastlängden per kanon.** Högen ligger alltid 10–53 m bort. En svacka
+  tätt intill en brunn går därför inte att träffa; då står det i förslaget
+  att snön inte når in, och att ett kortare kast kan vara bättre.
+- **Fler högar.** En hög, en kanon och en mätning. En andra mätning (av
+  samma hög, eller av en annan kanon) gör mallen säkrare.
+- **Lutningen** i terrängen, och var snön blåser när det är blåsigt på
+  riktigt.
+
+Provat i en osynlig Chrome i 320, 360, 375, 390 och 412 punkters bredd,
+liggande (844 × 390) och på datorn: inget sticker ut, och konsolen är tom.
+Inte provat i en riktig telefon.
+
+**Inkopplingen** (inte gjord): djupet ur `pist/yta` minus barmarken,
+hämtat en gång när vyn öppnas, aldrig med en lyssnare; fläktarnas brunnar
+ur `/live` (brunnen, "Shelter"); natten och vinden ur Körfönstret
+(Open-Meteo, samma som Snöprognos); flödet ur kanonernas uppmätta flöde.
+Det blir alltid förslag. Människan ställer in kanonerna, och sidan kan
+inte styra något.
+
+Öppna frågor:
+- 40 eller 70 cm som mål i början av säsongen?
+- Är hälften rätt för snö som bladet måste skjuta in, eller ska den räknas
+  lägre?
+- Stämmer 30 m till högens mitt för alla fläktar?
+- Ska lansarna med, och var finns en lanshög att mäta?
+
 ## Dela förslagen med förarna
 
 `forslag/forslag.html` är startsidan, med en knapp per förslag. Förslagen
