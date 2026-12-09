@@ -1464,3 +1464,170 @@ test('roller: dagens medlemmar, bryggan och maskinen märker ingenting', async (
   await far(satt('publikt/maskin/pb100', MASKIN, stalle()), 'maskinen skriver sitt ställe för gästerna');
   await far(las('pist/yta', MASKIN), 'maskinen läser rutnätet');
 });
+
+/* Appens egna skrivningar för rollerna (9 december). Proven ovan skickar
+   handskrivna poster; här byggs de av appen själv (app/index.html, laddad som
+   i test/app.test.mjs) och skickas mot de riktiga reglerna. Ändras ett fält
+   i appen eller i reglerna utan att det andra följer med fälls provet. */
+test('roller: det appen själv skriver (ansökan, godkännande, roll, nummer, notisval, borttagning) godtas av reglerna', async () => {
+  const { laddaApp, appHtml } = await import('./app-ram.mjs');
+  const kopia = x => JSON.parse(JSON.stringify(x));
+  // Appen som ett inloggat konto: mem = raden i /members, rad = raden i /atkomst.
+  const somKonto = ({ uid, namn, epost, via, mem = null, rad = null, ans = null, key = '' }) => {
+    const app = laddaApp(), skrivet = [], notis = [];
+    app.ctx.ansokanWrite = d => { skrivet.push(kopia(d)); return Promise.resolve(); };
+    app.ctx.kontaktWrite = d => { skrivet.push(kopia(d)); return Promise.resolve(); };
+    app.ctx.atkomstWrite = p => { skrivet.push(kopia(p)); return Promise.resolve(); };
+    app.ctx.dammMe = () => ({ uid, namn });
+    app.ctx.dammWrite = (lista, id, data) => { skrivet.push(kopia(data)); return Promise.resolve(); };
+    Object.assign(app.ctx, { Notification: { permission: 'granted' }, PushManager: function () { }, notisNyckel: 'prov' });
+    app.ctx.navigator.serviceWorker = { addEventListener() { } };
+    app.ctx.notisGor = (vad, val) => { notis.push([vad, val === undefined ? undefined : kopia(val)]); return Promise.resolve(); };
+    app.kor('atkomstBorja')({ uid, namn, epost, via });
+    app.kor('atkomstVia')(via);
+    app.kor('atkomstIn')('mem', mem, key); app.kor('atkomstIn')('rad', rad); app.kor('atkomstIn')('ans', ans);
+    return Object.assign(app, { skrivet, notis, sist: () => skrivet.at(-1) });
+  };
+  const admin = () => somKonto({ uid: 'uid-admin', namn: 'Admin', epost: 'admin@example.com', via: 'google.com', mem: { role: 'admin', name: 'Admin' }, key: 'admin@example,com' });
+
+  // 1. Ansökan, med Google (kontot har en adress) och med Facebook (utan adress).
+  const sokG = somKonto({ uid: 'uid-sokg', namn: 'Prov Sökande', epost: 'sok.g@example.com', via: 'google.com' });
+  assert.equal(sokG.kor('grind.lage'), 'sok');
+  sokG.kor("atk.form.text='Hjälper gärna till när det ska spåras.'");
+  await sokG.kor('ansokSkicka()');
+  const ansG = sokG.sist();
+  assert.deepEqual(Object.keys(ansG).sort(), ['epost', 'namn', 'text', 'ts', 'via', 'vill']);
+  await nekas(satt('ansokan/uid-sokg', null, ansG), 'ansökan utan inloggning');
+  await nekas(satt('ansokan/uid-sokg', SOK_F, ansG), 'ansökan från ett annat konto');
+  await nekas(satt('ansokan/uid-sokf', SOK_F, ansG), 'Googles ansökan skickad med en Facebook-inloggning (via stämmer inte)');
+  await far(satt('ansokan/uid-sokg', SOK_G, ansG), 'ansökan som appen skrev den, med Google');
+  const sokF = somKonto({ uid: 'uid-sokf', namn: 'Prov Facebook', epost: '', via: 'facebook.com' });
+  sokF.kor("sokVill('medlem')");
+  await sokF.kor('ansokSkicka()');
+  assert.deepEqual(Object.keys(sokF.sist()).sort(), ['namn', 'ts', 'via', 'vill']);
+  await far(satt('ansokan/uid-sokf', SOK_F, sokF.sist()), 'ansökan som appen skrev den, med Facebook utan adress');
+  const sparad = (await las('ansokan', 'owner')).val;
+  assert.ok(Math.abs(sparad['uid-sokg'].ts - Date.now()) < 60000, 'serverns klocka står i ansökan');
+  await nekas(las('live', SOK_G), 'den som bara sökt läser driften');
+
+  // 2. Administratören godkänner: raden och ansökan i en skrivning, som appen bygger den.
+  const adm = admin();
+  adm.kor('applyAdm')('ans', sparad);
+  adm.visa('ansok');
+  await adm.kor("ansGodkann('uid-sokg','volontar')");
+  const godkann = adm.sist();
+  assert.deepEqual(Object.keys(godkann).sort(), ['ansokan/uid-sokg', 'atkomst/uid-sokg']);
+  await nekas(andra('', SOK_G, godkann), 'den sökande godkänner sig själv med appens skrivning');
+  await nekas(andra('', MEDLEM, godkann), 'en vanlig medlem godkänner');
+  await nekas(andra('', ANNAN, godkann), 'någon utan åtkomst godkänner');
+  await far(andra('', ADMIN, godkann), 'godkännandet som appen skrev det');
+  const rad = (await las('atkomst/uid-sokg', 'owner')).val;
+  assert.deepEqual([rad.roll, rad.namn, rad.via, rad.av, Object.keys(rad).sort()], ['volontar', 'Prov Sökande', 'google.com', 'uid-admin', ['av', 'namn', 'roll', 'sedan', 'via']]);
+  assert.equal((await las('ansokan/uid-sokg', 'owner')).val, null, 'ansökan försvann i samma skrivning');
+  await far(las('live', SOK_G), 'den godkända läser driften');
+  // Avslå: bara ansökan tas bort.
+  await adm.kor("ansAvsla('uid-sokf')"); await adm.kor("ansAvsla('uid-sokf')");
+  assert.deepEqual(adm.sist(), { 'ansokan/uid-sokf': null });
+  await nekas(andra('', MEDLEM, adm.sist()), 'en vanlig medlem avslår');
+  await far(andra('', ADMIN, adm.sist()), 'avslaget som appen skrev det');
+  assert.equal((await las('ansokan', 'owner')).val, null);
+  await nekas(las('live', SOK_F), 'den avslagna läser driften');
+
+  // 3. Volontären (nyss godkänd): numret och notisvalen, som appen skriver dem.
+  const vol = somKonto({ uid: 'uid-sokg', namn: 'Prov Sökande', epost: 'sok.g@example.com', via: 'google.com', rad });
+  assert.equal(vol.kor('roll'), 'volontar');
+  vol.visa('profil');
+  vol.kor("telForm.tel='070-174 06 05'");
+  await vol.kor('telSpara()');
+  await nekas(satt('kontakt/uid-sokg', SOK_F, vol.sist()), 'numret från ett annat konto');
+  await far(satt('kontakt/uid-sokg', SOK_G, vol.sist()), 'numret som appen skrev det');
+  assert.equal((await las('kontakt/uid-sokg', SOK_G)).val.tel, '070-174 06 05');
+  await far(las('kontakt/uid-sokg', ADMIN), 'administratören läser numret');
+  await nekas(las('kontakt/uid-sokg', MEDLEM), 'en annan medlem läser numret');
+  // Telefonens adress sparas med update (PATCH), utan något val: precis fälten inloggningsskriptet skriver.
+  const falt = /update\(notisRef\(\), Object\.assign\(\{ (token), (ts): Date\.now\(\), (namn): [^}]*?, (ua): /.exec(appHtml).slice(1);
+  assert.deepEqual(falt, ['token', 'ts', 'namn', 'ua']);
+  const telefonen = { token: 'x'.repeat(40), ts: Date.now(), namn: 'Prov Sökande', ua: 'prov' };
+  await nekas(andra('notis/uid-sokg/' + TEL, SOK_G, { larm: true }), 'ett val utan att telefonen är anmäld');
+  await far(andra('notis/uid-sokg/' + TEL, SOK_G, telefonen), 'telefonens adress, utan val');
+  assert.equal((await las('notis/uid-sokg/' + TEL, SOK_G)).val.larm, undefined, 'inget förval skrivs: molnfunktionen avgör efter rollen');
+  // Valen, som reglagen i Min profil skickar dem.
+  vol.kor('applyNotis')(true, telefonen);
+  await vol.kor("notisVal('larm',true)"); await vol.kor("notisVal('bem',true)"); await vol.kor("notisVal('larm',false)");
+  assert.deepEqual(vol.notis, [['val', { larm: true }], ['val', { bem: true }], ['val', { larm: false }]]);
+  for (const [, val] of vol.notis) await far(andra('notis/uid-sokg/' + TEL, SOK_G, val), 'valet ' + JSON.stringify(val));
+  const efter = (await las('notis/uid-sokg/' + TEL, SOK_G)).val;
+  assert.deepEqual([efter.larm, efter.bem, efter.token], [false, true, telefonen.token], 'valen står kvar bredvid adressen');
+  // Adressen förnyas (samma PATCH igen): valen står kvar.
+  await far(andra('notis/uid-sokg/' + TEL, SOK_G, Object.assign({}, telefonen, { ts: Date.now() })), 'adressen förnyas');
+  assert.deepEqual([(await las('notis/uid-sokg/' + TEL, SOK_G)).val.larm, (await las('notis/uid-sokg/' + TEL, SOK_G)).val.bem], [false, true]);
+  await nekas(andra('notis/uid-sokg/' + TEL, SOK_G, { larm: 'ja' }), 'ett val som inte är ja eller nej');
+
+  // 4. Volontären skriver ingenting i driften: en mätning byggd av appen åt en medlem nekas för volontären.
+  const medlem = somKonto({ uid: 'uid-medlem', namn: 'Medlem Ett', epost: 'medlem.ett@example.com', via: 'google.com', mem: { role: 'viewer', name: 'Medlem Ett' }, key: 'medlem,ett@example,com' });
+  medlem.visa('dam');
+  medlem.kor("calForm.cm='120'");
+  await medlem.kor('damCalib()');
+  const matning = medlem.sist();
+  assert.equal(matning && matning.cm, 120, medlem.kor('calForm.msg'));
+  await far(satt('damm/kalib/k1', MEDLEM, matning), 'medlemmens mätning som appen skrev den');
+  await nekas(satt('damm/kalib/k2', SOK_G, Object.assign({}, matning, { uid: 'uid-sokg' })), 'samma mätning från volontären');
+  await nekas(satt('damm/kalib/k1', SOK_G, Object.assign({}, matning, { cm: 10 })), 'volontären ändrar medlemmens mätning');
+  await nekas(tabort('damm/kalib/k1', SOK_G), 'volontären tar bort medlemmens mätning');
+  await far(satt('larmlage/aktiva/enhet-SGC400-3', 'owner', ettLarm()), 'så in ett larm');
+  await nekas(satt('larmlage/aktiva/enhet-SGC400-3/kvitt', SOK_G, { uid: 'uid-sokg', namn: 'Prov Sökande', ts: Date.now() }), 'volontären kvitterar ett larm');
+  // Appen själv försöker inte ens: skrivvägen säger nej för volontären.
+  vol.visa('dam');
+  vol.kor("calForm.cm='120'");
+  const fore = vol.skrivet.length;
+  await vol.kor('damCalib()');
+  assert.equal(vol.skrivet.length, fore);
+  // Volontären kan inte ändra sin egen roll eller godkänna någon med appens skrivningar.
+  adm.kor('applyAdm')('atk', { 'uid-sokg': rad });
+  adm.visa('atkomst');
+  await adm.kor("atkRoll('uid-sokg','medlem')"); await adm.kor("atkRoll('uid-sokg','medlem')");
+  const byt = adm.sist();
+  assert.deepEqual(byt, { 'atkomst/uid-sokg/roll': 'medlem' });
+  await nekas(andra('', SOK_G, byt), 'volontären gör sig själv till medlem');
+  await nekas(andra('', MEDLEM, byt), 'en vanlig medlem byter någons roll');
+
+  // 5. Administratören byter roll.
+  await far(andra('', ADMIN, byt), 'rollbytet som appen skrev det');
+  assert.equal((await las('atkomst/uid-sokg/roll', 'owner')).val, 'medlem');
+  await far(satt('damm/kalib/k2', SOK_G, Object.assign({}, matning, { uid: 'uid-sokg' })), 'som medlem får hen föra in mätningen');
+  await nekas(las('members', SOK_G), 'men blir aldrig administratör');
+
+  // 6. Ta bort mina uppgifter: de fyra grenarna i en skrivning, som inloggningsskriptet bygger den.
+  const grenar = JSON.parse(/for \(const gren of (\[[^\]]+\])\) bort\[gren \+ '\/' \+ u\.uid\] = null;/.exec(appHtml)[1].replace(/'/g, '"'));
+  assert.deepEqual(grenar, ['notis', 'kontakt', 'ansokan', 'atkomst']);
+  const bort = uid => Object.fromEntries(grenar.map(g => [g + '/' + uid, null]));
+  await nekas(andra('', MEDLEM, bort('uid-sokg')), 'någon annan tar bort ens uppgifter');
+  await far(andra('', SOK_G, bort('uid-sokg')), 'borttagningen som appen skrev den');
+  for (const g of grenar) assert.equal((await las(g + '/uid-sokg', 'owner')).val, null, g + ' är borta');
+  await nekas(las('live', SOK_G), 'efter borttagningen läser kontot ingenting');
+  // Den som bara har en ansökan (aldrig insläppt) kan göra samma sak från väntesidan.
+  await far(satt('ansokan/uid-sokf', SOK_F, sokF.sist()), 'en ny ansökan');
+  await far(andra('', SOK_F, bort('uid-sokf')), 'borttagningen från väntesidan');
+  assert.equal((await las('ansokan', 'owner')).val, null);
+  // En medlem i medlemslistan: uppgifterna tas bort, men raden i /members står kvar tills en administratör tar bort den.
+  await far(satt('kontakt/uid-medlem', MEDLEM, { tel: '070-174 06 06', ts: SV }), 'medlemmen sparar sitt nummer');
+  await far(andra('notis/uid-medlem/' + TEL, MEDLEM, telefonen), 'och anmäler sin telefon');
+  await far(andra('', MEDLEM, bort('uid-medlem')), 'medlemmens borttagning');
+  assert.deepEqual([(await las('kontakt/uid-medlem', 'owner')).val, (await las('notis/uid-medlem', 'owner')).val], [null, null]);
+  assert.equal((await las('members/medlem,ett@example,com/role', 'owner')).val, 'viewer', 'raden i medlemslistan rörs inte');
+  await nekas(tabort('members/medlem,ett@example,com', MEDLEM), 'medlemmen tar inte bort sin egen rad');
+
+  // 7. Administratören tar bort någon: åtkomsten och numret i samma skrivning.
+  await saAtkomst();
+  await far(satt('kontakt/uid-volg', VOL_G, { tel: '070-174 06 07', ts: SV }), 'volontären sparar sitt nummer');
+  adm.kor('applyAdm')('atk', (await las('atkomst', 'owner')).val);
+  adm.kor('applyAdm')('kon', (await las('kontakt', ADMIN)).val);
+  await adm.kor("atkBort('uid-volg')"); await adm.kor("atkBort('uid-volg')");
+  assert.deepEqual(adm.sist(), { 'atkomst/uid-volg': null, 'kontakt/uid-volg': null });
+  await nekas(andra('', MED_G, adm.sist()), 'en medlem via /atkomst tar bort en volontär');
+  await far(andra('', ADMIN, adm.sist()), 'borttagningen som appen skrev den');
+  assert.deepEqual([(await las('atkomst/uid-volg', 'owner')).val, (await las('kontakt/uid-volg', 'owner')).val], [null, null]);
+  await nekas(las('live', VOL_G), 'den borttagna läser driften');
+  // Inget annat än det appen visar kan skrivas den vägen: adresserna är bara de tre grenarna.
+  for (const p of [godkann, byt, adm.sist()]) for (const k of Object.keys(p)) assert.match(k, /^(atkomst\/[A-Za-z0-9_-]{1,128}(\/roll)?|ansokan\/[A-Za-z0-9_-]{1,128}|kontakt\/[A-Za-z0-9_-]{1,128})$/);
+});
