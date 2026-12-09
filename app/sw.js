@@ -3,7 +3,7 @@
    att visa driftdata utan nät. Mätvärdena kommer alltid direkt från Firebase
    och sparas aldrig här: gammal data får inte kunna se ny ut. */
 
-const VERSION = "snokoll-v7";
+const VERSION = "snokoll-v8";
 const SHELL = [
   "./",
   "./index.html",
@@ -123,6 +123,8 @@ self.addEventListener("push", e => {
   let d = {};
   try { const j = e.data ? e.data.json() : {}; d = j.data || j || {}; } catch (x) { d = { text: e.data ? e.data.text() : "" }; }
   const tyst = d.tyst === "1";
+  // En notis om en ansökan (functions/ansokan.js) leder till Admin, alla andra till larmen.
+  const admin = d.vy === "admin";
   e.waitUntil(self.registration.showNotification(d.titel || "Snökoll", {
     body: d.text || "",
     tag: d.tag || "snokoll",
@@ -134,22 +136,26 @@ self.addEventListener("push", e => {
     icon: "./kanon-192.png",
     badge: "./kanon-192.png",
     // Alltid appens egen adress, inte den molnet skickar: appen nås både på
-    // snow.pettersson.app och snoprognos.firebaseapp.com.
-    data: { url: "./#larm" }
+    // snow.pettersson.app och snoprognos.firebaseapp.com. Bara två ställen
+    // finns att välja på, och vilket avgörs av "vy".
+    data: { vy: admin ? "admin" : "larm", url: admin ? "./#admin" : "./#larm" }
   }));
 });
 
 // Trycket på notisen: till en öppen Snökoll om det finns en, annars öppnas
-// appen på larmsidan. Bara Snökoll själv räknas: förut togs första fönstret
-// på samma adress, också en förslagssida, och där visas inget larm.
+// appen på larmsidan (eller på Admin, för en notis om en ansökan). Bara
+// Snökoll själv räknas: förut togs första fönstret på samma adress, också
+// en förslagssida, och där visas inget larm. Adressen väljs här ur "vy",
+// aldrig ur något notisen själv bär med sig.
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || "./#larm";
+  const admin = !!e.notification.data && e.notification.data.vy === "admin";
+  const url = admin ? "./#admin" : "./#larm";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
     for (const c of list) {
       const u = new URL(c.url);
       if (u.origin === location.origin && sparasSom(u.pathname) === "./index.html" && "focus" in c) {
-        c.postMessage({ vy: "alarms" });
+        c.postMessage({ vy: admin ? "admin" : "alarms" });
         return c.focus();
       }
     }

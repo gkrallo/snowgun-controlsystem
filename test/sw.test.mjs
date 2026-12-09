@@ -112,6 +112,43 @@ test('sw: ett tryck på en larmnotis går till Snökoll, inte till en annan sida
   assert.deepEqual(r.oppnat, ['./#larm']);
 });
 
+
+// Notisen om en ansökan (functions/ansokan.js) bär vy = "admin". Den ska leda
+// till Admin → Ansökningar; alla andra notiser leder till larmen som förut.
+test('sw: en notis om en ansökan leder till Admin, alla andra till larmen', async () => {
+  const visa = async data => {
+    const sw = laddaSw(), visat = [];
+    sw.ctx.self.registration.showNotification = (titel, o) => { visat.push(o); return Promise.resolve(); };
+    let klart; sw.lyssnare.push({ data: { json: () => ({ data }) }, waitUntil: p => { klart = p; } });
+    await klart;
+    return JSON.parse(JSON.stringify(visat[0].data));
+  };
+  assert.deepEqual(await visa({ titel: 'Exempel Ett söker behörighet', tag: 'ansokan', vy: 'admin' }), { vy: 'admin', url: './#admin' });
+  assert.deepEqual(await visa({ titel: 'Kanon 5 står i fel', tag: 'k5', vy: 'larm' }), { vy: 'larm', url: './#larm' });
+  // Utan vy (en äldre funktion), eller med något annat: larmen. Adressen molnet skickar används aldrig.
+  assert.deepEqual(await visa({ titel: 'Kanon 5 står i fel', url: 'https://exempel.se/' }), { vy: 'larm', url: './#larm' });
+  assert.deepEqual(await visa({ titel: 'x', vy: 'https://exempel.se/', url: 'https://exempel.se/' }), { vy: 'larm', url: './#larm' });
+
+  const klick = async (data, fonster) => {
+    const sw = laddaSw(), bud = [];
+    sw.ctx.fonster = fonster.map(url => ({ url, focus: () => Promise.resolve(), postMessage: m => bud.push(m) }));
+    let klart; sw.lyssnare.notificationclick({ notification: { close() { }, data }, waitUntil: p => { klart = p; } });
+    await klart;
+    return { bud: JSON.parse(JSON.stringify(bud)), oppnat: sw.oppnat };
+  };
+  // Appen stängd: den öppnas på #admin. Appen öppen: den får veta vilken vy.
+  assert.deepEqual(await klick({ vy: 'admin', url: './#admin' }, []), { bud: [], oppnat: ['./#admin'] });
+  assert.deepEqual(await klick({ vy: 'admin', url: './#admin' }, [BAS + '/']), { bud: [{ vy: 'admin' }], oppnat: [] });
+  assert.deepEqual(await klick({ vy: 'larm', url: './#larm' }, [BAS + '/']), { bud: [{ vy: 'alarms' }], oppnat: [] });
+  // Adressen väljs ur vy, aldrig ur det notisen bär med sig.
+  assert.deepEqual(await klick({ vy: 'admin', url: 'https://exempel.se/' }, []), { bud: [], oppnat: ['./#admin'] });
+  assert.deepEqual(await klick({ url: 'https://exempel.se/' }, []), { bud: [], oppnat: ['./#larm'] });
+  assert.deepEqual(await klick(undefined, []), { bud: [], oppnat: ['./#larm'] });
+  // En ny utgåva av service workern: versionen är höjd, så att telefonerna byter.
+  assert.match(las('app/sw.js'), /const VERSION = "snokoll-v8";/);
+  // Appen tar emot budet: Admin för en administratör (go gör om det till startmenyn för andra).
+  assert.match(las('app/index.html'), /if\(vy==='alarms'\)go\('alarms'\); else if\(vy==='admin'\)go\('ansok'\);/);
+});
 test('sw: barmarken hämtas från nätet först, och den sparade kopian används bara utan nät', async () => {
   const sw = laddaSw();
   const hamta = async () => {
