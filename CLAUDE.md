@@ -389,10 +389,19 @@ kodgranskningen" nedan.
   när pucken varit tyst i tio sekunder under ett pass: den ligger bara i
   `fp.tel`, läses bara av `fpLage` och får aldrig skrivas till `puck.gga`
   eller skickas. `puckTappad` letar vidare var 20:e sekund under ett pass
-  (också i gamla Pist). Markera finns inte i panelen. Uppspelning av .pos
-  i `?demo` är inte byggd. Provat med låtsaspuck och i telefonbredderna;
-  inte med riktig puck, RTK-fix eller i maskinen. Se
-  `docs/forslag-forarvy.md`, "Byggd som provvy i Snökoll".
+  (också i gamla Pist). **Zoomknapparna räknas i brunnar** (Kristian,
+  9 december: "1 prick ska ge motsvarande en brunn, 3 prickar tre
+  brunnar"): "1" visar en brunn fram och "3" tre, räknat ur medianen av
+  stegen mellan brunnarna längs varvet (`fpBrunnSteg`, 73 m, och
+  `fpFram`), aldrig fasta meter. Medianen, eftersom spåret har långa
+  sträckor utan brunnar. Utan läge visar kartan hela spåret vilket läge
+  man än valt: då lyser "Hela" (`fpNivaVisad`), valet är inringat och ett
+  tryck säger varför. En knapp får aldrig lysa som vald när kartan visar
+  något annat. Utlagt 9 december 08:27, kontrollerat utifrån; Kristian
+  provade i `?demo` på telefonen samma förmiddag. Markera finns inte i
+  panelen. Uppspelning av .pos i `?demo` är inte byggd. Provat med
+  låtsaspuck och i telefonbredderna; inte med riktig puck, RTK-fix eller i
+  maskinen. Se `docs/forslag-forarvy.md`, "Byggd som provvy i Snökoll".
 - **Startmenyn och avdelningarna.** I telefonen öppnas appen i
   startmenyn (vyn `start`): kartan, raden "Läget nu", larmen, och rutorna
   Snösystem, Pistmaskin, Snöplanering, Bemanning, Admin och Min profil.
@@ -775,6 +784,27 @@ Prova lokalt på `http://localhost:8000` (porten står i API-nyckelns lista).
 Ingen kan logga in åt användaren i förhandsvisningen; vyerna provas genom
 att mata in data med `applyLive(...)` i konsolen. `?demo` i adressen visar
 de gamla exempelsiffrorna.
+
+**Kristian provar i `?demo` på telefonen** när puck eller GPS saknas
+(9 december): `https://snow.pettersson.app/?demo` i Chrome, inloggad som
+vanligt. Den installerade appen startar alltid utan `?demo`. I
+förarpanelen startar ett tryck på ett uppdrag en låtsaspuck, som efter
+några sekunder har RTK-fix och rullar längs spåret; ingenting sparas eller
+skickas. Ge honom den vägen när något nytt i Pist eller panelen ska
+provas utan maskinen. Det säger inget om den riktiga pucken.
+
+**Utläggningen tar filerna ur mappen på datorn, inte från GitHub.**
+Ordningen mellan `git push` och `firebase deploy` spelar därför ingen
+roll, men mappen (`C:\src\snowgun-controlsystem`) måste stå på rätt
+incheckning och terminalen i rätt mapp. Kristians terminal har stått i en
+annan mapp, och 9 december klistrade han in utläggningen före pusharna;
+det gick rätt eftersom `main` redan var framflyttad. Kontrollera efteråt
+utifrån att den utlagda filen är samma som i repot
+(`sha256sum < app/index.html` mot `curl` på
+`https://snoprognos.firebaseapp.com/index.html`; raden "Hosting URL" i
+terminalen kan vara från en äldre körning). Ge kommandona ett i taget,
+med mappen utskriven (`git -C C:\src\snowgun-controlsystem push origin
+main`).
 
 ## Filer
 

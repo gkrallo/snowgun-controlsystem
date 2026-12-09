@@ -108,6 +108,11 @@ Panelen ligger under Pistmaskin i startmenyn (9 december; "Förarpanel
 De stora knapparna överst på Översikt och i gamla Pist, som fanns under
 det första provet, är borta.
 
+Zoomknapparna räknas sedan 9 december i brunnar ("1" en brunn fram, "3"
+tre), inte i fasta meter, och utan läge lyser "Hela" med valet inringat.
+Utlagt 08:27 och provat av Kristian i `?demo`. Se
+`docs/forslag-forarvy.md`, "Zoomknapparna räknas i brunnar".
+
 ### Utan basen fungerar det mesta ändå
 
 Pucken ger ett läge på några decimeter i sidled utan korrektioner

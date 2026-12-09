@@ -739,5 +739,10 @@ nummer och ett datum att hänvisa till.
 ## Prova senare, på riktigt
 
 - Maskinens lutning och antennhöjden, mot bar mark intill snön.
+- Zoomknapparna i den byggda panelen med den riktiga pucken: att "1" visar
+  ungefär fram till nästa brunn och "3" tre gånger så långt, och hur "1"
+  känns på de långa sträckorna utan brunnar.
+- Bakåt på en iPhone: svepet från kanten, pilen bredvid Meny och den runda
+  knappen under klockan i panelen.
 - Plattan i mörker: ljusstyrka, nattläget, och om knapparna går att träffa
   med handskar när maskinen skakar.
