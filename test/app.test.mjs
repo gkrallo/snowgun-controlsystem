@@ -5186,3 +5186,78 @@ test('bakåt: efter en omladdning har posten kvar sitt djup, och ett arks post t
     assert.equal(medBakat({ historik: s }, false).kor('bak.sk'), 0, JSON.stringify(s));
   }
 });
+
+/* ---------- förarpanelens zoomknappar: en brunn och tre brunnar ---------- */
+const zoomKnappar = html => [...html.matchAll(/<button class="(\w*)" onclick="fpNiva\('(\w+)'\)" aria-label="([^"]*)"/g)].map(m => [m[1], m[2], m[3]]);
+
+test('panel: "1" visar en brunn fram och "3" tre, räknat ur brunnarnas avstånd', async () => {
+  const app = medPanel();
+  app.visa('panel'); await vanta();
+  // Steget mellan två brunnar är medianen av stegen längs varvet, inte ett fast tal.
+  const L = app.kor('fpL()'), s = [...app.kor('WELLS.filter(w=>!w.spare).map(w=>sparNarmast(w.lat,w.lon).s)')].sort((a, b) => a - b);
+  assert.ok(s.length >= 15, 'brunnarna finns: ' + s.length);
+  const steg = s.map((v, i) => i + 1 < s.length ? s[i + 1] - v : L - v + s[0]).sort((a, b) => a - b), median = steg[steg.length >> 1];
+  assert.ok(median > 55 && median < 95, 'en brunn är runt 70 meter: ' + median);
+  assert.equal(app.kor('fpBrunnSteg()'), median);
+  assert.equal(app.kor("fpFram('en')"), median);
+  assert.equal(app.kor("fpFram('tre')"), 3 * median);
+  assert.deepEqual(JSON.parse(JSON.stringify(app.kor('[FP_NIVA.en.brunnar,FP_NIVA.tre.brunnar,FP_NIVA.hela.brunnar]'))), [1, 3, null]);
+  // Zoomen ställs efter skärmen. En låtsaskarta där punkten strax under tiden ligger 300 m bort vid zoom 17:
+  const mLat = app.kor('BAR_M.lat'), fp = app.kor('fp'), hopp = [];
+  const karta = { c: [0, 0], z: 17,
+    getContainer: () => ({ clientWidth: 375, clientHeight: 600 }), getCenter() { return this.c; }, getZoom() { return this.z; },
+    getBearing: () => 0, getPitch: () => 0, getPadding: () => ({}), setPadding() {},
+    jumpTo(o) { hopp.push(o); if (o.center) this.c = o.center; if (o.zoom != null) this.z = o.zoom; },
+    unproject() { return { lng: this.c[0], lat: this.c[1] + 300 / mLat }; } };
+  fp.map = karta; fp.klar = true;
+  app.kor('fpKalibrera()');
+  const zoom = JSON.parse(JSON.stringify(fp.zoom));
+  fp.map = null; fp.klar = false;
+  // Med den zoomen når kartan en brunn respektive tre brunnar fram, och kameran ställs tillbaka.
+  const nar = z => 300 * 2 ** (17 - z);
+  assert.ok(Math.abs(nar(zoom.en) - median) < 0.01, '"1" når ' + nar(zoom.en) + ' m');
+  assert.ok(Math.abs(nar(zoom.tre) - 3 * median) < 0.01, '"3" når ' + nar(zoom.tre) + ' m');
+  assert.ok(Math.abs(zoom.en - zoom.tre - Math.log2(3)) < 1e-9, 'tre gånger så långt är log2(3) zoomsteg');
+  assert.equal(hopp.length, 3);
+  assert.equal(hopp[2].zoom, 17);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('panel: utan läge lyser "Hela", och det valda zoomläget är inringat tills maskinen har ett läge', async () => {
+  const app = medPanel();
+  let html = app.visa('panel'); await vanta();
+  const fp = app.kor('fp');
+  // Förvalet är en brunn, men utan läge visar kartan hela spåret: det är "Hela" som lyser.
+  assert.equal(fp.niva, 'en');
+  assert.equal(app.kor('fpNivaVisad()'), 'hela');
+  assert.match(html, /id="fp" data-niva="hela"/);
+  assert.deepEqual(zoomKnappar(html), [['pa', 'hela', 'Hela spåret'], ['', 'tre', 'Tre brunnar'], ['vald', 'en', 'En brunn, vald']]);
+  // Ett tryck på "3" sparar valet och säger varför kartan inte zoomar.
+  fp.toast = null;
+  app.kor("fpNiva('tre')");
+  assert.equal(fp.niva, 'tre');
+  assert.equal(fp.toast && fp.toast.t, 'Kartan zoomar in när maskinen har ett läge');
+  assert.deepEqual(zoomKnappar(app.kor('fpZoomHTML()')).map(k => k[0]), ['pa', 'vald', '']);
+  // "Hela" behöver ingen förklaring, och inte heller när panelen själv ställer zoomen.
+  fp.toast = null;
+  app.kor("fpNiva('hela')");
+  assert.equal(fp.toast, null);
+  assert.deepEqual(zoomKnappar(app.kor('fpZoomHTML()')).map(k => k[0]), ['pa', '', '']);
+  app.kor("fpNiva('en',true)");
+  assert.equal(fp.toast, null);
+  assert.equal(fp.niva, 'en');
+  // Maskinen får ett läge: nu lyser det valda läget, och inget är inringat.
+  await app.kor("fpUpp('pista')"); await vanta();
+  app.pa(0); app.tick();
+  assert.equal(app.kor('fpNivaVisad()'), 'en');
+  html = app.visa('panel');
+  assert.match(html, /id="fp" data-niva="en"/);
+  assert.deepEqual(zoomKnappar(html), [['', 'hela', 'Hela spåret'], ['', 'tre', 'Tre brunnar'], ['pa', 'en', 'En brunn']]);
+  fp.toast = null;
+  app.kor("fpNiva('tre')");
+  assert.equal(fp.toast, null, 'med ett läge zoomar kartan, utan förklaring');
+  html = app.visa('panel');
+  assert.match(html, /id="fp" data-niva="tre"/);
+  assert.deepEqual(zoomKnappar(html).map(k => k[0]), ['', 'pa', '']);
+  assert.deepEqual(utanNat(app.fel), []);
+});

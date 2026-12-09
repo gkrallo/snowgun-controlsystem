@@ -62,7 +62,9 @@ en egen `pist-manifest.json` så att förarvyn kan installeras som en egen app
   Provat i telefonstorlek längs hela varvet åt båda hållen: i "1 brunn"
   finns alltid minst en brunn i bild (i snitt två), i "3 brunnar" i snitt
   tre. Det krävde att kartan lutar 40 grader; brantare, som en bilnavigator,
-  försvann brunnarna i vändslingorna.
+  försvann brunnarna i vändslingorna. (I den byggda panelen räknas lägena
+  sedan 9 december i brunnar, se "Zoomknapparna räknas i brunnar" under
+  förslag 6.)
 - **Kartans riktning.** Mottagaren vet åt vilket håll maskinen rör sig, inte
   vart den pekar, så en backning ser ut som en vändning. Kartan vrids därför
   efter spåret, åt det håll maskinen kört, och byter håll först efter 25 m
@@ -473,6 +475,21 @@ först och leder sedan till startmenyn, eller till vyn man kom ifrån.
 Appen som öppnas direkt i panelen (telefonen i maskinen) får startmenyn
 under sig vid första trycket. Passet går vidare när man lämnar panelen,
 som förut. Se `CLAUDE.md`, "Bakåt".
+
+**Zoomknapparna räknas i brunnar** (9 december, inte utlagt än). Kristian:
+"1 prick ska ge motsvarande en brunn, 3 prickar motsvarande tre brunnar".
+Två saker var fel. "1" visade 120 meter fram och "3" 210, fasta tal ur
+prototypen, och 120 meter är nästan två brunnar. Nu räknas sträckan ur
+brunnarna själva: medianen av stegen från brunn till brunn längs varvet,
+73 meter (`fpBrunnSteg`), så att "1" visar 73 meter fram och "3" 220
+(`fpFram`). Medianen och inte medelvärdet, eftersom spåret har några långa
+sträckor utan brunnar (upp till 450 meter); där visar "1" ingen brunn
+framför maskinen. Det andra: utan läge visar kartan hela spåret vilket läge
+man än valt, men den valda knappen lyste ändå, så att knapparna såg ut att
+inte göra något. Nu lyser "Hela" så länge maskinen saknar läge, det valda
+läget är inringat, och ett tryck säger "Kartan zoomar in när maskinen har
+ett läge". Provat med prov och i förhandsvisningen med låtsaspuck; inte med
+den riktiga pucken.
 
 Så här blev det, mot förslaget:
 

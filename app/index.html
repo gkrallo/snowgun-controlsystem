@@ -652,6 +652,8 @@ canvas{max-width:100%}
 .fp-zoom .prickar{display:flex;gap:3px}
 .fp-zoom .prickar i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.7}
 .fp-zoom button.pa{background:var(--fp-acc2);color:#ecfeff}
+/* Valt, men kartan visar hela spåret tills maskinen har ett läge. */
+.fp-zoom button.vald{box-shadow:inset 0 0 0 2px var(--fp-acc2);color:#a5f3fc}
 /* Panelen längst ner: mätaren till vänster, de närmaste hundra metrarna
    till höger och uppdragen under. En yta, som tonar in över kartan. */
 .fp-panel{position:absolute;z-index:5;left:0;right:0;bottom:0;display:grid;
@@ -6316,7 +6318,7 @@ const HJALP={
     '<b>Profilen</b> visar de närmaste 100 metrarna framåt, ur det som är mätt. När du schaktar visar den 50 meter bakåt och 50 framåt.',
     '<b>Uppdragen</b> är knapparna längst ner. Ett tryck startar passet. Att byta uppdrag eller stoppa kräver två tryck inom tre sekunder. Ett byte avslutar passet och startar ett nytt.',
     '<b>Lampan</b> överst säger RTK-fix när allt fungerar, och vad som är fel när något inte gör det. Tryck på den för pucken, nätet och batteriet. Tryck på temperaturen för vädret och snötemperaturen.',
-    'Knapparna till höger väljer hur mycket av spåret kartan visar. Kompassen vänder kartan om den står åt fel håll.',
+    'Knapparna till höger väljer hur mycket av spåret kartan visar: hela spåret, så långt fram som tre brunnar (3) eller som en brunn (1). Innan maskinen har ett läge visas hela spåret, och ditt val är inringat. Kompassen vänder kartan om den står åt fel håll.',
     'Panelen är ett prov. Den mäter och skickar precis som vyn Pist, som finns kvar i menyn.']},
   lampa:{t:'Pucken, RTK och nätet',p:[
     '<b>RTK-fix</b> betyder att pucken får korrektioner och vet höjden på centimetern. Bara då mäts snödjupet.',
@@ -6371,7 +6373,10 @@ const FP_TEL_VANTA_MS=10000, FP_TEL_FARSK_MS=20000;   // så länge ska pucken h
 const FP_VAND_M=25, FP_VAND_SCHAKTA_M=60;  // kartan vänder först efter så många meter åt andra hållet (en backning är inte en vändning)
 const FP_PROFIL_M=4;                       // rutor närmare spårlinjen än så räknas till profilen
 const FP_NARA_SPAR_M=15;                   // närmare spårlinjen än så följer kartan spåret, annars läget
-const FP_NIVA={hela:{},tre:{fram:210,pitch:40},en:{fram:120,pitch:40}};
+/* Zoomlägena räknas i brunnar (Kristian, 9 december): "1" visar så långt
+   fram som till nästa brunn brukar vara, "3" tre gånger så långt. Förut var
+   det 120 och 210 meter, och 120 är nästan två brunnar. */
+const FP_NIVA={hela:{},tre:{brunnar:3,pitch:40},en:{brunnar:1,pitch:40}};
 const FP_PUCK=['fix','float','grov','osaker'];
 const FP_ORDFARG={kris:'#fca5a5',lite:'#fca5a5',okej:'#fde047',bra:'#86efac',mycket:'#93c5fd'};
 const FP_IKON={
@@ -6379,7 +6384,7 @@ const FP_IKON={
   pista:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 6.5v11M12 6.5v11M16 6.5v11" stroke-width="1.8"/></svg>',
   spara:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 3v18M9 3v18M15 3v18M19 3v18"/></svg>',
   transport:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h15M13 6l6 6-6 6"/></svg>'};
-const fpTom=()=>({oppen:false,map:null,klar:false,mk:null,obs:null,raf:0,niva:'en',zoom:{tre:16.6,en:17.8},kam:null,flyger:0,sistKam:'',sistT:0,utanLage:false,
+const fpTom=()=>({oppen:false,map:null,klar:false,mk:null,obs:null,raf:0,niva:'en',zoom:{tre:16.6,en:18.2},kam:null,flyger:0,sistKam:'',sistT:0,utanLage:false,
   rikt:1,riktKand:false,mot:0,forrS:null,P:null,vis:null,sistKand:null,kalla:null,
   yta:null,hamtar:false,fel:'',minne:null,ritadM:null,egna:new Map(),egnaM:new Map(),bildNy:false,sistBild:0,duk:null,ruta:null,sistKort:'',sistTips:'',
   tel:null,telVakt:null,telFel:'',tystSedan:0,demoTyst:false,
@@ -6388,6 +6393,23 @@ let fp=fpTom();
 
 /* ---------- spåret ---------- */
 const fpL=()=>{const S=sparLinje();return S[S.length-1].s;};
+/* Avståndet mellan två brunnar längs spåret: medianen av stegen från brunn
+   till brunn, runt 70 meter. Medianen och inte medelvärdet, eftersom spåret
+   har ett par långa sträckor utan brunnar. Räknas en gång. */
+let fpStegM=0;
+function fpBrunnSteg(){
+  if(fpStegM)return fpStegM;
+  const L=fpL(), s=WELLS.filter(w=>!w.spare).map(w=>sparNarmast(w.lat,w.lon).s).sort((a,b)=>a-b);
+  const steg=s.map((v,i)=>i+1<s.length?s[i+1]-v:L-v+s[0]).filter(d=>d>0).sort((a,b)=>a-b);
+  return fpStegM=steg.length?steg[steg.length>>1]:70;
+}
+// Så långt fram kartan visar i ett zoomläge, i meter.
+const fpFram=k=>FP_NIVA[k].brunnar*fpBrunnSteg();
+/* Zoomläget kartan visar just nu. Utan läge visar den hela spåret, vilket
+   läge man än valt: då lyser "Hela", och det valda läget är inringat tills
+   maskinen har ett läge. */
+const fpUtanLage=()=>!(fp.P&&fp.P.x!=null);
+const fpNivaVisad=()=>fpUtanLage()?'hela':fp.niva;
 const fpMod=s=>{const L=fpL();return ((s%L)+L)%L;};
 // Skillnaden längs varvet från s till t, kortaste vägen: plus är framåt.
 const fpDs=(t,s)=>{const L=fpL(), d=fpMod(t-s);return d>L/2?d-L:d;};
@@ -6839,7 +6861,7 @@ function fpInteraktion(pa){
 }
 /* Zoomen för "3 brunnar" och "1 brunn" på just den här skärmen: avståndet
    till punkten strax under tiden överst mäts, och zoomen rättas så att det
-   blir 210 och 120 meter. */
+   blir tre brunnar och en brunn (fpFram, runt 220 och 75 meter). */
 function fpKalibrera(){
   const m=fp.map; if(!fp.klar||!m)return;
   const c=m.getContainer(), w=c.clientWidth, h=c.clientHeight; if(!w||!h)return;
@@ -6849,7 +6871,7 @@ function fpKalibrera(){
   for(const k of ['tre','en']){
     m.jumpTo({center:fpLL(xy[0],xy[1]),zoom:17,bearing:0,pitch:FP_NIVA[k].pitch});
     const p=m.unproject([mx,h*.13]), [px,py]=barXY(p.lat,p.lng), d=Math.hypot(px-xy[0],py-xy[1]);
-    if(d>1)fp.zoom[k]=Math.max(14.5,Math.min(20.5,17+Math.log2(d/FP_NIVA[k].fram)));
+    if(d>1)fp.zoom[k]=Math.max(14.5,Math.min(20.5,17+Math.log2(d/fpFram(k))));
   }
   m.setPadding(sparFyll); m.jumpTo(spar);
 }
@@ -6862,7 +6884,8 @@ function fpHela(direkt){
 function fpNiva(ny,direkt){
   if(!FP_NIVA[ny])return;
   fp.niva=ny;
-  const rot=document.getElementById('fp'); if(rot)rot.dataset.niva=ny;
+  // Utan läge finns inget att zooma in på: valet sparas och gäller när maskinen har ett läge.
+  if(!direkt&&ny!=='hela'&&fpUtanLage())fpToast('Kartan zoomar in när maskinen har ett läge');
   fp.ritat.fp_zoom=null; fpRita();
   if(!fp.klar||!fp.map)return;
   const tid=direkt?0:800, K=fp.vis||fp.sistKand;
@@ -7057,7 +7080,7 @@ function fpKartaRita(){
     const src=m.getSource('fp-kort'); if(src)src.setData({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:linjer.filter(l=>l.length>1)}});
   }
   // Brunnar bakom maskinen och långt bort döljs när kartan följer maskinen.
-  const V=fp.vis, folj=fp.niva!=='hela'&&V, k=(fp.kam||0)*Math.PI/180, hx=Math.sin(k), hy=Math.cos(k), rack=folj?FP_NIVA[fp.niva].fram*1.7+40:0;
+  const V=fp.vis, folj=fp.niva!=='hela'&&V, k=(fp.kam||0)*Math.PI/180, hx=Math.sin(k), hy=Math.cos(k), rack=folj?fpFram(fp.niva)*1.7+40:0;
   for(const b of fp.mk?fp.mk.brunnar:[]){
     let syns=true;
     if(folj){const dx=b.x-V.x, dy=b.y-V.y; syns=dx*hx+dy*hy>-30&&Math.hypot(dx,dy)<rack;}
@@ -7261,6 +7284,7 @@ function fpRita(){
   const hinder=fpHinder(), up=satt('fp_upp',fpUppHTML()); if(up)up.className='fp-upp'+(!pist.pass&&!hinder?' vantar':'');
   const hint=satt('fp_hint',fpHintHTML()); if(hint)hint.hidden=!!pist.gar;
   satt('fp_zoom',fpZoomHTML());
+  if(rot.dataset&&rot.dataset.niva!==fpNivaVisad())rot.dataset.niva=fpNivaVisad();
   const M=fpMatare(); satt('fp_matare',fpMatareSVG(M));
   // Ramen runt skärmen: bara när det är för lite under maskinen. Under 20 cm blinkar den.
   const ram=el('fp_ram'), fel=M.klass==='kris'||M.klass==='lite';
@@ -7279,7 +7303,7 @@ function fpRita(){
   fpKartaRita();
 }
 const FP_ZOOM=[['hela','Hela spåret',0],['tre','Tre brunnar',3],['en','En brunn',1]];
-const fpZoomHTML=()=>FP_ZOOM.map(([k,t,p])=>`<button class="${fp.niva===k?'pa':''}" onclick="fpNiva('${k}')" aria-label="${t}"><b>${p?p:'Hela'}</b>${p?`<span class="prickar">${'<i></i>'.repeat(p)}</span>`:''}</button>`).join('');
+const fpZoomHTML=()=>{const v=fpNivaVisad(); return FP_ZOOM.map(([k,t,p])=>`<button class="${v===k?'pa':fp.niva===k?'vald':''}" onclick="fpNiva('${k}')" aria-label="${t}${v!==k&&fp.niva===k?', vald':''}"><b>${p?p:'Hela'}</b>${p?`<span class="prickar">${'<i></i>'.repeat(p)}</span>`:''}</button>`).join('');};
 function fpTick(){
   if(current!=='panel')return;
   fpTelVakt(); fpEgnaTa();
@@ -7309,7 +7333,7 @@ function vPanel(){
   if(!hinder)puckTyst();
   fp.ritat={}; fp.P=fpLage();
   const S=fpStatus(), T=fpTemp(), M=fpMatare(), visa=fp.toast&&Date.now()<=fp.toast.till;
-  return `<div class="fp${fp.natt?' natt':''}" id="fp" data-niva="${fp.niva}"><div class="fp-skarm">
+  return `<div class="fp${fp.natt?' natt':''}" id="fp" data-niva="${fpNivaVisad()}"><div class="fp-skarm">
     <div class="fp-karta" id="fp_karta" aria-label="Kartan"></div>
     <div class="fp-kartfel" id="fp_kartfel"${fp.kartfel?'':' hidden'}>${esc(fp.kartfel)}</div>
     <header class="fp-topp">
