@@ -5,6 +5,15 @@
     "ignore": [
       "**/.*"
     ],
+    "rewrites": [
+      {
+        "source": "/api/hej",
+        "function": {
+          "functionId": "besok",
+          "region": "europe-west1"
+        }
+      }
+    ],
     "headers": [
       {
         "source": "**",

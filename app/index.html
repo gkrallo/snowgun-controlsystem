@@ -580,6 +580,41 @@ canvas{max-width:100%}
 .pf-kn .linkbtn{text-decoration:none;display:inline-flex;align-items:center;text-align:left}
 .dam-ctrl input[type=tel]{width:100%;background:#0c1626;border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 11px;font-size:.9rem}
 @media (prefers-reduced-motion:reduce){.vx-k,.vx-k i{transition:none}}
+/* ---------- Besök (Admin) ----------
+   Siffror som ska gå att visa för en sponsor: lugnt, få färger, inga
+   textblock. Staplarna är vanliga rutor, inget bibliotek. */
+.bs-kpi{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}
+.bs-kpi .card{min-width:0;padding:15px 15px}
+.bs-kpi .val{font-size:1.7rem}
+/* I telefonen: besöken över hela bredden, de två andra bredvid varandra. */
+@media(max-width:480px){#main .bs-kpi{grid-template-columns:repeat(2,minmax(0,1fr))} #main .bs-kpi .card:first-child{grid-column:1/-1}}
+.bs-g{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:14px}
+.bs-g .card{min-width:0}
+.bs-forkl{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:.78rem;color:var(--muted)}
+.bs-forkl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:#2b4a6b}
+.bs-forkl i.u{background:var(--accent)}
+.bs-diag{display:flex;align-items:flex-end;gap:2px;height:150px;margin-top:14px;border-bottom:1px solid var(--border-hi)}
+.bs-dag{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;background:none;border:0;padding:0;cursor:pointer;border-radius:3px 3px 0 0}
+.bs-dag i{display:block;position:relative;width:100%;border-radius:3px 3px 0 0;background:#2b4a6b;overflow:hidden}
+.bs-dag b{position:absolute;left:0;right:0;bottom:0;background:var(--accent)}
+.bs-dag.idag i{opacity:.6}
+.bs-dag:hover,.bs-dag.vald{background:#ffffff12}
+.bs-dag:focus-visible{outline:2px solid #38bdf8;outline-offset:1px}
+.bs-diag.tim{height:90px}
+.bs-diag.tim span{flex:1 1 0;min-width:0;border-radius:2px 2px 0 0;background:#38bdf8aa}
+.bs-axel{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:.72rem;color:var(--muted2);font-variant-numeric:tabular-nums}
+.bs-vald{margin:12px 0 0;font-size:.88rem;line-height:1.5;color:var(--muted)}
+.bs-vald b{color:var(--text)}
+.bs-rad{padding:9px 0;border-bottom:1px solid var(--border)}
+.bs-rad:first-of-type{margin-top:6px}
+.bs-rad:last-child{border-bottom:0;padding-bottom:0}
+.bs-rad .t{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:.9rem}
+.bs-rad .t span{min-width:0;overflow-wrap:anywhere}
+.bs-rad .t b{flex:0 0 auto;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bs-rad .t b small{color:var(--muted2);font-weight:600;margin-left:7px}
+.bs-rad .s{height:4px;border-radius:2px;background:#0c1626;margin-top:7px;overflow:hidden}
+.bs-rad .s i{display:block;height:100%;border-radius:2px;background:#38bdf8aa}
+.bs-fot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:16px}
 /* ---------- hjälprutan ----------
    Förklaringar ligger bakom ett litet frågetecken i stället för som text i
    vyn (Kristian, 8 december). Samma knapp och samma ruta överallt. */
@@ -1445,6 +1480,7 @@ const VY={
   members:  {namn:'Medlemmar',         icon:'users'},
   anslag:   {namn:'Anslagstavlan',     kort:'Anslag',  icon:'bell'},
   maskin:   {namn:'Pistmaskinen',      kort:'Maskinen',icon:'sliders'},
+  besok:    {namn:'Besök',             icon:'chart'},     // hur många som besöker spårkartan och appen
   profil:   {namn:'Min profil',        icon:'user'},
 };
 const AVD={
@@ -1457,7 +1493,7 @@ const AVD={
           rad:['forecast','snodjup','sno3d']},
   bem:   {namn:'Bemanning',    icon:'cal',   om:'Kommer',
           rad:['bemanning']},
-  admin: {namn:'Admin',        icon:'users', rad:['ansok','atkomst','members','anslag','maskin']},
+  admin: {namn:'Admin',        icon:'users', rad:['ansok','atkomst','members','anslag','maskin','besok']},
   profil:{namn:'Min profil',   icon:'user',  rad:['profil']},
 };
 // Avdelningen en vy hör till. Enhetsvyn hör dit man kom ifrån.
@@ -1514,6 +1550,7 @@ function icon(name,c='currentColor',s=20){
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     lance:'<path d="M5 20L18 7"/><path d="M15 4l5 5-2 2-5-5z"/><circle cx="6" cy="19" r="2"/>',
     fan:'<circle cx="12" cy="12" r="2.3"/><path d="M12 10c0-3 .5-6-1.5-7.5C8 4 9 7 12 10zM12 14c0 3-.5 6 1.5 7.5C16 20 15 17 12 14zM10 12c-3 0-6-.5-7.5 1.5C4 16 7 15 10 12zM14 12c3 0 6 .5 7.5-1.5C20 8 17 9 14 12z"/>',
+    chart:'<path d="M3 20h18"/><path d="M7 20v-7M12 20V5M17 20v-10"/>',
     gauge:'<path d="M12 13l4-4"/><path d="M4 19a9 9 0 1 1 16 0"/><circle cx="12" cy="13" r="1.4"/>',
     bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     temp:'<path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0z"/>',
@@ -6302,6 +6339,13 @@ const HJALP={
   admnummer:{t:'Nummer från andra konton',p:[
     'Här står nummer som lämnats av konton utan rad i listan ovanför. Det är medlemmar i snögruppen: de står i medlemslistan med sin e-postadress, och numret sparas under kontots id. De två går inte att para ihop härifrån, så namnet saknas.',
     'Du kan ta bort ett nummer. Ändra det kan bara personen själv.']},
+  besok:{t:'Så räknas besöken',p:[
+    '<b>Ett besök</b> räknas när spårkartan eller appen öppnas eller kommer fram på skärmen, högst en gång per halvtimme och besökare.',
+    '<b>Olika besökare</b> är en uppskattning, och den gäller per dag. Ett avtryck räknas fram av besökarens nätadress och webbläsare. Två personer på samma nät med likadana telefoner blir en besökare, och samma person på wifi och på mobilnätet blir två.',
+    'Avtrycken tas bort natten efter. Därför går det inte att säga hur många olika personer en vecka eller en månad haft, bara hur många det var varje dag.',
+    '<b>Ingång</b> är adressen sidan öppnades på. <b>Varifrån</b> är webbplatsen besökaren kom ifrån, när webbläsaren säger det: bara webbplatsens namn, aldrig hela adressen. Direkt är den som skrev adressen, hade ett bokmärke eller öppnade sidan från hemskärmen.',
+    '<b>Aktiva konton</b> är hur många konton med åtkomst som använt appen, räknat ur inloggningen en gång per natt. Bara antalet sparas, aldrig vilka.',
+    'Inga kakor används, och ingenting sparas i besökarens telefon. Sökmotorer och andra robotar räknas inte, så långt de går att känna igen.']},
   pistdel:{t:'Pistmaskin',p:[
     '<b>Förarpanelen</b> och <b>Pist</b> är två utseenden på samma mätning. Ett pass som startas i den ena syns i den andra. Förarpanelen är ny och på prov. Pist är den beprövade vyn.',
     '<b>Efter passet:</b> skriv in en spårning för hand, snötemperaturen, och läs in ett efterberäknat pass.',
@@ -7394,6 +7438,7 @@ function render(soft){
   else if(current==='pistinst')m.innerHTML=vPistInst();
   else if(current==='anslag')m.innerHTML=vAnslag();
   else if(current==='maskin')m.innerHTML=vMaskin();
+  else if(current==='besok')m.innerHTML=vBesok();
   else if(current==='bemanning')m.innerHTML=vBemanning();
   else if(current==='profil')m.innerHTML=vProfil();
   else if(current==='sno3d')m.innerHTML=vSno3d();
@@ -7409,7 +7454,7 @@ function render(soft){
   // requestAnimationFrame: den senare körs inte alls när sidan inte syns
   // (dold flik, inbäddad panel), och då blev graferna aldrig ritade.
   clearTimeout(drawTimer);
-  drawTimer=setTimeout(()=>{drawCharts();if(LKARTA(current))initMap();if(current==='sno3d')sno3dInit();if(current==='panel')fpInit();},0);
+  drawTimer=setTimeout(()=>{drawCharts();if(LKARTA(current))initMap();if(current==='sno3d')sno3dInit();if(current==='panel')fpInit();if(current==='besok')besokLadda();},0);
 }
 let drawTimer=0;
 /* Går något snett när en vy byggs (ett värde av oväntad sort i datan) ska det
@@ -7527,7 +7572,7 @@ function facebookPa(){return FACEBOOK_PA===true;}
 const G_GOOGLE='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24c0-1.6-.1-3.1-.4-4.6H24v9.3h11.8c-.5 2.7-2 5-4.3 6.6v5.5h7C42.6 37 45 31 45 24z"/><path fill="#34A853" d="M24 46c5.8 0 10.7-1.9 14.3-5.2l-7-5.5c-1.9 1.3-4.4 2.1-7.3 2.1-5.6 0-10.4-3.8-12.1-8.9H4.7v5.6C8.3 41.6 15.6 46 24 46z"/><path fill="#FBBC05" d="M11.9 28.5c-.4-1.3-.7-2.7-.7-4.5s.3-3.2.7-4.5v-5.6H4.7C3.6 16.6 3 20.2 3 24s.6 7.4 1.7 10.6l7.2-6.1z"/><path fill="#EA4335" d="M24 10.8c3.1 0 5.9 1.1 8.1 3.2l6.1-6.1C34.7 4.3 29.8 2 24 2 15.6 2 8.3 6.4 4.7 13.4l7.2 5.6C13.6 14.6 18.4 10.8 24 10.8z"/></svg>';
 const G_FB='<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>';
 // html kommer från inloggningsskriptet och är dess egen text (aldrig data utifrån utan esc).
-function grindSatt(lage,html,err){grind={lage,html:html||'',err:!!err};grindRita();}
+function grindSatt(lage,html,err){grind={lage,html:html||'',err:!!err};grindRita();besokAnmal();}
 function grindRita(){const el=document.getElementById('grind');if(el)el.innerHTML=grindHTML();}
 function grindHTML(){
   const g=grind, m=g.html?`<div class="login-msg${g.err?' err':''}" role="status">${g.html}</div>`:'';
@@ -7848,13 +7893,192 @@ function demoSom(vem){
   const us=document.getElementById('userSub'); if(us)us.textContent=ROLL_NAMN[vem]+' · exempel';
 }
 
+/* ============================================================
+   BESÖKEN (docs/besoksrakning.md, functions/besok.js)
+   Två saker: appen anmäler ett besök, och administratörerna ser siffrorna
+   under Admin → Besök.
+   ============================================================ */
+/* Anmälan. Appen säger till sin egen adress (/api/hej) att den öppnats eller
+   kommit fram på skärmen. Inga kakor och ingenting i telefonens lagring:
+   spärren ligger bara i minnet. Vad som räknas som ett besök avgör
+   mottagaren. Ingenting om kontot skickas, bara vilken avdelning som visas
+   (eller att det är inloggningssidan). Går anmälan inte fram händer
+   ingenting: den får aldrig störa appen.
+   Ingen anmälan i ?demo, på datorn (localhost), på en förhandskanal eller
+   när en robot styr webbläsaren. */
+const BESOK_PAUS=30*60000;
+let besokSist=0, besokForsta=true;
+function besokDel(){
+  if(iAppen())return avdAv(current)||'start';
+  // Medan inloggningen kontrolleras väntar anmälan, så att den som är inloggad inte räknas på inloggningssidan.
+  return ['ut','sok','skickad'].includes(grind.lage)?'login':'';
+}
+function besokAnmal(){
+  try{
+    const v=String(location.hostname||'');
+    if(DEMO||document.hidden||navigator.webdriver||location.protocol!=='https:'||!v.includes('.')||/^[0-9.]+$/.test(v)
+      ||(v.includes('--')&&/\.(web\.app|firebaseapp\.com)$/.test(v)))return;
+    const d=besokDel(); if(!d)return;
+    const nu=Date.now(); if(nu-besokSist<BESOK_PAUS)return; besokSist=nu;
+    // Varifrån besöket kom: bara webbplatsens namn, aldrig hela adressen, och bara när sidan öppnas.
+    let r=''; if(besokForsta){try{r=document.referrer?new URL(document.referrer).hostname.slice(0,100):'';}catch(e){}}
+    const a=besokForsta?0:1; besokForsta=false;
+    fetch('/api/hej',{method:'POST',keepalive:true,credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({y:'app',d,r,a})}).catch(()=>{});
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',besokAnmal);
+
+/* Vyn Besök. Dagssummorna (/besok/dag) och antalet aktiva konton
+   (/besok/konton) hämtas en gång när vyn öppnas, aldrig med en lyssnare.
+   Bara administratörer får läsa dem (reglerna), och bara de ser vyn (farSe).
+   Ingångar och källor är text ur databasen: alltid genom esc(). */
+const BES_DAGAR=30, BES_DAG_RE=/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/, BES_NYCKEL_RE=/^[a-z0-9,-]{1,90}$/;
+const besTom=()=>({dag:null,konton:null,hamtad:0,fel:'',laddar:false,vald:''});
+let bes=besTom();
+const besTal=x=>{x=Number(x);return Number.isFinite(x)&&x>0?Math.min(Math.round(x),1e9):0;};
+const besAntal=n=>besTal(n).toLocaleString('sv-SE');
+// Dygnen är svenska, som i räkningen.
+const besIdag=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const besDagFore=(dag,i)=>new Date(Date.UTC(+dag.slice(0,4),+dag.slice(5,7)-1,+dag.slice(8,10))-i*864e5).toISOString().slice(0,10);
+const besDagNamn=dag=>new Date(dag+'T12:00:00Z').toLocaleDateString('sv-SE',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).replace(/\./g,'');
+/* De senaste 30 dygnen ur dagssummorna. Allt som inte är ett tal blir noll,
+   och nycklar som inte ser ut som de ska hoppas över. */
+function besokSummera(dagar,idag){
+  dagar=dagar&&typeof dagar==='object'?dagar:{};
+  const S={n:0,fullt:0,tim:Array(24).fill(0),in:{},del:{},ref:{},dagar:[]};
+  const lagg=(mal,o)=>{for(const [k,v] of Object.entries(o&&typeof o==='object'?o:{}))if(BES_NYCKEL_RE.test(k)&&besTal(v))mal[k]=(mal[k]||0)+besTal(v);};
+  const yta=(d,y)=>{const o=d.yta&&d.yta[y]&&typeof d.yta[y]==='object'?d.yta[y]:{}; return {n:besTal(o.n),u:Math.min(besTal(o.u),besTal(o.n))};};
+  for(let i=BES_DAGAR-1;i>=0;i--){
+    const dag=besDagFore(idag,i), d=Object.hasOwn(dagar,dag)&&dagar[dag]&&typeof dagar[dag]==='object'?dagar[dag]:{};
+    const n=besTal(d.n);
+    S.dagar.push({dag,n,u:Math.min(besTal(d.u),n),idag:i===0,karta:yta(d,'karta'),app:yta(d,'app')});
+    S.n+=n; S.fullt+=besTal(d.fullt);
+    for(let h=0;h<24;h++)S.tim[h]+=besTal(d.tim&&d.tim['h'+String(h).padStart(2,'0')]);
+    lagg(S.in,d.in); lagg(S.del,d.del); lagg(S.ref,d.ref);
+  }
+  /* Snittet per dag räknas från första dagen med besök. Dagen i dag är inte
+     slut och räknas inte med, utom när den är den enda. */
+  const forsta=S.dagar.findIndex(x=>x.n>0);
+  const hela=forsta<0?[]:forsta<BES_DAGAR-1?S.dagar.slice(forsta,-1):S.dagar.slice(forsta);
+  const snitt=f=>hela.length?hela.reduce((s,x)=>s+f(x),0)/hela.length:0;
+  S.forsta=forsta<0?'':S.dagar[forsta].dag; S.hela=hela.length;
+  S.uSnitt=snitt(x=>x.u);
+  S.topp=S.dagar.reduce((b,x)=>x.u>(b?b.u:0)?x:b,null);
+  S.yta={}; for(const y of ['karta','app'])S.yta[y]={n:S.dagar.reduce((s,x)=>s+x[y].n,0),uSnitt:snitt(x=>x[y].u)};
+  return S;
+}
+// Det senaste antalet aktiva konton: { dag, alla, d1, d7, d30 } eller null.
+function besKonton(k){
+  const dag=Object.keys(k&&typeof k==='object'?k:{}).filter(d=>BES_DAG_RE.test(d)&&k[d]&&typeof k[d]==='object').sort().pop();
+  if(!dag)return null;
+  const alla=besTal(k[dag].alla), inom=x=>Math.min(besTal(x),alla);
+  return {dag,alla,d1:inom(k[dag].d1),d7:inom(k[dag].d7),d30:inom(k[dag].d30)};
+}
+// ?demo: påhittade besök, i samma form som databasen, så att de går samma väg som de riktiga.
+function demoBesok(){
+  const idag=besIdag(), dag={};
+  let s=7; const slump=()=>(s=s*16807%2147483647)/2147483647;
+  const dela=(n,W)=>{const K=Object.keys(W), sum=K.reduce((a,k)=>a+W[k],0), ut={}; let kvar=n;
+    K.forEach((k,i)=>{const v=Math.min(kvar,i===K.length-1?kvar:Math.round(n*W[k]/sum)); if(v>0)ut[k]=v; kvar-=v;}); return ut;};
+  const TIM={h06:3,h07:6,h08:5,h09:4,h10:4,h11:4,h12:5,h13:4,h14:4,h15:5,h16:8,h17:11,h18:12,h19:9,h20:6,h21:3,h22:1};
+  for(let i=BES_DAGAR-1;i>=0;i--){
+    const d=besDagFore(idag,i), vd=new Date(d+'T12:00:00Z').getUTCDay(), helg=vd===0||vd===6;
+    const u=Math.round((helg?92:46)*(.75+slump()*.5)*(i?1:.45)), n=Math.round(u*(1.35+slump()*.3));
+    const app=Math.round(n*.16), appU=Math.min(app,Math.round(u*.1));
+    dag[d]={n,u,yta:{karta:{n:n-app,u:u-appU},app:{n:app,u:appU}},tim:dela(n,TIM),
+      in:{'skidspar,pettersson,app':n-app,'snow,pettersson,app':app},
+      del:Object.assign({karta:n-app},dela(app,{sno:6,start:4,plan:3,pist:2,login:2,profil:1})),
+      ref:dela(n,{direkt:46,ater:22,'facebook,com':19,'google,com':8,'klubben,example':5})};
+  }
+  return {dag,konton:{[idag]:{alla:14,d1:5,d7:9,d30:12,ts:Date.now()}}};
+}
+async function besokLadda(tvinga){
+  if(!isAdmin||bes.laddar)return;
+  if(!real){ if(!bes.dag){Object.assign(bes,demoBesok(),{hamtad:Date.now()});} return; }
+  // Högst en hämtning var femte minut av sig själv, också efter ett fel.
+  if(!tvinga&&bes.hamtad&&Date.now()-bes.hamtad<5*60000)return;
+  if(!window.besokHamta)return;
+  bes.laddar=true;
+  try{
+    const r=await window.besokHamta();
+    bes.dag=r&&r.dag&&typeof r.dag==='object'?r.dag:{}; bes.konton=r&&r.konton&&typeof r.konton==='object'?r.konton:{}; bes.fel='';
+  }catch(e){bes.fel='Besöken gick inte att hämta just nu. ('+(e&&e.code||e&&e.message||e)+')';}
+  bes.hamtad=Date.now(); bes.laddar=false;
+  if(current==='besok'&&iAppen())render();
+}
+function besokValj(dag){
+  dag=String(dag);
+  if(!BES_DAG_RE.test(dag))return;
+  bes.vald=bes.vald===dag?'':dag; render();
+}
+// Namnen som visas. Värdnamn står med komma i databasen (nycklar tål inte punkt).
+// Efter varje punkt får raden brytas, så att en lång adress inte delas mitt i ett ord.
+const besVard=k=>k==='annan'?'Övriga':esc(k.split(',').join('.')).replace(/\./g,'.<wbr>');
+const besKalla=k=>k==='direkt'?'Direkt':k==='ater'?'Sidan var redan öppen':besVard(k);
+const besDelNamn=k=>k==='karta'?'Spårkartan':k==='login'?'Appen: inloggningssidan':k==='start'?'Appen: startmenyn':Object.hasOwn(AVD,k)?'Appen: '+esc(AVD[k].namn):esc(k);
+// En lista med de största överst. Högst åtta rader: resten läggs ihop.
+function besLista(o,namn,tomt){
+  const sum=Object.values(o).reduce((s,v)=>s+v,0);
+  if(!sum)return `<p class="muted small" style="margin:10px 0 0">${tomt}</p>`;
+  let L=Object.entries(o).filter(x=>x[0]!=='annan').sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])), ovr=o.annan||0;
+  if(L.length>8){ovr+=L.slice(7).reduce((s,x)=>s+x[1],0); L=L.slice(0,7);}
+  if(ovr)L.push(['annan',ovr]);
+  const max=Math.max(...L.map(x=>x[1]));
+  return L.map(([k,v])=>`<div class="bs-rad"><div class="t"><span>${namn(k)}</span><b>${besAntal(v)}<small>${Math.round(v/sum*100)} %</small></b></div><div class="s"><i style="width:${Math.max(1,Math.round(v/max*100))}%"></i></div></div>`).join('');
+}
+function vBesok(){
+  if(!isAdmin)return vStart();
+  if(!real&&!bes.dag)Object.assign(bes,demoBesok(),{hamtad:Date.now()});
+  const huvud=topbar('Admin','Besök',hjalpKnapp('besok'));
+  if(!bes.dag)return huvud+`<div class="view"><div class="card tomvy">${icon('chart','#7dd3fc',36)}<b>${bes.fel?'Kunde inte hämta besöken':'Hämtar besöken …'}</b>
+    ${bes.fel?`<p class="muted small">${esc(bes.fel)}</p><div class="bs-fot" style="justify-content:center"><button class="linkbtn" onclick="besokLadda(true)">Försök igen</button></div>`:''}</div></div>`;
+  const idag=besIdag(), S=besokSummera(bes.dag,idag), K=besKonton(bes.konton);
+  const max=Math.max(1,...S.dagar.map(x=>x.n)), tmax=Math.max(1,...S.tim);
+  const rad=x=>`${esc(besDagNamn(x.dag))}${x.idag?' (i dag, hittills)':''}: <b>${besAntal(x.n)}</b> besök · <b>${besAntal(x.u)}</b> olika besökare`;
+  const vald=S.dagar.find(x=>x.dag===bes.vald);
+  const kpi=(rub,val,fot)=>`<div class="card kpi"><h3>${rub}</h3><div class="val">${val}</div><div class="foot">${fot}</div></div>`;
+  const ytrad=(namn,y)=>`<div class="bs-rad"><div class="t"><span>${namn}</span><b>${besAntal(y.n)}<small>besök</small></b></div>
+      <div class="t" style="margin-top:3px"><span class="muted small">Olika besökare per dag, i snitt</span><b>${besAntal(y.uSnitt)}</b></div></div>`;
+  const kontorad=(e,v)=>`<div class="pf-rad"><span>${e}</span><b>${v}</b></div>`;
+  return huvud+`<div class="view" id="besok">
+   ${real?'':'<div class="sok-ex" style="margin-bottom:12px">EXEMPELDATA · påhittade besök</div>'}
+   ${bes.fel?`<p class="adm-sagt fel" role="status">${esc(bes.fel)}</p>`:''}
+   <div class="grid bs-kpi">
+     ${kpi('Besök',besAntal(S.n),'senaste 30 dagarna')}
+     ${kpi('Olika besökare',besAntal(S.uSnitt)+' <small>per dag</small>',S.topp?'som mest '+besAntal(S.topp.u)+', '+esc(besDagNamn(S.topp.dag)):'inga besök än')}
+     ${kpi('Aktiva konton',K?besAntal(K.d7)+' <small>av '+besAntal(K.alla)+'</small>':'–',K?'senaste 7 dygnen':'räknas i natt')}
+   </div>
+   <div class="card" style="margin-top:14px">
+     <h3>${icon('chart','#7dd3fc',15)} Per dag</h3>
+     <div class="bs-forkl"><span><i class="u"></i>Olika besökare</span><span><i></i>Besök</span></div>
+     <div class="bs-diag" role="group" aria-label="Besök per dag, senaste 30 dagarna">${S.dagar.map(x=>`<button class="bs-dag${x.idag?' idag':''}${x.dag===bes.vald?' vald':''}" onclick="besokValj(${jsArg(x.dag)})" aria-label="${esc(besDagNamn(x.dag))}: ${x.n} besök, ${x.u} olika besökare"><i style="height:${x.n?Math.max(2,Math.round(x.n/max*100)):0}%"><b style="height:${x.n?Math.round(x.u/x.n*100):0}%"></b></i></button>`).join('')}</div>
+     <div class="bs-axel"><span>${esc(besDagNamn(S.dagar[0].dag))}</span><span>${esc(besDagNamn(S.dagar[BES_DAGAR>>1].dag))}</span><span>i dag</span></div>
+     <p class="bs-vald" id="besvald">${vald?rad(vald):S.n?'Tryck på en stapel för dagens siffror.':'Inga besök räknade än. Siffrorna kommer hit av sig själva.'}</p>
+     ${S.fullt?'<p class="muted small" style="margin:8px 0 0">Någon dag nåddes taket för hur många besökare som räknas. Antalet olika besökare är då för lågt.</p>':''}
+   </div>
+   <div class="grid bs-g">
+     <div class="card"><h3>${icon('clock','#7dd3fc',15)} När på dygnet</h3>
+       <div class="bs-diag tim" role="img" aria-label="Besök per timme på dygnet, senaste 30 dagarna">${S.tim.map((v,h)=>`<span style="height:${v?Math.max(3,Math.round(v/tmax*100)):0}%" title="${String(h).padStart(2,'0')}–${String(h+1).padStart(2,'0')}: ${v} besök"></span>`).join('')}</div>
+       <div class="bs-axel"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
+     <div class="card"><h3>${icon('map','#7dd3fc',15)} Spårkartan och appen</h3>${ytrad('Spårkartan',S.yta.karta)}${ytrad('Appen',S.yta.app)}</div>
+     <div class="card" id="besin"><h3>${icon('track','#7dd3fc',15)} Ingång</h3>${besLista(S.in,besVard,'Inga besök än.')}</div>
+     <div class="card" id="besref"><h3>${icon('users','#7dd3fc',15)} Varifrån</h3>${besLista(S.ref,besKalla,'Inga besök än.')}</div>
+     <div class="card" id="besdel"><h3>${icon('grid','#7dd3fc',15)} Del</h3>${besLista(S.del,besDelNamn,'Inga besök än.')}</div>
+     <div class="card" id="beskonton"><h3>${icon('user','#7dd3fc',15)} Aktiva konton</h3>${K?kontorad('Senaste dygnet',besAntal(K.d1))+kontorad('Senaste 7 dygnen',besAntal(K.d7))+kontorad('Senaste 30 dygnen',besAntal(K.d30))+kontorad('Konton med åtkomst',besAntal(K.alla))
+       +`<p class="muted small" style="margin:10px 0 0">Räknat natten mot ${esc(besDagNamn(K.dag))}.</p>`:'<p class="muted small" style="margin:10px 0 0">Räknas en gång per natt.</p>'}</div>
+   </div>
+   ${real?`<div class="bs-fot"><button class="linkbtn" onclick="besokLadda(true)"${bes.laddar?' disabled':''}>${bes.laddar?'Hämtar …':'Uppdatera'}</button><span class="muted small">Hämtat ${fmtDT(bes.hamtad)}</span></div>`:''}
+  </div>`;
+}
+
 /* ---------- login ---------- */
 // showApp och clearApp anropas bara av inloggningskoden längst ner, när
 // databasen har bekräftat att kontot står i medlemslistan.
 function showApp(){
   // ?demo=sok öppnar exemplet på sidan Sök behörighet, en gång.
   if(DEMO_SOM==='sok'&&!demoSokVisad)return demoSom('sok');
-  document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');safeRender()}
+  document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');safeRender();besokAnmal()}
 // Vid utloggning töms vyn — annars ligger siffrorna kvar i sidan bakom
 // inloggningsrutan.
 function clearApp(){
@@ -7871,7 +8095,7 @@ function clearApp(){
   rtkRensa(); pistRensa();
   sno3dStang(); sno3d=Object.assign(sno3d,{yta:null,minne:null,hamtad:0,fel:'',msg:'',kamera:null});
   fpStang(); fp=fpTom();
-  if(real){roll=null;isAdmin=false;myKey='';members=null;adm=admTom();kontaktMin=undefined;telForm=telTom();}
+  if(real){roll=null;isAdmin=false;myKey='';members=null;adm=admTom();bes=besTom();kontaktMin=undefined;telForm=telTom();}
   memMsg='';memForm={email:'',name:'',role:'viewer'};
   if(!farSe(current))current='start';
 }
@@ -8157,6 +8381,15 @@ function notisFornya(v) {
 window.memberWrite = (key, data) => {
   const r = fb.dbm.ref(fb.db, 'members/' + key);
   return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
+};
+/* Besöken (Admin → Besök): de senaste dygnens summor och det senaste antalet
+   aktiva konton. Hämtas en gång när vyn öppnas, aldrig med en lyssnare.
+   Reglerna släpper bara igenom en administratör. */
+window.besokHamta = async () => {
+  if (!fb || !fb.auth.currentUser) throw new Error('Inte inloggad');
+  const sista = (gren, n) => fb.dbm.get(fb.dbm.query(fb.dbm.ref(fb.db, gren), fb.dbm.orderByKey(), fb.dbm.limitToLast(n))).then(s => s.val());
+  const [dag, konton] = await Promise.all([sista('besok/dag', 31), sista('besok/konton', 1)]);
+  return { dag, konton };
 };
 /* Åtkomsten: ansökan, raderna i /atkomst och det egna numret. Reglerna
    avgör vem som kommer igenom; adresserna kontrolleras också här, så att

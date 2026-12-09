@@ -238,7 +238,8 @@ test('sidan hämtar bara prognosen, och skickar inget om besökaren', () => {
   const app = fs.readFileSync(new URL('app/index.html', rot), 'utf8'), m = /centre:\[([\d.]+),([\d.]+)\]/.exec(app);
   assert.equal(u.searchParams.get('latitude'), (+m[1]).toFixed(4)); assert.equal(u.searchParams.get('longitude'), (+m[2]).toFixed(4));
   assert.equal(u.searchParams.get('timeformat'), 'unixtime'); assert.equal(u.searchParams.get('wind_speed_unit'), 'ms');
-  assert.deepEqual([...sidkod.matchAll(/fetch\(([^,)]+)/g)].map(x => x[1]), ['VADER_URL'], 'det enda sidan hämtar med fetch');
+  // Utöver prognosen anropas bara sidans egen adress för besöksräkningen (provas längre ner).
+  assert.deepEqual([...sidkod.matchAll(/fetch\(([^,)]+)/g)].map(x => x[1]), ['VADER_URL', "'/api/hej'"], 'det enda sidan anropar med fetch');
   assert.doesNotMatch(html + kod + sidkod, /XMLHttpRequest|sendBeacon|document\.cookie|localStorage|sessionStorage|indexedDB/);
 });
 
@@ -374,7 +375,11 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.match(las('publik/maplibre-LICENSE.txt'), /MapLibre contributors[\s\S]*Redistribution and use/);
   // Databasen läses med en enda öppen läsning. Ingen inloggning, och ingenting skrivs.
   assert.deepEqual([...sidkod.matchAll(/new EventSource\(([^)]+)\)/g)].map(m => m[1]), ['PUB_URL']);
-  assert.doesNotMatch(html + kod + sidkod, /gstatic\.com\/firebasejs|initializeApp|apiKey|method\s*:|\.send\(/);
+  // Det enda sidan skickar är besöksanmälan, som har sin egen del av filen och sina egna prov.
+  const utanBesok = sidkod.replace(/\/\* BESOK-START[\s\S]*?BESOK-SLUT \*\//, '');
+  assert.equal(sidkod.length - utanBesok.length > 500, true, 'besöksräkningen står mellan sina märken');
+  assert.doesNotMatch(html + kod + utanBesok, /gstatic\.com\/firebasejs|initializeApp|apiKey|method\s*:|\.send\(/);
+  assert.deepEqual(sidkod.match(/method\s*:\s*'\w+'/g), ["method:'POST'"]);
   assert.doesNotMatch(html + kod + sidkod, /\b(alert|confirm|prompt)\(/, 'inga inbyggda frågerutor');
   // Den enda adressen till databasen är den publika delen (och sidans regler, som släpper fram dit).
   assert.deepEqual([...(html + kod + sidkod).matchAll(/https:\/\/[^'"\s;]*firebasedatabase\.app[^'"\s;]*/g)].map(m => m[0]).sort(),
@@ -522,4 +527,97 @@ test('anslagstavlan: bara det som gäller just nu visas, och alltid som text', (
   assert.match(sidkod, /const K=kalla\(\), A=K\?anslagUr\(K\.anslag,Date\.now\(\)\):\[\], nyckel=JSON\.stringify\(A\);/);
   assert.match(sidkod, /el\.replaceChildren\(\); el\.hidden=!A\.length;/);
   assert.match(sidkod, /sparatUppdatera\(\); ritaAnslag\(\);/, 'tavlan ritas om med rutorna, så att ett meddelande tas ned när tiden gått ut');
+});
+
+/* ---------- besöksräkningen ---------- */
+
+// Anmälan i sida.js, körd för sig med en låtsaswebbläsare.
+const BESOKSBIT = /\/\* BESOK-START[\s\S]*?BESOK-SLUT \*\//.exec(sidkod)[0];
+function besokSida({ demo = false, vard = 'skidspar.pettersson.app', protokoll = 'https:', referrer = '', gomd = false, robot = false, svar = () => Promise.resolve({ ok: true }) } = {}) {
+  let t = Date.UTC(2026, 11, 9, 8, 0, 0);
+  const skickat = [], lyssnare = {}, ror = [];
+  const fälla = namn => new Proxy({}, { get: (_, k) => { ror.push(namn + '.' + String(k)); return () => null; }, set: (_, k) => { ror.push(namn + '.' + String(k)); return true; } });
+  const ctx = {
+    DEMO: demo, URL, JSON, String,
+    Date: class extends Date { static now() { return t; } },
+    location: { hostname: vard, protocol: protokoll },
+    navigator: { webdriver: robot },
+    document: { hidden: gomd, referrer, addEventListener: (n, f) => { lyssnare[n] = f; }, get cookie() { ror.push('cookie'); return ''; }, set cookie(v) { ror.push('cookie'); } },
+    localStorage: fälla('localStorage'), sessionStorage: fälla('sessionStorage'), indexedDB: fälla('indexedDB'),
+    fetch: (adress, val) => { skickat.push([adress, val]); return svar(); }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(BESOKSBIT, ctx, { filename: 'publik/sida.js (besöksräkningen)' });
+  return { ctx, skickat, lyssnare, ror, fram: min => { t += min * 60000; }, kroppar: () => skickat.map(s => JSON.parse(s[1].body)) };
+}
+
+test('besök: spårkartan anmäler ett besök när den öppnas, högst en gång per halvtimme, utan att spara något', () => {
+  const s = besokSida({ referrer: 'https://m.facebook.com/story.php?id=123&ref=HEMLIGT' });
+  assert.equal(s.skickat.length, 1);
+  const [adress, val] = s.skickat[0];
+  assert.equal(adress, '/api/hej');
+  assert.deepEqual(JSON.parse(JSON.stringify({ method: val.method, credentials: val.credentials, keepalive: val.keepalive, cache: val.cache, headers: val.headers })),
+    { method: 'POST', credentials: 'omit', keepalive: true, cache: 'no-store', headers: { 'Content-Type': 'text/plain' } });
+  // Bara att det är spårkartan och webbplatsens namn, aldrig hela adressen.
+  assert.deepEqual(s.kroppar(), [{ y: 'karta', d: 'karta', r: 'm.facebook.com', a: 0 }]);
+  assert.doesNotMatch(val.body, /story|HEMLIGT|https/);
+  // Sidan kommer fram på skärmen igen: inget inom halvtimmen, sedan en anmälan utan källa.
+  s.lyssnare.visibilitychange(); s.fram(29); s.lyssnare.visibilitychange();
+  assert.equal(s.skickat.length, 1);
+  s.fram(2); s.ctx.document.hidden = true; s.lyssnare.visibilitychange();
+  assert.equal(s.skickat.length, 1, 'när sidan göms anmäls inget');
+  s.ctx.document.hidden = false; s.lyssnare.visibilitychange();
+  assert.deepEqual(s.kroppar()[1], { y: 'karta', d: 'karta', r: '', a: 1 });
+  // Varken telefonens lagring eller kakor har rörts.
+  assert.deepEqual(s.ror, []);
+  assert.doesNotMatch(BESOKSBIT.replace(/\/\*[\s\S]*?\*\//, ''), /localStorage|sessionStorage|indexedDB|cookie|sendBeacon/);
+  // Öppnas sidan i bakgrunden anmäls besöket när den kommer fram, med källan kvar.
+  const bak = besokSida({ gomd: true, referrer: 'https://www.lidkoping.se/idrott' });
+  assert.equal(bak.skickat.length, 0);
+  bak.ctx.document.hidden = false; bak.lyssnare.visibilitychange();
+  assert.deepEqual(bak.kroppar(), [{ y: 'karta', d: 'karta', r: 'www.lidkoping.se', a: 0 }]);
+});
+
+test('besök: spårkartan anmäler inget i ?demo, på datorn, på en förhandskanal eller när en robot styr', () => {
+  const inget = (namn, val) => { const s = besokSida(val); s.lyssnare.visibilitychange(); assert.equal(s.skickat.length, 0, namn); };
+  inget('?demo', { demo: true });
+  inget('localhost', { vard: 'localhost' });
+  inget('http', { protokoll: 'http:' });
+  inget('en nätadress med siffror', { vard: '127.0.0.1' });
+  inget('förhandskanalen', { vard: 'skidspar-lidkoping--prov-1a2b3c.web.app' });
+  inget('en robot', { robot: true });
+  // Motprov: båda de riktiga adresserna anmäler.
+  for (const vard of ['skidspar.pettersson.app', 'skidspar-lidkoping.web.app']) assert.equal(besokSida({ vard }).skickat.length, 1, vard);
+  // ?demo i sidan är samma DEMO som resten av sidan använder.
+  assert.match(sidkod, /const DEMO=new URLSearchParams\(location\.search\)\.has\('demo'\)/);
+});
+
+test('besök: går anmälan inte fram märks ingenting på spårkartan', async () => {
+  const ohanterat = [], fanga = e => ohanterat.push(e);
+  process.on('unhandledRejection', fanga);
+  for (const svar of [() => Promise.reject(new Error('nätet nere')), () => { throw new Error('fetch finns inte'); }, () => Promise.resolve({ ok: false, status: 500 })]) {
+    const s = besokSida({ svar });
+    assert.equal(s.skickat.length, 1);
+    // Inget nytt försök förrän nästa halvtimme.
+    s.lyssnare.visibilitychange();
+    assert.equal(s.skickat.length, 1);
+  }
+  // En källa som inte är en adress ger ingen källa.
+  assert.deepEqual(besokSida({ referrer: 'inte en adress' }).kroppar(), [{ y: 'karta', d: 'karta', r: '', a: 0 }]);
+  await new Promise(r => setTimeout(r, 20));
+  process.off('unhandledRejection', fanga);
+  assert.deepEqual(ohanterat, [], 'inget löfte lämnas ohanterat');
+  // Anmälan står sist i filen, efter att sidan ritats, och svaret väntas aldrig in.
+  assert.ok(sidkod.trimEnd().endsWith('/* BESOK-SLUT */'));
+  assert.doesNotMatch(BESOKSBIT, /await|\.then\(/);
+});
+
+test('besök: spårkartan och appen har samma spärrar, och sidfoten säger att besöken räknas', () => {
+  const app = las('app/index.html');
+  const sparr = k => /if\(DEMO\|\|document\.hidden[\s\S]*?return;/.exec(k)[0].replace(/\s+/g, ' ');
+  assert.equal(sparr(BESOKSBIT), sparr(/const BESOK_PAUS=[\s\S]*?document\.addEventListener\('visibilitychange',besokAnmal\);/.exec(app)[0]));
+  assert.match(sidkod, /Sidan har inga kakor\. Besöken räknas, utan att något sparas i din telefon och utan att något lämnas till någon annan\. /);
+  // Sidans regler (CSP) släpper bara igenom anrop till sidan själv och de kända tjänsterna: adressen är sidans egen.
+  assert.match(BESOKSBIT, /fetch\('\/api\/hej',/);
+  assert.doesNotMatch(BESOKSBIT, /https?:\/\//);
 });

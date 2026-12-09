@@ -418,7 +418,7 @@ function ritaChips(){
 $('fot').innerHTML=(DEMO?'<b>Exempeldata:</b> pistmaskinen, spårningen och snötemperaturen här är påhittade. ':'')
   +'Pistmaskinen, spårningen och snötemperaturen kommer från pistmaskinförarnas mätning. Kör någon utan den igång syns det inte här. '
   +'Höjdprofilen är vår egen inmätning av marken. Vädret är en prognos från <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>. '
-  +'Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor. Slår du på notiser sparas bara telefonens notisadress, under ett anonymt id utan namn, tills du stänger av dem. '
+  +'Åkaren är en illustration, ingen riktig åkare. Sidan har inga kakor. Besöken räknas, utan att något sparas i din telefon och utan att något lämnas till någon annan. Slår du på notiser sparas bara telefonens notisadress, under ett anonymt id utan namn, tills du stänger av dem. '
   +'Vill du ha sidan som en ikon på telefonen: välj Lägg till på hemskärmen (iPhone: under Dela) eller Installera app (Android: i webbläsarens meny). '
   +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap). Sidan sköts av snögruppen.';
 
@@ -435,3 +435,30 @@ document.addEventListener('visibilitychange',()=>{
 });
 vaderHamta(); pubLyssna();
 requestAnimationFrame(bild);
+
+/* BESOK-START
+   Besöksräkningen: sidan säger till när den öppnas eller kommer fram på
+   skärmen, högst en gång per halvtimme. Ingenting sparas i telefonen för
+   det: spärren ligger bara i minnet, och vad som räknas som ett besök avgör
+   mottagaren. Det enda som skickas är att det är spårkartan och, när sidan
+   öppnas, namnet på webbplatsen besöket kom ifrån (aldrig hela adressen).
+   Går anmälan inte fram händer ingenting: den får aldrig störa sidan.
+   Ingen anmälan i ?demo, på datorn (localhost), på en förhandskanal eller
+   när en robot styr webbläsaren. Samma kod står i Snökoll (app/index.html). */
+const BESOK_PAUS=30*60000;
+let besokSist=0, besokForsta=true;
+function besokAnmal(){
+  try{
+    const v=String(location.hostname||'');
+    if(DEMO||document.hidden||navigator.webdriver||location.protocol!=='https:'||!v.includes('.')||/^[0-9.]+$/.test(v)
+      ||(v.includes('--')&&/\.(web\.app|firebaseapp\.com)$/.test(v)))return;
+    const nu=Date.now(); if(nu-besokSist<BESOK_PAUS)return; besokSist=nu;
+    let r=''; if(besokForsta){try{r=document.referrer?new URL(document.referrer).hostname.slice(0,100):'';}catch(e){}}
+    const a=besokForsta?0:1; besokForsta=false;
+    fetch('/api/hej',{method:'POST',keepalive:true,credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({y:'karta',d:'karta',r,a})}).catch(()=>{});
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',besokAnmal);
+besokAnmal();
+/* BESOK-SLUT */

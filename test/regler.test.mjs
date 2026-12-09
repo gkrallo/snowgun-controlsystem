@@ -1035,7 +1035,7 @@ async function saAtkomst() {
 }
 // Det en medlem läser i dag, och allt annat.
 const DRIFT = ['live', 'hist', 'vattenTimme', 'larmlage', 'damm', 'pist/kontroll', 'pist/maskiner', 'pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/passdata'];
-const STANGT = ['', 'members', 'atkomst', 'ansokan', 'kontakt', 'notis', 'publikNotis', 'pist', 'pist/konton', 'ansokanlage', 'rensningslage', 'gastlage'];
+const STANGT = ['', 'members', 'atkomst', 'ansokan', 'kontakt', 'notis', 'publikNotis', 'pist', 'pist/konton', 'ansokanlage', 'rensningslage', 'gastlage', 'besok', 'besok/dag', 'besok/konton', 'besokRa', 'besokRa/nyckel', 'besokRa/avtryck'];
 // Allt någon kan tänkas vilja skriva som inte är ens eget. uid är den som försöker.
 const skrivForsok = uid => [
   ['en dammavläsning', 'damm/avlas/v1', avlas(uid)],
@@ -1055,7 +1055,9 @@ const skrivForsok = uid => [
   ['maskinens ställe för gästerna', 'publikt/maskin/pb100', stalle()], ['en spårad sträcka', 'publikt/strack/3/spara', NU], ['snötemperaturen', 'publikt/snotemp/4', snotemp()],
   ['på anslagstavlan', 'publikt/anslag/v1', anslag()],
   ['någon annans ansökan', 'ansokan/uid-ny', ansok('google.com')], ['någon annans nummer', 'kontakt/uid-ny', kont()], ['någon annans telefon', 'notis/uid-ny/' + TEL, telefon()],
-  ['funktionernas läge', 'ansokanlage/sedd/x', 1], ['rensningens läge', 'rensningslage/ts', 1], ['gästnotisernas läge', 'gastlage/sparaT', 1], ['en gästadress', 'publikNotis/' + uid, prenum()]
+  ['funktionernas läge', 'ansokanlage/sedd/x', 1], ['rensningens läge', 'rensningslage/ts', 1], ['gästnotisernas läge', 'gastlage/sparaT', 1], ['en gästadress', 'publikNotis/' + uid, prenum()],
+  ['besökens dagssumma', 'besok/dag/2026-12-09/n', 99], ['antalet aktiva konton', 'besok/konton/2026-12-09', { alla: 1, d1: 1, d7: 1, d30: 1, ts: 1 }],
+  ['ett avtryck', 'besokRa/avtryck/2026-12-09/abcdefghijklmnopqrstuv', { karta: 1 }], ['dygnets nyckel', 'besokRa/nyckel/2026-12-09', 'x'.repeat(44)]
 ];
 
 test('roller: /publikt är fortfarande det enda som går att läsa utan inloggning', async () => {
@@ -1630,4 +1632,63 @@ test('roller: det appen själv skriver (ansökan, godkännande, roll, nummer, no
   await nekas(las('live', VOL_G), 'den borttagna läser driften');
   // Inget annat än det appen visar kan skrivas den vägen: adresserna är bara de tre grenarna.
   for (const p of [godkann, byt, adm.sist()]) for (const k of Object.keys(p)) assert.match(k, /^(atkomst\/[A-Za-z0-9_-]{1,128}(\/roll)?|ansokan\/[A-Za-z0-9_-]{1,128}|kontakt\/[A-Za-z0-9_-]{1,128})$/);
+});
+
+/* ---------- besöksräkningen (docs/besoksrakning.md) ----------
+   Dagssummorna (/besok) läses bara av administratörer, och skrivs bara av
+   molnfunktionen. Dygnets nyckel och avtrycken (/besokRa) når ingen klient,
+   varken för att läsa eller skriva. Inget om besök ligger under /publikt. */
+const BESOKSDAG = { n: 12, u: 7, yta: { karta: { n: 9, u: 6 }, app: { n: 3, u: 2 } }, tim: { h06: 5, h18: 7 }, in: { 'skidspar,pettersson,app': 9, 'snow,pettersson,app': 3 }, del: { karta: 9, sno: 3 }, ref: { direkt: 8, 'facebook,com': 4 } };
+async function saBesok() {
+  await far(andra('', 'owner', {
+    'besok/dag/2026-12-09': BESOKSDAG, 'besok/konton/2026-12-09': { alla: 14, d1: 5, d7: 9, d30: 12, ts: NU },
+    'besokRa/nyckel/2026-12-09': 'k'.repeat(43) + '=', 'besokRa/avtryck/2026-12-09/abcdefghijklmnopqrstuv': { karta: NU }
+  }), 'så in besök');
+}
+
+test('besök: dagssummorna läses bara av administratörer', async () => {
+  await saAtkomst(); await saBesok();
+  const d = (await far(las('besok', ADMIN), 'en administratör läser besöken')).val;
+  assert.deepEqual(d.dag['2026-12-09'], BESOKSDAG);
+  assert.equal(d.konton['2026-12-09'].d7, 9);
+  // Som appen frågar: de senaste dygnen, i nyckelordning.
+  const r = await fetch(url('besok/dag', ADMIN) + '&orderBy=%22%24key%22&limitToLast=31');
+  assert.ok(r.ok, 'frågan efter de senaste dygnen: ' + r.status);
+  assert.deepEqual(Object.keys(await r.json()), ['2026-12-09']);
+  const FB_ADMIN = fb('uid-fbadmin', 'admin@example.com', { email_verified: true });
+  for (const [vem, tok] of [['utan inloggning', null], ['en anonym gäst', ANONYM()], ['en utomstående', UTANFOR], ['en volontär', VOL_F], ['en volontär med Google', VOL_G], ['en medlem via /atkomst', MED_G],
+    ['en medlem via /members', MEDLEM], ['bryggan', BRYGGAN_L], ['maskinens konto', MASKIN], ['ett Facebook-konto med administratörens adress', FB_ADMIN], ['en administratör med obekräftad adress', token('uid-admin', 'admin@example.com', { email_verified: false })]])
+    for (const p of ['besok', 'besok/dag', 'besok/dag/2026-12-09', 'besok/dag/2026-12-09/n', 'besok/konton', 'besok/konton/2026-12-09'])
+      await nekas(las(p, tok), vem + ' läser /' + p);
+});
+
+test('besök: ingen klient skriver summorna, och nyckeln och avtrycken når ingen alls', async () => {
+  await saAtkomst(); await saBesok();
+  for (const [vem, tok] of [['utan inloggning', null], ['en anonym gäst', ANONYM()], ['en utomstående', UTANFOR], ['en volontär', VOL_F], ['en medlem via /atkomst', MED_G], ['en medlem via /members', MEDLEM],
+    ['en administratör', ADMIN], ['bryggan', BRYGGAN_L], ['maskinens konto', MASKIN]]) {
+    for (const p of ['besokRa', 'besokRa/nyckel', 'besokRa/nyckel/2026-12-09', 'besokRa/avtryck', 'besokRa/avtryck/2026-12-09', 'besokRa/avtryck/2026-12-09/abcdefghijklmnopqrstuv'])
+      await nekas(las(p, tok), vem + ' läser /' + p);
+    for (const [p, d] of [['besok/dag/2026-12-09/n', 1000], ['besok/dag/2026-12-09', { n: 1 }], ['besok/dag/2026-12-10', BESOKSDAG], ['besok/konton/2026-12-09/d1', 0], ['besok', { dag: {} }],
+      ['besokRa/nyckel/2026-12-09', 'x'.repeat(44)], ['besokRa/nyckel/2026-12-10', 'x'.repeat(44)], ['besokRa/avtryck/2026-12-09/abcdefghijklmnopqrstuv', { karta: 1 }], ['besokRa/avtryck/2026-12-09/nyttnyttnyttnyttnyttny', { app: NU }], ['besokRa', { x: 1 }]]) {
+      await nekas(satt(p, tok, d), vem + ' skriver /' + p);
+      await nekas(tabort(p, tok), vem + ' tar bort /' + p);
+    }
+  }
+  // Ingenting ändrades.
+  assert.deepEqual((await far(las('besok/dag/2026-12-09', 'owner'), 'läsa som ägare')).val, BESOKSDAG);
+  assert.equal((await far(las('besokRa/avtryck/2026-12-09', 'owner'), 'läsa som ägare')).val.abcdefghijklmnopqrstuv.karta, NU);
+});
+
+test('besök: ingenting om besök ligger under den publika delen', async () => {
+  await saAtkomst(); await saMaskiner(); await saBesok();
+  // Den publika delen har bara sina fyra grenar: ingen kan lägga besök där, inte ens en administratör eller en förare.
+  for (const [vem, tok] of [['en administratör', ADMIN], ['en medlem', MEDLEM], ['maskinens konto', MASKIN], ['utan inloggning', null]])
+    for (const [p, d] of [['publikt/besok', { n: 1 }], ['publikt/besok/2026-12-09', BESOKSDAG], ['publikt/besok/dag/2026-12-09/n', 1], ['publikt/strack/besok', { spara: NU }]])
+      await nekas(satt(p, tok, d), vem + ' skriver /' + p);
+  const pub = (await far(las('publikt', null), 'läsa den publika delen')).val;
+  assert.doesNotMatch(JSON.stringify(pub), /besok|avtryck/);
+  const regler = JSON.parse(fs.readFileSync(new URL('../firebase/database.rules.json', import.meta.url), 'utf8')).rules;
+  assert.deepEqual(Object.keys(regler.publikt).sort(), ['.read', 'anslag', 'maskin', 'snotemp', 'strack']);
+  assert.equal(regler.besok['.write'], false);
+  assert.deepEqual(regler.besokRa, { '.read': false, '.write': false });
 });

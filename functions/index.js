@@ -258,3 +258,75 @@ exports.gastvakt = onSchedule({
   }, Date.now());
   if (!k.framme) logger.warn('Gästnotiserna gick inte fram och provas igen om fem minuter', { notiser: k.ko.map(s => s.titel) });
 });
+
+/* ---------- besöksräkningen ----------
+   Projektets enda funktion som går att nå från nätet. Sidorna anmäler ett
+   besök till sin egen adress (/api/hej), och Hosting leder anropet hit
+   (firebase.json och firebase.publik.json). Vad som räknas, vad som sparas
+   och allt som skyddar mot missbruk står i besok.js; här finns bara
+   kopplingen. Funktionen läser ingenting ur driften och svarar aldrig med
+   någon data: alla anmälningar får samma tomma svar.
+   Besökarens nätadress används bara för att räkna fram ett avtryck. Den
+   sparas aldrig, och den får aldrig skrivas i loggen: logga aldrig
+   rubrikerna, kroppen eller ett fel i sin helhet härifrån. */
+const { onRequest } = require('firebase-functions/v2/https');
+const besok = require('./besok.js');
+const besokMinne = new Map();      // dygnets nyckel, så att den inte läses för varje besök
+const besokSagt = new Set();       // varningar som redan skrivits i loggen i dag
+function besokIo(db) {
+  return {
+    minne: besokMinne,
+    las: async vag => (await db.ref(vag).get()).val(),
+    transaktion: async (vag, f) => (await db.ref(vag).transaction(f, undefined, false)).snapshot.val(),
+    oka: upd => db.ref().update(Object.fromEntries(Object.entries(upd).map(([vag, n]) => [vag, admin.database.ServerValue.increment(n)]))),
+    skriv: upd => db.ref().update(upd),
+    konton: uids => hamtaKonton(uids, uid => admin.auth().getUser(uid)),
+    // Medlemslistan har adresser, inte id: kontot slås upp på adressen.
+    kontonEpost: adresser => hamtaKonton(adresser, a => admin.auth().getUserByEmail(a))
+  };
+}
+// Saknas det Hosting ska skicka med (värdnamnet, nätadressen) räknas inget.
+// Det sägs en gång per dygn, utan några uppgifter om anropet.
+const BESOK_VARNA = { ingang: 'Anmälan om besök utan värdnamn från Hosting: räknas inte', adress: 'Anmälan om besök utan nätadress i rubrikerna: räknas inte' };
+
+exports.besok = onRequest({
+  region: 'europe-west1',
+  // Öppen för alla: det är sidornas besökare som anropar den, utan inloggning.
+  invoker: 'public',
+  cors: false,
+  maxInstances: 3,
+  concurrency: 40,
+  memory: '256MiB',
+  timeoutSeconds: 15
+}, async (req, res) => {
+  let svar;
+  try {
+    svar = await besok.taEmot(besokIo(admin.database()), { metod: req.method, rubriker: req.headers, kropp: req.rawBody, ip: req.ip }, Date.now());
+  } catch (e) {
+    // Bara felets kod: meddelandet kan innehålla en sökväg med ett avtryck.
+    logger.error('Besöksräkningen gick inte', { kod: String(e && e.code || 'okänt').slice(0, 60) });
+    svar = { status: 204, rubriker: {}, orsak: 'fel' };
+  }
+  const varna = BESOK_VARNA[svar.orsak], dag = besok.svTid(Date.now()).dag;
+  if (varna && !besokSagt.has(dag + svar.orsak)) {
+    for (const k of [...besokSagt]) if (!k.startsWith(dag)) besokSagt.delete(k);
+    besokSagt.add(dag + svar.orsak); logger.warn(varna);
+  }
+  res.set(Object.assign({ 'Cache-Control': 'no-store' }, svar.rubriker)).status(svar.status).end();
+});
+
+/* Natten: gårdagens avtryck och nyckel tas bort, och antalet aktiva konton
+   sparas (bara antal). Kvart över tre, när dygnet säkert är slut också
+   natten då klockan ställs om. */
+exports.besoksnatt = onSchedule({
+  schedule: '15 3 * * *',
+  timeZone: 'Europe/Stockholm',
+  region: 'europe-west1',
+  maxInstances: 1,
+  retryCount: 0,
+  memory: '256MiB',
+  timeoutSeconds: 120
+}, async () => {
+  const r = await besok.korningNatt(besokIo(admin.database()), Date.now());
+  logger.info('Besöksräkningen: natten', { rensadeDygn: r.rensade, konton: r.konton });
+});

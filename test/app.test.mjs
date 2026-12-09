@@ -6,7 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { laddaApp, appKod, appHtml, onclick, korOnclick } from './app-ram.mjs';
+import { createRequire } from 'node:module';
+import { laddaApp, appKod, appHtml, onclick, korOnclick, avkoda } from './app-ram.mjs';
 
 const NU = Date.now();
 // Styrsystemets klocka: lokal tid utan zon, som bryggan skickar den.
@@ -3874,7 +3875,7 @@ test('meny: varje avdelning har sin egen rad längst ner', () => {
   const SNO = ['map:Karta', 'overview:Översikt', 'water:Vatten', 'dam:Damm', 'cannons:Enheter', 'alarms:Larm'];
   const PIST = ['panel:Panel (prov)', 'pist:Pist', 'efter:Efter passet', 'pistinst:Inställningar'];
   const PLAN = ['forecast:Körfönster', 'snodjup:Snödjup', 'sno3d:3D'];
-  const ADMIN = ['ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen'];
+  const ADMIN = ['ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen', 'besok:Besök'];
   const lyser = (rad, vy) => rad.map(r => r.startsWith(vy + ':') ? '*' + r : r);
   // Vyn man står i lyser. En vy utan egen knapp tänder den hon nås från.
   for (const [vy, rad, tand] of [['map', SNO], ['overview', SNO], ['water', SNO], ['dam', SNO], ['cannons', SNO], ['alarms', SNO], ['advisor', SNO, 'water'], ['lances', SNO, 'cannons'],
@@ -3914,7 +3915,7 @@ test('meny: sidomenyn har avdelningarna som rubriker, och bred skärm har ingen 
   // Administratören får Admin före Min profil.
   const adm = medAdmin();
   adm.visa('anslag');
-  assert.deepEqual(sidoAv(adm).slice(-9), ['bemanning:Bemanning', '# Admin', 'ansok:Ansökningar', 'atkomst:Åtkomst', 'members:Medlemmar', '*anslag:Anslagstavlan', 'maskin:Pistmaskinen', '# ', 'profil:Min profil']);
+  assert.deepEqual(sidoAv(adm).slice(-10), ['bemanning:Bemanning', '# Admin', 'ansok:Ansökningar', 'atkomst:Åtkomst', 'members:Medlemmar', '*anslag:Anslagstavlan', 'maskin:Pistmaskinen', 'besok:Besök', '# ', 'profil:Min profil']);
   // På bred skärm står avdelningarna alltid i sidomenyn: den som skulle till startmenyn får kartan.
   const bred = medKlocka();
   bred.kor('window.innerWidth=1280');
@@ -4553,7 +4554,7 @@ test('roller: Admin godkänner, avslår, byter roll och tar bort, med de skrivni
   // Admin öppnas i Ansökningar, som står först i raden, med antalet som väntar.
   app.visa('start'); app.kor("avdGa('admin')");
   assert.equal(app.kor('current'), 'ansok');
-  assert.deepEqual(radAv(app), ['*ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen']);
+  assert.deepEqual(radAv(app), ['*ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen', 'besok:Besök']);
   assert.match(app.kor("document.getElementById('botnav').innerHTML"), /go\('ansok'\)">[\s\S]*?<span>Ansökan<\/span><span class="badge">2<\/span>/);
   assert.match(app.visa('start'), /avdGa\('admin'\)">[\s\S]*?<span>Admin<\/span><span id="st_ansok" class="badge">2<\/span>/);
   let html = ren(app.visa('ansok'));
@@ -5259,5 +5260,332 @@ test('panel: utan läge lyser "Hela", och det valda zoomläget är inringat till
   html = app.visa('panel');
   assert.match(html, /id="fp" data-niva="tre"/);
   assert.deepEqual(zoomKnappar(html).map(k => k[0]), ['', 'pa', '']);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+/* ---------- besöksräkningen ---------- */
+
+// Appen på sin riktiga adress, med ett nät som antecknar vad som skickas.
+function medBesok(app, { vard = 'snow.pettersson.app', svar = () => Promise.resolve({ ok: true }) } = {}) {
+  const skickat = [];
+  Object.assign(app.ctx.location, { protocol: 'https:', hostname: vard });
+  app.ctx.fetch = (adress, val) => { skickat.push([adress, val]); return svar(); };
+  return Object.assign(app, { skickat, kroppar: () => skickat.map(s => JSON.parse(s[1].body)) });
+}
+const besokRequire = createRequire(import.meta.url);
+
+test('besök: appen anmäler ett besök när den öppnas, högst en gång per halvtimme, och sparar inget i telefonen', async () => {
+  const app = medBesok(somMedlem());
+  app.kor('applyLive')(liveVid(app.nu()));
+  const fore = JSON.stringify([...app.lager]);
+  app.visa('start');
+  assert.equal(app.skickat.length, 1);
+  const [adress, val] = app.skickat[0];
+  // Samma adress som sidan, så att ingen annan webbplats får veta något.
+  assert.equal(adress, '/api/hej');
+  assert.deepEqual(kopia({ method: val.method, credentials: val.credentials, keepalive: val.keepalive, cache: val.cache, headers: val.headers }),
+    { method: 'POST', credentials: 'omit', keepalive: true, cache: 'no-store', headers: { 'Content-Type': 'text/plain' } });
+  // Bara ytan, delen, källan och om sidan redan var öppen. Inget om kontot.
+  assert.deepEqual(app.kroppar(), [{ y: 'app', d: 'start', r: '', a: 0 }]);
+  assert.doesNotMatch(val.body, /uid|prov@|Prov Person/);
+  // Vybyten och nya anrop inom halvtimmen ger ingen ny anmälan.
+  app.kor("go('dam')"); app.kor('besokAnmal()'); app.fram(29); app.kor('besokAnmal()');
+  assert.equal(app.skickat.length, 1);
+  // Efter en halvtimme anmäls nästa, med avdelningen man står i och märkt som "var redan öppen".
+  app.fram(2); app.kor('besokAnmal()');
+  assert.deepEqual(app.kroppar()[1], { y: 'app', d: 'sno', r: '', a: 1 });
+  // Ingenting har sparats i telefonen för räkningens skull.
+  assert.equal(JSON.stringify([...app.lager]), fore);
+  await vanta();
+  assert.deepEqual(utanNat(app.fel), []);
+  // Sidan anmäler också när den kommer fram på skärmen igen.
+  assert.match(appKod, /document\.addEventListener\('visibilitychange',besokAnmal\);/);
+});
+
+test('besök: delen är avdelningen, eller inloggningssidan för den som inte är inne', () => {
+  // Varje avdelning anmäls med sitt namn, och mottagaren känner alla.
+  const { YTOR } = besokRequire('../functions/besok.js');
+  const adm = somAdmin();
+  assert.deepEqual([...YTOR.app].sort(), ['login', 'start', ...Object.keys(adm.varde('AVD'))].sort(), 'functions/besok.js och AVD i appen ska ha samma delar');
+  adm.kor('applyLive')(liveVid(adm.nu()));
+  adm.visa('start');
+  const delar = {};
+  for (const [avd, a] of Object.entries(adm.varde('AVD'))) { adm.kor(`go(${JSON.stringify((a.sido || a.rad)[0])})`); delar[avd] = adm.kor('besokDel()'); }
+  assert.deepEqual(delar, Object.fromEntries(Object.keys(adm.varde('AVD')).map(k => [k, k])));
+  // Utloggad: inloggningssidan. Medan inloggningen kontrolleras anmäls inget.
+  const ny = medBesok(medKlocka());
+  assert.equal(ny.kor('besokDel()'), '');
+  ny.kor('besokAnmal()');
+  assert.equal(ny.skickat.length, 0, 'ingen anmälan medan inloggningen kontrolleras');
+  ny.kor("grindSatt('ut','Logga in')");
+  assert.deepEqual(ny.kroppar(), [{ y: 'app', d: 'login', r: '', a: 0 }]);
+  // Den som sedan kommer in räknas inte en gång till.
+  ny.kor('showApp()');
+  assert.equal(ny.skickat.length, 1);
+});
+
+test('besök: källan är bara webbplatsens namn, aldrig hela adressen, och bara när sidan öppnas', () => {
+  const app = medBesok(somMedlem());
+  app.ctx.document.referrer = 'https://www.facebook.com/groups/1234567/posts/987?fbclid=HEMLIGT#x';
+  app.visa('start');
+  assert.deepEqual(app.kroppar(), [{ y: 'app', d: 'start', r: 'www.facebook.com', a: 0 }]);
+  assert.doesNotMatch(app.skickat[0][1].body, /groups|fbclid|HEMLIGT|https/);
+  app.fram(31); app.kor('besokAnmal()');
+  assert.equal(app.kroppar()[1].r, '', 'källan skickas inte en gång till');
+  // En källa som inte är en adress ger ingen källa, och inget fel.
+  const skev = medBesok(somMedlem());
+  skev.ctx.document.referrer = 'inte en adress';
+  skev.visa('start');
+  assert.deepEqual(skev.kroppar(), [{ y: 'app', d: 'start', r: '', a: 0 }]);
+});
+
+test('besök: ingen anmälan i ?demo, på datorn, på en förhandskanal, gömd eller när en robot styr', () => {
+  const prov = (namn, gor, val) => {
+    const app = medBesok(medKlocka(undefined, val));
+    gor(app);
+    app.kor('showApp()'); app.kor("grindSatt('ut','Logga in')"); app.kor('besokAnmal()');
+    assert.equal(app.skickat.length, 0, namn);
+  };
+  prov('?demo', () => { }, { search: '?demo' });
+  prov('?demo=admin', () => { }, { search: '?demo=admin' });
+  prov('localhost', app => { app.ctx.location.hostname = 'localhost'; });
+  prov('http', app => { app.ctx.location.protocol = 'http:'; });
+  prov('en nätadress med siffror', app => { app.ctx.location.hostname = '192.168.1.20'; });
+  prov('förhandskanalen', app => { app.ctx.location.hostname = 'snoprognos--forslag-1a2b3c4d.web.app'; });
+  prov('förhandskanalen på firebaseapp', app => { app.ctx.location.hostname = 'snoprognos--prov-1a2b.firebaseapp.com'; });
+  prov('en robot', app => { app.ctx.navigator.webdriver = true; });
+  prov('sidan syns inte', app => { app.ctx.document.hidden = true; });
+  // Motprov: utan något av hindren går anmälan iväg, också på den andra adressen.
+  const ja = medBesok(medKlocka(), { vard: 'snoprognos.firebaseapp.com' });
+  ja.kor('showApp()');
+  assert.equal(ja.skickat.length, 1);
+  // I ?demo anmäls inget heller när vyerna öppnas.
+  const demo = medBesok(medKlocka(undefined, { search: '?demo=admin' }));
+  demo.visa('besok'); demo.kor("go('start')");
+  assert.equal(demo.skickat.length, 0);
+});
+
+test('besök: går anmälan inte fram märks ingenting i appen', async () => {
+  for (const svar of [() => Promise.reject(new Error('nätet nere')), () => { throw new Error('fetch finns inte'); }, () => Promise.resolve({ ok: false, status: 500 })]) {
+    const app = medBesok(somMedlem(), { svar });
+    app.kor('applyLive')(liveVid(app.nu()));
+    const html = app.visa('start');
+    await vanta();
+    assert.equal(app.skickat.length, 1);
+    assert.match(html, /Snösystem/);
+    assert.deepEqual(app.fel, [], 'inget fel skrivs ut');
+    // Inget nytt försök förrän nästa halvtimme: ett fel får inte bli en ström av anrop.
+    app.kor('besokAnmal()'); app.kor("go('dam')");
+    assert.equal(app.skickat.length, 1);
+  }
+  // Saknas fetch helt i webbläsaren händer ingenting.
+  const utan = medBesok(somMedlem());
+  delete utan.ctx.fetch;
+  assert.match(utan.visa('start'), /Snösystem/);
+  assert.deepEqual(utan.fel, []);
+  // Anmälan rör varken telefonens lagring eller kakor.
+  const kod = /const BESOK_PAUS=[\s\S]*?document\.addEventListener\('visibilitychange',besokAnmal\);/.exec(appKod)[0];
+  assert.doesNotMatch(kod, /localStorage|sessionStorage|indexedDB|cookie|sendBeacon|uid|email|epost/i);
+});
+
+// Dagssummor som funktionen skriver dem, för två dagar. Dagen i dag är 28 november 2026 i provets klocka.
+const BESOKSDATA = () => ({
+  dag: {
+    '2026-11-27': { n: 40, u: 25, yta: { karta: { n: 30, u: 20 }, app: { n: 10, u: 6 } }, tim: { h07: 10, h18: 30 },
+      in: { 'skidspar,pettersson,app': 30, 'snow,pettersson,app': 10 }, del: { karta: 30, sno: 6, login: 4 }, ref: { direkt: 20, 'facebook,com': 15, ater: 5 }, adr: { fastly: 40 } },
+    '2026-11-28': { n: 12, u: 9, yta: { karta: { n: 12, u: 9 } }, tim: { h09: 12 }, in: { 'skidspar,pettersson,app': 12 }, del: { karta: 12 }, ref: { direkt: 12 } },
+    // För gammalt: ligger utanför de trettio dagarna och räknas inte.
+    '2026-10-01': { n: 999, u: 999 }
+  },
+  konton: { '2026-11-27': { ts: 1, alla: 9, d1: 1, d7: 2, d30: 3 }, '2026-11-28': { ts: 2, alla: 14, d1: 5, d7: 9, d30: 12 } }
+});
+function medBesokData(app, data = BESOKSDATA()) {
+  let anrop = 0;
+  app.ctx.besokHamta = () => { anrop++; return typeof data === 'function' ? data() : Promise.resolve(JSON.parse(JSON.stringify(data))); };
+  return Object.assign(app, { anrop: () => anrop });
+}
+const besText = html => html.replace(/<wbr>/g, '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+/* Vyn öppnas, och hämtningen som render() startar strax efteråt körs här:
+   provets låtsaswebbläsare kör inga setTimeout. */
+const besOppna = async app => { const html = app.visa('besok'); await app.kor('besokLadda()'); await vanta(); return html; };
+
+test('besök: vyn finns bara för administratörer, under Admin', async () => {
+  for (const [namn, app] of [['medlem', somMedlem()], ['volontär', somVolontar()]]) {
+    medBesokData(app);
+    app.kor('applyLive')(liveVid(app.nu()));
+    assert.equal(app.kor("farSe('besok')"), false, namn);
+    const html = app.visa('besok');
+    assert.doesNotMatch(html, /id="besok"/, namn + ' ser inte vyn');
+    assert.notEqual(app.kor('current'), 'besok');
+    // Också om någon anropar vyn direkt, eller hämtningen: inget hämtas och inget visas.
+    assert.doesNotMatch(app.kor('vBesok()'), /id="besok"|Olika besökare|Hämtar besöken|<h2>Besök<\/h2>/);
+    app.kor('bes.dag={}');
+    assert.doesNotMatch(app.kor('vBesok()'), /id="besok"|Olika besökare|<h2>Besök<\/h2>/);
+    app.kor('bes=besTom()');
+    await app.kor('besokLadda(true)');
+    assert.equal(app.anrop(), 0, namn + ' hämtar aldrig besöken');
+  }
+  const adm = medBesokData(somAdmin());
+  adm.kor('applyLive')(liveVid(adm.nu()));
+  assert.equal(adm.kor("farSe('besok')"), true);
+  assert.equal(adm.kor("avdAv('besok')"), 'admin');
+  assert.match(await besOppna(adm), /Hämtar besöken/);
+  // Hämtningen startas av render(), när vyn är den som visas.
+  assert.match(appKod, /drawTimer=setTimeout\(\(\)=>\{[^\n]*if\(current==='besok'\)besokLadda\(\);\},0\);/);
+  assert.equal(adm.kor('current'), 'besok');
+  assert.match(adm.main(), /id="besok"/);
+});
+
+test('besök: vyn visar de senaste trettio dagarna, hämtade en gång och aldrig med en lyssnare', async () => {
+  const app = medBesokData(somAdmin());
+  app.kor('applyLive')(liveVid(app.nu()));
+  await besOppna(app);
+  assert.equal(app.anrop(), 1);
+  const html = app.main(), text = besText(html);
+  assert.doesNotMatch(html, /EXEMPELDATA/);
+  // Summan av de två dagarna; oktober ligger utanför.
+  assert.match(text, /Besök 52 senaste 30 dagarna/);
+  // Olika besökare är ett snitt per dag över hela dagar: dagen i dag är inte slut och räknas inte in.
+  assert.match(text, /Olika besökare 25 per dag som mest 25, fre 27 nov Aktiva konton/);
+  assert.match(text, /Aktiva konton 9 av 14 senaste 7 dygnen/);
+  // Trettio staplar, en per dag, den sista är i dag.
+  const staplar = [...html.matchAll(/<button class="bs-dag([^"]*)" onclick="([^"]*)" aria-label="([^"]*)"/g)];
+  assert.equal(staplar.length, 30);
+  assert.equal(staplar[29][1], ' idag');
+  assert.equal(staplar[29][3], 'lör 28 nov: 12 besök, 9 olika besökare');
+  assert.equal(staplar[28][3], 'fre 27 nov: 40 besök, 25 olika besökare');
+  assert.equal(staplar[0][3], 'fre 30 okt: 0 besök, 0 olika besökare');
+  // Tid på dygnet: 24 staplar, summerade över dagarna.
+  const timmar = [...html.matchAll(/title="(\d\d)–\d\d: (\d+) besök"/g)].map(m => [m[1], +m[2]]);
+  assert.equal(timmar.length, 24);
+  assert.deepEqual(timmar.filter(t => t[1]), [['07', 10], ['09', 12], ['18', 30]]);
+  // Ingång, källa och del, med punkterna tillbaka i namnen och störst först.
+  const lista = id => [...new RegExp(`id="${id}">([\\s\\S]*?)</div>\\s*(?:<div class="card"|</div>\\s*<div class="bs-fot|</div>\\s*</div>)`).exec(html.replace(/<wbr>/g, ''))[1].matchAll(/<div class="t"><span>([^<]*)<\/span><b>([^<]*)<small>([^<]*)<\/small>/g)].map(m => m.slice(1, 4).join('|'));
+  assert.deepEqual(lista('besin'), ['skidspar.pettersson.app|42|81 %', 'snow.pettersson.app|10|19 %']);
+  // En lång adress får brytas efter punkterna, inte mitt i ett ord.
+  assert.match(html, /<span>skidspar\.<wbr>pettersson\.<wbr>app<\/span>/);
+  assert.deepEqual(lista('besref'), ['Direkt|32|62 %', 'facebook.com|15|29 %', 'Sidan var redan öppen|5|10 %']);
+  assert.deepEqual(lista('besdel'), ['Spårkartan|42|81 %', 'Appen: Snösystem|6|12 %', 'Appen: inloggningssidan|4|8 %']);
+  assert.match(text, /Spårkartan 42 besök Olika besökare per dag, i snitt 20 Appen 10 besök Olika besökare per dag, i snitt 6/);
+  assert.match(text, /Senaste dygnet 5 Senaste 7 dygnen 9 Senaste 30 dygnen 12 Konton med åtkomst 14 Räknat natten mot lör 28 nov\./);
+  // Var nätadressen lästes ifrån (adr) är till för felsökning och visas inte.
+  assert.doesNotMatch(html, /fastly/);
+  // Ett tryck på en stapel visar dagens siffror, ett till tar bort dem. Dagen går genom jsArg.
+  assert.match(text, /Tryck på en stapel för dagens siffror\./);
+  app.kor(avkoda(staplar[28][2]));
+  assert.match(besText(app.main()), /fre 27 nov: 40 besök · 25 olika besökare/);
+  assert.match(app.main(), /class="bs-dag vald"/);
+  app.kor(avkoda(staplar[28][2]));
+  assert.doesNotMatch(app.main(), /class="bs-dag vald"/);
+  app.kor("besokValj('2026-11-28\\');alert(1);(\\'')");
+  assert.equal(app.kor('bes.vald'), '', 'en dag som inte är ett datum väljs aldrig');
+  // Vyn ritas om och öppnas igen utan en ny hämtning; Uppdatera hämtar.
+  app.tick(); await app.kor('besokLadda()'); app.kor("go('start')"); await besOppna(app);
+  assert.equal(app.anrop(), 1);
+  app.fram(6); app.tick(); await app.kor('besokLadda()'); await vanta();
+  assert.equal(app.anrop(), 2, 'efter fem minuter hämtas det igen när vyn står öppen');
+  assert.match(app.main(), /<button class="linkbtn" onclick="besokLadda\(true\)">Uppdatera<\/button>/); app.kor('besokLadda(true)');
+  await vanta();
+  assert.equal(app.anrop(), 3);
+  // Förklaringen ligger bakom frågetecknet, inte som text i vyn.
+  assert.match(html, /onclick="hjalp\('besok'\)"/);
+  assert.doesNotMatch(text, /avtryck/i);
+  assert.match(app.kor("hjalpHTML('besok')"), /Så räknas besöken[\s\S]*Olika besökare<\/b> är en uppskattning[\s\S]*avtryck/);
+  // Den andra delen av appen (Firebase) läser bara de två grenarna, en gång, och högst 31 dagar.
+  const modul = /window\.besokHamta = async \(\) => \{[\s\S]*?\n\};/.exec(appHtml)[0];
+  assert.match(modul, /const sista = \(gren, n\) => fb\.dbm\.get\(fb\.dbm\.query\(fb\.dbm\.ref\(fb\.db, gren\), fb\.dbm\.orderByKey\(\), fb\.dbm\.limitToLast\(n\)\)\)/);
+  assert.match(modul, /Promise\.all\(\[sista\('besok\/dag', 31\), sista\('besok\/konton', 1\)\]\)/);
+  assert.doesNotMatch(modul, /onValue|besokRa|ref\(fb\.db, '/);
+  assert.doesNotMatch(appHtml, /besokRa/, 'appen känner inte grenen med nyckeln och avtrycken');
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('besök: text ur databasen ritas aldrig som kod, och skräp räknas som noll', async () => {
+  const elak = BESOKSDATA();
+  Object.assign(elak.dag['2026-11-27'], {
+    in: { 'snow,pettersson,app': 3, '<img src=x onerror=alert(1)>': 50, "x');alert(1);('": 50, 'A,B': 50, annan: 2, ['a'.repeat(91)]: 50 },
+    ref: { direkt: 1, '<script>alert(1)</script>': 9, 'javascript:alert(1)': 9, 'facebook,com': '7', 'lvsk,se': -5, 'google,com': 'många', 'x,se': { n: 1 } },
+    del: { karta: 2, '<b>fet</b>': 4, okand: 1 },
+    tim: { h07: 'tio', h18: -3, h25: 100, '<i>': 5, h09: 1e15 },
+    n: '40', u: 9999, fullt: 1
+  });
+  elak.dag['<script>'] = { n: 5 };
+  elak.dag['2026-11-26'] = 'skräp';
+  elak.dag['2026-11-25'] = { n: -4, u: 'x', yta: 'nej', tim: [1, 2, 3], in: 'a', del: 7, ref: null };
+  elak.konton['<b>'] = { alla: 99, d7: 99 };
+  elak.konton['2026-11-28'] = { alla: 5, d1: 80, d7: 'x', d30: -1 };
+  const app = medBesokData(somAdmin(), elak);
+  app.kor('applyLive')(liveVid(app.nu()));
+  await besOppna(app);
+  const html = app.main(), text = besText(html);
+  assert.doesNotMatch(html, /<img|<script|onerror|alert\(|javascript:|<b>fet|&lt;|aaaaaaaaaa/);
+  // Bara nycklar som ser ut som de ska kommer med, "annan" heter Övriga och står sist.
+  assert.match(text, /Ingång skidspar\.pettersson\.app 12 71 % snow\.pettersson\.app 3 18 % Övriga 2 12 %/);
+  assert.match(text, /Varifrån Direkt 13 65 % facebook\.com 7 35 %/);
+  assert.match(text, /Del Spårkartan 14 93 % okand 1 7 %/);
+  // Olika besökare kan aldrig bli fler än besöken, och aktiva konton aldrig fler än kontona.
+  assert.match(html, /aria-label="fre 27 nov: 40 besök, 40 olika besökare"/);
+  assert.match(text, /Senaste dygnet 5 Senaste 7 dygnen 0 Senaste 30 dygnen 0 Konton med åtkomst 5/);
+  assert.match(text, /Någon dag nåddes taket/);
+  const S = app.varde("besokSummera(bes.dag,'2026-11-28')");
+  assert.equal(S.n, 52);
+  assert.equal(S.tim.reduce((a, b) => a + b, 0), 12 + 1e9, 'ett orimligt tal kapas');
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('besök: tomt, fel och utloggning visas som de är', async () => {
+  // Ingenting räknat än: nollor och en rad som säger det, inga påhittade siffror.
+  const tom = medBesokData(somAdmin(), { dag: null, konton: null });
+  tom.kor('applyLive')(liveVid(tom.nu()));
+  await besOppna(tom);
+  const t = besText(tom.main());
+  assert.match(t, /Besök 0 senaste 30 dagarna Olika besökare 0 per dag inga besök än Aktiva konton – räknas i natt/);
+  assert.match(t, /Inga besök räknade än\./);
+  assert.match(t, /Aktiva konton Räknas en gång per natt\./);
+  assert.doesNotMatch(tom.main(), /EXEMPELDATA|NaN|undefined|Infinity/);
+  // Databasen säger nej: felet står i vyn, och det går att försöka igen.
+  let nej = true;
+  const fel = medBesokData(somAdmin(), () => nej ? Promise.reject(Object.assign(new Error('x'), { code: 'PERMISSION_DENIED' })) : Promise.resolve(BESOKSDATA()));
+  fel.kor('applyLive')(liveVid(fel.nu()));
+  await besOppna(fel);
+  assert.match(besText(fel.main()), /Kunde inte hämta besöken Besöken gick inte att hämta just nu\. \(PERMISSION_DENIED\) Försök igen/);
+  assert.doesNotMatch(fel.main(), /id="besok"/);
+  // Ingen ny hämtning av sig själv direkt efter felet.
+  fel.tick(); await fel.kor('besokLadda()'); await vanta();
+  assert.equal(fel.anrop(), 1);
+  nej = false;
+  assert.match(fel.main(), /<button class="linkbtn" onclick="besokLadda\(true\)">Försök igen<\/button>/); fel.kor('besokLadda(true)');
+  await vanta();
+  assert.match(besText(fel.main()), /Besök 52 senaste 30 dagarna/);
+  // Ett fel senare lämnar de hämtade siffrorna kvar, med felet ovanför.
+  nej = true;
+  fel.kor('besokLadda(true)');
+  await vanta();
+  assert.match(fel.main(), /class="adm-sagt fel" role="status">Besöken gick inte att hämta just nu/);
+  assert.match(besText(fel.main()), /Besök 52 senaste 30 dagarna/);
+  // Vid utloggning töms siffrorna ur minnet.
+  fel.kor('clearApp()');
+  assert.deepEqual(fel.varde('bes'), fel.varde('besTom()'));
+  assert.deepEqual(utanNat(fel.fel), []);
+});
+
+test('besök: i ?demo är siffrorna påhittade och märkta, och ingenting hämtas', async () => {
+  const app = medBesokData(medBesok(medKlocka(undefined, { search: '?demo=admin' })));
+  const html = app.visa('besok');
+  await vanta();
+  assert.match(html, /<div class="sok-ex"[^>]*>EXEMPELDATA · påhittade besök<\/div>/);
+  assert.equal(app.anrop(), 0);
+  assert.equal(app.skickat.length, 0);
+  assert.doesNotMatch(html, /Uppdatera|Hämtat/);
+  // Exemplet går samma väg som riktig data: trettio dagar, rimliga tal.
+  const S = app.varde('besokSummera(bes.dag,besIdag())');
+  assert.equal(S.dagar.length, 30);
+  assert.ok(S.dagar.every(d => d.n > 0 && d.u > 0 && d.u <= d.n && d.karta.n + d.app.n === d.n));
+  for (const d of Object.values(app.varde('bes.dag'))) for (const g of ['tim', 'in', 'del', 'ref']) assert.equal(Object.values(d[g]).reduce((a, b) => a + b, 0), d.n, g + ' summerar till dagens besök');
+  // Inga riktiga adresser utöver sidornas egna och kända källor, och inga namn.
+  assert.deepEqual(Object.keys(S.in).sort(), ['skidspar,pettersson,app', 'snow,pettersson,app']);
+  // Exemplet som medlem har ingen Besök-vy.
+  const medl = laddaApp({ search: '?demo' });
+  assert.doesNotMatch(medl.visa('besok'), /id="besok"/);
   assert.deepEqual(utanNat(app.fel), []);
 });

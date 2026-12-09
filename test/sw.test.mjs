@@ -247,7 +247,9 @@ test('integritetssidan är öppen, fristående och utan skript', () => {
   // Servern ger den samma huvuden som appens sida: aldrig en gammal text ur webbläsarens minne.
   const H = JSON.parse(las('firebase.json')).hosting;
   assert.ok(H.headers.some(h => h.source === '**/*.html' && h.headers.some(x => x.key === 'Cache-Control' && x.value === 'no-cache')));
-  assert.ok(!(H.rewrites || []).length && !(H.redirects || []).length, 'inget i firebase.json leder adressen någon annanstans');
+  // Det enda som leds någon annanstans är besöksräkningens adress, som inte är en sida.
+  assert.deepEqual(H.rewrites, [{ source: '/api/hej', function: { functionId: 'besok', region: 'europe-west1' } }], 'inget i firebase.json leder integritetssidan någon annanstans');
+  assert.ok(!(H.redirects || []).length);
 });
 
 test('integritetssidan har de två delarna, och adresserna som står hos Meta', () => {
@@ -373,4 +375,67 @@ test('den publika sidan får hittas av sökmotorer, men inte exempelläget', () 
   const rader = las('publik/robots.txt').split(/\r?\n/).map(r => r.trim()).filter(r => r && !r.startsWith('#'));
   assert.deepEqual(rader, ['User-agent: *', 'Disallow: /*?demo']);
   assert.match(las('publik/sida.js'), /const DEMO=new URLSearchParams\(location\.search\)\.has\('demo'\)/, 'exempelläget slås på med ?demo, som robots.txt stänger ute');
+});
+
+/* ---------- besöksräkningen ---------- */
+
+test('besök: båda webbplatserna leder /api/hej till funktionen i Europa, och inget annat', () => {
+  const VAG = [{ source: '/api/hej', function: { functionId: 'besok', region: 'europe-west1' } }];
+  for (const fil of ['firebase.json', 'firebase.publik.json']) {
+    const H = JSON.parse(las(fil)).hosting;
+    assert.deepEqual(H.rewrites, VAG, fil);
+    assert.ok(!(H.redirects || []).length, fil);
+  }
+  // Varje sida ligger kvar på sin egen webbplats.
+  assert.equal(JSON.parse(las('firebase.json')).hosting.public, 'app');
+  assert.equal(JSON.parse(las('firebase.json')).hosting.site, undefined);
+  assert.deepEqual([JSON.parse(las('firebase.publik.json')).hosting.public, JSON.parse(las('firebase.publik.json')).hosting.site], ['publik', 'skidspar-lidkoping']);
+  // Förslagen på förhandslänken räknas inte: de har ingen väg till funktionen.
+  assert.equal(JSON.parse(las('firebase.forslag.json')).hosting.rewrites, undefined);
+  // Funktionen finns under det namnet, i samma region, öppen mot nätet, och natten har sin egen.
+  const kod = las('functions/index.js');
+  assert.match(kod, /exports\.besok = onRequest\(\{\s*region: 'europe-west1',\s*(?:\/\/[^\n]*\s*)?invoker: 'public',/);
+  assert.match(kod, /exports\.besoksnatt = onSchedule\(\{\s*schedule: '15 3 \* \* \*',\s*timeZone: 'Europe\/Stockholm',\s*region: 'europe-west1',/);
+  // Adressen är densamma i sidorna som i inställningarna.
+  for (const fil of ['app/index.html', 'publik/sida.js']) assert.deepEqual(las(fil).match(/fetch\('\/api\/[a-z]+'/g), ["fetch('/api/hej'"], fil);
+  // Namnet ska inte se ut som mätning eller statistik: sådant spärras av annonsblockerare.
+  assert.doesNotMatch(VAG[0].source, /stat|analy|track|count|besok|visit|pixel|beacon|collect|metric|log/i);
+});
+
+test('besök: service workern lägger sig inte i anmälan och sparar den aldrig', async () => {
+  const sw = laddaSw();
+  let svar = null;
+  sw.lyssnare.fetch({ request: { method: 'POST', mode: 'cors', url: BAS + '/api/hej' }, respondWith: p => { svar = p; } });
+  await new Promise(r => setImmediate(r));
+  assert.equal(svar, null, 'anmälan går rakt mot nätet');
+  assert.deepEqual([...sw.sparat.keys()], []);
+  assert.doesNotMatch(las('app/sw.js'), /api\/hej/);
+  // Den publika sidans service worker tar bara emot notiser: ingen fetch-hanterare alls.
+  assert.doesNotMatch(las('publik/sw.js'), /addEventListener\(\s*['"]fetch|api\/hej/);
+});
+
+test('besök: reglerna låter bara administratörer läsa summorna, och nyckeln och avtrycken ingen alls', () => {
+  const R = JSON.parse(las('firebase/database.rules.json')).rules;
+  // Samma villkor som medlemslistans: bara administratörer, inloggade med Google.
+  assert.equal(R.besok['.read'], R.members['.read']);
+  assert.match(R.besok['.read'], /role'\)\.val\(\) === 'admin'/);
+  assert.deepEqual(Object.keys(R.besok).sort(), ['.read', '.write']);
+  assert.equal(R.besok['.write'], false);
+  assert.deepEqual(R.besokRa, { '.read': false, '.write': false });
+  // Ingenting om besök under den publika delen.
+  assert.doesNotMatch(JSON.stringify(R.publikt), /besok/i);
+});
+
+test('besök: integritetssidan säger det som görs, med meningen Kristian godkänt', () => {
+  const html = las('app/integritet.html');
+  assert.ok(html.includes('<p>Vi räknar besök på sidan. För att kunna säga hur många olika besökare en dag haft räknas ett avtryck fram av din nätadress och webbläsare. Avtrycket går inte att räkna tillbaka till dig, och det tas bort natten efter. Inget sparas i din telefon för räkningens skull, och inga uppgifter lämnas till någon annan.</p>'));
+  assert.doesNotMatch(html, /ingen besöksstatistik/, 'den gamla meningen är borta');
+  assert.match(html, /Snökoll har ingen reklam, och inga kakor för reklam eller för att räkna besök\./);
+  // Det texten lovar gäller i koden: avtrycken tas bort natten efter, nätadressen sparas inte, summorna ser bara administratörerna.
+  assert.match(html, /Din nätadress sparas aldrig/);
+  assert.match(html, /Summorna ser bara administratörerna\./);
+  const fn = las('functions/besok.js');
+  assert.match(fn, /besokRa\/avtryck\//);
+  assert.match(las('functions/index.js'), /besoksnatt/);
+  assert.match(html, /Senast ändrad 9 december 2026/);
 });

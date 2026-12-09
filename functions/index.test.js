@@ -27,24 +27,32 @@ const las = p => { let o = trad; for (const k of delar(p)) { if (!o || typeof o 
 function satt(p, v) {
   const d = delar(p); let o = trad;
   for (const k of d.slice(0, -1)) o = o[k] = (o[k] && typeof o[k] === 'object') ? o[k] : {};
+  // Databasens egen uppräkning (ServerValue.increment).
+  if (v && typeof v === 'object' && v['.sv'] && typeof v['.sv'].increment === 'number') v = (Number(o[d[d.length - 1]]) || 0) + v['.sv'].increment;
   if (v === null || v === undefined) delete o[d[d.length - 1]]; else o[d[d.length - 1]] = JSON.parse(JSON.stringify(v));
 }
 const db = { ref: p => ({
   get: async () => ({ val: () => las(p) }),
   update: async upd => { for (const [k, v] of Object.entries(upd)) satt((p ? p + '/' : '') + k, v); },
   set: async v => satt(p, v),
-  remove: async () => satt(p, null)
+  remove: async () => satt(p, null),
+  // Som den riktiga: första försöket görs mot ett tomt värde, och görs om mot det som står där.
+  transaction: async f => { f(null); const ny = f(las(p)); if (ny !== undefined) satt(p, ny); return { committed: ny !== undefined, snapshot: { val: () => las(p) } }; }
 }) };
 const adminAtrapp = {
   initializeApp() {},
-  database: () => db,
-  auth: () => ({ getUser: async uid => { if (konton[uid]) return konton[uid]; const e = new Error('kontot finns inte'); e.code = 'auth/user-not-found'; throw e; } }),
+  database: Object.assign(() => db, { ServerValue: { increment: n => ({ '.sv': { increment: n } }) } }),
+  auth: () => ({
+    getUser: async uid => { if (konton[uid]) return konton[uid]; const e = new Error('kontot finns inte'); e.code = 'auth/user-not-found'; throw e; },
+    getUserByEmail: async a => { const k = Object.values(konton).find(k => k.email && k.email.toLowerCase() === a); if (k) return k; const e = new Error('kontot finns inte'); e.code = 'auth/user-not-found'; throw e; }
+  }),
   messaging: () => ({ sendEach: async msgs => { skickat.push(...msgs); return { successCount: msgs.length, failureCount: 0, responses: msgs.map(() => ({ success: true })) }; } })
 };
 const riktig = Module._load;
 Module._load = function (namn, ...resten) {
   if (namn === 'firebase-admin') return adminAtrapp;
   if (namn === 'firebase-functions/v2/scheduler') return { onSchedule: (opt, f) => Object.assign(f, { opt }) };
+  if (namn === 'firebase-functions/v2/https') return { onRequest: (opt, f) => Object.assign(f, { opt }) };
   if (namn === 'firebase-functions/logger') return { info: (...a) => logg.push(a), warn: (...a) => logg.push(a), error: (...a) => logg.push(a) };
   if (namn === 'firebase-functions/params') return { defineSecret: () => ({ value: () => 'hemlig' }) };
   if (namn === 'web-push') return {};
@@ -92,7 +100,8 @@ test('funktionerna går på klocka, en körning åt gången och utan omkörning'
   assert.strictEqual(idx.vakt.opt.schedule, 'every 1 minutes');
   assert.strictEqual(idx.ansokanvakt.opt.schedule, 'every 5 minutes');
   assert.strictEqual(idx.rensning.opt.schedule, '0 4 1 * *');
-  for (const f of [idx.vakt, idx.ansokanvakt, idx.rensning, idx.gastvakt]) {
+  assert.strictEqual(idx.besoksnatt.opt.schedule, '15 3 * * *');
+  for (const f of [idx.vakt, idx.ansokanvakt, idx.rensning, idx.gastvakt, idx.besoksnatt]) {
     assert.strictEqual(f.opt.region, 'europe-west1');
     assert.strictEqual(f.opt.timeZone, 'Europe/Stockholm');
     assert.strictEqual(f.opt.maxInstances, 1);
@@ -179,4 +188,108 @@ test('rensningen tar bort det gamla och rör inte medlemslistan', async () => {
   assert.strictEqual(las('rensningslage/antal/nummer'), 3);
   assert.doesNotMatch(JSON.stringify([logg, las('rensningslage')]), /u-vera|Vera|070/);
   assert.deepStrictEqual(skickat, [], 'rensningen skickar inga notiser');
+});
+
+/* ---------- besöksräkningen ---------- */
+const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const BESOKARE = '203.0.113.77';
+// Ett anrop som Hosting lämnar det till funktionen, och svaret den ger.
+async function anmal(x = {}) {
+  const vard = x.vard || 'skidspar.pettersson.app';
+  const req = {
+    method: x.metod || 'POST', ip: 'reqIp' in x ? x.reqIp : '169.254.1.1',
+    headers: Object.assign({ host: 'besok-abc123-ew.a.run.app', 'x-forwarded-host': vard, origin: 'https://' + vard, 'user-agent': UA, 'content-type': 'text/plain',
+      'fastly-client-ip': x.ip || BESOKARE, 'x-forwarded-for': (x.ip || BESOKARE) + ', 151.101.1.1' }, x.rubriker),
+    rawBody: Buffer.from(x.kropp !== undefined ? x.kropp : JSON.stringify(Object.assign({ y: 'karta', d: 'karta', r: '', a: 0 }, x.falt)))
+  };
+  const svar = { rubriker: {}, status: 0, kropp: undefined, slut: false };
+  const res = { set(h) { Object.assign(svar.rubriker, h); return res; }, status(n) { svar.status = n; return res; }, end(k) { svar.kropp = k; svar.slut = true; return res; }, send(k) { return res.end(k); } };
+  await idx.besok(req, res);
+  return svar;
+}
+
+test('besök: funktionen är öppen mot nätet, ligger i Europa och är strypt', () => {
+  const o = idx.besok.opt;
+  assert.strictEqual(o.region, 'europe-west1');
+  assert.strictEqual(o.invoker, 'public');
+  assert.strictEqual(o.cors, false, 'inga andra webbplatser släpps in av sig själva');
+  assert.ok(o.maxInstances >= 1 && o.maxInstances <= 5, 'ett tak för hur mycket den kan kosta');
+  assert.ok(o.timeoutSeconds <= 30);
+});
+
+test('besök: en anmälan genom Hosting räknas, svaret är tomt, och nätadressen hamnar varken i databasen eller i loggen', async () => {
+  const s1 = await anmal({ falt: { r: 'www.facebook.com' } });
+  assert.deepStrictEqual([s1.status, s1.kropp, s1.slut], [204, undefined, true]);
+  assert.strictEqual(s1.rubriker['Cache-Control'], 'no-store');
+  assert.strictEqual(s1.rubriker['Access-Control-Allow-Origin'], undefined);
+  nu += 5 * MIN;
+  await anmal();                                                                   // samma besökare inom halvtimmen
+  await anmal({ ip: '198.51.100.9', vard: 'snow.pettersson.app', falt: { y: 'app', d: 'sno' } });
+  nu += 30 * MIN;
+  await anmal();
+  // 9 december 2026 kl 06 svensk tid.
+  const dag = las('besok/dag/2026-12-09');
+  assert.deepStrictEqual(dag, {
+    n: 3, u: 2, yta: { karta: { n: 2, u: 1 }, app: { n: 1, u: 1 } }, tim: { h06: 3 }, del: { karta: 2, sno: 1 },
+    in: { 'skidspar,pettersson,app': 2, 'snow,pettersson,app': 1 }, ref: { 'facebook,com': 1, direkt: 2 }, adr: { fastly: 3 }
+  });
+  assert.deepStrictEqual(Object.keys(las('besokRa')).sort(), ['avtryck', 'nyckel']);
+  assert.strictEqual(Object.keys(las('besokRa/avtryck/2026-12-09')).length, 2);
+  for (const hemligt of [BESOKARE, '198.51.100.9', '151.101.1.1', '169.254.1.1', 'Pixel', 'run.app'])
+    assert.ok(!JSON.stringify([trad, logg]).includes(hemligt), hemligt + ' får inte sparas eller loggas');
+  // Ingenting annat i databasen rörs, och inga notiser går ut.
+  assert.deepStrictEqual(Object.keys(trad).sort(), ['besok', 'besokRa']);
+  assert.deepStrictEqual(skickat, []);
+});
+
+test('besök: fel metod, skräp och anrop förbi Hosting räknas inte, och ett fel i databasen stör inte sidan', async () => {
+  assert.strictEqual((await anmal({ metod: 'GET' })).status, 405);
+  assert.strictEqual((await anmal({ metod: 'OPTIONS', rubriker: { origin: 'https://annan.example.com' } })).status, 403);
+  for (const x of [{ kropp: 'skräp' }, { kropp: JSON.stringify({ y: 'karta', d: 'karta', extra: BESOKARE }) }, { rubriker: { 'x-forwarded-host': undefined } },
+    { rubriker: { origin: 'https://annan.example.com' } }, { rubriker: { 'user-agent': 'curl/8.4.0' } }, { rubriker: { 'fastly-client-ip': undefined, 'x-forwarded-for': undefined }, }]) {
+    const s = await anmal(x);
+    assert.strictEqual(s.status, 204, JSON.stringify(x));
+  }
+  // Sista fallet har ingen rubrik med adressen: då används anropets egen (req.ip), som också räknas.
+  assert.deepStrictEqual(las('besok/dag/2026-12-09/adr'), { ip: 1 });
+  assert.strictEqual(las('besok/dag/2026-12-09/n'), 1);
+  // Det som saknades från Hosting sägs en gång i loggen, utan uppgifter om anropet.
+  await anmal({ rubriker: { 'x-forwarded-host': undefined } });
+  const varningar = logg.filter(a => /utan värdnamn från Hosting/.test(String(a[0])));
+  assert.strictEqual(varningar.length, 1);
+  assert.strictEqual(varningar[0].length, 1, 'bara texten');
+  // Två sorters varningar i omlott skrivs ändå bara en gång var per dygn.
+  const utanAdress = { rubriker: { 'fastly-client-ip': undefined, 'x-forwarded-for': undefined }, reqIp: undefined };
+  for (const x of [utanAdress, { rubriker: { 'x-forwarded-host': undefined } }, utanAdress, { rubriker: { 'x-forwarded-host': undefined } }]) assert.strictEqual((await anmal(x)).status, 204);
+  assert.deepStrictEqual(logg.filter(a => /utan värdnamn från Hosting|utan nätadress i rubrikerna/.test(String(a[0]))).map(a => a.length), [1, 1]);
+  assert.strictEqual(las('besok/dag/2026-12-09/n'), 1, 'utan nätadress räknas inget');
+  // Databasen svarar inte: sidan får sitt tomma svar ändå, och loggen får bara en kod.
+  const riktig = db.ref;
+  db.ref = () => { const e = new Error('nere: /besokRa/avtryck/2026-12-09/hemligtavtryck ' + BESOKARE); e.code = 'UNAVAILABLE'; throw e; };
+  try {
+    const s = await anmal({ ip: '192.0.2.44' });
+    assert.deepStrictEqual([s.status, s.slut], [204, true]);
+  } finally { db.ref = riktig; }
+  assert.match(JSON.stringify(logg), /Besöksräkningen gick inte.*UNAVAILABLE/);
+  assert.doesNotMatch(JSON.stringify(logg), /hemligtavtryck|203\.0\.113|192\.0\.2/);
+});
+
+test('besök: natten tar bort gårdagens avtryck och sparar bara antalet aktiva konton', async () => {
+  snogruppen();
+  await anmal();
+  const igar = las('besok/dag/2026-12-09');
+  // Natten efter, 03:15 svensk tid.
+  nu = Date.UTC(2026, 11, 10, 2, 15, 0);
+  await anmal({ ip: '198.51.100.9' });
+  await idx.besoksnatt();
+  assert.deepStrictEqual(Object.keys(las('besokRa/nyckel')), ['2026-12-10']);
+  assert.deepStrictEqual(Object.keys(las('besokRa/avtryck')), ['2026-12-10']);
+  assert.deepStrictEqual(las('besok/dag/2026-12-09'), igar, 'dagssummorna står kvar');
+  // Alla sju kontona i snögruppen() förnyade inloggningen ett dygn före T0: tre i medlemslistan och tre under /atkomst har åtkomst.
+  assert.deepStrictEqual(las('besok/konton/2026-12-10'), { ts: nu, alla: 6, d1: 0, d7: 6, d30: 6 });
+  assert.doesNotMatch(JSON.stringify([las('besok'), logg]), /u-vera|kristian|anna|maja|example/, 'aldrig vilka');
+  // Medlemslistan, åtkomsten och notiserna är orörda.
+  assert.strictEqual(Object.keys(las('members')).length, 3);
+  assert.strictEqual(Object.keys(las('atkomst')).length, 3);
+  assert.deepStrictEqual(skickat, []);
 });
