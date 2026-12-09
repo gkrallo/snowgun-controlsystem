@@ -462,7 +462,9 @@ knappar och en gång med panelens, och kräver att det som skickas är lika.
 **Utlagt 9 december runt 06:35**, tillsammans med startmenyn och rollerna.
 Inte provat med den riktiga pucken eller i maskinen.
 
-**Ut ur panelen** (9 december, byggt efter utläggningen och inte utlagt):
+**Ut ur panelen** (9 december, utlagt 07:33; Kristian provade på sin
+telefon samma morgon att bakåtknappen fungerar, och ingen har provat på en
+iPhone):
 Kristian kom inte ur panelen på telefonen. Androids bakåtknapp stängde
 appen, och menyknappen (☰) med "Till Snökoll" var för svår att hitta. Nu
 finns en rund knapp med en pil under klockan, mitt emot knapparna till

@@ -435,8 +435,8 @@ kodgranskningen" nedan.
   Provat med prov, i emulatorn och i telefonbredderna, och efter
   utläggningen 9 december av Kristian (ansökan, notisen, godkännandet);
   se punkten om utläggningen ovan för det som inte är provat.
-- **Bakåt** (9 december, byggt på grenen `claude/utb-panel-b79141`, inte
-  utlagt). Androids bakåtknapp stängde appen, och det gick inte att
+- **Bakåt** (utlagt 9 december 07:33, kontrollerat utifrån: samma fil
+  som i repot på båda adresserna). Androids bakåtknapp stängde appen, och det gick inte att
   backa ur förarpanelen (Kristian, 9 december). Nu har varje steg en post
   i webbläsarens historik (`bakNav`, `bakPop`): startmenyn ligger
   underst, en vy i en avdelning ovanpå, och flikarna inom avdelningen
@@ -448,8 +448,9 @@ kodgranskningen" nedan.
   notis) läggs startmenyn under vid första trycket. För iPhone, som
   saknar knappen: en pil "Bakåt" bredvid Meny när bakåt leder någon
   annanstans än till startmenyn, och en rund knapp under klockan i
-  förarpanelen (`tillbaka()`). Provat med prov och i förhandsvisningens
-  webbläsare; **inte på en riktig Android eller iPhone**.
+  förarpanelen (`tillbaka()`). Kristian provade på sin telefon samma
+  morgon: bakåtknappen fungerar. Inte provat på en iPhone, där det är
+  svepet från kanten och de synliga knapparna som gäller.
 - **Den publika delen, `/publikt`, är utlagd sedan 1 december 17:40**
   (reglerna först, sedan appen), kontrollerat utifrån: utan inloggning går
   `/publikt` att läsa men inte skriva, allt annat ger 401, sidan är samma
