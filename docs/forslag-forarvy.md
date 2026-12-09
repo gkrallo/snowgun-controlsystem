@@ -476,7 +476,9 @@ Appen som öppnas direkt i panelen (telefonen i maskinen) får startmenyn
 under sig vid första trycket. Passet går vidare när man lämnar panelen,
 som förut. Se `CLAUDE.md`, "Bakåt".
 
-**Zoomknapparna räknas i brunnar** (9 december, inte utlagt än). Kristian:
+**Zoomknapparna räknas i brunnar** (9 december, utlagt 08:27 och
+kontrollerat utifrån: samma fil som i repot; Kristian provade samma
+förmiddag i `?demo` på telefonen att zoomen fungerar). Kristian:
 "1 prick ska ge motsvarande en brunn, 3 prickar motsvarande tre brunnar".
 Två saker var fel. "1" visade 120 meter fram och "3" 210, fasta tal ur
 prototypen, och 120 meter är nästan två brunnar. Nu räknas sträckan ur
