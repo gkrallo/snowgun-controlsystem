@@ -58,6 +58,15 @@ remsa att dra i sidled och en rad om solen och månen. Tillbaka kommer man
 med samma ruta, Stäng (överst och sist), Esc eller bakåtknappen. I `?demo`
 finns fyra väderexempel och förslaget "Över kartan" att jämföra med.
 
+Att titta på i telefonen: förhandsvisningskanalen `skidvader` på webbplatsen
+`skidspar-lidkoping`, utlagd 9 december efter Kristians ja och giltig till
+8 januari 2027: <https://skidspar-lidkoping--skidvader-0xvvmlto.web.app/>
+(lägg till `?demo` för exemplen). Den riktiga sidan är orörd. Kanalen läser
+samma databas som den riktiga sidan, men räknas inte som besök. Läggs ut på
+nytt från grenen med
+
+    firebase hosting:channel:deploy skidvader --expires 30d --config firebase.publik.json
+
 - **Samma hämtning som rutan.** `VADER_URL` har fått timvärden och soltider;
   det finns ingen andra väg och inget sparas i telefonen. Hämtningen görs i
   besökarens webbläsare som förut (vid start, var trettionde minut medan

@@ -855,7 +855,8 @@ main`).
   (`.gitattributes`), och sidan får bara köra egna skript. Spärrlistan (CSP)
   står både i sidan och i `firebase.publik.json`; ändra alltid båda.
   `vader.js` och `prognos.js` är **skidvädret, ett förslag från 9 december
-  som inte är utlagt** (grenen `claude/skidvader`): rutan Väder nu blir en
+  som inte är utlagt på den riktiga sidan** (grenen `claude/skidvader`, bara
+  på förhandsvisningskanalen `skidvader`): rutan Väder nu blir en
   knapp som fäller ut 48 timmars prognos under rutorna. Samma hämtning som
   rutan (`VADER_URL`), inget sparas. Tider alltid som `timeformat=unixtime`;
   nederbörd, byar och sol gäller timmen *före* klockslaget och flyttas en
