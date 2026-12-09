@@ -316,7 +316,8 @@ function sparatUppdatera(){
 async function vaderHamta(){
   vaderForsok=Date.now();
   // Går det inte att hämta står det gamla kvar tills det är för gammalt: då visar rutan "Okänt".
-  try{const r=await fetch(VADER_URL,{cache:'no-store'}); if(r.ok){const v=vaderUrSvar(await r.json()); if(v)vader=v;}}catch(e){}
+  // Samma svar ger rutan "Väder nu" och skidvädret timme för timme (prognos.js).
+  try{const r=await fetch(VADER_URL,{cache:'no-store'}); if(r.ok){const j=await r.json(), v=vaderUrSvar(j); if(v){vader=v; prognosData=prognosUrSvar(j);}}}catch(e){}
   ritaRutor();
 }
 /* Anslagstavlan: meddelanden från snögruppen som gäller just nu. Texten
@@ -335,16 +336,20 @@ function ritaRutor(){
   // Går databasen inte att läsa står det "Okänt": det är inte samma sak som att inget är registrerat.
   sparatUppdatera(); ritaAnslag();
   const nu=Date.now(), U=uppgifter(nu), ok=okandRuta(), kt=kontaktText();
-  const R=[['Senast spårat',U?senastRuta(U.sparat,nu):ok,DEMO],['Väder nu',vaderRuta(vader,nu),false],['Snötemperatur',U?snotempRuta(U.sno,nu):ok,DEMO]];
-  const nyckel=JSON.stringify([R,kt]); if(nyckel===sistRutor)return; sistRutor=nyckel;
+  /* Vädret: det hämtade, eller ett exempel i ?demo (då märkt "påhittat"). Finns
+     det en prognos timme för timme blir rutan en knapp som fäller ut den. */
+  const VK=vaderKalla(), vr=vaderRuta(VK.v,VK.nu), VT=vr.gammal?null:prognosTimmar(VK.P,VK.nu);
+  const R=[['Senast spårat',U?senastRuta(U.sparat,nu):ok,DEMO],['Väder nu',vr,VK.ex],['Snötemperatur',U?snotempRuta(U.sno,nu):ok,DEMO]];
+  const nyckel=JSON.stringify([R,kt,VT?[VT[0].t,symbol(VT[0])]:null]); if(nyckel===sistRutor){prognosRita();return;} sistRutor=nyckel;
   $('kontakt').textContent=kt; $('kontakt').hidden=!kt;
   const el=$('rutor'); el.replaceChildren();
   for(const [namn,r,pahittad] of R){
-    const d=document.createElement('div'), s=document.createElement('small'), b=document.createElement('b'), u=document.createElement('span');
+    const knapp=r===vr&&!!VT, d=document.createElement(knapp?'button':'div'), s=document.createElement('small'), b=document.createElement('b'), u=document.createElement('span');
     d.className='ruta'+(r.gammal?' gammal':''); s.textContent=namn; b.textContent=r.varde; u.textContent=r.under;
     if(pahittad){const m=document.createElement('i'); m.className='pah'; m.textContent='påhittat'; s.append(' ',m);}
-    d.append(s,b,u); el.append(d);
+    d.append(s,b,u); if(knapp)vaderKnapp(d,VT); el.append(d);
   }
+  prognosRita();
 }
 function ritaChips2(){
   const el=$('chips2'); el.replaceChildren();
@@ -423,8 +428,8 @@ $('fot').innerHTML=(DEMO?'<b>Exempeldata:</b> pistmaskinen, spårningen och snö
   +'Kartan hämtas från <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a> (© OpenMapTiles, data från OpenStreetMap). Sidan sköts av snögruppen.';
 
 for(const b of document.querySelectorAll('.val button'))b.addEventListener('click',()=>valjVarv(b.dataset.varv));
-if(DEMO){$('exempel').hidden=false; $('prov').hidden=false; ritaChips(); ritaChips2();}
-ritaPlatser(); ritaRutor(); kartaStart(); byggOm(); profilLyssna();
+if(DEMO){$('exempel').hidden=false; $('prov').hidden=false; ritaChips(); ritaChips2(); ritaChips3();}
+prognosStart(); ritaPlatser(); ritaRutor(); kartaStart(); byggOm(); profilLyssna();
 setInterval(ritaLage,1000);
 // Rutorna ritas om varje halvminut, så att åldrar räknas upp och gamla värden faller bort. Vädret hämtas var 30:e minut.
 setInterval(()=>{ritaRutor(); if(!document.hidden&&Date.now()-vaderForsok>30*60000)vaderHamta();},30000);

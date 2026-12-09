@@ -44,7 +44,8 @@
   - Pistmaskinen, spårat, snötemperatur och anslagen: den publika delen av
     Snökolls databas (/publikt), som förarvyn skriver. Sidan läser, loggar
     inte in och skriver ingenting.
-  - Vädret: prognosen från Open-Meteo för spårets mittpunkt.
+  - Vädret: prognosen från Open-Meteo för spårets mittpunkt. Rutan "Väder nu"
+    fäller ut skidvädret 48 timmar framåt (vader.js räknar, prognos.js ritar).
 
   GAMLA VÄRDEN FÅR ALDRIG SE FÄRSKA UT. Maskinens ställe heter "sågs senast"
   efter en minut och visas inte efter en halvtimme. Går databasen inte att nå
@@ -127,6 +128,106 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 .ruta.gammal b{color:var(--dov2)}
 .pah{font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:var(--varnbg);border:1px solid #d9770688;color:var(--varn)}
 @media (max-width:760px){ .rutor{grid-template-columns:repeat(2,1fr)} .ruta:first-child{grid-column:1/-1} .ruta b{font-size:1.15rem} }
+
+/* ---------- skidvädret: rutan som knapp, och prognosen som fälls ut (prognos.js) ---------- */
+:root{ --hd:#cfe5fa; --hg:#f4cbb0; --hn:#172a4a; }
+@media (prefers-color-scheme:dark){ :root{ --hd:#3f72ac; --hg:#7d5a63; --hn:#081120; } }
+button.ruta{display:block;width:100%;text-align:left;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.ruta.vader small,.ruta.vader b{padding-right:42px}
+.ruta.vader:hover{border-color:var(--kant2)}
+.ruta.vader[aria-expanded="true"]{border-color:var(--spar);box-shadow:inset 0 0 0 1px var(--spar)}
+.ruta .vsky{position:absolute;right:11px;top:11px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--hd)}
+.ruta .vsky.natt{background:var(--hn)}
+.ruta .mer{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;margin-top:9px;padding:5px 9px 5px 11px;border-radius:999px;background:var(--yta2);color:var(--spar);font-style:normal;font-weight:700;font-size:.8rem;line-height:1.2}
+.ruta .mer .lang{display:inline;margin:0;color:inherit;font-size:inherit;line-height:inherit}
+.ruta .mer svg{flex:0 0 auto;transition:transform .2s ease}
+/* I de smalaste telefonerna ryms inte hela texten i den halva rutan. */
+@media (max-width:359px){ .ruta .mer .lang{display:none} }
+.ruta.vader[aria-expanded="true"] .mer svg{transform:rotate(180deg)}
+/* Höjden växer mjukt: raden går från 0 till sitt innehåll. */
+.prognos{position:relative;min-width:0;display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .28s ease,opacity .22s ease}
+.prognos.oppen{grid-template-rows:1fr;opacity:1}
+.prognos::before{content:"";position:absolute;z-index:1;top:-7px;left:calc(var(--pil,50%) - 7px);width:14px;height:14px;background:var(--yta);border-left:1px solid var(--kant);border-top:1px solid var(--kant);transform:rotate(45deg)}
+.pg-in{min-width:0;min-height:0;overflow:hidden;padding:0 16px;border-radius:16px;background:var(--yta);border:1px solid var(--kant)}
+.pg-topp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px}
+.pg-topp h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dov);font-weight:700}
+.pg-topp h2 span{letter-spacing:0;text-transform:none;font-weight:600;font-size:.84rem;color:var(--dov2)}
+.pg-stang{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px 0 15px;margin-right:-6px;border-radius:999px;border:1px solid var(--kant2);background:var(--yta);font-weight:700;font-size:.9rem;cursor:pointer}
+.pg-stang:hover{background:var(--yta2)}
+.pg-rubrik{margin:6px 0 0;font-size:1.22rem;font-weight:700;line-height:1.3;letter-spacing:-.005em;overflow-wrap:anywhere}
+.pg-sedan{margin:6px 0 0;color:var(--dov);font-size:.98rem;line-height:1.45}
+.pg-ex{margin:8px 0 0;color:var(--varn);font-size:.86rem;font-weight:600}
+.pg-bast{display:flex;gap:9px;align-items:baseline;margin:10px 0 0;font-size:.95rem;font-weight:600;line-height:1.4;color:var(--spar)}
+.pg-bast i{flex:0 0 auto;width:12px;height:12px;border-radius:4px;background:color-mix(in srgb,var(--spar) 16%,transparent);border:1.5px solid var(--spar);transform:translateY(1px)}
+/* Remsan går ända ut i panelens kanter och tonar bort till höger så länge det finns mer att dra fram. */
+.pg-rulle{margin:14px -16px 0;padding:0 16px 8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;outline-offset:-3px;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+.pg-rulle.slut{-webkit-mask-image:none;mask-image:none}
+.pg-bred{position:relative}
+.pg-dagar{display:flex;height:24px}
+/* clip, inte hidden: med hidden blir dagens ruta sin egen rullyta, och namnet följer inte med när man drar. */
+.pg-dagar div{flex:0 0 auto;overflow:hidden;overflow:clip;white-space:nowrap}
+.pg-dagar span{position:sticky;left:0;display:inline-block;padding:0 10px 0 2px;font-size:.84rem;font-weight:700;color:var(--text);line-height:22px}
+.pg-svg{display:block;cursor:pointer}
+.pg-svg text{font-family:inherit;font-size:12px;fill:var(--dov)}
+.pg-svg .pg-tid{font-weight:600;font-variant-numeric:tabular-nums}
+.pg-svg .pg-tid.ej{fill:var(--dov2);font-weight:500}
+.pg-svg .pg-tid.nu,.pg-svg .pg-tid.bast{fill:var(--spar);font-weight:800}
+.pg-svg .pg-sol{font-size:10.5px;fill:var(--dov2)}
+.pg-svg .pg-temp{font-size:12.5px;font-weight:700;fill:var(--text)}
+.pg-luft{fill:none;stroke:var(--spar);stroke-width:2.5;stroke-linecap:round}
+.pg-kanns{fill:none;stroke:var(--dov2);stroke-width:1.5;stroke-dasharray:2 4;stroke-linecap:round}
+.pg-prick{fill:var(--yta);stroke:var(--spar);stroke-width:2}
+.pg-noll,.pg-bas{stroke:var(--axel);stroke-width:1}
+.pg-noll{stroke-dasharray:1 3}
+.pg-dygn{stroke:var(--axel);stroke-width:1;stroke-dasharray:4 4}
+.pg-regn{fill:var(--ner)}
+.pg-sno{fill:var(--yta);stroke:var(--ner);stroke-width:1.6}
+.pg-blandat{fill:url(#pgrand);stroke:var(--ner);stroke-width:1}
+.pg-svg .pg-mm{font-size:10.5px;font-weight:600}
+.pg-svg .pg-risk{font-size:10.5px;fill:var(--dov2)}
+.pg-pil{fill:none;stroke:var(--dov);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pg-svg .pg-vind{font-size:12.5px;font-weight:700;fill:var(--text)}
+.pg-svg .pg-by{font-size:10.5px;font-weight:500;fill:var(--dov2)}
+.pg-stangd{fill:var(--yta);opacity:.62}
+.pg-svg .pg-stangt{font-size:10.5px;font-weight:600;fill:var(--dov2);letter-spacing:.02em}
+.pg-bastyta{fill:color-mix(in srgb,var(--spar) 9%,transparent);stroke:color-mix(in srgb,var(--spar) 45%,transparent);stroke-width:1}
+.pg-vald{fill:color-mix(in srgb,var(--spar) 5%,transparent);stroke:var(--spar);stroke-width:1.8;pointer-events:none}
+.vi-sol{fill:#f6b21b;stroke:#b98000;stroke-width:1}
+.vi-stral{fill:none;stroke:#e3a008;stroke-width:2.2;stroke-linecap:round}
+.vi-mane{fill:#f6ebb4;stroke:#a8985a;stroke-width:.6}
+.vi-manm{fill:#f6ebb4;fill-opacity:.14;stroke:#f6ebb4;stroke-opacity:.45;stroke-width:.8}
+.vi-stj{fill:#fff}
+.vi-moln{fill:#fff;stroke:#7b90ab;stroke-width:1.3;stroke-linejoin:round}
+.vi-moln.mork{fill:#e3e9f1}
+.natt .vi-moln{fill:#dfe6f0;stroke:#4f6283}
+.natt .vi-moln.mork{fill:#b3bfd0}
+.vi-regn{fill:none;stroke:#1f6fd0;stroke-width:2.1;stroke-linecap:round}
+.natt .vi-regn{stroke:#8fc2ff}
+.vi-sno{fill:none;stroke:#2c4d78;stroke-width:1.4;stroke-linecap:round}
+.natt .vi-sno{stroke:#fff}
+.vi-dim{fill:none;stroke:#5d718c;stroke-width:2.4;stroke-linecap:round}
+.natt .vi-dim{stroke:#c6d1e0}
+.vi-blixt{fill:#f6b21b;stroke:#a87400;stroke-width:.6;stroke-linejoin:round}
+/* I mörkt läge är också daghimlen mörk: då ska regn, snö och dimma vara ljusa hela dygnet. */
+@media (prefers-color-scheme:dark){ .vi-sno{stroke:#fff} .vi-regn{stroke:#a9d0ff} .vi-dim{stroke:#d5deea} }
+.pg-detalj{margin:6px 0 0;padding:9px 12px;border-radius:12px;background:var(--yta2);font-size:.92rem;line-height:1.45;color:var(--dov);min-height:3.4em;overflow-wrap:anywhere}
+.pg-detalj b{color:var(--text);margin-right:2px}
+.pg-ljus{margin:10px 0 0;color:var(--dov);font-size:.9rem;line-height:1.45}
+.pg-tab{margin-top:4px}
+.pg-tab th[scope=row]{white-space:nowrap;vertical-align:top;color:var(--text)}
+.pg-tab td{padding-right:0}
+.pg-not{margin:4px 0 0;color:var(--dov2);font-size:.8rem;line-height:1.5}
+.pg-not a{color:inherit}
+.pg-fot{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;padding:6px 0 12px}
+.pg-fot .pg-not{margin:0;flex:1 1 auto;min-width:0}
+.pg-stang.liten{min-height:36px;margin-right:0;padding:0 14px;font-size:.85rem}
+/* Förslaget "över kartan" (bara valbart i ?demo): samma panel, lagd ovanpå kartan. */
+.prognos.over{position:absolute;inset:0;z-index:4;display:block;transition:opacity .22s ease}
+.prognos.over::before{display:none}
+.prognos.over .pg-in{height:100%;overflow-y:auto;border:0;border-radius:0;background:color-mix(in srgb,var(--yta) 94%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@media (max-width:520px){ .pg-in{padding:0 14px} .pg-rulle{margin:12px -14px 0;padding:0 14px 8px} .pg-rubrik{font-size:1.12rem} .ruta .mer{font-size:.76rem;padding:5px 8px 5px 10px} }
+@media (prefers-reduced-motion:reduce){ .prognos,.prognos.over,.ruta .mer svg{transition:none} }
 
 /* ---------- kortet med karta och profil ---------- */
 .kort{background:var(--yta);border:1px solid var(--kant);border-radius:20px;overflow:hidden}
@@ -231,6 +332,8 @@ footer a{color:inherit}
   <section class="anslag" id="anslag" aria-label="Meddelanden från snögruppen" hidden></section>
   <section class="lage" id="lage" aria-live="polite"></section>
   <section class="rutor" id="rutor" aria-label="Senaste spårning, väder och snötemperatur"></section>
+  <!-- Skidvädret 48 timmar framåt. Fälls ut av rutan "Väder nu" (prognos.js) och är annars dolt. -->
+  <section class="prognos" id="prognos" aria-label="Skidväder de närmaste 48 timmarna" hidden></section>
   <p class="kontakt" id="kontakt" role="status" hidden></p>
 
   <section class="kort">
@@ -256,16 +359,22 @@ footer a{color:inherit}
 
   <section class="prov" id="prov" hidden>
     <h2>Exempeldata · prova lägena</h2>
-    <p>Pistmaskinen, spårningen och snötemperaturen här är påhittade. Vädret är riktigt. Knapparna visar hur sidan ser ut i de olika lägena.</p>
+    <p>Pistmaskinen, spårningen och snötemperaturen här är påhittade. Vädret är riktigt tills du väljer ett exempel. Knapparna visar hur sidan ser ut i de olika lägena.</p>
     <div class="chips" id="chips" role="group" aria-label="Prova lägena"></div>
     <p style="margin-top:12px">Spårat och snötemperatur:</p>
     <div class="chips" id="chips2" role="group" aria-label="Prova färska och gamla uppgifter"></div>
+    <p style="margin-top:12px">Vädret och prognosen (tryck på rutan Väder nu):</p>
+    <div class="chips" id="chips3" role="group" aria-label="Prova väder"></div>
+    <p style="margin-top:12px">Var prognosen visas:</p>
+    <div class="chips" id="chips4" role="group" aria-label="Prova var prognosen visas"></div>
   </section>
 
   <footer id="fot"></footer>
 </div>
 
 <script src="./rakna.js"></script>
+<script src="./vader.js"></script>
+<script src="./prognos.js"></script>
 <script src="./sida.js"></script>
 <script src="./notis.js"></script>
 </body>

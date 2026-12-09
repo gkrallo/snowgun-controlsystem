@@ -233,7 +233,9 @@ test('vädret är prognosen, sägs vara det, och visas inte när det är gammalt
 test('sidan hämtar bara prognosen, och skickar inget om besökaren', () => {
   const s = sida(), u = new URL(s.kor('VADER_URL'));
   assert.equal(u.origin + u.pathname, 'https://api.open-meteo.com/v1/forecast');
-  assert.deepEqual([...u.searchParams.keys()].sort(), ['current', 'latitude', 'longitude', 'models', 'timeformat', 'wind_speed_unit']);
+  assert.deepEqual([...u.searchParams.keys()].sort(), ['current', 'daily', 'forecast_days', 'forecast_hours', 'hourly', 'latitude', 'longitude', 'models', 'timeformat', 'timezone', 'wind_speed_unit']);
+  // Tidszonen är anläggningens, inte besökarens: Open-Meteo kräver en för soltiderna. Inget i adressen kommer från besökaren.
+  assert.equal(u.searchParams.get('timezone'), 'Europe/Stockholm');
   // Samma punkt som Körfönster i appen: spårets mittpunkt.
   const app = fs.readFileSync(new URL('app/index.html', rot), 'utf8'), m = /centre:\[([\d.]+),([\d.]+)\]/.exec(app);
   assert.equal(u.searchParams.get('latitude'), (+m[1]).toFixed(4)); assert.equal(u.searchParams.get('longitude'), (+m[2]).toFixed(4));
@@ -348,7 +350,7 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.doesNotMatch(las('forslag/forslag.html'), /sparkarta\.html/);
   // Skripten ligger i egna filer, och sidans regler (CSP) tillåter inget skript i själva sidan.
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>/g)].map(m => (/src="([^"]+)"/.exec(m[1]) || [])[1]),
-    ['./maplibre-gl-4.7.1.min.js', './rakna.js', './sida.js', './notis.js']);
+    ['./maplibre-gl-4.7.1.min.js', './rakna.js', './vader.js', './prognos.js', './sida.js', './notis.js']);
   assert.doesNotMatch(html, /\son[a-z]+="/, 'inga händelser i attribut');
   const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1], del = n => csp.split(';').map(x => x.trim()).find(x => x.startsWith(n + ' ')) || '';
   assert.equal(del('default-src'), "default-src 'self'");
@@ -393,7 +395,7 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.match(sidkod, /function maskinNu\(nu\)\{\n  if\(!DEMO\)return maskinUr\(pub&&pub\.maskin\);/);
   assert.match(sidkod, /if\(DEMO\)\{\$\('exempel'\)\.hidden=false; \$\('prov'\)\.hidden=false;/);
   // Rutorna: märket "påhittat" bara i exempelläget, och "Okänt" när databasen inte gått att läsa.
-  assert.match(sidkod, /const R=\[\['Senast spårat',U\?senastRuta\(U\.sparat,nu\):ok,DEMO\],\['Väder nu',vaderRuta\(vader,nu\),false\],\['Snötemperatur',U\?snotempRuta\(U\.sno,nu\):ok,DEMO\]\];/);
+  assert.match(sidkod, /const R=\[\['Senast spårat',U\?senastRuta\(U\.sparat,nu\):ok,DEMO\],\['Väder nu',vr,VK\.ex\],\['Snötemperatur',U\?snotempRuta\(U\.sno,nu\):ok,DEMO\]\];/);
   // Pistningen redovisas inte för gästerna (Kristian, 1 december): bara spårningen.
   assert.doesNotMatch(html + sidkod, /pistat|pistning|'pista'/i);
   // Riktiga och påhittade uppgifter går samma väg, och utan läst databas är de okända.

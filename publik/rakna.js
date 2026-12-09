@@ -216,8 +216,16 @@ const DYGN=864e5;
 const VADER_GAMMALT_MS=2*3600000;     // som prognosen i Snökoll: äldre än två timmar visas inte som "nu"
 const SNOTEMP_MAX_MS=DYGN;            // snötemperaturen visas bara om den är mätt senaste dygnet
 /* Vädret är prognosen för spårets mittpunkt, samma punkt som Körfönster i
-   Snökoll. Sidan hämtar den själv. Adressen innehåller bara spårets läge. */
-const VADER_URL='https://api.open-meteo.com/v1/forecast?latitude=58.5045&longitude=13.0881&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,weather_code&wind_speed_unit=ms&timeformat=unixtime&models=best_match';
+   Snökoll. Sidan hämtar den själv. Adressen innehåller bara spårets läge.
+   En hämtning ger både rutan "Väder nu" (current) och skidvädret timme för
+   timme (hourly, vader.js): 50 timmar, så att 48 hela finns kvar tills
+   nästa hämtning, och solens tider för tre dygn. timeformat=unixtime får
+   aldrig tas bort: utan det hamnar hela prognosen en till två timmar fel. */
+const VADER_URL='https://api.open-meteo.com/v1/forecast?latitude=58.5045&longitude=13.0881'
+  +'&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,weather_code'
+  +'&hourly=temperature_2m,apparent_temperature,precipitation,snowfall,precipitation_probability,weather_code,cloud_cover,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day,sunshine_duration'
+  +'&forecast_hours=50&daily=sunrise,sunset&forecast_days=3&timezone=Europe%2FStockholm'
+  +'&wind_speed_unit=ms&timeformat=unixtime&models=best_match';
 const stor=s=>s.charAt(0).toUpperCase()+s.slice(1);
 // Ett tal med decimalkomma och riktigt minustecken. Aldrig "−0".
 const tal=(x,dec=0)=>{const s=Math.abs(x).toFixed(dec); return (x<0&&+s!==0?'−':'')+s.replace('.',',');};

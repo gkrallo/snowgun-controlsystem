@@ -29,6 +29,9 @@ läggs ut.
   (`test/sparkarta.test.mjs`). Raden mellan `DATA-START` och `DATA-END` fylls
   av `node test/sparkarta-data.mjs --skriv`.
 - `publik/sida.js` — det som ritar och lyssnar.
+- `publik/vader.js` och `publik/prognos.js` — skidvädret (se "Skidvädret"
+  nedan): räkningen för sig, provad i Node (`test/vader.test.mjs`), och det
+  som ritar för sig.
 - `publik/notis.js` och `publik/sw.js` — notiserna (se "Notiser" nedan).
   `sw.js` tar bara emot notiser; den sparar ingenting.
 - `publik/manifest.json` och `publik/skidakare-*.png` — det som gör att
@@ -43,7 +46,54 @@ läggs ut.
 | Pistmaskinen, spårat, snötemperatur | `/publikt` i Snökolls databas, som förarvyn skriver (`docs/rtk-datamodell.md`) |
 | Anslagen | `/publikt/anslag`, som en administratör skriver i Snökoll |
 | Vädret | prognosen från Open-Meteo för spårets mittpunkt |
+| Solen och månen | soltiderna från Open-Meteo, månen räknad i sidan (`vader.js`) |
 | Kartan | OpenFreeMap (bygger på OpenStreetMap) |
+
+## Skidvädret (förslag 9 december, inte utlagt)
+
+Ligger på grenen `claude/skidvader` tills Kristian sagt ja. Rutan **Väder
+nu** blir en knapp när det finns en prognos, och fäller ut 48 timmar under
+de tre rutorna: en mening i klartext, bästa stunden under öppettiden, en
+remsa att dra i sidled och en rad om solen och månen. Tillbaka kommer man
+med samma ruta, Stäng (överst och sist), Esc eller bakåtknappen. I `?demo`
+finns fyra väderexempel och förslaget "Över kartan" att jämföra med.
+
+- **Samma hämtning som rutan.** `VADER_URL` har fått timvärden och soltider;
+  det finns ingen andra väg och inget sparas i telefonen. Hämtningen görs i
+  besökarens webbläsare som förut (vid start, var trettionde minut medan
+  sidan syns), så Open-Meteos gräns på 10 000 anrop om dygnet gäller per
+  besökare. Med tretton timvärden räknas en hämtning som ungefär två anrop.
+  Gratisnivån är för icke-kommersiellt bruk.
+- **`best_match` är MET Nordic** (1 km, uppdateras varje timme) i 2,5 dygn,
+  alltså hela remsan. MET Nordic har ingen risk för nederbörd, ingen sikt
+  och inga låga moln; de fylls i från grövre modeller (risken ur ECMWF:s
+  ensemble, ungefär 25 km). Utan sikt ger Open-Meteo ingen dimkod, så
+  **dimma läses ur sikten** (under 1 000 m), inte bara ur väderkoden.
+- **Tider som sekunder** (`timeformat=unixtime`), aldrig som text: text utan
+  tidszon tolkas som telefonens tid. Kommer tiderna ändå som text visas
+  ingen prognos. Svensk tid, dygnsgräns och öppettid räknas ur sekunderna
+  med `timmeSverige` och `dagSverige`, också natten då klockan ställs om.
+- **Timmen före.** Nederbörd, snöfall, risk, byar och soltid gäller timmen
+  *före* klockslaget hos Open-Meteo; temperatur, vind, moln och sikt gäller
+  på slaget. `prognosUrSvar` flyttar de förra en rad, så att "kl. 14"
+  betyder 14–15 för allt. Utan det hamnar snöfallet en timme för sent.
+- **Snö i centimeter** är 0,7 cm per millimeter, Open-Meteos egen omräkning.
+  Sorten (regn, snö, snöblandat) räknas ur hur stor del som är snö.
+- **Månen räknas i sidan** med en kort formel, inget bibliotek. Kontrollerad
+  mot 2026 års förmörkelser och mot Open-Meteos soltider. "Månsken" sägs
+  bara när det är mörkt, klart, månen minst halv och en bit över horisonten.
+- **Meningen** väljer det som betyder mest för skidåkaren i den del av dagen
+  som pågår eller kommer närmast under öppettiden (`omdome`, i ordningen
+  åska, regn, snöfall, blåst, sträng kyla, töväder, dimma …). Gränserna står
+  i `GRANS`. **Bästa stunden** är tre öppna timmar i följd, och sägs bara
+  när den är klart bättre än resten och vädret då faktiskt är bra (`BAST`).
+- **Inget bärs av färg ensam.** Stängda timmar är nedtonade *och* märkta
+  "Stängt 22–06"; regn är fyllda staplar, snö tomma, snöblandat randiga.
+  Prognosen finns också som tabell under Förklaring.
+- **Över kartan är inte förvalet.** Panelen är hög (750–900 px på en
+  telefon) och skymmer då hela kartan, som är det gästerna kom för.
+- **Källan** står med länk intill prognosen, som Open-Meteo (CC BY 4.0)
+  kräver, och i sidfoten som förut.
 
 **Pistmaskinen beskrivs utan avstånd** (3 december). Förut stod det "Den
 är 2,1 km från starten", och under premiären läste en kollega det som att

@@ -677,7 +677,7 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   provar kopplingen med en låtsas-Firebase.
 - **Prov före varje incheckning**, från repots rot:
 
-      node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs test/notis.test.mjs
+      node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs test/notis.test.mjs test/vader.test.mjs
       firebase emulators:exec --only database --project demo-snokoll "node --test test/regler.test.mjs"
       cd functions; npm test
       powershell -ExecutionPolicy Bypass -File bridge\brygga.ps1 -Sjalvtest
@@ -854,6 +854,13 @@ main`).
   byte för byte som cdnjs lämnar ut det: git får inte göra om radsluten
   (`.gitattributes`), och sidan får bara köra egna skript. Spärrlistan (CSP)
   står både i sidan och i `firebase.publik.json`; ändra alltid båda.
+  `vader.js` och `prognos.js` är **skidvädret, ett förslag från 9 december
+  som inte är utlagt** (grenen `claude/skidvader`): rutan Väder nu blir en
+  knapp som fäller ut 48 timmars prognos under rutorna. Samma hämtning som
+  rutan (`VADER_URL`), inget sparas. Tider alltid som `timeformat=unixtime`;
+  nederbörd, byar och sol gäller timmen *före* klockslaget och flyttas en
+  rad; dimma läses ur sikten, för MET Nordic ger ingen dimkod. Månen
+  räknas i sidan. Mer i `docs/publik-sida.md`, prov i `test/vader.test.mjs`.
   Utlagt 2 december 06:39, kontrollerat utifrån och i en webbläsare. Läggs ut med `firebase.publik.json` på en egen webbplats,
   aldrig under `app/`. Inga driftdata, ingen inloggning, och inget skript i
   själva sidan (sidans CSP tillåter det inte). Se `docs/publik-sida.md`.
