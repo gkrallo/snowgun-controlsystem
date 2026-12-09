@@ -5,9 +5,10 @@ mobilnumren ligger, och i vilken ordning det nya läggs ut. Hör ihop med
 [`anvandarhantering.md`](anvandarhantering.md), som beskriver medlemslistan
 och adresserna.
 
-**Läget 9 december 2026: byggt och provat på datorn, inte utlagt.** Reglerna
-och molnfunktionerna finns på grenen `claude/utb-regler-a76de6`. Appens del
-(inloggning med Facebook, Sök behörighet, Admin, Min profil) byggs för sig.
+**Läget 9 december 2026: byggt och provat på datorn, inte utlagt.** Reglerna,
+molnfunktionerna och appens del (inloggningen, Sök behörighet, Admin, Min
+profil, volontärens läsläge) ligger samlade på grenen
+`claude/utb-panel-b79141`; se "I appen" längre ner.
 Ingenting här gäller i den riktiga appen förrän det lagts ut, se
 "Utläggningen" sist.
 
@@ -212,6 +213,68 @@ databasen. Då behövs inga nya tjänster eller roller i projektet, och en
 notis som inte gått fram provas igen av sig själv (i upp till sex timmar).
 
 Inga funktioner styr något, och ingen av dem har en väg till anläggningen.
+
+## I appen (byggt 9 december, inte utlagt)
+
+Det som beskrivs ovan har en skärm i appen. Allt ligger på grenen
+`claude/utb-panel-b79141`.
+
+- **Inloggningssidan** har Google som förut. Facebook-knappen finns i koden
+  men visas först när `FACEBOOK_PA` är `true` (överst i skriptet i
+  `app/index.html`). Längst ner finns en länk till integritetssidan och till
+  spårkartan för gäster.
+- **Sök behörighet** visas för den som är inloggad utan åtkomst: namn,
+  volontär eller medlem, och en valfri rad. Efteråt står "Ansökan skickad",
+  och sidan öppnar appen av sig själv när en administratör godkänt. Där går
+  det att ta tillbaka ansökan, logga ut och ta bort kontot.
+- **Admin → Ansökningar** (först i raden, och dit notisen om en ansökan
+  leder): godkänn som volontär eller medlem med ett tryck, avslå med två.
+  Knappen för det personen själv valt är framhävd, men administratören
+  bestämmer rollen.
+- **Admin → Åtkomst**: de som släppts in, med roll, inloggningsväg och
+  nummer. Byt roll och ta bort kräver två tryck. Under listan står nummer
+  som lämnats av konton i medlemslistan, utan namn (se "Inte gjort").
+- **Min profil**: mobilnummer, notiser för telefonen (Systemlarm och
+  Bemanning), länk till integritetssidan och "Ta bort mina uppgifter och
+  mitt konto".
+- **Volontären** ser Snösystem med larmlistan och Snöplanering. Rutan
+  Pistmaskin och Admin finns inte, och inga knappar som skriver: inga fält
+  i Damm, inget "Jag tar det", ingen Mätprov, ingen anslagstavla.
+
+Tre saker att känna till:
+
+- **Kontot går bara att ta bort strax efter en inloggning.** Firebase kräver
+  det. Appen kontrollerar det först (fyra minuter) och ber annars personen
+  logga ut och in igen, så att ingenting blir halvgjort. Integritetssidan
+  säger det.
+- **Reglaget Systemlarm visar rollens förval** när personen inte valt
+  själv: på för medlemmar och administratörer, av för volontärer. Appen
+  skriver valet först när någon trycker.
+- **"Stäng av" på larmkortet** tar bort telefonens notisadress helt, som
+  förut. Den som bara vill slippa systemlarmen men ha kvar andra notiser
+  använder reglaget i Min profil.
+
+### Se det utan att röra något riktigt
+
+`?demo` visar exemplet som en vald roll. Starta en lokal server i
+arbetsträdet (`python -m http.server 8000 --bind 127.0.0.1 --directory app`),
+öppna `http://localhost:8000/?demo` och logga in. Under **Min profil** finns
+kortet "Exemplet visas som": Medlem, Volontär, Administratör, och knappen
+"Visa sidan Sök behörighet". Adresserna `?demo=volontar`, `?demo=admin` och
+`?demo=sok` öppnar exemplet direkt i det läget. Namnen heter "Exempel Ett"
+och så vidare, numret är ur den serie som aldrig delas ut, och ingenting
+skickas.
+
+### Inte gjort i appen
+
+- **Numret från en medlem i medlemslistan visas utan namn** för
+  administratören. Medlemslistan har adressen som nyckel och numret kontots
+  id, och appen kan inte para ihop dem. Ska namnet synas behöver numrets
+  post ett namn, och det är en ändring i reglerna.
+- **Ingen notis till den som godkänts**, som det står under "Kvar att
+  bestämma".
+- **Inloggningen med Facebook är inte provad på riktigt**: Meta-appen finns
+  inte än.
 
 ## Utläggningen: ordningen, och vad Kristian gör själv
 

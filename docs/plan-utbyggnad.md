@@ -569,6 +569,23 @@ Som i avsnitt 3. Dessutom:
 - En larmnotis öppnar larmen; `#admin` öppnar ansökningarna.
 - `?demo` ska gå igenom alla delar, och rör aldrig riktig data.
 
+### Så blev rollerna (9 december, inte utlagt)
+
+Byggt som ovan, med de här skillnaderna:
+
+- Admin har fem vyer i raden: Ansökningar, Åtkomst, Medlemmar,
+  Anslagstavlan och Pistmaskinen.
+- Kontot går bara att ta bort strax efter en inloggning (Firebase kräver
+  det). Appen kontrollerar det först och ber annars personen logga in på
+  nytt. Knappen finns också på väntesidan, för den som aldrig släppts in.
+- Mobilnumret "rekommenderas" inte i texten: det står "Frivilligt. Bara du
+  och administratörerna ser det."
+- `?demo` väljer roll under Min profil, eller med `?demo=volontar`,
+  `?demo=admin` och `?demo=sok` i adressen.
+
+Skärmarna och det som inte är gjort står i
+[`roller-och-atkomst.md`](roller-och-atkomst.md), "I appen".
+
 ### Förarpanelen
 
 Som i avsnitt 2. Se också `forslag/pist-panel.html` (kommentaren
