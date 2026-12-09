@@ -363,11 +363,20 @@ kodgranskningen" nedan.
   05:37 (reglerna först), kontrollerat utifrån, och Kristian såg att
   inloggningen fungerar och att det står "Live"; ingen har läst in en fil
   inloggad än. Ordningen på maskinen står i `docs/rtk-livematning.md`.
-- **Utbyggnaden är byggd 8–9 december på grenen
-  `claude/utb-panel-b79141`, inte utlagd**: förarpanelen, startmenyn,
-  rollerna, mobilnumren och integritetssidan. Planen står i
-  `docs/plan-utbyggnad.md`, och ordningen för utläggningen (reglerna,
-  funktionerna, appen) i `docs/roller-och-atkomst.md`.
+- **Utbyggnaden är utlagd sedan 9 december runt 06:35** (reglerna först,
+  sedan funktionerna och appen): förarpanelen, startmenyn, rollerna,
+  mobilnumren och integritetssidan. Kontrollerat utifrån: utan inloggning
+  ger allt 401, också `/atkomst`, `/ansokan` och `/kontakt`, och
+  `/publikt` går att läsa men inte skriva; de utlagda filerna är samma som
+  i repot på båda adresserna; `ansokanvakt` gick utan fel de första
+  körningarna, och den publika sidan var orörd. Kristian provade samma
+  morgon: det står "Live" och klockan går, en ansökan som volontär kom
+  fram, notisen till administratören öppnade appen, godkännandet
+  fungerade och provnotisen kom. Inte provat på riktigt: Facebook
+  (Meta-appen finns inte), att ta bort sitt nummer och sitt konto,
+  rensningen (går första gången 1 januari) och förarpanelen med den
+  riktiga pucken. Planen står i `docs/plan-utbyggnad.md` och
+  utläggningen i `docs/roller-och-atkomst.md`.
 - **Förarpanelen (prov)** är vyn `panel`, bredvid gamla Pist: förslag 6
   ovanpå samma mätning (`pistStarta`, `pistStoppa`, kön och sändningarna
   är desamma, och ett prov kräver att det som skickas är lika med Pists).
@@ -423,8 +432,24 @@ kodgranskningen" nedan.
   `gastvakt`. En notis med `vy: "admin"` öppnar `./#admin`
   (`app/sw.js`, version 8). `?demo` visar exemplet som en vald roll
   (Min profil, eller `?demo=volontar`, `?demo=admin`, `?demo=sok`).
-  Provat med prov, i emulatorn och i telefonbredderna; **ingen riktig
-  inloggning, ingen riktig skrivning och ingen telefon**.
+  Provat med prov, i emulatorn och i telefonbredderna, och efter
+  utläggningen 9 december av Kristian (ansökan, notisen, godkännandet);
+  se punkten om utläggningen ovan för det som inte är provat.
+- **Bakåt** (9 december, byggt på grenen `claude/utb-panel-b79141`, inte
+  utlagt). Androids bakåtknapp stängde appen, och det gick inte att
+  backa ur förarpanelen (Kristian, 9 december). Nu har varje steg en post
+  i webbläsarens historik (`bakNav`, `bakPop`): startmenyn ligger
+  underst, en vy i en avdelning ovanpå, och flikarna inom avdelningen
+  byter ut den posten, så att bakåt leder till startmenyn och inte genom
+  varje flik. En vy i en annan avdelning och en enhet läggs ovanpå: bakåt
+  leder dit man kom ifrån. Meny hoppar ner till botten. Ett öppet ark
+  (historikrutan, en förklaring, panelens ark) har en egen post, så bakåt
+  stänger arket. Öppnas appen direkt i en vy (startvyn per telefon, en
+  notis) läggs startmenyn under vid första trycket. För iPhone, som
+  saknar knappen: en pil "Bakåt" bredvid Meny när bakåt leder någon
+  annanstans än till startmenyn, och en rund knapp under klockan i
+  förarpanelen (`tillbaka()`). Provat med prov och i förhandsvisningens
+  webbläsare; **inte på en riktig Android eller iPhone**.
 - **Den publika delen, `/publikt`, är utlagd sedan 1 december 17:40**
   (reglerna först, sedan appen), kontrollerat utifrån: utan inloggning går
   `/publikt` att läsa men inte skriva, allt annat ger 401, sidan är samma
@@ -627,6 +652,17 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   övergångarna när höjder mäts.
 - **En knapp med två tryck får inte vara laddad utan namn**: `admKnapp`
   med tom tagg ritades som "tryck igen" för alla rader (9 december).
+- **Vybyten går genom `go()`, och ark anmäler sig till historiken.** Ett
+  nytt ark eller en ny ruta ovanpå vyn anropar `arkIn()` när det öppnas
+  och `arkUt()` när det stängs, och läggs in i `arkOppet` och
+  `arkStangAlla`: annars lämnar bakåt vyn i stället för att stänga
+  arket. Sätts `current` utan `go()` ska `bakNav` anropas först.
+- **En post i historiken läggs bara efter ett tryck, och aldrig i
+  `popstate`.** Chrome hoppar över poster som sidan lagt dit innan någon
+  rört den, och poster som läggs dit i svaret på ett bakåttryck. Före
+  första trycket (`bak.rort`) byts posten därför bara ut, och ett hopp
+  bakåt följs av `replaceState`, inte `pushState`. Ett prov räknar
+  ställena där en ny post läggs.
 - `npm test` i `functions/` kör sju filer, också `index.test.js`, som
   provar kopplingen med en låtsas-Firebase.
 - **Prov före varje incheckning**, från repots rot:
@@ -776,7 +812,7 @@ de gamla exempelsiffrorna.
   `firebase hosting:channel:deploy forslag --expires 30d --config
   firebase.forslag.json` (`docs/forslag-forarvy.md`). Skriver inget till
   Firebase. Nya förslag läggs här, aldrig i `app/`. Förslag 6 är byggt
-  som vyn `panel` (9 december, inte utlagt); prototypen ligger kvar som
+  som vyn `panel` (utlagd 9 december); prototypen ligger kvar som
   förlaga.
 - `publik/` — den publika sidan för gästerna (`index.html`, `rakna.js`,
   `sida.js`, `robots.txt`, och `manifest.json` med ikonerna `skidakare-*.png` som gör
@@ -811,9 +847,13 @@ de gamla exempelsiffrorna.
   höjdprofil ur barmarken (in i `publik/rakna.js`), och
   `sparkarta.test.mjs` provar sidans räkning och fälls om sidan och barmarken går
   isär. `delningsbild.mjs` och `ikoner.mjs` ritar den publika sidans
-  länkbild och ikoner. `app-ram.mjs` tar `hash` (adressens ankare) och
+  länkbild och ikoner. `app-ram.mjs` tar `hash` (adressens ankare),
   `byt` (byt en rad i appens kod före laddningen, för att prova en
-  konstant som `FACEBOOK_PA`). Ligger utanför `app/` och läggs aldrig ut.
+  konstant som `FACEBOOK_PA`), `bredd` (fönstrets bredd) och `historik`
+  (det som står i historikens post efter en omladdning). `app.hist` är
+  låtsashistoriken: `vyer()`, `bakat()` (telefonens bakåtknapp) och
+  `sen(true)` med `fram()` för förflyttningar som kommer fram senare,
+  som i en riktig webbläsare. Ligger utanför `app/` och läggs aldrig ut.
 - `functions/vakt.js` — vaktens ordning (läs, bedöm, spara, skicka) utan
   Firebase; `functions/index.js` är bara kopplingen till Firebase.
   `functions/gast.js` är samma sak för gästernas notiser (`gastvakt`).

@@ -459,14 +459,26 @@ allt som skickas går genom samma kö och samma funktioner som i Pist. Inga
 regler är ändrade. Ett prov kör samma pass två gånger, en gång med Pists
 knappar och en gång med panelens, och kräver att det som skickas är lika.
 
-**Inte utlagt.** Det ligger på grenen `claude/utb-panel-b79141`.
+**Utlagt 9 december runt 06:35**, tillsammans med startmenyn och rollerna.
+Inte provat med den riktiga pucken eller i maskinen.
+
+**Ut ur panelen** (9 december, byggt efter utläggningen och inte utlagt):
+Kristian kom inte ur panelen på telefonen. Androids bakåtknapp stängde
+appen, och menyknappen (☰) med "Till Snökoll" var för svår att hitta. Nu
+finns en rund knapp med en pil under klockan, mitt emot knapparna till
+höger, och Androids bakåtknapp går i historiken: den stänger ett öppet ark
+först och leder sedan till startmenyn, eller till vyn man kom ifrån.
+Appen som öppnas direkt i panelen (telefonen i maskinen) får startmenyn
+under sig vid första trycket. Passet går vidare när man lämnar panelen,
+som förut. Se `CLAUDE.md`, "Bakåt".
 
 Så här blev det, mot förslaget:
 
 - **Vägarna in:** rutan Pistmaskin på startmenyn (9 december; de stora
   knapparna överst på Översikt och i gamla Pist är borta), "Förarpanel
   (prov)" i sidomenyn, och valet under "Den här telefonen" (Startmenyn,
-  Kartan, Förarpanelen, Pist). Ut ur panelen kommer man med menyknappen
+  Kartan, Förarpanelen, Pist). Ut ur panelen kommer man med pilen under
+  klockan eller telefonens bakåtknapp (9 december), och med menyknappen
   (☰): Gamla Pist, Efter passet, Inställningar, Snödjupet i 3D och Till
   Snökoll, som går till startmenyn.
 - **Uppdragsknapparna** startar passet (och ansluter pucken, som Starta i

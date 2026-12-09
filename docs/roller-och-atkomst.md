@@ -5,12 +5,11 @@ mobilnumren ligger, och i vilken ordning det nya läggs ut. Hör ihop med
 [`anvandarhantering.md`](anvandarhantering.md), som beskriver medlemslistan
 och adresserna.
 
-**Läget 9 december 2026: byggt och provat på datorn, inte utlagt.** Reglerna,
-molnfunktionerna och appens del (inloggningen, Sök behörighet, Admin, Min
-profil, volontärens läsläge) ligger samlade på grenen
-`claude/utb-panel-b79141`; se "I appen" längre ner.
-Ingenting här gäller i den riktiga appen förrän det lagts ut, se
-"Utläggningen" sist.
+**Läget 9 december 2026: utlagt runt 06:35.** Reglerna, molnfunktionerna och
+appens del (inloggningen, Sök behörighet, Admin, Min profil, volontärens
+läsläge) gäller i den riktiga appen. Vad som kontrollerades och vad
+Kristian provade står under "Utläggningen" sist, och det som inte är
+provat på riktigt står där också.
 
 Beslutade av Kristian 8 december 2026: volontären som en egen, lägre roll;
 Facebook vid sidan av Google för volontärer och medlemmar; administratörer
@@ -214,7 +213,7 @@ notis som inte gått fram provas igen av sig själv (i upp till sex timmar).
 
 Inga funktioner styr något, och ingen av dem har en väg till anläggningen.
 
-## I appen (byggt 9 december, inte utlagt)
+## I appen (byggt och utlagt 9 december)
 
 Det som beskrivs ovan har en skärm i appen. Allt ligger på grenen
 `claude/utb-panel-b79141`.
@@ -278,9 +277,39 @@ skickas.
 
 ## Utläggningen: ordningen, och vad Kristian gör själv
 
-**Inget av detta är utlagt.** Ordningen är viktig: reglerna först, sedan
-funktionerna, sedan appen. Varje steg fungerar med det som redan ligger ute,
-så det går att stanna efter vilket steg som helst.
+**Utlagt 9 december 2026 runt 06:35**, av Kristian, från `main` på
+`d311c63`: reglerna, funktionerna och appen, i den ordningen. Steg 4
+(Facebook) är inte gjort.
+
+Kontrollerat utifrån strax efteråt:
+
+- Utan inloggning ger `/live`, `/hist`, `/members`, `/damm`, `/pist`,
+  `/notis`, `/atkomst`, `/ansokan` och `/kontakt` 401. `/publikt` går
+  att läsa, och en skrivning dit ger 401.
+- `index.html`, `integritet.html`, `sw.js`, `manifest.json` och
+  `barmark.json` är byte för byte samma som i repot, på både
+  `snow.pettersson.app` och `snoprognos.firebaseapp.com`. Startsidan `/`
+  har `no-cache`, säkerhetshuvudena finns kvar och förslagssidorna svarar
+  404. Den publika sidan på `skidspar.pettersson.app` är orörd.
+- `ansokanvakt` gick 06:40 och 06:45 utan fel, och `vakt` och `gastvakt`
+  gick vidare utan fel. `rensning` är skapad och går första gången
+  1 januari.
+
+Kristian provade samma morgon:
+
+- Det står "Live" i appen och klockan går, alltså skriver bryggan med de
+  nya reglerna.
+- En ansökan som volontär kom fram, notisen till administratören kom och
+  öppnade appen, och godkännandet fungerade.
+- En provnotis kom fram, så larmvakten hittar mottagarna med den nya koden.
+
+Inte provat på riktigt: inloggning med Facebook, att ta bort sitt nummer
+och sitt konto, rensningen, och ett avslag eller ett rollbyte.
+
+Stegen nedan står kvar för nästa gång något av det läggs ut. Ordningen är
+viktig: reglerna först, sedan funktionerna, sedan appen. Varje steg fungerar
+med det som redan ligger ute, så det går att stanna efter vilket steg som
+helst.
 
 ### Före
 

@@ -229,7 +229,7 @@ molnfunktion ändras, och varje vy fungerar som förut.
 Per telefon går det att välja vad appen öppnas i: Startmenyn (förval),
 Kartan, Förarpanelen eller Pist.
 
-### Så blev det (9 december, inte utlagt)
+### Så blev det (utlagt 9 december)
 
 Byggt på grenen `claude/utb-panel-b79141`, provat i `?demo` och med
 påhittad data, inte inloggad och inte i en telefon. Mot skissen:
@@ -569,7 +569,7 @@ Som i avsnitt 3. Dessutom:
 - En larmnotis öppnar larmen; `#admin` öppnar ansökningarna.
 - `?demo` ska gå igenom alla delar, och rör aldrig riktig data.
 
-### Så blev rollerna (9 december, inte utlagt)
+### Så blev rollerna (utlagt 9 december)
 
 Byggt som ovan, med de här skillnaderna:
 
