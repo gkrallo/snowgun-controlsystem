@@ -854,10 +854,9 @@ main`).
   byte för byte som cdnjs lämnar ut det: git får inte göra om radsluten
   (`.gitattributes`), och sidan får bara köra egna skript. Spärrlistan (CSP)
   står både i sidan och i `firebase.publik.json`; ändra alltid båda.
-  `vader.js` och `prognos.js` är **skidvädret, ett förslag från 9 december
-  som inte är utlagt på den riktiga sidan** (grenen `claude/skidvader`, bara
-  på förhandsvisningskanalen `skidvader`): rutan Väder nu blir en
-  knapp som fäller ut 48 timmars prognos under rutorna. Samma hämtning som
+  `vader.js` och `prognos.js` är **skidvädret, utlagt 9 december**: rutan
+  Väder nu blir en knapp som fäller ut 48 timmars prognos under rutorna
+  (Kristians beslut: under rutorna, inte över kartan; 48 timmar). Samma hämtning som
   rutan (`VADER_URL`), inget sparas. Tider alltid som `timeformat=unixtime`;
   nederbörd, byar och sol gäller timmen *före* klockslaget och flyttas en
   rad; dimma läses ur sikten, för MET Nordic ger ingen dimkod. Månen

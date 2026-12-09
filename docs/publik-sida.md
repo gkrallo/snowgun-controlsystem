@@ -49,21 +49,21 @@ läggs ut.
 | Solen och månen | soltiderna från Open-Meteo, månen räknad i sidan (`vader.js`) |
 | Kartan | OpenFreeMap (bygger på OpenStreetMap) |
 
-## Skidvädret (förslag 9 december, inte utlagt)
+## Skidvädret (utlagt 9 december)
 
-Ligger på grenen `claude/skidvader` tills Kristian sagt ja. Rutan **Väder
+Kristian såg förslaget på en förhandsvisningskanal i telefonen och bestämde
+samma dag: prognosen fälls ut under rutorna (inte över kartan), 48 timmar,
+med de värden som fanns i förslaget. Rutan **Väder
 nu** blir en knapp när det finns en prognos, och fäller ut 48 timmar under
 de tre rutorna: en mening i klartext, bästa stunden under öppettiden, en
 remsa att dra i sidled och en rad om solen och månen. Tillbaka kommer man
 med samma ruta, Stäng (överst och sist), Esc eller bakåtknappen. I `?demo`
 finns fyra väderexempel och förslaget "Över kartan" att jämföra med.
 
-Att titta på i telefonen: förhandsvisningskanalen `skidvader` på webbplatsen
-`skidspar-lidkoping`, utlagd 9 december efter Kristians ja och giltig till
-8 januari 2027: <https://skidspar-lidkoping--skidvader-0xvvmlto.web.app/>
-(lägg till `?demo` för exemplen). Den riktiga sidan är orörd. Kanalen läser
-samma databas som den riktiga sidan, men räknas inte som besök. Läggs ut på
-nytt från grenen med
+Förhandsvisningskanalen `skidvader` på webbplatsen `skidspar-lidkoping`
+ligger kvar till 8 januari 2027 med förslaget som det såg ut då. En kanal
+läser samma databas som den riktiga sidan men räknas inte som besök, och är
+vägen att visa nästa ändring innan den läggs ut:
 
     firebase hosting:channel:deploy skidvader --expires 30d --config firebase.publik.json
 
@@ -99,7 +99,7 @@ nytt från grenen med
 - **Inget bärs av färg ensam.** Stängda timmar är nedtonade *och* märkta
   "Stängt 22–06"; regn är fyllda staplar, snö tomma, snöblandat randiga.
   Prognosen finns också som tabell under Förklaring.
-- **Över kartan är inte förvalet.** Panelen är hög (750–900 px på en
+- **Över kartan valdes bort** men finns kvar att se i `?demo`. Panelen är hög (750–900 px på en
   telefon) och skymmer då hela kartan, som är det gästerna kom för.
 - **Källan** står med länk intill prognosen, som Open-Meteo (CC BY 4.0)
   kräver, och i sidfoten som förut.
