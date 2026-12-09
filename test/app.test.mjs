@@ -4535,6 +4535,7 @@ test('roller: text från den som söker kan inte bli kod, varken på väntesidan
   // Numret blir bara en länk att ringa när det är ett nummer, och bara siffror hamnar i länken.
   assert.deepEqual([...adm.visa('atkomst').matchAll(/href="([^"]*)"/g)].map(m => m[1]), ['tel:+46701740605']);
   // uid:t går genom jsArg i varje onclick (inte esc inom citattecken).
+  assert.equal((appKod.match(/, id=jsArg\(u\)[;,]/g) || []).length, 2, 'Ansökningar och Åtkomst');
   for (const f of ['ansGodkann', 'ansAvsla', 'atkRoll', 'atkBort', 'konBort']) assert.match(appKod, new RegExp("'" + f + "\\('\\+(id|jsArg\\(u\\))\\+"), f);
   assert.deepEqual(utanNat(adm.fel), []);
 });
@@ -4633,6 +4634,7 @@ test('roller: bara administratören når ansökningarna, och #admin öppnar dem'
     app.kor("adm.ans={'uid-ett':{namn:'Prov Ett',vill:'volontar',via:'google.com',ts:1}}; adm.atk={'uid-tre':{roll:'volontar',namn:'Prov Tre'}}; adm.kon={'uid-tre':{tel:'070-174 06 05'}}");
     for (const kod of ["ansGodkann('uid-ett','volontar')", "ansAvsla('uid-ett')", "ansAvsla('uid-ett')", "atkRoll('uid-tre','medlem')", "atkRoll('uid-tre','medlem')", "atkBort('uid-tre')", "atkBort('uid-tre')", "konBort('uid-tre')", "konBort('uid-tre')"]) await app.kor(kod);
     assert.deepEqual(app.skrivet, []);
+    assert.equal(app.kor('ansAntal()'), 0, 'siffran räknas bara för administratören');
     assert.doesNotMatch(app.visa('start'), /class="badge">1</);
   }
   // En notis om en ansökan öppnar appen på #admin: administratören hamnar i Ansökningar.
@@ -4830,6 +4832,16 @@ test('roller: ?demo visar appen som volontär, väntesidan och Admin utan att r�
   assert.match(app.main(), /EXEMPELDATA/);
   assert.doesNotMatch(app.visa('dam'), /damCalib\(|mtSpara\(/);
   assert.match(app.visa('profil'), /<span>Roll i exemplet<\/span><b>Volontär /);
+  // Raden under namnet i sidomenyn säger exemplets roll, också när kontot självt är administratör.
+  const rader = [];
+  app.ctx.atkomstInne = (pa, vem) => rader.push(pa && vem.rollNamn);
+  app.kor('atkomstBorja')({ uid: 'uid-prov', namn: 'Prov Person', epost: 'prov@example.com', via: 'google.com' });
+  app.kor('atkomstIn')('mem', ADMRAD, 'prov@example,com');
+  assert.deepEqual([rader.at(-1), app.kor('roll'), app.kor('isAdmin')], ['Volontär · exempel', 'volontar', false]);
+  const riktig = inloggad({ mem: ADMRAD }), riktiga = [];
+  riktig.ctx.atkomstInne = (pa, vem) => riktiga.push(pa && vem.rollNamn);
+  riktig.sag('mem', ADMRAD);
+  assert.equal(riktiga.at(-1), 'Administratör');
   // Rollen byts i Min profil, bara i exemplet.
   assert.match(app.main(), /id="demosom"[\s\S]*<button class="" onclick="demoSom\('medlem'\)">Medlem<\/button><button class="on" onclick="demoSom\('volontar'\)">Volontär<\/button><button class="" onclick="demoSom\('admin'\)">Administratör<\/button>[\s\S]*onclick="demoSom\('sok'\)">Visa sidan Sök behörighet</);
   app.kor("demoSom('admin')");

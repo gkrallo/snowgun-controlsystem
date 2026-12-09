@@ -7361,7 +7361,8 @@ function atkomstVerkstall(){
     setRoll(r,atk.mem?atk.key:'');
     onskad=null;   // #admin gäller bara när appen öppnas, inte om rollen ändras senare
     if(!atk.inne){atk.inne=true;showApp();}
-    if(window.atkomstInne)window.atkomstInne(true,{roll:r,rollNamn:ROLL_NAMN[r],
+    // I ?demo säger raden under namnet exemplets roll, inte kontots egen.
+    if(window.atkomstInne)window.atkomstInne(true,{roll:r,rollNamn:real?ROLL_NAMN[r]:ROLL_NAMN[roll]+' · exempel',
       namn:atk.namn||(atk.mem&&atk.mem.name)||(atk.rad&&atk.rad.namn)||atk.epost});
     return;
   }
@@ -7694,6 +7695,8 @@ function demoSom(vem){
   rollSatt(vem,'');
   if(isAdmin)demoAdmFyll();
   showApp();
+  // Raden under namnet i sidomenyn ska säga exemplets roll, inte kontots egen.
+  const us=document.getElementById('userSub'); if(us)us.textContent=ROLL_NAMN[vem]+' · exempel';
 }
 
 /* ---------- login ---------- */
