@@ -467,6 +467,7 @@ canvas{max-width:100%}
 .tb-t{min-width:0}
 .tb-t h2{overflow-wrap:anywhere}
 .menyknapp{display:none}
+.tb-v .bakknapp{width:40px;margin-right:-4px;background:none}
 #tbLarm:empty{display:none}
 .tb-larm{display:inline-flex;align-items:center;gap:5px;background:#2b1414;border:1px solid #f8717166;color:#fca5a5;border-radius:999px;
   padding:4px 10px;font:inherit;font-size:.76rem;cursor:pointer}
@@ -629,7 +630,11 @@ canvas{max-width:100%}
 .fp-vader{margin-left:auto;display:flex;align-items:baseline;gap:3px;cursor:pointer;background:none;border:0;padding:2px 0 2px 6px;white-space:nowrap}
 .fp-vader b{font-family:var(--fp-num);font-size:2.05rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .fp-vader.gammal b{color:#64748b}
-.fp-demo{position:absolute;z-index:6;left:calc(12px + env(safe-area-inset-left));top:calc(54px + env(safe-area-inset-top));padding:4px 9px;border-radius:9px;
+/* Tillbaka, ut ur panelen: en iPhone har ingen bakåtknapp. Den står under
+   klockan, mitt emot knapparna till höger, och exempelskylten bredvid. */
+.fp-ut{position:absolute;z-index:6;left:calc(10px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));color:inherit}
+.fp-ut svg{width:22px;height:22px}
+.fp-demo{position:absolute;z-index:6;left:calc(70px + env(safe-area-inset-left));top:calc(66px + env(safe-area-inset-top));padding:4px 9px;border-radius:9px;
   background:#2a1f05d9;border:1px solid #fbbf2455;color:#fde68a;font-size:.64rem;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
 /* till höger: kartans knappar, menyn och hjälpen */
 .fp-rail{position:absolute;z-index:6;right:calc(10px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:10px;align-items:center}
@@ -754,7 +759,8 @@ canvas{max-width:100%}
     background:linear-gradient(90deg,#050a13f7 0,#050a13f2 85%,#08111ee0)}
   .fp-rail.botten{bottom:calc(14px + env(safe-area-inset-bottom))}
   .fp-rail.topp{top:calc(10px + env(safe-area-inset-top))}
-  .fp-demo{left:calc(var(--fp-spalt) + 12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
+  .fp-ut{left:calc(var(--fp-spalt) + 10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
+  .fp-demo{left:calc(var(--fp-spalt) + 70px + env(safe-area-inset-left));top:calc(20px + env(safe-area-inset-top))}
   .fp-toast{left:calc(var(--fp-spalt) + (100% - var(--fp-spalt)) / 2);top:calc(env(safe-area-inset-top) + 60px);max-width:calc(100% - var(--fp-spalt) - 24px)}
   .fp .maplibregl-ctrl-bottom-left{bottom:0!important;left:var(--fp-spalt)!important}
   .fp-karta::after{background:linear-gradient(180deg,#050a13c0 0%,#050a1300 18%)}
@@ -799,6 +805,7 @@ canvas{max-width:100%}
   .fp-status{padding:0 10px 0 9px;font-size:.8rem}
   .fp-klocka,.fp-vader b{font-size:1.8rem}
   .fp-fram{font-size:.78rem;padding:3px 7px}
+  .fp-demo{left:calc(10px + env(safe-area-inset-left));top:calc(112px + env(safe-area-inset-top))}
 }
 /* Kort stående telefon: knapparna till höger får annars inte plats ovanför varandra. */
 @media (orientation:portrait) and (max-height:620px){
@@ -1203,6 +1210,7 @@ function openHist(f,title,unit){
     <div class="sheet-head"><h3>${esc(title)}</h3><button class="linkbtn" onclick="closeHist()" aria-label="Stäng">Stäng</button></div>
     <div id="sheetSeg"></div><div id="sheetBody"></div></div>`;
   document.addEventListener('keydown',sheetKey);
+  arkIn();
   drawSheet();
 }
 function sheetKey(e){if(e.key==='Escape')closeHist()}
@@ -1210,6 +1218,7 @@ function closeHist(){
   sheet=null; document.removeEventListener('keydown',sheetKey);
   if(charts.cHist){charts.cHist.destroy();delete charts.cHist;}
   const el=document.getElementById('histSheet'); if(el)el.remove();
+  arkUt();
 }
 function drawSheet(){
   if(!sheet)return;
@@ -1650,10 +1659,117 @@ let current=location.hash==='#larm'?'alarms':startVy(), charts={};
 let onskad=location.hash==='#admin'?'ansok':null;
 // go() tar emot alla vyer som funnits (också de gamla namnen i sparade
 // länkar och notiser); vyRatt gör om en okänd eller otillåten till startmenyn.
-function go(id){id=vyRatt(id);if((id==='pist'||id==='panel')&&current!==id){puckAuto=true;puckTystSist=0;}
+function go(id){id=vyRatt(id);
+  // Ett hopp bakåt i historiken är på väg: vyn byts när det är framme.
+  if(bak.vantar){bak.efter=id;return;}
+  bakNav(id);vyByt(id);}
+function vyByt(id){if((id==='pist'||id==='panel')&&current!==id){puckAuto=true;puckTystSist=0;}
   // Beskedet efter en ändring i Admin hör till vyn det gjordes i.
   if(current!==id){adm.msg='';adm.arm='';}
   current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
+
+/* BAKÅT (9 december). Androids bakåtknapp, och svepet från kanten på en
+   iPhone, går i webbläsarens historik. Appen bytte förut vy utan att lägga
+   något där, så knappen stängde appen och det gick inte att backa ur en vy.
+   Nu har varje steg en post i historiken:
+   - Underst ligger startmenyn (på bred skärm kartan). Bakåt därifrån stänger
+     appen, som förut.
+   - En vy i en avdelning läggs ovanpå. Byter man vy inom avdelningen (raden
+     längst ner) byts posten ut, så att bakåt leder till startmenyn och inte
+     genom varje flik man tittat på.
+   - En vy i en annan avdelning, och en enhet, läggs ovanpå: bakåt leder dit
+     man kom ifrån.
+   - Meny hoppar ner till posten i botten i stället för att lägga en startmeny
+     till överst.
+   - Ett öppet ark (historikrutan, en förklaring, förarpanelens ark) har en
+     egen post: bakåt stänger arket och inget annat.
+   Två saker i Chrome styr hur det är gjort. En post som sidan lägger dit
+   innan någon rört den hoppar bakåtknappen över, så före första trycket
+   (bak.rort) byts posten bara ut. Och en post som läggs dit i svaret på ett
+   bakåttryck hoppas också över, så popstate lägger aldrig till något.
+   bak.sk är hur många poster som ligger under den man står på. */
+const HIST=(()=>{try{return window.history&&typeof window.history.pushState==='function'?window.history:null;}catch(e){return null;}})();
+const bak={sk:0,ark:false,rort:false,vantar:false,mal:null,efter:null,vakt:0,arkT:0};
+const bakPost=(vy,ark)=>({snokoll:1,sk:bak.sk,vy,...(vy==='unit'?{enhet:unitId,fran:backTo}:{}),...(ark?{ark:1}:{})});
+const bakLast=s=>s&&s.snokoll===1&&Number.isInteger(s.sk)&&s.sk>=0?s:null;
+function bakSkriv(ny,vy,ark){if(!HIST)return; try{HIST[ny?'pushState':'replaceState'](bakPost(vy,ark),'');}catch(e){}}
+// Posten appen laddades på blir vår, med djupet den hade om sidan laddats om.
+function bakBorja(){
+  const s=bakLast(HIST&&HIST.state);
+  bak.sk=s?s.sk:0; bak.ark=!!(s&&s.ark);
+  bakSkriv(false,current,bak.ark);
+  if(bak.ark)arkUt();   // sidan laddades om med ett ark öppet: arkets post ska bort
+}
+// Hoppar n poster ner. Vyn byts genast av den som anropar; posten man landar
+// på skrivs om till vyn "mal" när hoppet är framme (bakKlar).
+function bakHopp(n,mal){
+  bak.vantar=true; bak.mal=mal; bak.sk=Math.max(0,bak.sk-n); bak.ark=false;
+  clearTimeout(bak.vakt); bak.vakt=setTimeout(bakKlar,800);   // vakten: kommer hoppet aldrig fram ska appen inte stå och vänta
+  try{HIST.go(-n);}catch(e){bakKlar();}
+}
+function bakKlar(s){
+  if(!bak.vantar)return;
+  clearTimeout(bak.vakt); bak.vantar=false;
+  const p=bakLast(s)||bakLast(HIST&&HIST.state); if(p)bak.sk=p.sk;
+  bak.ark=false; bakSkriv(false,bak.mal,false); bak.mal=null;
+  const e=bak.efter; bak.efter=null; if(e)go(e);
+}
+// Historiken inför ett vybyte till id. Anropas före bytet: current är vyn man lämnar.
+function bakNav(id){
+  if(!HIST)return;
+  const fran=current, n=bak.ark?1:0, hem=vyRatt('start');
+  if(id===fran){if(!n)bakSkriv(false,id,false);return;}   // samma vy: bara enheten kan ha bytts
+  if(!bak.rort){bakSkriv(false,id,false);return;}
+  if(id===hem){if(bak.sk>0)bakHopp(bak.sk,id); else bakSkriv(false,id,false); return;}
+  const samma=id!=='unit'&&avdAv(id)!=null&&avdAv(id)===avdAv(fran);
+  // Från en enhet till en vy i samma avdelning: enhetens post ska bort, inte bytas ut.
+  if(samma&&fran==='unit'&&bak.sk>n){bakHopp(1+n,id);return;}
+  if(samma){if(n)bakHopp(1,id); else bakSkriv(false,id,false); return;}
+  // Ett öppet ark stängs av vybytet, och dess post blir den nya vyns.
+  if(n){bak.ark=false;bakSkriv(false,id,false);} else{bak.sk++;bakSkriv(true,id,false);}
+}
+/* Första trycket. Öppnades appen direkt i en vy (startvyn per telefon, en
+   notis) läggs startmenyn under den, så att bakåt leder dit och inte ut. */
+function bakRort(){
+  if(bak.rort)return; bak.rort=true;
+  if(!HIST||bak.vantar||bak.sk!==0)return;
+  const hem=vyRatt('start'), v=vyRatt(current);
+  if(v===hem||(avdAv(hem)!=null&&avdAv(hem)===avdAv(v)))return;
+  bakSkriv(false,hem,false); bak.sk=1; bakSkriv(true,v,false);
+}
+// Bakåtknappen, svepet eller history.back() har flyttat oss till en annan post.
+function bakPop(e){
+  const s=bakLast(e&&e.state);
+  if(bak.vantar)return bakKlar(s);
+  // En post utan vårt märke är ny (ett ankare i adressen) och ligger överst.
+  if(!s){bak.sk++;bak.ark=false;bakSkriv(false,current,false);return;}
+  bak.sk=s.sk; bak.ark=!!s.ark;
+  arkStangAlla();
+  if(bak.ark){arkUt();return;}   // framåt till ett ark som inte finns kvar: tillbaka igen
+  const v=vyRatt(s.vy);
+  if(v==='unit'){unitId=s.enhet; backTo=Object.hasOwn(VY,s.fran)&&s.fran!=='unit'?s.fran:'overview';}
+  // Samma vy betyder att bara ett ark stängdes: rita inte om, då försvinner det man skrivit.
+  if(v!==current||v==='unit')vyByt(v);
+  if(v!==s.vy)bakSkriv(false,v,false);
+}
+// Den synliga tillbaka-knappen: samma sak som telefonens bakåtknapp.
+function tillbaka(){
+  if(bak.vantar)return;
+  if(HIST&&bak.sk>0){try{HIST.back();return;}catch(e){}}
+  go(current==='unit'?backTo:'start');
+}
+/* Arken. arkIn när ett öppnas, arkUt när ett stängs. arkUt väntar ett
+   ögonblick: byts ett ark mot ett annat, eller stängs det av ett vybyte, ska
+   posten inte tas bort. */
+const arkOppet=()=>!!(sheet||fp.ark||document.getElementById('hjalpSheet'));
+function arkIn(){if(HIST&&bak.rort&&!bak.ark&&!bak.vantar){bak.sk++;bak.ark=true;bakSkriv(true,current,true);}}
+function arkUt(){if(!HIST||!bak.ark)return; clearTimeout(bak.arkT); bak.arkT=setTimeout(arkSynk,0);}
+function arkSynk(){if(HIST&&bak.ark&&!bak.vantar&&!arkOppet())bakHopp(1,current);}
+function arkStangAlla(){closeHist(); hjalpStang(); if(fp.ark)fpArkStang();}
+bakBorja();
+if(window.addEventListener)window.addEventListener('popstate',bakPop);
+document.addEventListener('click',bakRort,true);
+document.addEventListener('keydown',bakRort,true);
 let navSist=null;
 function buildNav(){
   const a=activeAlarms().length;
@@ -1712,8 +1828,13 @@ function refreshLive(){const e=document.getElementById('liveChip');if(e)e.outerH
 // Meny-knappen uppe till vänster leder hem till startmenyn från varje vy. På
 // bred skärm är den gömd: där står avdelningarna i sidomenyn hela tiden.
 const menyKnapp=()=>`<button class="menyknapp" onclick="go('start')" aria-label="Till startmenyn">${icon('grid','currentColor',16)}<span>Meny</span></button>`;
+// En iPhone har ingen bakåtknapp. Pilen står bredvid Meny när bakåt leder
+// någon annanstans än till startmenyn: man kom hit från en annan avdelning.
+// Enhetsvyn har sin egen knapp, "← Tillbaka".
+const BAK_PIL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const bakKnapp=()=>bak.sk>1&&current!=='unit'?`<button class="menyknapp bakknapp" onclick="tillbaka()" aria-label="Tillbaka">${BAK_PIL}<span>Bakåt</span></button>`:'';
 function topbar(crumb,title,extra=''){
-  return `<div class="topbar"><div class="tb-v">${menyKnapp()}<div class="tb-t"><div class="crumb">${crumb}</div><h2>${title}</h2></div></div>
+  return `<div class="topbar"><div class="tb-v">${bakKnapp()}${menyKnapp()}<div class="tb-t"><div class="crumb">${crumb}</div><h2>${title}</h2></div></div>
     <div class="row">${extra}<span id="tbLarm">${tbLarmHTML()}</span>${liveHTML()}</div></div>`;
 }
 
@@ -1769,7 +1890,7 @@ function rollSatt(r,key){
   roll=Object.hasOwn(ROLL_NAMN,r)?r:null;
   isAdmin=roll==='admin'; myKey=key||'';
   if(!isAdmin){members=null; adm=admTom();}
-  if(isAdmin&&onskad){current=onskad;onskad=null;}
+  if(isAdmin&&onskad){const v=vyRatt(onskad); if(!bak.vantar)bakNav(v); current=v; onskad=null;}
   current=vyRatt(current);
   if(forr!==roll&&!document.getElementById('app').classList.contains('hidden'))safeRender(true);
 }
@@ -2119,7 +2240,7 @@ function vUnitR(){
   const c=cannons.find(x=>x.id===unitId); if(!c)return vOverviewR();
   const old=c.state!=='conn'||dataOld(), O=old?' old':'';
   return topbar('Enhet / '+(c.typ==='kanon'?'Kanon':'Lans'),esc(c.namn),
-    `<button class="linkbtn" onclick="go('${backTo}')">← Tillbaka</button>`)+`<div class="view">
+    `<button class="linkbtn" onclick="tillbaka()">← Tillbaka</button>`)+`<div class="view">
     <div class="grid g-kpi">
       <div class="card kpi${O}"><h3>Status</h3><div style="margin-top:10px">${uchip(c)}</div><div class="foot" style="margin-top:9px">${c.brunn?'Brunn '+c.brunn+' · ':''}${esc(c.modell)} · senast hörd ${dm(c.heard)}<br><span style="color:var(--muted2)">adress ${c.adr} · n° ${c.nr} på ${c.old?'det äldre kortet':'SGC400'}</span></div></div>
       <div class="card kpi${O}${HC}"${histAttr(c.key+'.flode','Vatten till '+c.namn,'m³/h')}><h3>Vatten nu</h3><div class="val">${num(c.q)}<small> m³/h</small></div><div class="foot">${old?agoHTML(enhetTid(c),'Senast hörd '+dm(c.heard)):'tryck '+num(c.tryck)+' bar'+(c.tryckBor?' (bör '+num(c.tryckBor)+')':'')+' · teoretiskt '+num(c.fmax)}</div></div>
@@ -3719,7 +3840,7 @@ function openUnit(id){ if(current!=='unit')backTo=current; unitId=id; go('unit')
 function vUnit(){
   const c=cannons.find(x=>x.id===unitId); if(!c)return vOverview();
   return topbar('Enhet / '+(c.typ==='kanon'?'Kanon':'Lans'),esc(c.namn),
-    `<button class="linkbtn" onclick="go('${backTo}')">← Tillbaka</button>`)+`<div class="view">
+    `<button class="linkbtn" onclick="tillbaka()">← Tillbaka</button>`)+`<div class="view">
     <div class="grid g-kpi">
       <div class="card kpi"><h3>Status</h3><div style="margin-top:10px">${chip(c.state)}</div><div class="foot" style="margin-top:9px">Brunn ${c.brunn} · steg ${esc(c.steg)}</div></div>
       <div class="card kpi"><h3>Vattenflöde</h3><div class="val">${num(c.eau)}<small> m³/h</small></div>${c.stryp?`<div class="foot warn">Strypt ${c.stryp}%</div>`:'<div class="foot">Full</div>'}</div>
@@ -6212,13 +6333,14 @@ const HJALP={
 const hjalpKnapp=id=>HJALP[id]?`<button class="hj-knapp" onclick="hjalp('${id}')" aria-label="Förklaring">?</button>`:'';
 const hjalpHTML=id=>{const H=HJALP[id]; return H?`<div class="sheet hj" role="dialog" aria-modal="true" aria-label="${esc(H.t)}">
     <div class="sheet-head"><h3>${esc(H.t)}</h3><button class="linkbtn" onclick="hjalpStang()" aria-label="Stäng">Stäng</button></div>${H.p.map(x=>`<p>${x}</p>`).join('')}</div>`:'';};
-function hjalpStang(){const el=document.getElementById('hjalpSheet'); if(el)el.remove();}
+function hjalpStang(){const el=document.getElementById('hjalpSheet'); if(el)el.remove(); arkUt();}
 function hjalp(id){
   const html=hjalpHTML(id); if(!html)return;
   hjalpStang();
   const el=document.createElement('div'); el.id='hjalpSheet'; el.className='sheet-bg hj-bg';
   el.onclick=e=>{if(e.target===el)hjalpStang();};
   el.innerHTML=html; document.body.appendChild(el);
+  arkIn();
 }
 
 /* ============================================================
@@ -7026,10 +7148,12 @@ function fpArk(namn,html,sek){
   fp.ark=namn; fp.arkHtml=html; fp.arkTill=sek?Date.now()+sek*1000:0;
   const a=document.getElementById('fp_ark'), i=document.getElementById('fp_arkin');
   if(a&&i){i.innerHTML=html; a.classList.add('oppen'); a.scrollTop=0;}
+  arkIn();
 }
 function fpArkStang(){
   fp.ark=''; fp.arkHtml=''; fp.arkTill=0;
   const a=document.getElementById('fp_ark'); if(a)a.classList.remove('oppen');
+  arkUt();
 }
 const fpHuvud=(t,u,hj)=>`<div class="fp-arkhuv"><div><b>${t}</b>${u?`<small>${u}</small>`:''}</div>${hj?hjalpKnapp(hj):''}<button class="stang" onclick="fpArkStang()" aria-label="Stäng">✕</button></div>`;
 const fpLampa=(k,t,u,v)=>`<div class="fp-lampa"><i class="${k}"></i><span><b>${t}</b>${u?`<small>${u}</small>`:''}</span><span class="v">${v||''}</span></div>`;
@@ -7193,6 +7317,7 @@ function vPanel(){
       <button class="fp-status ${S.k}" id="fp_status" onclick="fpLampor()" aria-label="Pucken, RTK och nätet"><i></i><span>${S.t}</span></button>
       <button class="fp-vader${T.t==null?' gammal':''}" id="fp_vader" onclick="fpVader()" aria-label="Vädret"><b>${T.t==null?'–':num(T.t,1)}°</b></button>
     </header>
+    <button class="fp-rund fp-glas fp-ut" onclick="tillbaka()" aria-label="Tillbaka, ut ur förarpanelen">${BAK_PIL}</button>
     ${real?'':'<div class="fp-demo">EXEMPELDATA · inget skickas</div>'}
     <div class="fp-rail topp">
       <button class="fp-rund fp-glas fp-kompass" onclick="fpVand()" aria-label="Vänd kartan åt andra hållet"><svg id="fp_kompass" width="30" height="30" viewBox="0 0 30 30"><path d="M15 3 20 15H10z" fill="#f87171"/><path d="M15 27 10 15h10z" fill="#cbd5e1"/><circle cx="15" cy="15" r="2" fill="#0b1220"/></svg></button>

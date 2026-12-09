@@ -4002,7 +4002,7 @@ test('meny: gamla vägar fungerar, och en okänd vy blir startmenyn', () => {
   }
   app.visa('overview'); app.kor("openUnit('K5')");
   assert.equal(app.kor('current'), 'unit');
-  assert.match(app.main(), /onclick="go\('overview'\)">← Tillbaka/);
+  assert.match(app.main(), /onclick="tillbaka\(\)">← Tillbaka/);
   // Mätprov nås som förut från Översikt, och nu också från Inställningar.
   assert.ok(onclick(app.visa('overview')).includes("go('rtk')"));
   assert.ok(onclick(app.visa('pistinst')).includes("go('rtk')"));
@@ -4916,5 +4916,273 @@ test('roller: hjälpen finns bakom frågetecken, och nya texter är inga textblo
   for (const vy of ['ansok', 'atkomst', 'profil']) {
     const stycken = [...app.visa(vy).matchAll(/<p(?: [^>]*)?>([\s\S]*?)<\/p>/g)].map(m => m[1].replace(/<[^>]+>/g, ''));
     for (const s of stycken) assert.ok(s.length <= 160, vy + ': ' + s);
+  }
+});
+
+/* ---------- bakåt: Androids knapp, svepet på iPhone och den synliga knappen ---------- */
+
+// En app med riktig data, öppnad som inloggningen gör, och med ett första tryck gjort.
+function medBakat(val, rort = true) {
+  const app = medKlocka(undefined, val);
+  app.kor('applyLive')(liveVid(app.nu()));
+  app.visa();
+  if (rort) app.kor('bakRort()');
+  return app;
+}
+const lage = app => [app.kor('current'), app.hist.plats(), app.kor('bak.sk'), app.kor('bak.ark')];
+/* När ett ark stängs väntar appen ett ögonblick (setTimeout) innan arkets post
+   tas bort. Provramen kör aldrig sådant av sig själv: här fångas det, och
+   stund() kör det som väntar på att få se efter arken. */
+function medStund(app) {
+  const sen = [];
+  app.ctx.setTimeout = f => { sen.push(f); return sen.length; };
+  return () => { for (const f of sen.splice(0)) if (f.name === 'arkSynk') f(); };
+}
+
+test('bakåt: vyer inom en avdelning byter ut posten, så bakåt leder till startmenyn', () => {
+  const app = medBakat();
+  assert.deepEqual(app.hist.vyer(), ['start']);
+  app.kor("avdGa('sno')");
+  assert.deepEqual(app.hist.vyer(), ['start', 'map']);
+  // Raden längst ner: tre flikar till, fortfarande en enda post ovanpå startmenyn.
+  for (const vy of ['overview', 'water', 'dam']) app.kor(`go('${vy}')`);
+  assert.deepEqual(app.hist.vyer(), ['start', 'dam']);
+  assert.doesNotMatch(app.main(), /bakknapp/, 'ingen pil när bakåt bara leder till startmenyn');
+  app.hist.bakat();
+  assert.deepEqual(lage(app), ['start', 0, 0, false]);
+  assert.match(app.main(), /st-ruta/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('bakåt: en vy i en annan avdelning läggs ovanpå, och bakåt leder dit man kom ifrån', () => {
+  const app = medBakat();
+  app.kor("go('overview')"); app.kor("go('forecast')");
+  assert.deepEqual(app.hist.vyer(), ['start', 'overview', 'forecast']);
+  // iPhone har ingen bakåtknapp: pilen står bredvid Meny.
+  assert.match(app.main(), /class="menyknapp bakknapp" onclick="tillbaka\(\)" aria-label="Tillbaka">[\s\S]*?<span>Bakåt<\/span><\/button><button class="menyknapp" onclick="go\('start'\)"/);
+  app.kor('tillbaka()');
+  assert.deepEqual(lage(app), ['overview', 1, 1, false]);
+  assert.doesNotMatch(app.main(), /bakknapp/);
+  app.hist.bakat();
+  assert.deepEqual(lage(app), ['start', 0, 0, false]);
+  // Framåt fungerar också (en dator har en sådan knapp).
+  app.hist.framat(); app.hist.framat();
+  assert.deepEqual(lage(app), ['forecast', 2, 2, false]);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('bakåt: Meny hoppar ner till startmenyn i stället för att lägga en till överst', () => {
+  const app = medBakat();
+  app.kor("go('overview')"); app.kor("go('forecast')"); app.kor("go('alarms')");
+  assert.deepEqual(app.hist.vyer(), ['start', 'overview', 'forecast', 'alarms']);
+  app.kor("go('start')");
+  assert.deepEqual(lage(app), ['start', 0, 0, false]);
+  assert.equal(app.hist.vyer()[0], 'start');
+  // Nästa vy läggs direkt ovanpå startmenyn: det gamla ovanför är borta.
+  app.kor("go('dam')");
+  assert.deepEqual(app.hist.vyer(), ['start', 'dam']);
+  // Står man redan på startmenyn händer ingenting i historiken.
+  app.hist.bakat(); app.kor("go('start')");
+  assert.deepEqual(lage(app), ['start', 0, 0, false]);
+});
+
+test('bakåt: enheten har en egen post, och knappen Tillbaka går i historiken', () => {
+  const app = medBakat();
+  app.kor("go('overview')"); app.kor("openUnit('K5')");
+  assert.deepEqual(app.hist.vyer(), ['start', 'overview', 'unit']);
+  assert.deepEqual(app.hist.poster()[2], { snokoll: 1, sk: 2, vy: 'unit', enhet: 'K5', fran: 'overview' });
+  assert.match(app.main(), /onclick="tillbaka\(\)">← Tillbaka/);
+  assert.doesNotMatch(app.main(), /bakknapp/, 'enhetsvyn har sin egen knapp');
+  app.kor('tillbaka()');
+  assert.deepEqual(lage(app), ['overview', 1, 1, false]);
+  // Framåt igen: enheten och vyn man kom ifrån står i posten.
+  app.kor('unitId=null'); app.hist.framat();
+  assert.deepEqual([app.kor('current'), app.kor('unitId'), app.kor('backTo')], ['unit', 'K5', 'overview']);
+  // Från enheten till en flik i samma avdelning: enhetens post tas bort, den blir inte en flik till.
+  app.kor("go('dam')");
+  assert.deepEqual(lage(app), ['dam', 1, 1, false]);
+  assert.deepEqual(app.hist.vyer().slice(0, 2), ['start', 'dam']);
+  app.hist.bakat();
+  assert.equal(app.kor('current'), 'start');
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('bakåt: ett öppet ark stängs av bakåt, och vyn ritas inte om', () => {
+  const app = medBakat();
+  app.kor("go('overview')");
+  app.kor("openHist('tw','Våttemperatur','°C')");
+  assert.deepEqual(app.hist.vyer(), ['start', 'overview', 'overview*']);
+  assert.deepEqual(lage(app), ['overview', 2, 2, true]);
+  // Det man skrivit i vyn ska stå kvar: vyn får inte byggas om av att arket stängs.
+  app.ctx.document.getElementById('main').innerHTML = 'ORÖRD';
+  app.hist.bakat();
+  assert.equal(app.kor('sheet'), null);
+  assert.deepEqual(lage(app), ['overview', 1, 1, false]);
+  assert.equal(app.main(), 'ORÖRD');
+  // Stängs arket med sin egen knapp tas posten bort (det sker ett ögonblick senare).
+  const stund = medStund(app);
+  app.kor("openHist('tw','Våttemperatur','°C')");
+  assert.equal(app.kor('bak.ark'), true);
+  app.kor('closeHist()');
+  assert.deepEqual(lage(app), ['overview', 2, 2, true], 'inte förrän ögonblicket gått');
+  stund();
+  assert.deepEqual(lage(app), ['overview', 1, 1, false]);
+  // Framåt till arkets post (på en dator): arket finns inte kvar, så appen går tillbaka igen.
+  app.hist.framat();
+  assert.equal(app.hist.plats(), 2);
+  stund();
+  assert.deepEqual(lage(app), ['overview', 1, 1, false]);
+  // Förklaringarna: ett ark som byts mot ett annat behåller posten, och stängt tas den bort.
+  let oppet = false;
+  app.ctx.document.getElementById = (f => id => id === 'hjalpSheet' ? (oppet ? { remove() { oppet = false; } } : null) : f(id))(app.ctx.document.getElementById);
+  app.ctx.document.body.appendChild = () => { oppet = true; };
+  app.kor("hjalp('roller')"); app.kor("hjalp('mobil')");
+  stund();
+  assert.deepEqual(lage(app), ['overview', 2, 2, true]);
+  app.kor('hjalpStang()'); stund();
+  assert.deepEqual(lage(app), ['overview', 1, 1, false]);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('bakåt: förarpanelen har en knapp ut, och dess ark stängs av bakåt', () => {
+  const app = medPist();
+  app.kor('applyLive')(liveVid(app.nu()));
+  app.visa(); app.kor('bakRort()');
+  app.kor("avdGa('pist')");
+  assert.deepEqual(app.hist.vyer(), ['start', 'panel']);
+  assert.match(app.main(), /<\/header>\s*<button class="fp-rund fp-glas fp-ut" onclick="tillbaka\(\)" aria-label="Tillbaka, ut ur förarpanelen">/);
+  // Menyn är ett ark: bakåt stänger det och lämnar inte panelen.
+  app.kor('fpMeny()');
+  assert.deepEqual(lage(app), ['panel', 2, 2, true]);
+  app.kor('fpLampor()');
+  assert.deepEqual(app.hist.vyer(), ['start', 'panel', 'panel*'], 'ett ark till lägger ingen ny post');
+  app.hist.bakat();
+  assert.deepEqual([app.kor('fp.ark'), ...lage(app)], ['', 'panel', 1, 1, false]);
+  // Stängs arket med sitt kryss tas posten bort.
+  const stund = medStund(app);
+  app.kor('fpVader()'); app.kor('fpArkStang()'); stund();
+  assert.deepEqual(lage(app), ['panel', 1, 1, false]);
+  // En vy som öppnas från menyn tar arkets post: bakåt leder tillbaka till panelen.
+  app.kor('fpMeny()'); app.kor("go('sno3d')");
+  assert.deepEqual(app.hist.vyer(), ['start', 'panel', 'sno3d']);
+  assert.deepEqual(lage(app), ['sno3d', 2, 2, false]);
+  app.hist.bakat();
+  assert.equal(app.kor('current'), 'panel');
+  // Knappen ut ur panelen leder till startmenyn.
+  app.kor('tillbaka()');
+  assert.deepEqual(lage(app), ['start', 0, 0, false]);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('bakåt: före första trycket läggs ingen post, och startmenyn läggs under en vy appen öppnats i', () => {
+  // Chrome hoppar över poster som lagts dit innan någon rört sidan.
+  const app = medBakat({}, false);
+  app.kor("go('overview')"); app.kor("go('forecast')"); app.kor("openHist('tw','Våttemperatur','°C')");
+  assert.deepEqual(app.hist.vyer(), ['forecast']);
+  // Telefonen i pistmaskinen öppnar i förarpanelen: efter första trycket leder bakåt till startmenyn.
+  const maskin = medBakat({ lagrat: { snokollStart: 'panel' } }, false);
+  assert.deepEqual(maskin.hist.vyer(), ['panel']);
+  maskin.kor('bakRort()'); maskin.kor('bakRort()');
+  assert.deepEqual(maskin.hist.vyer(), ['start', 'panel']);
+  maskin.hist.bakat();
+  assert.deepEqual(lage(maskin), ['start', 0, 0, false]);
+  // Samma sak när en larmnotis öppnat appen.
+  const larm = medBakat({ hash: '#larm' }, false);
+  assert.deepEqual(larm.hist.vyer(), ['alarms']);
+  larm.kor('bakRort()');
+  assert.deepEqual(larm.hist.vyer(), ['start', 'alarms']);
+  // Öppnad på startmenyn: ingenting läggs till.
+  const hemma = medBakat();
+  assert.deepEqual(hemma.hist.vyer(), ['start']);
+  // Lyssnarna finns: första trycket, och förflyttningarna i historiken.
+  assert.match(appKod, /document\.addEventListener\('click',bakRort,true\);/);
+  assert.match(appKod, /window\.addEventListener\('popstate',bakPop\);/);
+});
+
+test('bakåt: på bred skärm är kartan botten, och notisen om en ansökan får startmenyn under sig', () => {
+  const bred = medBakat({ bredd: 1280 });
+  assert.deepEqual(bred.hist.vyer(), ['start']);
+  assert.equal(bred.kor('current'), 'map');
+  bred.kor("go('overview')"); bred.kor("go('forecast')");
+  assert.deepEqual(bred.hist.vyer(), ['overview', 'forecast']);
+  bred.kor("go('map')");
+  assert.deepEqual(lage(bred), ['map', 0, 0, false]);
+  assert.deepEqual(bred.hist.vyer()[0], 'map');
+  // En larmnotis på bred skärm: larmen hör till samma avdelning som kartan, så ingenting läggs under.
+  const bredLarm = medBakat({ bredd: 1280, hash: '#larm' });
+  assert.deepEqual(bredLarm.hist.vyer(), ['alarms']);
+  // #admin: administratören hamnar i ansökningarna, och efter första trycket ligger startmenyn under.
+  const adm = somAdmin({ hash: '#admin' });
+  assert.equal(adm.kor('current'), 'ansok');
+  assert.deepEqual(adm.hist.vyer(), ['ansok']);
+  adm.kor('bakRort()');
+  assert.deepEqual(adm.hist.vyer(), ['start', 'ansok']);
+  adm.hist.bakat();
+  assert.equal(adm.kor('current'), 'start');
+});
+
+test('bakåt: en post man inte längre får se blir startmenyn, och popstate lägger aldrig till en post', () => {
+  const app = somAdmin();
+  app.kor('bakRort()');
+  app.kor("go('members')"); app.kor("go('forecast')");
+  assert.deepEqual(app.hist.vyer(), ['start', 'members', 'forecast']);
+  app.kor("rollSatt('volontar','')");
+  app.hist.bakat();
+  assert.equal(app.kor('current'), 'start');
+  assert.deepEqual(app.hist.vyer(), ['start', 'start', 'forecast'], 'posten skrivs om, ingen läggs till');
+  // Chrome hoppar över en post som läggs dit i svaret på ett bakåttryck.
+  for (const f of ['bakPop', 'bakKlar', 'arkStangAlla', 'tillbaka']) {
+    const kod = app.kor(f + '.toString()');
+    assert.doesNotMatch(kod, /bakSkriv\(true|pushState/, f);
+  }
+  assert.equal((appKod.match(/bakSkriv\(true,/g) || []).length, 3, 'en ny post läggs bara av ett vybyte, första trycket och ett ark');
+  assert.equal((appKod.match(/pushState/g) || []).length, 2, 'bara i HIST och bakSkriv');
+  // En post utan appens märke (ett ankare i adressen) räknas som en ny överst.
+  const d = app.kor('bak.sk');
+  app.ctx.history.pushState(null); app.kor('bakPop')({ state: null });
+  assert.equal(app.kor('bak.sk'), d + 1);
+  assert.equal(app.hist.poster()[app.hist.plats()].snokoll, 1);
+});
+
+test('bakåt: ett hopp som inte är framme än får nästa vybyte att vänta', () => {
+  const app = medBakat();
+  app.kor("go('overview')"); app.kor("go('forecast')");
+  app.hist.sen(true);   // som i en riktig webbläsare: förflyttningen kommer fram senare
+  app.kor("go('start')");
+  assert.equal(app.kor('current'), 'start', 'vyn byts genast');
+  assert.deepEqual([app.kor('bak.vantar'), app.kor('bak.sk'), app.hist.plats()], [true, 0, 2]);
+  // Ett tryck till medan hoppet är på väg: det får vänta, annars hamnar posten fel.
+  app.kor("go('dam')"); app.kor('tillbaka()');
+  assert.equal(app.kor('current'), 'start');
+  assert.equal(app.hist.vantar(), 1, 'inget nytt i historiken medan hoppet är på väg');
+  app.hist.fram();
+  assert.deepEqual(lage(app), ['dam', 1, 1, false]);
+  assert.deepEqual(app.hist.vyer(), ['start', 'dam']);
+  // Kommer hoppet aldrig fram släpper vakten taget, och djupet läses ur posten man står på.
+  app.kor("go('forecast')"); app.kor("go('start')");
+  assert.equal(app.kor('bak.vantar'), true);
+  app.kor('bakKlar()');
+  assert.deepEqual([app.kor('bak.vantar'), app.kor('bak.sk'), app.kor('current')], [false, 2, 'start']);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('bakåt: efter en omladdning har posten kvar sitt djup, och ett arks post tas bort', () => {
+  const app = medBakat({ historik: { snokoll: 1, sk: 2, vy: 'forecast' } }, false);
+  assert.deepEqual([app.kor('bak.sk'), app.kor('bak.ark')], [2, false]);
+  assert.deepEqual(app.hist.poster()[0], { snokoll: 1, sk: 2, vy: 'start' });
+  app.kor('bakRort()');
+  assert.deepEqual(app.hist.vyer(), ['start'], 'startmenyn läggs bara under när inget ligger där');
+  // Telefonen i maskinen, omladdad med poster under sig: ingen startmeny till läggs dit.
+  const maskin = medBakat({ lagrat: { snokollStart: 'panel' }, historik: { snokoll: 1, sk: 2, vy: 'panel' } }, false);
+  maskin.kor('bakRort()');
+  assert.deepEqual([maskin.hist.vyer(), maskin.kor('bak.sk')], [['panel'], 2]);
+  // Laddades sidan om med ett ark öppet finns inget ark kvar: posten ska bort.
+  const ark = medBakat({ historik: { snokoll: 1, sk: 3, vy: 'overview', ark: 1 } }, false);
+  assert.deepEqual([ark.kor('bak.sk'), ark.kor('bak.ark')], [3, true]);
+  ark.kor('arkSynk()');
+  assert.deepEqual([ark.kor('bak.vantar'), ark.kor('bak.sk')], [true, 2]);
+  // Skräp i posten räknas som ingen post alls.
+  for (const s of [{ snokoll: 1, sk: -1, vy: 'map' }, { snokoll: 1, sk: 'x', vy: 'map' }, { sk: 4, vy: 'map' }, 'text']) {
+    assert.equal(medBakat({ historik: s }, false).kor('bak.sk'), 0, JSON.stringify(s));
   }
 });

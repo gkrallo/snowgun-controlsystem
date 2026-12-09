@@ -35,7 +35,9 @@ function element() {
 /* byt = [[från, till], …]: byten i skriptets text innan det laddas, för de
    fasta val som står som konstanter (FACEBOOK_PA). Varje "från" ska finnas
    precis en gång, så att provet fälls om raden byter utseende. */
-export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '', byt = [] } = {}) {
+/* historik = det som står i historikens post när sidan laddas (efter en
+   omladdning finns appens egen post kvar). bredd = fönstrets bredd. */
+export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '', byt = [], historik = null, bredd = 400 } = {}) {
   // grind = sidan före appen (inloggning, Sök behörighet, väntesidan).
   const els = { app: element(), login: element(), main: element(), nav: element(), botnav: element(), flakes: element(), grind: element() };
   let kod = appKod;
@@ -46,6 +48,20 @@ export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '', byt =
   els.app.classList.add('hidden');
   const lager = new Map(Object.entries(lagrat));
   const fel = [], intervall = [];
+  /* Webbläsarens historik: posterna, vilken man står på, och förflyttningar
+     som väntar. En förflyttning (history.go, bakåtknappen) kommer fram som
+     popstate. Med sen = true väntar den tills provet säger fram(), som i en
+     riktig webbläsare, där den aldrig kommer fram i samma ögonblick. */
+  const hist = { poster: [{ state: historik }], i: 0, ko: [], sen: false, lyss: [] };
+  const klon = s => s == null ? null : JSON.parse(JSON.stringify(s));
+  const histFram = () => {
+    while (hist.ko.length) {
+      const j = hist.i + hist.ko.shift();
+      if (j < 0 || j >= hist.poster.length) continue;   // utanför historiken: inget händer
+      hist.i = j;
+      for (const l of hist.lyss) l({ state: klon(hist.poster[j].state) });
+    }
+  };
   // Klockan går att ställa: Date.now() och new Date() utan argument följer nu().
   const Klocka = nu ? class extends Date {
     constructor(...a) { if (a.length) super(...a); else super(nu()); }
@@ -72,7 +88,16 @@ export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '', byt =
     clearInterval() { },
     setTimeout: () => 0, clearTimeout() { },
     fetch: () => Promise.reject(new Error('inget nät i provet')),
-    URL, URLSearchParams, Blob, innerWidth: 400, innerHeight: 800, scrollTo() { },
+    history: {
+      get state() { return klon(hist.poster[hist.i].state); },
+      get length() { return hist.poster.length; },
+      pushState(s) { hist.poster.length = hist.i + 1; hist.poster.push({ state: klon(s) }); hist.i++; },
+      replaceState(s) { hist.poster[hist.i].state = klon(s); },
+      go(n) { hist.ko.push(n); if (!hist.sen) histFram(); },
+      back() { this.go(-1); }, forward() { this.go(1); }
+    },
+    addEventListener: (typ, f) => { if (typ === 'popstate') hist.lyss.push(f); },
+    URL, URLSearchParams, Blob, innerWidth: bredd, innerHeight: 800, scrollTo() { },
     __fel: fel
   };
   ctx.window = ctx;
@@ -90,6 +115,19 @@ export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '', byt =
     synlig: () => !els.app.classList.contains('hidden'),
     // Öppnar appen som inloggningen gör, och går till en vy.
     visa(vy) { kor('showApp()'); if (vy) kor(`go(${JSON.stringify(vy)})`); return els.main.innerHTML; },
+    /* Historiken. vyer() = vyn i varje post, nerifrån, med * på ett ark.
+       bakat() = telefonens bakåtknapp. Med sen(true) väntar förflyttningarna
+       tills fram() anropas. */
+    hist: {
+      vyer: () => hist.poster.map(p => p.state ? p.state.vy + (p.state.ark ? '*' : '') : '-'),
+      poster: () => hist.poster.map(p => klon(p.state)),
+      plats: () => hist.i,
+      bakat() { hist.ko.push(-1); histFram(); },
+      framat() { hist.ko.push(1); histFram(); },
+      sen(pa) { hist.sen = !!pa; },
+      fram: histFram,
+      vantar: () => hist.ko.length
+    },
     // Kör timrarna som appen satt upp med setInterval, som om tiden gått.
     tick() { for (const t of intervall) t.f(); return els.main.innerHTML; }
   };
