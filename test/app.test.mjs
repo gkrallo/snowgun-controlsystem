@@ -2245,7 +2245,7 @@ test('publikt: bara maskinens ställe, sträckornas tider och snötemperaturen k
   assert.match(appHtml, /window\.pubSkriv = [\s\S]{0,500}\/\^\(maskin\\\/\[a-z0-9-\]\{1,20\}\|snotemp\\\/\(\[1-9\]\|1\[0-9\]\|20\)\|anslag\\\/\[A-Za-z0-9_-\]\{1,40\}\)\$\/\.test\(path\)/);
   assert.match(appHtml, /window\.pubSkicka = [\s\S]{0,200}\/\^strack\\\/\[0-9\]\{1,4\}\\\/\(spara\|pista\)\$\/\.test\(k\)/);
   // Inloggningssidan lovar inte längre att inget visas publikt.
-  assert.match(appHtml, /Driftdatan kräver inloggning\./);
+  assert.match(appHtml, /Driftdatan kräver inloggning och behörighet\./);
   assert.doesNotMatch(appHtml, /inget visas publikt/);
 });
 
@@ -3845,7 +3845,7 @@ test('meny: raden Läget nu säger samma som Översikt, och larmen står under d
 test('meny: varje ruta leder till sin avdelning, och Meny leder hem', () => {
   const app = medAdmin();
   app.kor('applyLive')(liveVid(app.nu()));
-  for (const [ruta, vy] of [['sno', 'map'], ['pist', 'panel'], ['plan', 'forecast'], ['bem', 'bemanning'], ['admin', 'members'], ['profil', 'profil']]) {
+  for (const [ruta, vy] of [['sno', 'map'], ['pist', 'panel'], ['plan', 'forecast'], ['bem', 'bemanning'], ['admin', 'ansok'], ['profil', 'profil']]) {
     app.visa('start');
     app.kor(`avdGa('${ruta}')`);
     assert.equal(app.kor('current'), vy, ruta);
@@ -3855,7 +3855,7 @@ test('meny: varje ruta leder till sin avdelning, och Meny leder hem', () => {
   app.visa('start'); app.kor("avdGa('finnsinte')"); app.kor("avdGa('__proto__')");
   assert.equal(app.kor('current'), 'start');
   // Meny-knappen står uppe till vänster i varje vy utom startmenyn och förarpanelen (som har Till Snökoll i sin meny).
-  for (const vy of ['map', 'overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'pist', 'efter', 'pistinst', 'rtk', 'forecast', 'snodjup', 'sno3d', 'bemanning', 'members', 'anslag', 'maskin', 'profil']) {
+  for (const vy of ['map', 'overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'pist', 'efter', 'pistinst', 'rtk', 'forecast', 'snodjup', 'sno3d', 'bemanning', 'ansok', 'atkomst', 'members', 'anslag', 'maskin', 'profil']) {
     const html = app.visa(vy);
     assert.equal(app.kor('current'), vy);
     assert.match(html, /^<div class="topbar"><div class="tb-v"><button class="menyknapp" onclick="go\('start'\)" aria-label="Till startmenyn">/, vy);
@@ -3874,12 +3874,12 @@ test('meny: varje avdelning har sin egen rad längst ner', () => {
   const SNO = ['map:Karta', 'overview:Översikt', 'water:Vatten', 'dam:Damm', 'cannons:Enheter', 'alarms:Larm'];
   const PIST = ['panel:Panel (prov)', 'pist:Pist', 'efter:Efter passet', 'pistinst:Inställningar'];
   const PLAN = ['forecast:Körfönster', 'snodjup:Snödjup', 'sno3d:3D'];
-  const ADMIN = ['members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen'];
+  const ADMIN = ['ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen'];
   const lyser = (rad, vy) => rad.map(r => r.startsWith(vy + ':') ? '*' + r : r);
   // Vyn man står i lyser. En vy utan egen knapp tänder den hon nås från.
   for (const [vy, rad, tand] of [['map', SNO], ['overview', SNO], ['water', SNO], ['dam', SNO], ['cannons', SNO], ['alarms', SNO], ['advisor', SNO, 'water'], ['lances', SNO, 'cannons'],
     ['pist', PIST], ['efter', PIST], ['pistinst', PIST], ['rtk', PIST, 'pistinst'], ['forecast', PLAN], ['snodjup', PLAN], ['sno3d', PLAN],
-    ['members', ADMIN], ['anslag', ADMIN], ['maskin', ADMIN]]) {
+    ['ansok', ADMIN], ['atkomst', ADMIN], ['members', ADMIN], ['anslag', ADMIN], ['maskin', ADMIN]]) {
     app.visa(vy);
     assert.deepEqual(radAv(app), lyser(rad, tand || vy), vy);
   }
@@ -3914,7 +3914,7 @@ test('meny: sidomenyn har avdelningarna som rubriker, och bred skärm har ingen 
   // Administratören får Admin före Min profil.
   const adm = medAdmin();
   adm.visa('anslag');
-  assert.deepEqual(sidoAv(adm).slice(-7), ['bemanning:Bemanning', '# Admin', 'members:Medlemmar', '*anslag:Anslagstavlan', 'maskin:Pistmaskinen', '# ', 'profil:Min profil']);
+  assert.deepEqual(sidoAv(adm).slice(-9), ['bemanning:Bemanning', '# Admin', 'ansok:Ansökningar', 'atkomst:Åtkomst', 'members:Medlemmar', '*anslag:Anslagstavlan', 'maskin:Pistmaskinen', '# ', 'profil:Min profil']);
   // På bred skärm står avdelningarna alltid i sidomenyn: den som skulle till startmenyn får kartan.
   const bred = medKlocka();
   bred.kor('window.innerWidth=1280');
@@ -4038,7 +4038,7 @@ test('meny: uppdelningen av Pist har inte tappat något kort', async () => {
   assert.deepEqual(kort('pistinst'), ['piststart', 'pistmatprov', 'pistmaskinlank']);
   assert.deepEqual(kort('anslag'), ['pistanslag']);
   assert.deepEqual(kort('maskin'), ['pistadmin']);
-  assert.deepEqual(kort('profil'), ['profildu', 'piststart']);
+  assert.deepEqual(kort('profil'), ['profildu', 'profiltel', 'profilnotis', 'profiluppg', 'piststart']);
   const alla = ['pist', 'efter', 'pistinst', 'anslag', 'maskin'].flatMap(kort);
   for (const id of ['pistkort', 'pistkarta', 'pistpub', 'pistsparhand', 'pistsnotemp', 'pistefter', 'piststart', 'pistanslag', 'pistadmin']) assert.ok(alla.includes(id), id + ' saknas');
   // Rubrikerna, så att ett kort inte står kvar tomt.
@@ -4123,11 +4123,11 @@ test('meny: Min profil visar vem som är inloggad, och Bemanning är en lugn sid
   const app = medPist();
   app.ctx.profilJag = () => ({ namn: '<img src=x onerror=alert(1)>', epost: 'prov@example.com', via: 'Google' });
   let html = app.visa('profil');
-  assert.match(html, /id="profildu"[\s\S]*<span>Namn<\/span><b>&lt;img src=x onerror=alert\(1\)&gt;<\/b>[\s\S]*<span>E-post<\/span><b>prov@example\.com<\/b>[\s\S]*<span>Inloggad med<\/span><b>Google<\/b>[\s\S]*<span>Roll<\/span><b>Snögruppen<\/b>/);
+  assert.match(html, /id="profildu"[\s\S]*<span>Namn<\/span><b>&lt;img src=x onerror=alert\(1\)&gt;<\/b>[\s\S]*<span>E-post<\/span><b>prov@example\.com<\/b>[\s\S]*<span>Inloggad med<\/span><b>Google<\/b>[\s\S]*<span>Roll<\/span><b>Snögruppen </);
   assert.doesNotMatch(html, /<img/);
   assert.ok(onclick(html).includes('logout()'), 'Logga ut finns också i telefonen');
   app.kor('setAdmin(true,"admin@example,com")');
-  assert.match(app.visa('profil'), /<span>Roll<\/span><b>Administratör<\/b>/);
+  assert.match(app.visa('profil'), /<span>Roll<\/span><b>Administratör </);
   // Startvyn ställs in här också, och valet ritas om på plats.
   app.kor("startSatt('map')");
   assert.match(app.main(), /<button class="on" onclick="startSatt\('map'\)">Kartan<\/button>/);
@@ -4180,4 +4180,729 @@ test('meny: sidomenyn rullar fram vyn man går till, men hoppar inte när ny dat
   lank = { top: 300, bottom: 334 };
   app.kor("go('dam')");
   assert.equal(nav.scrollTop, -68);
+});
+
+/* ============================================================
+   ROLLERNA (9 december): inloggningsordningen, Sök behörighet, Admin,
+   Min profil och volontärens läsläge. Kontraktet står i
+   firebase/database.rules.json; regelproven skickar samma skrivningar mot
+   de riktiga reglerna (test/regler.test.mjs, "appens egna skrivningar").
+   ============================================================ */
+const SV = { '.sv': 'timestamp' };
+const kopia = x => JSON.parse(JSON.stringify(x));
+const MEDL = { role: 'viewer', name: 'Prov Person', added: '2026-11-16' };
+const ADMRAD = { role: 'admin', name: 'Prov Person', added: '2026-11-16' };
+const radAtk = (roll, x) => Object.assign({ roll, namn: 'Prov Person', sedan: 1796700000000, via: 'google.com', av: 'uid-admin' }, x);
+/* Någon har loggat in, och de tre ställena svarar i tur och ordning:
+   mem = raden i /members, rad = /atkomst/{uid}, ans = /ansokan/{uid}.
+   Utelämnad (undefined) = har inte svarat än; null = finns inte. */
+function inloggad({ mem, rad, ans, via = 'google.com', uid = 'uid-prov', namn = 'Prov Person', epost = 'prov@example.com' } = {}, val) {
+  const app = medKlocka(undefined, val), hordes = [], skrivet = [];
+  app.ctx.atkomstInne = (pa, vem) => hordes.push(pa ? vem.roll : null);
+  app.ctx.ansokanWrite = d => { skrivet.push(['ansokan', kopia(d)]); return Promise.resolve(); };
+  app.ctx.kontaktWrite = d => { skrivet.push(['kontakt', kopia(d)]); return Promise.resolve(); };
+  app.ctx.atkomstWrite = p => { skrivet.push(['atkomst', kopia(p)]); return Promise.resolve(); };
+  app.ctx.profilJag = () => ({ namn, epost, via: 'Google' });
+  app.kor('atkomstBorja')({ uid, namn, epost, via });
+  app.kor('atkomstVia')(via);
+  const sag = (kalla, v) => app.kor('atkomstIn')(kalla, v, 'prov@example,com');
+  if (mem !== undefined) sag('mem', mem);
+  if (rad !== undefined) sag('rad', rad);
+  if (ans !== undefined) sag('ans', ans);
+  return Object.assign(app, { hordes, skrivet, sag });
+}
+const somVolontar = val => inloggad({ mem: null, rad: radAtk('volontar') }, val);
+const somMedlem = val => inloggad({ mem: MEDL }, val);
+const somAdmin = val => inloggad({ mem: ADMRAD, uid: 'uid-admin' }, val);
+// Notiser går att slå på i provet: webbläsaren kan, nyckeln finns och lovet är givet.
+function medNotiser(app) {
+  const gjort = [];
+  Object.assign(app.ctx, { Notification: { permission: 'granted' }, PushManager: function () { }, notisNyckel: 'prov' });
+  app.ctx.navigator.serviceWorker = { addEventListener() { } };
+  app.ctx.notisGor = (vad, val) => { gjort.push(val === undefined ? [vad] : [vad, kopia(val)]); return Promise.resolve(); };
+  return gjort;
+}
+// jsArg skriver ett uid som &quot;uid&quot; i sidan; här läses det som 'uid', så att mönstren går att läsa.
+const ren = s => s.replace(/&quot;([^&"]*)&quot;/g, "'$1'").replace(/&#39;/g, "'");
+const vaxlar = html => [...html.matchAll(/<div class="vx( av)?"><span>([^<]*)<\/span><button class="vx-k( pa)?" role="switch" aria-checked="(true|false)"[^>]*onclick="([^"]*)"( disabled)?>/g)]
+  .map(m => ({ txt: m[2], pa: m[4] === 'true', kod: m[5].replace(/&#39;/g, "'"), last: !!m[6] }));
+
+test('roller: medlemslistan gäller först, sedan åtkomstraden, sedan Sök behörighet', () => {
+  // Dagens medlem: raden i /members räcker, utan att vänta på de andra svaren.
+  let app = inloggad({ mem: MEDL });
+  assert.equal(app.kor('atkomstLage()'), 'inne');
+  assert.deepEqual([app.kor('roll'), app.kor('isAdmin'), app.kor('myKey'), app.synlig()], ['medlem', false, 'prov@example,com', true]);
+  assert.deepEqual(app.hordes, ['medlem']);
+  assert.equal(app.kor('current'), 'start', 'appen öppnas där den alltid gjort');
+  // Administratören står i medlemslistan.
+  app = inloggad({ mem: ADMRAD });
+  assert.deepEqual([app.kor('roll'), app.kor('isAdmin')], ['admin', true]);
+  // Medlemslistan går före en rad i /atkomst, vad den än säger.
+  app = inloggad({ mem: MEDL, rad: radAtk('volontar') });
+  assert.equal(app.kor('roll'), 'medlem');
+  // Inte i medlemslistan: väntar på åtkomstraden, och visar inget under tiden.
+  app = inloggad({ mem: null });
+  assert.deepEqual([app.kor('atkomstLage()'), app.synlig(), app.kor('roll')], ['vanta', false, null]);
+  assert.match(app.grind(), /Kontrollerar åtkomst/);
+  app.sag('rad', radAtk('volontar'));
+  assert.deepEqual([app.kor('atkomstLage()'), app.synlig(), app.kor('roll'), app.kor('isAdmin'), app.kor('myKey')], ['inne', true, 'volontar', false, '']);
+  app = inloggad({ mem: null, rad: radAtk('medlem') });
+  assert.deepEqual([app.kor('roll'), app.synlig()], ['medlem', true]);
+  // En rad med en roll som inte finns släpper inte in någon, och ingen blir administratör den vägen.
+  for (const roll of ['admin', 'Volontar', '', undefined, 7]) {
+    app = inloggad({ mem: null, rad: radAtk(roll), ans: null });
+    assert.deepEqual([app.kor('atkomstLage()'), app.synlig(), app.kor('isAdmin')], ['sok', false, false], String(roll));
+  }
+  // Varken medlem eller insläppt: Sök behörighet, eller väntesidan om ansökan redan finns.
+  app = inloggad({ mem: null, rad: null });
+  assert.equal(app.kor('atkomstLage()'), 'vanta');
+  app.sag('ans', null);
+  assert.deepEqual([app.kor('atkomstLage()'), app.kor('grind.lage'), app.synlig()], ['sok', 'sok', false]);
+  assert.match(app.grind(), /Sök behörighet/);
+  app = inloggad({ mem: null, rad: null, ans: { namn: 'Prov Person', vill: 'volontar', via: 'google.com', ts: 1 } });
+  assert.deepEqual([app.kor('atkomstLage()'), app.kor('grind.lage'), app.synlig()], ['skickad', 'skickad', false]);
+  assert.match(app.grind(), /Ansökan skickad/);
+  assert.deepEqual(app.hordes, [], 'ingen data hämtas för den som inte är inne');
+  // Svaren kan komma i vilken ordning som helst.
+  app = inloggad({ ans: null, rad: radAtk('volontar') });
+  assert.equal(app.kor('atkomstLage()'), 'vanta', 'medlemslistan har inte svarat');
+  app.sag('mem', null);
+  assert.equal(app.kor('roll'), 'volontar');
+  // Utan inloggat konto tas inga svar emot.
+  app = medKlocka();
+  app.kor('atkomstIn')('mem', MEDL, 'x');
+  assert.deepEqual([app.kor('atkomstLage()'), app.synlig()], ['vanta', false]);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('roller: godkänns ansökan öppnas appen av sig själv, och tas raden bort stängs den direkt', () => {
+  const app = inloggad({ mem: null, rad: null, ans: { namn: 'Prov Person', vill: 'volontar', via: 'google.com', ts: 1 } });
+  app.kor('applyLive')(liveVid(app.nu()));
+  assert.equal(app.synlig(), false);
+  // Administratören godkänner: raden kommer och ansökan försvinner, i en skrivning.
+  app.sag('rad', radAtk('volontar')); app.sag('ans', null);
+  assert.deepEqual([app.synlig(), app.kor('roll')], [true, 'volontar']);
+  assert.match(app.main(), /id="st"/, 'startmenyn');
+  // Rollen byts medan appen är öppen: rutan Pistmaskin kommer fram utan omladdning.
+  assert.doesNotMatch(app.main(), /avdGa\('pist'\)/);
+  app.sag('rad', radAtk('medlem'));
+  assert.equal(app.kor('roll'), 'medlem');
+  assert.match(app.main(), /avdGa\('pist'\)/);
+  assert.deepEqual(app.hordes, ['volontar', 'volontar', 'medlem']);
+  // Raden tas bort: appen stängs, datan töms och sidan Sök behörighet visas.
+  app.sag('rad', null);
+  assert.deepEqual([app.synlig(), app.kor('roll'), app.kor('isAdmin'), app.kor('cannons.length'), app.kor('grind.lage')], [false, null, false, 0, 'sok']);
+  assert.equal(app.hordes.at(-1), null);
+  assert.equal(app.main(), '');
+  // En medlem som tas bort ur medlemslistan hamnar på samma sida.
+  const m = inloggad({ mem: MEDL, rad: null, ans: null });
+  m.sag('mem', null);
+  assert.deepEqual([m.synlig(), m.kor('roll'), m.kor('grind.lage')], [false, null, 'sok']);
+  // En administratör som görs till vanlig medlem tappar Admin direkt.
+  const a = somAdmin();
+  a.visa('ansok');
+  a.sag('mem', MEDL);
+  assert.deepEqual([a.kor('isAdmin'), a.kor('roll'), a.kor('current'), a.kor('members'), a.kor('adm.ans')], [false, 'medlem', 'start', null, null]);
+  // Utloggning: nästa som loggar in på telefonen ärver ingenting.
+  a.kor('atkomstSlut()'); a.kor('clearApp()');
+  assert.deepEqual([a.kor('atk.uid'), a.kor('roll'), a.synlig()], ['', null, false]);
+  assert.deepEqual(utanNat(a.fel), []);
+});
+
+test('roller: varje roll ser sina rutor, och volontären varken Pistmaskin eller Admin', () => {
+  const RUTOR = { sno: 'ruta:sno:Snösystem', pist: 'ruta:pist:Pistmaskin', plan: 'ruta:plan:Snöplanering', bem: 'ruta:bem:Bemanning', admin: 'liten:admin:Admin', profil: 'liten:profil:Min profil' };
+  const ser = (app, ...k) => assert.deepEqual(rutorAv(app.visa('start')), k.map(x => RUTOR[x]));
+  const vol = somVolontar(), med = somMedlem(), adm = somAdmin();
+  for (const app of [vol, med, adm]) app.kor('applyLive')(liveVid(app.nu()));
+  ser(vol, 'sno', 'plan', 'bem', 'profil');
+  ser(med, 'sno', 'pist', 'plan', 'bem', 'profil');
+  ser(adm, 'sno', 'pist', 'plan', 'bem', 'admin', 'profil');
+  // Sidomenyn (bred skärm) följer samma regel.
+  const rubriker = app => sidoAv(app).filter(r => r.startsWith('# ') && r.length > 2);
+  assert.deepEqual(rubriker(vol), ['# Snösystem', '# Snöplanering']);
+  assert.deepEqual(rubriker(med), ['# Snösystem', '# Pistmaskin', '# Snöplanering']);
+  assert.deepEqual(rubriker(adm), ['# Snösystem', '# Pistmaskin', '# Snöplanering', '# Admin']);
+  assert.doesNotMatch(sidoAv(vol).join(' '), /panel:|pist:|efter:|pistinst:|rtk:|ansok:|atkomst:|members:|anslag:|maskin:/);
+  // Volontären ser Snösystem med larmlistan och Snöplanering.
+  for (const vy of ['map', 'overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'forecast', 'snodjup', 'sno3d', 'bemanning', 'profil']) {
+    vol.visa(vy);
+    assert.equal(vol.kor('current'), vy, vy);
+  }
+  // En väg in till Pistmaskin eller Admin leder till startmenyn: knapp, sparad startvy, adress.
+  for (const vy of ['panel', 'pist', 'efter', 'pistinst', 'rtk', 'ansok', 'atkomst', 'members', 'anslag', 'maskin']) {
+    vol.visa('overview'); vol.kor(`go('${vy}')`);
+    assert.equal(vol.kor('current'), 'start', vy);
+    vol.kor(`avdGa('${VY_AVD(vy)}')`);
+    assert.equal(vol.kor('current'), 'start', vy + ' via rutan');
+  }
+  const sparad = somVolontar({ lagrat: { snokollStart: 'pist' } });
+  assert.equal(sparad.kor('current'), 'start');
+  assert.equal(somVolontar({ hash: '#admin' }).kor('current'), 'start');
+  // Medlemmen når Pistmaskin men inte Admin.
+  med.visa('pist'); assert.equal(med.kor('current'), 'pist');
+  for (const vy of ['ansok', 'atkomst', 'members', 'anslag', 'maskin']) { med.kor(`go('${vy}')`); assert.equal(med.kor('current'), 'start', vy); }
+  // Översiktens länk till Mätprov finns bara för den som når vyn.
+  assert.doesNotMatch(vol.visa('overview'), /go\('rtk'\)/);
+  assert.match(med.visa('overview'), /go\('rtk'\)/);
+  // Rollen står i Min profil, med förklaringen bakom frågetecknet.
+  assert.match(vol.visa('profil'), /<span>Roll<\/span><b>Volontär <button class="hj-knapp" onclick="hjalp\('roller'\)"/);
+  assert.match(med.visa('profil'), /<span>Roll<\/span><b>Snögruppen </);
+  assert.match(adm.visa('profil'), /<span>Roll<\/span><b>Administratör </);
+  // Startvyn: volontären kan bara välja det hen når.
+  assert.deepEqual([...vol.visa('profil').matchAll(/startSatt\('(\w+)'\)/g)].map(m => m[1]), ['start', 'map']);
+  assert.deepEqual([...med.visa('profil').matchAll(/startSatt\('(\w+)'\)/g)].map(m => m[1]), ['start', 'map', 'panel', 'pist']);
+  for (const app of [vol, med, adm]) assert.deepEqual(utanNat(app.fel), []);
+});
+const VY_AVD = vy => ['ansok', 'atkomst', 'members', 'anslag', 'maskin'].includes(vy) ? 'admin' : 'pist';
+
+test('roller: volontären ser driften men har inga skrivknappar', async () => {
+  const fyll = app => {
+    const nu = app.nu(), skrivet = [];
+    app.ctx.dammMe = () => ({ uid: 'uid-prov', namn: 'Prov Person' });
+    app.ctx.dammWrite = (...a) => { skrivet.push(['damm', ...a]); return Promise.resolve(); };
+    app.ctx.kontrollWrite = (...a) => { skrivet.push(['kontroll', ...a]); return Promise.resolve(); };
+    app.ctx.kvittera = id => { skrivet.push(['kvittera', id]); return Promise.resolve(); };
+    app.ctx.pubSkriv = (...a) => { skrivet.push(['publikt', ...a]); return Promise.resolve(); };
+    app.kor('applyLive')(liveVid(nu));
+    // En egen rad i dammloggen, så att Ändra och Ta bort skulle ha visats.
+    app.kor('applyDamm')({ kalib: { '-Oa': { cm: 120, ts: nu - 3600e3, uid: 'uid-prov', namn: 'Prov Person' } }, avlas: { '-Ob': { m3: 73478.4, ts: nu - 7200e3, typ: 'avl', uid: 'uid-prov', namn: 'Prov Person' } } });
+    app.kor('applyLarmlage')({ k5: { typ: 'fel', titel: 'Kanon 5 står i fel', text: 'Vid brunn 5.', sedan: nu - 60000 } });
+    return skrivet;
+  };
+  const vol = somVolontar(), med = somMedlem();
+  const vSkrivet = fyll(vol), mSkrivet = fyll(med);
+  assert.equal(vol.kor('farSkriva()'), false);
+  assert.equal(med.kor('farSkriva()'), true);
+  // Damm: nivån, loggen och räknaren finns, men inget att föra in, ändra eller ta bort.
+  const SKRIV = /damCalib\(|mtSpara\(|dammTaBort\(|damEdit\(|mtEdit\(|calEdit\(|kalibTaBort\(|avlasTaBort\(/;
+  const dammV = vol.visa('dam'), dammM = med.visa('dam');
+  assert.match(dammM, SKRIV, 'medlemmen har knapparna (annars provar provet ingenting)');
+  assert.doesNotMatch(dammV, SKRIV);
+  assert.doesNotMatch(dammV, /<label>Mättes<\/label>|Mätarställning \(m³\)/);
+  assert.match(dammM, /<label>Mättes<\/label>[\s\S]*Mätarställning \(m³\)/);
+  assert.match(dammV, /Vattennivå|Dammen/);
+  // Varje knapp volontären har i Damm är en som bara visar: ingen skriver.
+  for (const kod of onclick(dammV)) assert.doesNotMatch(kod, /Spara|TaBort|Skriv|Calib|Write/i, kod);
+  // Skrivvägarna säger nej också om någon når dem ändå.
+  await assert.rejects(vol.kor("dammSkriv('kalib',null,{cm:1,ts:1})"), /ändrar ingenting/);
+  await assert.rejects(vol.kor("kontrollSkriv(null,{h:1})"), /ändrar ingenting/);
+  assert.equal(vol.kor("dammFarAndra({uid:'uid-prov'})"), false);
+  assert.equal(med.kor("dammFarAndra({uid:'uid-prov'})"), true);
+  // Larm: listan syns, men "Jag tar det" finns inte och gör inget.
+  const larmV = ren(vol.visa('alarms')), larmM = ren(med.visa('alarms'));
+  assert.match(larmV, /Kanon 5 står i fel/);
+  assert.match(larmM, /ackOne\('push-k5'\)">Jag tar det</);
+  assert.doesNotMatch(larmV, /Jag tar det<\/button>|ackOne\('push-k5'\)/);
+  vol.kor("ackOne('push-k5')"); med.kor("ackOne('push-k5')");
+  await Promise.resolve();
+  // Anslagstavlan: inte ens ett konto som råkar stå bland dem som får mäta skriver som volontär.
+  vol.kor('applyPistKonto')('pb100'); vol.kor('applyPistMaskiner')({ pb100: { namn: 'PistenBully 100', antenn: 3, dh: 0, dn: 0, de: 0, aktiv: true } });
+  assert.equal(vol.kor('farAnsla()'), false);
+  assert.deepEqual(vSkrivet, [], 'volontären har inte skrivit något');
+  assert.deepEqual(mSkrivet, [['kvittera', 'k5']]);
+  // Mätprov: vyn nås inte, och Spara är låst om den ändå ritas.
+  assert.match(appKod, /onclick="rtkSpara\(\)"\$\{mat\.sparar\|\|r\.ror>MAT_ROR\|\|!farSkriva\(\)\?' disabled':''\}/);
+  // Varje skrivning till damm och kontrollpunkter går genom de två vakterna.
+  assert.equal((appKod.match(/window\.dammWrite\(/g) || []).length, 1);
+  assert.equal((appKod.match(/window\.kontrollWrite\(/g) || []).length, 1);
+  assert.match(appKod, /function dammSkriv\(l,id,data\)\{\s*if\(!farSkriva\(\)\)return Promise\.reject/);
+  assert.match(appKod, /function kontrollSkriv\(id,data\)\{\s*if\(!farSkriva\(\)\)return Promise\.reject/);
+  assert.deepEqual(utanNat(vol.fel), []);
+});
+
+test('roller: inloggningssidan har Google, och Facebook först när FACEBOOK_PA är sann', () => {
+  assert.match(appKod, /\nconst FACEBOOK_PA=false;\r?\n/, 'avstängd tills Meta-appen finns');
+  const av = medKlocka();
+  av.kor("grindSatt('ut','')");
+  assert.match(av.grind(), /<button class="btn btn-g" onclick="fbLogin\(\)">[\s\S]*Logga in med Google<\/button>/);
+  assert.doesNotMatch(av.grind(), /Facebook|fbLoginFacebook/);
+  assert.equal(av.kor('facebookPa()'), false);
+  const pa = medKlocka(undefined, { byt: [['const FACEBOOK_PA=false;', 'const FACEBOOK_PA=true;']] });
+  pa.kor("grindSatt('ut','')");
+  assert.match(pa.grind(), /fbLogin\(\)[\s\S]*<button class="btn btn-fb" onclick="fbLoginFacebook\(\)">[\s\S]*Logga in med Facebook<\/button>/);
+  assert.equal(pa.kor('facebookPa()'), true);
+  // Ett meddelande från inloggningen visas, och felen i rött.
+  av.kor("grindSatt('ut','Inget nät. Försök igen.',true)");
+  assert.match(av.grind(), /<div class="login-msg err" role="status">Inget nät\. Försök igen\.<\/div>/);
+  av.kor("grindSatt('vanta','')");
+  assert.match(av.grind(), /Kontrollerar inloggningen/);
+  // Kopplingen: bara namn och adress begärs, och utan FACEBOOK_PA gör funktionen ingenting.
+  const fb = appHtml.slice(appHtml.indexOf('window.fbLoginFacebook = '), appHtml.indexOf('window.fbLogin = '));
+  assert.match(fb, /if \(!fb \|\| !window\.facebookPa \|\| !window\.facebookPa\(\)\) return;/);
+  assert.match(fb, /new fb\.authm\.FacebookAuthProvider\(\)/);
+  assert.deepEqual([...fb.matchAll(/addScope\('([^']+)'\)/g)].map(m => m[1]), ['public_profile', 'email']);
+  assert.equal((appHtml.match(/addScope\(/g) || []).length, 2);
+  // Samma adress hos Google och Facebook slås aldrig ihop här: personen hänvisas till Google.
+  assert.match(appHtml, /auth\/account-exists-with-different-credential'\) return 'Du har redan loggat in med Google med den adressen\. Logga in med Google\.'/);
+  assert.doesNotMatch(appHtml, /linkWithCredential|linkWithPopup|fetchSignInMethodsForEmail/);
+  // En diskret länk till integritetssidan, och den gamla knappen i sidan är borta.
+  assert.match(appHtml, /<div id="grind">[\s\S]{0,200}<div class="tiny">[^\n]*<a href="integritet\.html">Om dina uppgifter<\/a>/);
+  assert.doesNotMatch(appHtml, /id="btnLogin"|id="btnSwitch"|id="loginMsg"/);
+});
+
+test('roller: ansökan har precis kontraktets fält, och går att ta tillbaka', async () => {
+  const sokande = x => inloggad(Object.assign({ mem: null, rad: null, ans: null, uid: 'uid-sokg' }, x));
+  let app = sokande();
+  let html = app.grind();
+  assert.match(html, /Inloggad som <b>Prov Person<\/b>\. Du har inte behörighet än\./);
+  assert.match(html, /<input id="sok_namn" type="text" maxlength="80" autocomplete="name" value="Prov Person"/);
+  assert.match(html, /<button class="on" onclick="sokVill\('volontar'\)">Volontär<\/button><button class="" onclick="sokVill\('medlem'\)">Medlem i snögruppen<\/button>/);
+  assert.match(html, /<input id="sok_text" type="text" maxlength="240"/);
+  assert.match(html, /onclick="logout\(\)">Logga ut</);
+  assert.match(html, /hjalp\('sok'\)/);
+  // Det som skickas: namn, vill, via och serverns klocka, och adressen eftersom kontot har en.
+  await app.kor('ansokSkicka()');
+  assert.deepEqual(app.skrivet, [['ansokan', { namn: 'Prov Person', vill: 'volontar', via: 'google.com', ts: SV, epost: 'prov@example.com' }]]);
+  assert.equal(app.kor('grind.lage'), 'skickad');
+  assert.match(app.grind(), /Ansökan skickad[\s\S]*Du sökte som volontär\./);
+  // Som medlem, med en rad text, via Facebook och utan adress (Facebook lämnar inte alltid någon).
+  app = sokande({ via: 'facebook.com', epost: '' });
+  app.kor("sokVill('medlem')");
+  app.kor("atk.form.namn='  Prov  Person  '; atk.form.text='  Kör pistmaskin sedan 2019.  '");
+  await app.kor('ansokSkicka()');
+  assert.deepEqual(app.skrivet, [['ansokan', { namn: 'Prov  Person', vill: 'medlem', via: 'facebook.com', ts: SV, text: 'Kör pistmaskin sedan 2019.' }]]);
+  assert.match(app.grind(), /Du sökte som medlem i snögruppen\./);
+  // Längderna hålls inom reglernas: 80 och 240 tecken.
+  app = sokande();
+  app.kor("atk.form.namn='n'.repeat(200); atk.form.text='t'.repeat(999); atk.form.vill='admin'");
+  await app.kor('ansokSkicka()');
+  const d = app.skrivet[0][1];
+  assert.deepEqual([d.namn.length, d.text.length, d.vill, Object.keys(d).sort()], [80, 240, 'volontar', ['epost', 'namn', 'text', 'ts', 'via', 'vill']]);
+  // Utan namn skickas inget.
+  app = sokande();
+  app.kor("atk.form.namn='   '");
+  await app.kor('ansokSkicka()');
+  assert.deepEqual(app.skrivet, []);
+  assert.match(app.grind(), /class="login-msg err" role="status">Skriv ditt namn/);
+  // "via" ska vara vägen kontot loggat in med. Går den inte att se skickas inget (reglerna hade sagt nej).
+  for (const via of ['', 'password', 'anonymous']) {
+    app = sokande({ via });
+    await app.kor('ansokSkicka()');
+    assert.deepEqual(app.skrivet, [], via);
+    assert.match(app.grind(), /Det gick inte att se hur du är inloggad/);
+  }
+  // Säger databasen nej står formuläret kvar med det man skrivit.
+  app = sokande();
+  app.ctx.ansokanWrite = () => Promise.reject(Object.assign(new Error('nej'), { code: 'PERMISSION_DENIED' }));
+  app.kor("atk.form.text='Hej'");
+  await app.kor('ansokSkicka()');
+  assert.equal(app.kor('grind.lage'), 'sok');
+  assert.match(app.grind(), /Ansökan gick inte att skicka[\s\S]*PERMISSION_DENIED/);
+  assert.match(app.grind(), /id="sok_text"[^>]*value="Hej"/);
+  // Ta tillbaka: två tryck, och sedan är sidan Sök behörighet tillbaka.
+  app = sokande({ ans: { namn: 'Prov Person', vill: 'volontar', via: 'google.com', ts: 1 } });
+  assert.match(app.grind(), /onclick="ansokTillbaka\(\)">Ta tillbaka ansökan</);
+  await app.kor('ansokTillbaka()');
+  assert.deepEqual(app.skrivet, [], 'första trycket frågar bara');
+  assert.match(app.grind(), /Tryck igen för att ta tillbaka/);
+  await app.kor('ansokTillbaka()');
+  assert.deepEqual(app.skrivet, [['ansokan', null]]);
+  assert.equal(app.kor('grind.lage'), 'sok');
+  assert.match(app.grind(), /Ansökan är tillbakatagen\./);
+  // Väntesidan har utloggning och en väg att ta bort kontot (Min profil nås inte därifrån).
+  app = sokande({ ans: { namn: 'Prov Person', vill: 'volontar', via: 'google.com', ts: 1 } });
+  assert.match(app.grind(), /onclick="logout\(\)">Logga ut<[\s\S]*onclick="kontoBort\(\)">Ta bort mitt konto</);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('roller: text från den som söker kan inte bli kod, varken på väntesidan eller hos administratören', () => {
+  const ELAK = '<img src=x onerror=alert(1)>"\'</b>';
+  // Kontots eget namn och adress på sidan Sök behörighet.
+  const sok = inloggad({ mem: null, rad: null, ans: null, namn: ELAK, epost: ELAK });
+  sok.kor('atk.form.text=' + JSON.stringify(ELAK));
+  sok.kor('grindRita()');
+  for (const html of [sok.grind(), (sok.sag('ans', { namn: ELAK, vill: ELAK, via: ELAK, ts: 1 }), sok.grind())]) {
+    assert.doesNotMatch(html, /<img|onerror=alert\(1\)>"'/);
+    assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+    for (const kod of onclick(html)) assert.deepEqual(korOnclick(kod, ['logout', 'ansokSkicka', 'ansokTillbaka', 'sokVill', 'kontoBort', 'hjalp', 'demoSom']).intrang, [], kod);
+  }
+  // Hos administratören: namn, text och adress är den sökandes ord, och nyckeln kan vara vad som helst.
+  const adm = somAdmin();
+  adm.kor('applyAdm')('ans', {
+    'uid-a': { namn: ELAK, vill: 'volontar', via: 'facebook.com', text: ELAK, epost: ELAK, ts: 1796700000000 },
+    "x');alert(1);('": { namn: 'Nyckeln är elak', vill: 'medlem', via: 'google.com', ts: 1 },
+    'uid-b': { namn: 'Prov Två', vill: ELAK, via: ELAK, ts: ELAK }
+  });
+  adm.kor('applyAdm')('atk', { 'uid-c': radAtk(ELAK, { namn: ELAK, via: ELAK, sedan: ELAK }), "y');alert(2);('": radAtk('volontar') });
+  adm.kor('applyAdm')('kon', { 'uid-c': { tel: 'javascript:alert(1)', ts: 1 }, 'uid-d': { tel: '070-174 06 05"><img src=x>', ts: 1 }, 'uid-e': { tel: '+46 (70) 174-06-05', ts: 1 } });
+  for (const vy of ['ansok', 'atkomst']) {
+    const html = adm.visa(vy);
+    assert.doesNotMatch(html, /<img|alert\(1\);|alert\(2\);|javascript:/, vy);
+    assert.doesNotMatch(html, /Nyckeln är elak/, 'en nyckel som inte är ett uid visas inte');
+    for (const kod of onclick(html)) assert.deepEqual(korOnclick(kod, ['go', 'hjalp', 'ansGodkann', 'ansAvsla', 'atkRoll', 'atkBort', 'konBort']).intrang, [], kod);
+  }
+  assert.match(adm.visa('ansok'), /Uppgiven adress: &lt;img src=x onerror=alert\(1\)&gt;/);
+  // Numret blir bara en länk att ringa när det är ett nummer, och bara siffror hamnar i länken.
+  assert.deepEqual([...adm.visa('atkomst').matchAll(/href="([^"]*)"/g)].map(m => m[1]), ['tel:+46701740605']);
+  // uid:t går genom jsArg i varje onclick (inte esc inom citattecken).
+  for (const f of ['ansGodkann', 'ansAvsla', 'atkRoll', 'atkBort', 'konBort']) assert.match(appKod, new RegExp("'" + f + "\\('\\+(id|jsArg\\(u\\))\\+"), f);
+  assert.deepEqual(utanNat(adm.fel), []);
+});
+
+test('roller: Admin godkänner, avslår, byter roll och tar bort, med de skrivningar kontraktet anger', async () => {
+  const app = somAdmin();
+  app.kor('applyLive')(liveVid(app.nu()));
+  const ANS = () => ({
+    'uid-ett': { namn: 'Prov Ett', vill: 'volontar', via: 'facebook.com', text: 'Hjälper gärna till.', ts: 1796700000000 },
+    'uid-tva': { namn: 'Prov Två', vill: 'medlem', via: 'google.com', epost: 'prov.tva@example.com', ts: 1796600000000 }
+  });
+  app.kor('applyAdm')('ans', ANS());
+  app.kor('applyAdm')('atk', { 'uid-tre': radAtk('volontar', { namn: 'Prov Tre' }), 'uid-fyra': radAtk('medlem', { namn: 'Prov Fyra' }) });
+  app.kor('applyAdm')('kon', { 'uid-fyra': { tel: '070-174 06 05', ts: 1796700000000 }, 'uid-admin': { tel: '070-174 06 06', ts: 1796700000000 } });
+  // Admin öppnas i Ansökningar, som står först i raden, med antalet som väntar.
+  app.visa('start'); app.kor("avdGa('admin')");
+  assert.equal(app.kor('current'), 'ansok');
+  assert.deepEqual(radAv(app), ['*ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen']);
+  assert.match(app.kor("document.getElementById('botnav').innerHTML"), /go\('ansok'\)">[\s\S]*?<span>Ansökan<\/span><span class="badge">2<\/span>/);
+  assert.match(app.visa('start'), /avdGa\('admin'\)">[\s\S]*?<span>Admin<\/span><span id="st_ansok" class="badge">2<\/span>/);
+  let html = ren(app.visa('ansok'));
+  // Äldst först, med vad personen vill, hur hen loggat in, texten och adressen som "uppgiven".
+  assert.match(html, /Prov Två[\s\S]*Vill vara med som <b>medlem<\/b> · Google[\s\S]*Uppgiven adress: prov\.tva@example\.com[\s\S]*Prov Ett[\s\S]*Vill vara med som <b>volontär<\/b> · Facebook[\s\S]*<div class="adm-text">Hjälper gärna till\.<\/div>/);
+  // Knappen för det personen sökt som är framhävd.
+  assert.match(html, /<button class="linkbtn" [^>]*onclick="ansGodkann\('uid-tva','volontar'\)">Godkänn som volontär<\/button><button class="linkbtn fram" [^>]*onclick="ansGodkann\('uid-tva','medlem'\)">Godkänn som medlem<\/button>/);
+  assert.match(html, /<button class="linkbtn fram" [^>]*onclick="ansGodkann\('uid-ett','volontar'\)">/);
+  // Godkänn: raden i /atkomst och ansökan bort, i EN skrivning. "av" är administratörens eget uid.
+  await app.kor("ansGodkann('uid-ett','volontar')");
+  assert.deepEqual(app.skrivet, [['atkomst', { 'atkomst/uid-ett': { roll: 'volontar', namn: 'Prov Ett', sedan: SV, via: 'facebook.com', av: 'uid-admin' }, 'ansokan/uid-ett': null }]]);
+  assert.match(ren(app.main()), /class="adm-sagt" role="status">Prov Ett är insläppt som volontär\. Det gäller direkt\./);
+  // Administratören väljer rollen, inte den som söker.
+  app.skrivet.length = 0;
+  await app.kor("ansGodkann('uid-tva','volontar')");
+  assert.deepEqual(app.skrivet[0][1]['atkomst/uid-tva'], { roll: 'volontar', namn: 'Prov Två', sedan: SV, via: 'google.com', av: 'uid-admin' });
+  assert.deepEqual(Object.keys(app.skrivet[0][1]).sort(), ['ansokan/uid-tva', 'atkomst/uid-tva']);
+  // Ingen kan göras till administratör härifrån, och en ansökan som inte finns godkänns inte.
+  app.skrivet.length = 0;
+  for (const kod of ["ansGodkann('uid-tva','admin')", "ansGodkann('uid-tva')", "ansGodkann('finns-inte','medlem')", "ansGodkann('__proto__','medlem')", "atkRoll('uid-tre','admin')"]) await app.kor(kod);
+  assert.deepEqual(app.skrivet, []);
+  // En ansökan utan namn eller med okänd inloggningsväg går inte att godkänna (reglerna hade sagt nej).
+  app.kor('applyAdm')('ans', { 'uid-fem': { namn: '  ', vill: 'volontar', via: 'google.com', ts: 1 }, 'uid-sex': { namn: 'Prov Sex', vill: 'volontar', via: 'password', ts: 1 } });
+  await app.kor("ansGodkann('uid-fem','volontar')"); await app.kor("ansGodkann('uid-sex','volontar')");
+  assert.deepEqual(app.skrivet, []);
+  assert.match(ren(app.main()), /class="adm-sagt fel"[^>]*>Ansökan går inte att godkänna/);
+  // Avslå: två tryck, och bara ansökan tas bort.
+  app.kor('applyAdm')('ans', ANS());
+  await app.kor("ansAvsla('uid-ett')");
+  assert.deepEqual(app.skrivet, []);
+  assert.match(ren(app.main()), /onclick="ansAvsla\('uid-ett'\)">Tryck igen för att avslå</);
+  assert.match(ren(app.main()), /onclick="ansAvsla\('uid-tva'\)">Avslå</, 'bara den tryckta raden är laddad');
+  await app.kor("ansAvsla('uid-ett')");
+  assert.deepEqual(app.skrivet, [['atkomst', { 'ansokan/uid-ett': null }]]);
+  // Åtkomst: listan med roll, väg och nummer.
+  app.skrivet.length = 0;
+  html = ren(app.visa('atkomst'));
+  assert.match(html, /Prov Fyra <span class="chip s-run"><span class="d"><\/span>Medlem<\/span>[\s\S]*<a class="adm-tel" href="tel:0701740605">070-174 06 05<\/a>[\s\S]*Prov Tre <span class="chip s-standby"><span class="d"><\/span>Volontär<\/span>/);
+  // Byt roll: två tryck, och bara rollen skrivs.
+  await app.kor("atkRoll('uid-tre','medlem')");
+  assert.deepEqual(app.skrivet, []);
+  await app.kor("atkRoll('uid-tre','medlem')");
+  assert.deepEqual(app.skrivet, [['atkomst', { 'atkomst/uid-tre/roll': 'medlem' }]]);
+  // Ta bort: två tryck, och numret tas bort i samma skrivning.
+  app.skrivet.length = 0;
+  await app.kor("atkBort('uid-fyra')");
+  assert.deepEqual(app.skrivet, []);
+  assert.match(ren(app.main()), /onclick="atkBort\('uid-fyra'\)">Tryck igen för att ta bort</);
+  await app.kor("atkBort('uid-fyra')");
+  assert.deepEqual(app.skrivet, [['atkomst', { 'atkomst/uid-fyra': null, 'kontakt/uid-fyra': null }]]);
+  // Nummer från konton utan rad i listan (medlemslistans folk) visas utan namn och går att ta bort.
+  app.skrivet.length = 0;
+  assert.match(html, /Nummer från andra konton[\s\S]*id="admkon"[\s\S]*070-174 06 06[\s\S]*Ditt eget nummer/);
+  await app.kor("konBort('uid-admin')"); await app.kor("konBort('uid-admin')");
+  assert.deepEqual(app.skrivet, [['atkomst', { 'kontakt/uid-admin': null }]]);
+  // Säger databasen nej står det, och inget ser gjort ut.
+  app.ctx.atkomstWrite = () => Promise.reject(Object.assign(new Error('nej'), { code: 'PERMISSION_DENIED' }));
+  await app.kor("ansGodkann('uid-tva','medlem')");
+  assert.match(ren(app.main()), /class="adm-sagt fel"[^>]*>Databasen sa nej[\s\S]*PERMISSION_DENIED/);
+  // Beskedet följer inte med till nästa vy.
+  app.kor("go('members')"); app.kor("go('atkomst')");
+  assert.doesNotMatch(ren(app.main()), /adm-sagt/);
+  // Listan som inte gått att läsa ser inte tom ut.
+  app.kor('applyAdm')('ans', null, true);
+  assert.match(app.visa('ansok'), /Listan går inte att läsa just nu\./);
+  assert.doesNotMatch(ren(app.main()), /Inga ansökningar väntar/);
+  app.kor('applyAdm')('ans', null);
+  assert.match(app.visa('ansok'), /Inga ansökningar väntar\./);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('roller: bara administratören når ansökningarna, och #admin öppnar dem', async () => {
+  // Medlemmen och volontären: listorna tas inte emot, och funktionerna gör ingenting.
+  for (const app of [somMedlem(), somVolontar()]) {
+    app.kor('applyAdm')('ans', { 'uid-ett': { namn: 'Prov Ett', vill: 'volontar', via: 'google.com', ts: 1 } });
+    app.kor('applyAdm')('atk', { 'uid-tre': radAtk('volontar') });
+    assert.deepEqual([app.kor('adm.ans'), app.kor('adm.atk'), app.kor('ansAntal()')], [null, null, 0]);
+    app.kor("adm.ans={'uid-ett':{namn:'Prov Ett',vill:'volontar',via:'google.com',ts:1}}; adm.atk={'uid-tre':{roll:'volontar',namn:'Prov Tre'}}; adm.kon={'uid-tre':{tel:'070-174 06 05'}}");
+    for (const kod of ["ansGodkann('uid-ett','volontar')", "ansAvsla('uid-ett')", "ansAvsla('uid-ett')", "atkRoll('uid-tre','medlem')", "atkRoll('uid-tre','medlem')", "atkBort('uid-tre')", "atkBort('uid-tre')", "konBort('uid-tre')", "konBort('uid-tre')"]) await app.kor(kod);
+    assert.deepEqual(app.skrivet, []);
+    assert.doesNotMatch(app.visa('start'), /class="badge">1</);
+  }
+  // En notis om en ansökan öppnar appen på #admin: administratören hamnar i Ansökningar.
+  const adm = somAdmin({ hash: '#admin' });
+  assert.equal(adm.kor('current'), 'ansok');
+  assert.match(adm.main(), /<h1>Ansökningar<\/h1>|Ansökningar/);
+  // Den som inte är administratör hamnar på startmenyn, och blir inte flyttad om rollen ändras senare.
+  const med = inloggad({ mem: MEDL }, { hash: '#admin' });
+  assert.equal(med.kor('current'), 'start');
+  med.visa('dam'); med.sag('mem', ADMRAD);
+  assert.equal(med.kor('current'), 'dam');
+  // Kopplingen: adresserna som går att skriva den vägen är bara de tre grenarna, och "av" kan inte förfalskas härifrån.
+  assert.match(appHtml, /const ok = new RegExp\('\^\(atkomst\/' \+ UID_RE \+ '\(\/roll\)\?\|ansokan\/' \+ UID_RE \+ '\|kontakt\/' \+ UID_RE \+ '\)\$'\);/);
+  assert.match(appHtml, /if \(!k\.length \|\| !k\.every\(p => ok\.test\(p\)\)\) return Promise\.reject\(new Error\('Ogiltig adress'\)\);\s*return fb\.dbm\.update\(fb\.dbm\.ref\(fb\.db\), paths\);/);
+  // Bara administratören lyssnar på listorna.
+  assert.match(appHtml, /if \(adm && !stopAdm\.length\) stopAdm = \[\['ansokan', 'ans'\], \['atkomst', 'atk'\], \['kontakt', 'kon'\]\]/);
+});
+
+test('roller: mobilnumret är frivilligt, det egna, och går att ta bort', async () => {
+  const app = somVolontar();
+  app.kor('applyKontakt')(null);
+  let html = app.visa('profil');
+  // Korten står mellan "Du" och "Den här telefonen".
+  assert.deepEqual([...html.matchAll(/<div class="card[^"]*"(?: style="[^"]*")? id="(\w+)"/g)].map(m => m[1]), ['profildu', 'profiltel', 'profilnotis', 'profiluppg', 'piststart']);
+  assert.match(html, /id="profiltel">[\s\S]*Mobilnummer <button class="hj-knapp" onclick="hjalp\('mobil'\)"[\s\S]*<label for="pf_tel">Frivilligt\. Bara du och administratörerna ser det\.<\/label>/);
+  // Det som inte är ett nummer sparas inte.
+  for (const fel of ['', 'ring mig', '12345', '070-174 06 05 hemma', '<img src=x>', '0'.repeat(21)]) {
+    app.kor('telForm.tel=' + JSON.stringify(fel));
+    await app.kor('telSpara()');
+    assert.deepEqual(app.skrivet, [], fel);
+    assert.match(app.main(), /class="mt-msg fel">Skriv numret med siffror/);
+    assert.doesNotMatch(app.main(), /<img/);
+  }
+  // Ett nummer: hela posten med serverns klocka, som reglerna kräver.
+  app.kor("telForm.tel='  +46 70 174 06 05 '");
+  await app.kor('telSpara()');
+  assert.deepEqual(app.skrivet, [['kontakt', { tel: '+46 70 174 06 05', ts: SV }]]);
+  html = app.main();
+  assert.match(html, /<span>Ditt nummer<\/span><b>\+46 70 174 06 05<\/b>/);
+  assert.match(html, /<button class="linkbtn" style="flex:0 0 auto" onclick="telBort\(\)">Ta bort mitt nummer<\/button>/, 'knappen heter som integritetssidan säger');
+  // Numret som kommer från databasen visas som text.
+  app.kor('applyKontakt')({ tel: '<img src=x onerror=alert(1)>', ts: 1 });
+  assert.doesNotMatch(app.visa('profil'), /<img/);
+  // Ta bort mitt nummer.
+  app.skrivet.length = 0;
+  await app.kor('telBort()');
+  assert.deepEqual(app.skrivet, [['kontakt', null]]);
+  assert.match(app.main(), /Numret är borttaget\.[\s\S]*|id="pf_tel"/);
+  assert.match(app.main(), /id="pf_tel"/);
+  // Säger databasen nej står numret inte som sparat.
+  app.ctx.kontaktWrite = () => Promise.reject(Object.assign(new Error('nej'), { code: 'PERMISSION_DENIED' }));
+  app.kor("telForm.tel='070-174 06 05'");
+  await app.kor('telSpara()');
+  assert.match(app.main(), /Numret gick inte att spara/);
+  assert.doesNotMatch(app.main(), /Ditt nummer/);
+  // Numret står aldrig i en notis, under /publikt eller i filen: bara exempelnumret ur den serie som aldrig delas ut.
+  const nummer = [...appHtml.matchAll(/(?:\+46|0)7[0-9](?:[ -]?[0-9]){7}/g)].map(m => m[0]);
+  assert.ok(nummer.length > 0);
+  for (const n of nummer) assert.match(n.replace(/[^0-9+]/g, '').replace(/^\+46/, '0'), /^07017406(0[5-9]|[1-9][0-9])$/, n);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('roller: notisvalen visar rollens förval, och larm:false skrivs aldrig som förval', async () => {
+  // Telefonen har notiser på, och inget val är gjort: reglaget visar det molnfunktionen gör.
+  const lage = app => { const gjort = medNotiser(app); app.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1 }); return gjort; };
+  const vol = somVolontar(), med = somMedlem(), adm = somAdmin();
+  const gV = lage(vol), gM = lage(med), gA = lage(adm);
+  const larm = app => vaxlar(app.visa('profil')).find(v => v.txt === 'Systemlarm');
+  assert.deepEqual([larm(med).pa, larm(adm).pa, larm(vol).pa], [true, true, false], 'på för medlem och administratör, av för volontär');
+  assert.deepEqual([larm(med).last, larm(vol).last], [false, false], 'volontären ser reglaget och kan slå på det');
+  assert.deepEqual(vaxlar(vol.main()).map(v => v.txt), ['Notiser på den här telefonen', 'Systemlarm', 'Bemanning']);
+  assert.match(vol.main(), /id="profilnotis">[\s\S]*Notiser <button class="hj-knapp" onclick="hjalp\('notisval'\)"/);
+  // Att öppna profilen, eller få telefonens rad från databasen, skriver ingenting.
+  assert.deepEqual([gV, gM, gA], [[], [], []]);
+  // Ett gjort val gäller före rollens förval, åt båda hållen.
+  med.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1, larm: false });
+  vol.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1, larm: true });
+  assert.deepEqual([larm(med).pa, larm(vol).pa], [false, true]);
+  assert.deepEqual([med.kor('larmPa()'), vol.kor('larmPa()')], [false, true]);
+  // Valet skrivs när personen själv trycker, och bara det valet.
+  med.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1 });
+  assert.equal(larm(med).kod, "notisVal('larm',false)");
+  await med.kor(larm(med).kod);
+  assert.deepEqual(gM, [['val', { larm: false }]]);
+  vol.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1 });
+  assert.equal(larm(vol).kod, "notisVal('larm',true)");
+  await vol.kor(larm(vol).kod);
+  assert.deepEqual(gV, [['val', { larm: true }]]);
+  // Bemanning: av tills man själv väljer det.
+  const bem = vaxlar(vol.visa('profil')).find(v => v.txt === 'Bemanning');
+  assert.deepEqual([bem.pa, bem.kod], [false, "notisVal('bem',true)"]);
+  gV.length = 0;
+  await vol.kor(bem.kod);
+  assert.deepEqual(gV, [['val', { bem: true }]]);
+  await vol.kor("notisVal('token','x')"); await vol.kor("notisVal('prov',true)");
+  assert.deepEqual(gV, [['val', { bem: true }]], 'bara de två valen finns');
+  // Slå på notiserna: en medlem får adressen sparad utan något val (förvalet gäller), också volontären.
+  for (const [app, gjort] of [[med, gM], [vol, gV]]) {
+    gjort.length = 0;
+    app.kor('applyNotis')(false, null);
+    const v = vaxlar(app.visa('profil'));
+    assert.deepEqual(v.map(x => [x.pa, x.last]), [[false, false], [false, true], [false, true]], 'valen är låsta utan notiser');
+    assert.equal(v[0].kod, "notisKlick('pa')");
+    await app.kor(v[0].kod);
+    assert.deepEqual(gjort, [['pa']]);
+  }
+  // Larmkortet: "Slå på larmen" är ett uttryckligt val för volontären, men inte för medlemmen.
+  const knapp = app => (/onclick="([^"]*)">Slå på larmen</.exec(app.visa('alarms')) || [])[1].replace(/&#39;/g, "'");
+  med.kor('applyNotis')(false, null); vol.kor('applyNotis')(false, null);
+  assert.equal(knapp(med), "notisKlick('pa')");
+  assert.equal(knapp(vol), "notisKlick('pa',{larm:true})");
+  // Notiser på men systemlarmen av: kortet säger Avstängda, och knappen slår på just larmen.
+  vol.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1 });
+  assert.match(vol.visa('alarms'), /Avstängda<\/span>/);
+  assert.equal(knapp(vol), "notisVal('larm',true)");
+  med.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1 });
+  assert.match(med.visa('alarms'), /Påslagna<\/span>/);
+  // Ingenstans i filen skrivs larm:false av sig självt.
+  assert.doesNotMatch(appHtml, /larm:\s*false|larm=false|\{larm:!1/);
+  // Kopplingen: adressen sparas med update, så att valen står kvar när den förnyas.
+  const spara = appHtml.slice(appHtml.indexOf('async function notisSpara(val)'), appHtml.indexOf('window.notisGor = '));
+  assert.match(spara, /await fb\.dbm\.update\(notisRef\(\), Object\.assign\(\{ token, ts: Date\.now\(\), namn: [^}]*\}, notisValAv\(val\)\)\);/);
+  assert.doesNotMatch(spara, /fb\.dbm\.set\(/);
+  assert.match(appHtml, /for \(const k of \['larm', 'bem'\]\) if \(v && typeof v\[k\] === 'boolean'\) ut\[k\] = v\[k\];/);
+  assert.match(appHtml, /if \(token !== v\.token \|\| Date\.now\(\) - \(v\.ts \|\| 0\) > 7 \* 864e5\) return notisSpara\(\);/, 'förnyelsen skickar inga val');
+  for (const app of [vol, med, adm]) assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('roller: "Ta bort mina uppgifter och mitt konto" gör det integritetssidan lovar', async () => {
+  const med = (app, svar = () => Promise.resolve('klart')) => { const anrop = []; app.ctx.kontoTaBort = (...a) => { anrop.push(a); return svar(); }; return anrop; };
+  const vol = somVolontar(), a1 = med(vol);
+  let html = vol.visa('profil');
+  assert.match(html, /id="profiluppg">[\s\S]*<a class="linkbtn" href="integritet\.html" target="_blank" rel="noopener">Om dina uppgifter<\/a>\s*<button class="linkbtn" onclick="kontoBort\(\)">Ta bort mina uppgifter och mitt konto<\/button>/);
+  // Två tryck: det första frågar, och säger att det inte går att ångra.
+  await vol.kor('kontoBort()');
+  assert.deepEqual(a1, []);
+  assert.match(vol.main(), /onclick="kontoBort\(\)">Tryck igen: allt tas bort och går inte att ångra</);
+  assert.doesNotMatch(vol.main(), /medlemslista/);
+  await vol.kor('kontoBort()');
+  assert.equal(a1.length, 1);
+  // Den som står i medlemslistan får veta att raden där tar en administratör bort.
+  const m = somMedlem(), a2 = med(m);
+  m.visa('profil');
+  await m.kor('kontoBort()');
+  assert.match(m.main(), /Du står på snögruppens medlemslista\. Raden där tar en administratör bort/);
+  await m.kor('kontoBort()');
+  assert.deepEqual(a2, [[true]]);
+  // Inloggningen är för gammal: ingenting tas bort, och det sägs.
+  const g = somVolontar(), a3 = med(g, () => Promise.resolve('gammal'));
+  g.visa('profil');
+  await g.kor('kontoBort()'); await g.kor('kontoBort()');
+  assert.equal(a3.length, 1);
+  assert.match(g.main(), /class="mt-msg fel">För att ta bort kontot behöver du ha loggat in alldeles nyss[\s\S]*Ingenting är borttaget än\./);
+  // Går det snett står det, med adressen att skriva till.
+  const f = somVolontar();
+  med(f, () => Promise.reject(Object.assign(new Error('nej'), { code: 'auth/network-request-failed' })));
+  f.visa('profil');
+  await f.kor('kontoBort()'); await f.kor('kontoBort()');
+  assert.match(f.main(), /Allt gick inte att ta bort\. Försök igen, eller skriv till info@pettersson\.app\. \(auth\/network-request-failed\)/);
+  // Från väntesidan (den som aldrig släppts in når inte Min profil).
+  const s = inloggad({ mem: null, rad: null, ans: { namn: 'Prov Person', vill: 'volontar', via: 'google.com', ts: 1 } }), a4 = med(s);
+  await s.kor('kontoBort()');
+  assert.deepEqual(a4, []);
+  assert.match(s.grind(), /class="sok-lank arm" onclick="kontoBort\(\)">Tryck igen: kontot tas bort och går inte att ångra</);
+  await s.kor('kontoBort()');
+  assert.deepEqual(a4, [[false]]);
+  // Kopplingen: först kollas att inloggningen är färsk, sedan de fyra grenarna i en skrivning, sist kontot.
+  const kod = appHtml.slice(appHtml.indexOf('window.kontoTaBort = '), appHtml.indexOf('function stopListening()'));
+  assert.match(kod, /if \(!\(Date\.now\(\) - Date\.parse\(intyg\.authTime\) < NYSS_MS\)\) return 'gammal';/);
+  assert.match(kod, /for \(const gren of \['notis', 'kontakt', 'ansokan', 'atkomst'\]\) bort\[gren \+ '\/' \+ u\.uid\] = null;\s*await fb\.dbm\.update\(fb\.dbm\.ref\(fb\.db\), bort\);/);
+  const ordning = ["return 'gammal'", 'await fb.dbm.update(', 'await u.delete()'].map(t => kod.indexOf(t));
+  assert.ok(ordning.every(i => i > 0) && ordning[0] < ordning[1] && ordning[1] < ordning[2], 'kollen före skrivningen, kontot sist');
+  assert.doesNotMatch(kod, /members/, 'medlemslistan rörs aldrig härifrån');
+  // Integritetssidan säger samma sak, med samma namn på knapparna.
+  const integritet = fs.readFileSync(new URL('../app/integritet.html', import.meta.url), 'utf8');
+  for (const knapp of ['Ta bort mitt nummer', 'Ta bort mina uppgifter och mitt konto']) {
+    assert.ok(integritet.includes(knapp), knapp + ' saknas i integritetssidan');
+    assert.ok(appKod.includes('>' + knapp + '<') || appKod.includes("'" + knapp + "'"), knapp + ' saknas i appen');
+  }
+  assert.match(integritet, /loggat in alldeles nyss|logga in igen/i, 'sidan säger att borttagningen kan kräva en ny inloggning');
+  for (const app of [vol, m, g, f, s]) assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('roller: ?demo visar appen som volontär, väntesidan och Admin utan att röra något riktigt', async () => {
+  const demo = (vem, x) => { const app = medKlocka(undefined, Object.assign({ search: vem ? '?demo=' + vem : '?demo' }, x)), anrop = [];
+    for (const f of ['ansokanWrite', 'kontaktWrite', 'atkomstWrite', 'kontoTaBort', 'notisGor', 'dammWrite', 'kontrollWrite', 'kvittera', 'memberWrite']) app.ctx[f] = (...a) => { anrop.push([f, ...a]); return Promise.resolve(); };
+    return Object.assign(app, { anrop }); };
+  // Utan val: som förut, en medlem utan Admin.
+  let app = demo();
+  assert.deepEqual([app.kor('roll'), app.kor('isAdmin'), rutorAv(app.visa('start')).length], ['medlem', false, 5]);
+  // Som volontär.
+  app = demo('volontar');
+  assert.deepEqual([app.kor('roll'), app.kor('farSkriva()')], ['volontar', false]);
+  assert.deepEqual(rutorAv(app.visa('start')).map(r => r.split(':')[1]), ['sno', 'plan', 'bem', 'profil']);
+  assert.match(app.main(), /EXEMPELDATA/);
+  assert.doesNotMatch(app.visa('dam'), /damCalib\(|mtSpara\(/);
+  assert.match(app.visa('profil'), /<span>Roll i exemplet<\/span><b>Volontär /);
+  // Rollen byts i Min profil, bara i exemplet.
+  assert.match(app.main(), /id="demosom"[\s\S]*<button class="" onclick="demoSom\('medlem'\)">Medlem<\/button><button class="on" onclick="demoSom\('volontar'\)">Volontär<\/button><button class="" onclick="demoSom\('admin'\)">Administratör<\/button>[\s\S]*onclick="demoSom\('sok'\)">Visa sidan Sök behörighet</);
+  app.kor("demoSom('admin')");
+  assert.deepEqual([app.kor('roll'), app.kor('isAdmin')], ['admin', true]);
+  app.kor("demoSom('finnsinte')"); app.kor("demoSom('__proto__')");
+  assert.equal(app.kor('roll'), 'admin');
+  // Som administratör: påhittade ansökningar och åtkomster, med namn som inte kan tas för riktiga.
+  app = demo('admin');
+  let html = app.visa('ansok') + app.visa('atkomst') + app.visa('members');
+  const namn = [...html.matchAll(/<div class="a-title">([^<]+)/g)].map(m => m[1].trim()).filter(Boolean);
+  assert.ok(namn.length >= 4, 'listorna är fyllda');
+  for (const n of namn) assert.match(n, /^(Exempel (Ett|Två|Tre|Fyra|Fem|Sex)|070-174 06 0[5-9])$/, n);
+  html = html.replace(/placeholder="[^"]*"/g, '').replace(/<div class="note"[^>]*>[^\n]*<\/div>/g, '');   // formulärens och förklaringens exempeltext är ingen uppgift
+  for (const adress of [...html.matchAll(/[A-Za-z0-9._,-]+@[A-Za-z0-9.,-]+/g)].map(m => m[0])) assert.match(adress, /@example[.,]com$/, adress);
+  // Knapparna fungerar i exemplet, men ingenting skickas.
+  app.visa('ansok');
+  await app.kor("ansGodkann('exempel-uid-1','volontar')");
+  assert.deepEqual([app.kor("!!adm.ans['exempel-uid-1']"), app.kor("adm.atk['exempel-uid-1'].roll")], [false, 'volontar']);
+  assert.match(app.main(), /Bara i exemplet: ingenting sparas i \?demo\./);
+  await app.kor("atkBort('exempel-uid-4')"); await app.kor("atkBort('exempel-uid-4')");
+  assert.deepEqual([app.kor("!!adm.atk['exempel-uid-4']"), app.kor("!!adm.kon['exempel-uid-4']")], [false, false]);
+  app.visa('profil');
+  app.kor("telForm.tel='070-174 06 05'"); await app.kor('telSpara()'); await app.kor('telBort()');
+  await app.kor("notisKlick('pa')"); await app.kor("notisVal('larm',false)");
+  await app.kor('kontoBort()'); await app.kor('kontoBort()');
+  assert.match(app.main(), /I \?demo tas ingenting bort\./);
+  assert.deepEqual(app.anrop, [], 'ingenting har lämnat telefonen');
+  // Förvalen per roll går att se i exemplet.
+  const v = demo('volontar'); v.visa('profil'); await v.kor("notisKlick('pa')");
+  const md = demo(); md.visa('profil'); await md.kor("notisKlick('pa')");
+  const larm = a => vaxlar(a.main()).find(x => x.txt === 'Systemlarm').pa;
+  assert.deepEqual([larm(v), larm(md)], [false, true]);
+  // Väntesidan: ?demo=sok öppnar sidan Sök behörighet, märkt som exempel.
+  app = demo('sok');
+  app.kor('showApp()');
+  assert.deepEqual([app.synlig(), app.kor('grind.lage')], [false, 'sok']);
+  assert.match(app.grind(), /EXEMPELDATA · inget skickas[\s\S]*Inloggad som <b>Exempel Sökande<\/b>[\s\S]*Sök behörighet[\s\S]*onclick="demoSom\('medlem'\)">Tillbaka till exemplet</);
+  assert.doesNotMatch(app.grind(), /logout\(\)|kontoBort\(\)/);
+  await app.kor('ansokSkicka()');
+  assert.equal(app.kor('grind.lage'), 'skickad');
+  assert.match(app.grind(), /EXEMPELDATA[\s\S]*Ansökan skickad/);
+  await app.kor('ansokTillbaka()'); await app.kor('ansokTillbaka()');
+  assert.equal(app.kor('grind.lage'), 'sok');
+  app.kor("demoSom('medlem')");
+  assert.deepEqual([app.synlig(), app.kor('roll')], [true, 'medlem']);
+  app.kor('showApp()');
+  assert.equal(app.synlig(), true, 'väntesidan visas en gång, inte varje gång appen ritas');
+  assert.deepEqual(app.anrop, []);
+  // Den riktiga inloggningens roll används aldrig i exemplet.
+  app = demo('volontar');
+  app.kor('atkomstBorja')({ uid: 'uid-admin', namn: 'Prov Person', epost: 'prov@example.com', via: 'google.com' });
+  app.kor('atkomstIn')('mem', ADMRAD, 'prov@example,com');
+  app.kor('setAdmin(true,"x")'); app.kor("setRoll('admin','x')");
+  app.kor('applyAdm')('ans', { 'uid-ett': { namn: 'Prov Ett', vill: 'volontar', via: 'google.com', ts: 1 } });
+  app.kor('applyKontakt')({ tel: '070-174 06 06', ts: 1 });
+  assert.deepEqual([app.kor('roll'), app.kor('isAdmin'), app.kor('adm.ans'), app.kor('kontaktMin')], ['volontar', false, null, undefined]);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('roller: hjälpen finns bakom frågetecken, och nya texter är inga textblock', () => {
+  const app = somAdmin();
+  for (const id of ['roller', 'sok', 'mobil', 'notisval', 'admnummer']) {
+    const h = app.varde(`HJALP[${JSON.stringify(id)}]`);
+    assert.ok(h && h.t && h.p.length >= 2, id);
+    assert.ok(appKod.includes("hjalpKnapp('" + id + "')"), id + ' har ingen knapp');
+  }
+  // Vad volontären ser och inte gör står i hjälpen om roller.
+  assert.match(app.varde('HJALP.roller').p.join(' '), /Volontär:<\/b> ser Snösystem med larmlistan och Snöplanering, men ändrar ingenting/);
+  assert.match(app.varde('HJALP.notisval').p.join(' '), /För medlemmar är systemlarmen påslagna från början, för volontärer avstängda/);
+  // De nya vyerna har inga längre stycken i själva vyn.
+  app.kor('applyAdm')('ans', {}); app.kor('applyAdm')('atk', {}); app.kor('applyAdm')('kon', {});
+  for (const vy of ['ansok', 'atkomst', 'profil']) {
+    const stycken = [...app.visa(vy).matchAll(/<p(?: [^>]*)?>([\s\S]*?)<\/p>/g)].map(m => m[1].replace(/<[^>]+>/g, ''));
+    for (const s of stycken) assert.ok(s.length <= 160, vy + ': ' + s);
+  }
 });

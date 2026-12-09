@@ -532,6 +532,53 @@ canvas{max-width:100%}
   .st .leaflet-bottom{bottom:0}
 }
 
+/* ---------- Roller (9 december): sidan före appen, Admin och Min profil ---------- */
+.btn-fb{background:#1877f2;color:#fff;margin-top:12px}
+.btn-fb:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.arm{border-color:var(--alarm);color:var(--alarm)}
+.login-card .tiny a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.login-card .tiny a:hover{color:var(--text)}
+/* Sök behörighet: ett litet formulär i inloggningskortet, vänsterställt så att det går att läsa. */
+.sok{text-align:left;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.sok-rub{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:1rem}
+.sok label{display:block;color:var(--muted);font-size:.78rem;margin:13px 0 6px}
+.sok label span{color:var(--muted2)}
+.sok input{width:100%;min-width:0;background:#0c1626;border:1px solid var(--border);color:var(--text);border-radius:9px;padding:10px 11px;font:inherit;font-size:.92rem}
+.sok input:focus-visible{outline:2px solid #38bdf8;outline-offset:1px}
+.sok .seg{display:flex}
+.sok .seg button{flex:1 1 0;min-width:0;padding:9px 6px;font-size:.8rem;line-height:1.25}
+.sok .btn{margin-top:16px}
+.sok-klar{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px;padding:16px 12px;border:1px solid var(--border);border-radius:12px;background:#0c1626}
+.sok-klar b{font-size:1.02rem}
+.sok-klar span{color:var(--muted);font-size:.86rem;line-height:1.5}
+.sok-lank{display:block;margin:14px auto 0;background:none;border:0;color:var(--muted2);font:inherit;font-size:.78rem;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:6px 8px}
+.sok-lank.arm{color:var(--alarm)}
+.sok-ex{display:inline-block;margin:0 0 4px;padding:4px 11px;border-radius:999px;border:1px solid #8a6a1a;background:#2a2208;color:#fcd34d;font-size:.76rem}
+/* Admin: en rad per person, knapparna under texten så att de ryms i en telefon. */
+.adm-rad{flex-wrap:wrap}
+.adm-rad .a-body{min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
+.adm-rad .a-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.adm-kn{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto}
+.adm-text{margin:7px 0 4px;padding:8px 11px;border-left:2px solid var(--border-hi);color:var(--text);font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}
+.adm-tel{color:var(--accent);text-decoration:none;white-space:nowrap}
+.adm-sagt{margin:0 0 12px;padding:10px 13px;border:1px solid var(--border);border-radius:11px;background:#0c1a2b;color:var(--accent);font-size:.84rem;line-height:1.5;overflow-wrap:anywhere}
+.adm-sagt.fel{color:#f87171;border-color:#7f1d1d}
+/* Reglage (Min profil): texten till vänster, växeln till höger. */
+.vx{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--border);font-size:.9rem}
+.vx:first-of-type{margin-top:6px}
+.vx span{min-width:0}
+.vx.av span{color:var(--muted2)}
+.vx-k{flex:0 0 auto;width:46px;height:26px;border-radius:13px;border:1px solid var(--border-hi);background:#0c1626;padding:0;cursor:pointer;position:relative;transition:background .15s,border-color .15s}
+.vx-k i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.vx-k.pa{background:#13304d;border-color:#38bdf8}
+.vx-k.pa i{transform:translateX(20px);background:#7dd3fc}
+.vx-k:disabled{opacity:.45;cursor:default}
+.vx-k:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+.pf-kn{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pf-kn .linkbtn{text-decoration:none;display:inline-flex;align-items:center;text-align:left}
+.dam-ctrl input[type=tel]{width:100%;background:#0c1626;border:1px solid var(--border);color:var(--text);border-radius:9px;padding:9px 11px;font-size:.9rem}
+@media (prefers-reduced-motion:reduce){.vx-k,.vx-k i{transition:none}}
 /* ---------- hjälprutan ----------
    Förklaringar ligger bakom ett litet frågetecken i stället för som text i
    vyn (Kristian, 8 december). Samma knapp och samma ruta överallt. */
@@ -778,13 +825,9 @@ html.fp-las,html.fp-las body{overflow:hidden}
     <div class="pill"><span class="dot"></span> snow.pettersson.app</div>
     <h1>Snökoll</h1>
     <div class="sub">Driftövervakning för snögruppen<br>Lidköpings Vintersportklubb</div>
-    <button class="btn btn-g hidden" id="btnLogin" onclick="fbLogin()">
-      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24c0-1.6-.1-3.1-.4-4.6H24v9.3h11.8c-.5 2.7-2 5-4.3 6.6v5.5h7C42.6 37 45 31 45 24z"/><path fill="#34A853" d="M24 46c5.8 0 10.7-1.9 14.3-5.2l-7-5.5c-1.9 1.3-4.4 2.1-7.3 2.1-5.6 0-10.4-3.8-12.1-8.9H4.7v5.6C8.3 41.6 15.6 46 24 46z"/><path fill="#FBBC05" d="M11.9 28.5c-.4-1.3-.7-2.7-.7-4.5s.3-3.2.7-4.5v-5.6H4.7C3.6 16.6 3 20.2 3 24s.6 7.4 1.7 10.6l7.2-6.1z"/><path fill="#EA4335" d="M24 10.8c3.1 0 5.9 1.1 8.1 3.2l6.1-6.1C34.7 4.3 29.8 2 24 2 15.6 2 8.3 6.4 4.7 13.4l7.2 5.6C13.6 14.6 18.4 10.8 24 10.8z"/></svg>
-      Logga in med Google
-    </button>
-    <div id="loginMsg" class="login-msg" role="status">Kontrollerar inloggningen …</div>
-    <button class="btn btn-ghost hidden" id="btnSwitch" onclick="logout()">Logga ut</button>
-    <div class="tiny">Endast inbjudna konton i snögruppen.<br>Driftdatan kräver inloggning.</div>
+    <!-- Knapparna, Sök behörighet och väntesidan ritas här (grindHTML). -->
+    <div id="grind"><div class="login-msg" role="status">Kontrollerar inloggningen …</div></div>
+    <div class="tiny">Driftdatan kräver inloggning och behörighet.<br><a href="integritet.html">Om dina uppgifter</a> · <a href="https://skidspar.pettersson.app" rel="noopener">Spårkartan för gäster</a></div>
   </div>
 </section>
 
@@ -808,6 +851,11 @@ html.fp-las,html.fp-las body{overflow:hidden}
 </div>
 
 <script>
+/* Facebook-knappen på inloggningssidan. Ska stå på false tills Meta-appen
+   finns och Facebook är påslaget som inloggning i Firebase
+   (docs/meta-app-facebook.md). Allt annat kan läggas ut utan att vänta på det. */
+const FACEBOOK_PA=false;
+
 /* ============================================================
    SIMULERAD DATA  (exempelvärden — ersätts av Firebase senare)
    ============================================================ */
@@ -856,6 +904,9 @@ let alarms = [
    ============================================================ */
 const DEMO=/[?&]demo\b/.test(location.search);
 let real=!DEMO;
+// ?demo=volontar, ?demo=admin och ?demo=sok visar exemplet som en annan roll,
+// eller sidan Sök behörighet (se demoSom). Bara ?demo är en medlem.
+const DEMO_SOM=DEMO?((/[?&]demo=(volontar|admin|sok)\b/.exec(location.search)||[])[1]||'medlem'):'';
 if(real){cannons=[];alarms=[];}
 let wx=null, pumps=null, lines=null, events=[], histPts=[], metaLive=null;
 // En enhet räknas ha kontakt om styrsystemet hört den inom en kvart, mätt mot
@@ -979,7 +1030,13 @@ function applyLarmlage(v){
 // Telefonens läge för notiser. pa = adressen ligger i /notis för den här
 // telefonen. VAPID-nyckeln står i inloggningsskriptet (window.notisNyckel).
 let notisSt={pa:false, laddad:false, arbetar:false, msg:'', err:false};
-function applyNotis(pa){notisSt.pa=!!pa;notisSt.laddad=true;if(current==='alarms')render();}
+// v = telefonens rad i /notis. Valen larm och bem finns bara där när någon själv gjort dem.
+function applyNotis(pa,v){
+  notisSt.pa=!!pa;notisSt.laddad=true;
+  notisSt.larm=v&&typeof v.larm==='boolean'?v.larm:undefined;
+  notisSt.bem=v&&typeof v.bem==='boolean'?v.bem:undefined;
+  if(current==='alarms')render(); else if(current==='profil')liveRefresh();
+}
 function notisHinder(){
   if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){
     // iPhone visar bara notiser för en app som lagts på hemskärmen.
@@ -991,12 +1048,26 @@ function notisHinder(){
   if(Notification.permission==='denied')return 'Notiser är avstängda för Snökoll i telefonens eller webbläsarens inställningar. Slå på dem där först.';
   return '';
 }
-async function notisKlick(vad){
-  if(notisSt.arbetar||!window.notisGor)return;
+// vad: 'pa' (spara telefonens adress), 'av' (ta bort den), 'prov', eller 'val' med ett val i extra ({larm} eller {bem}).
+async function notisKlick(vad,extra){
+  if(notisSt.arbetar)return;
+  if(!real){
+    // I ?demo ändras bara reglagen i minnet, så att förvalen per roll går att se.
+    if(vad==='pa'){notisSt.pa=true;notisSt.larm=notisSt.bem=undefined;}
+    else if(vad==='av')notisSt.pa=false;
+    else if(vad==='val')Object.assign(notisSt,extra);
+    notisSt.msg='Bara i exemplet: inga notiser skickas i ?demo.';notisSt.err=false;
+    return render();
+  }
+  if(!window.notisGor)return;
   notisSt.arbetar=true;notisSt.msg='';notisSt.err=false;render();
   try{
-    await window.notisGor(vad);
-    notisSt.msg=vad==='pa'?'Larmen är påslagna på den här telefonen.':vad==='av'?'Larmen är avstängda på den här telefonen.':'Provnotisen är beställd. Den kommer inom någon minut.';
+    await window.notisGor(vad,extra);
+    const larm=extra&&typeof extra.larm==='boolean'?extra.larm:larmVal();
+    notisSt.msg=vad==='pa'?(larm?'Larmen är påslagna på den här telefonen.':'Notiserna är påslagna på den här telefonen. Systemlarmen är avstängda.')
+      :vad==='av'?'Notiserna är avstängda på den här telefonen.'
+      :vad==='val'?(extra&&'larm' in extra?(extra.larm?'Systemlarmen är påslagna på den här telefonen.':'Systemlarmen är avstängda på den här telefonen.'):'Valet är sparat.')
+      :'Provnotisen är beställd. Den kommer inom någon minut.';
   }catch(e){
     const c=String(e&&e.message||e);
     notisSt.err=true;
@@ -1008,12 +1079,16 @@ async function notisKlick(vad){
 }
 function vNotis(){
   if(!real)return '';
-  const hinder=notisHinder(), pa=notisSt.pa&&!hinder;
-  const b=(vad,txt,fram)=>`<button class="linkbtn${fram?' fram':''}" style="flex:0 0 auto" ${notisSt.arbetar?'disabled':''} onclick="notisKlick('${vad}')">${txt}</button>`;
+  const hinder=notisHinder(), pa=larmPa()&&!hinder;
+  /* "Slå på larmen" är ett uttryckligt val av systemlarmen. För en medlem
+     räcker telefonens adress (larmen är förvalet). En volontär, eller den
+     som stängt av systemlarmen under Min profil, får valet sparat. */
+  const slaPa=notisSt.pa?"notisVal('larm',true)":larmVal()?"notisKlick('pa')":"notisKlick('pa',{larm:true})";
+  const b=(vad,txt,fram)=>`<button class="linkbtn${fram?' fram':''}" style="flex:0 0 auto" ${notisSt.arbetar?'disabled':''} onclick="${vad==='pa'?slaPa:vad==='profil'?"go('profil')":"notisKlick('"+vad+"')"}">${txt}</button>`;
   return `<div class="card" style="margin-bottom:16px"><h3>${icon('bell','#7dd3fc',15)} Larm till den här telefonen</h3>
     <div class="row" style="margin-top:10px">
       ${pa?'<span class="chip s-run"><span class="d"></span>Påslagna</span>':'<span class="chip s-off"><span class="d"></span>Avstängda</span>'}
-      ${hinder?'':pa?b('prov','Skicka en provnotis')+b('av','Stäng av'):notisSt.laddad?b('pa','Slå på larmen',true):''}
+      ${hinder?'':pa?b('prov','Skicka en provnotis')+b('av','Stäng av'):notisSt.laddad?b('pa','Slå på larmen',true):''}${b('profil','Fler val')}
     </div>
     ${hinder?`<p class="muted small" style="margin:10px 0 0;line-height:1.55">${esc(hinder)}</p>`:''}
     ${notisSt.msg?`<p class="small" style="margin:10px 0 0;color:${notisSt.err?'var(--alarm)':'var(--muted)'}">${esc(notisSt.msg)}</p>`:''}
@@ -1354,6 +1429,8 @@ const VY={
   sno3d:    {namn:'Snödjupet i 3D',    kort:'3D',      icon:'kub'},
   // Bemanning, Admin och Min profil
   bemanning:{namn:'Bemanning',         icon:'cal'},
+  ansok:    {namn:'Ansökningar',       kort:'Ansökan', icon:'user'},
+  atkomst:  {namn:'Åtkomst',           icon:'users'},
   members:  {namn:'Medlemmar',         icon:'users'},
   anslag:   {namn:'Anslagstavlan',     kort:'Anslag',  icon:'bell'},
   maskin:   {namn:'Pistmaskinen',      kort:'Maskinen',icon:'sliders'},
@@ -1369,8 +1446,7 @@ const AVD={
           rad:['forecast','snodjup','sno3d']},
   bem:   {namn:'Bemanning',    icon:'cal',   om:'Kommer',
           rad:['bemanning']},
-  // Nästa steg (roller) lägger Ansökningar och Åtkomst först i Admins rad.
-  admin: {namn:'Admin',        icon:'users', rad:['members','anslag','maskin']},
+  admin: {namn:'Admin',        icon:'users', rad:['ansok','atkomst','members','anslag','maskin']},
   profil:{namn:'Min profil',   icon:'user',  rad:['profil']},
 };
 // Avdelningen en vy hör till. Enhetsvyn hör dit man kom ifrån.
@@ -1379,15 +1455,27 @@ function avdAv(v){
   v=VY[v]&&VY[v].under||v;
   return Object.keys(AVD).find(k=>(AVD[k].sido||AVD[k].rad).includes(v))||null;
 }
-/* VEM SOM SER VAD avgörs här och bara här: startmenyns rutor, raden längst
-   ner, sidomenyn och go() frågar alla den här funktionen, med en avdelning
-   ("pist") eller en vy ("members"). I dag finns en enda gräns: Admin är
-   för administratörer. Rollen volontär (nästa steg) läggs till här och
-   ingen annanstans. Det här styr bara vad som visas; det som skyddar datan
-   är reglerna i databasen. */
+/* ROLLEN (9 december). Administratör och medlem som förut, och volontär, som
+   ser driften men inte ändrar något. Rollen kommer från inloggningen
+   (atkomstVerkstall längre ner). null = inte avgjord: appen visas då som för
+   en medlem, och det som skyddar datan är reglerna i databasen.
+
+   VEM SOM SER VAD avgörs här och bara här, med två frågor:
+   farSe(id)    vilka avdelningar och vyer som visas. Startmenyns rutor, raden
+                längst ner, sidomenyn och go() frågar den, med en avdelning
+                ("pist") eller en vy ("members").
+   farSkriva()  om knapparna som skriver i den gemensamma datan visas: dammens
+                avläsningar och mätningar, "Jag tar det", kontrollpunkterna
+                och anslagstavlan. Det egna (ansökan, mobilnummer, notiser)
+                skriver alla.
+   Ingen vy frågar rollen själv. */
+let roll=DEMO_SOM==='volontar'||DEMO_SOM==='admin'?DEMO_SOM:DEMO?'medlem':null;
+const ROLL_NAMN={admin:'Administratör',medlem:'Snögruppen',volontar:'Volontär'};
+const farSkriva=()=>roll!=='volontar';
 function farSe(id){
   const avd=Object.hasOwn(AVD,id)?id:avdAv(id);
   if(avd==='admin')return isAdmin;
+  if(avd==='pist')return roll!=='volontar';
   return true;
 }
 // Sidomenyn syns från 861 punkters bredd (samma gräns som i stilmallen).
@@ -1549,22 +1637,29 @@ const START_NYCKEL='snokollStart';
 const START_VYER={start:'Startmenyn',map:'Kartan',panel:'Förarpanelen',pist:'Pist'};
 function startVy(){try{const v=localStorage.getItem(START_NYCKEL);return Object.hasOwn(START_VYER,v)?v:'start';}catch(e){return 'start';}}
 function startSatt(v){try{if(Object.hasOwn(START_VYER,v)&&v!=='start')localStorage.setItem(START_NYCKEL,v);else localStorage.removeItem(START_NYCKEL);}catch(e){} if(current==='pistinst'||current==='profil')render();}
-function startHTML(){const s=startVy();
+// Bara vyer man får se går att välja: en volontär har inte Förarpanelen och Pist.
+function startHTML(){const V=Object.entries(START_VYER).filter(([k])=>farSe(k)), s=V.some(([k])=>k===startVy())?startVy():'start';
   return `<h3>${icon('grid','#7dd3fc',15)} Den här telefonen</h3>
-    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Vyn appen öppnas i på den här telefonen. Välj Förarpanelen eller Pist på telefonen i pistmaskinen. En larmnotis öppnar ändå larmen.</p>
-    <div class="seg" style="margin-top:12px;flex-wrap:wrap">${Object.entries(START_VYER).map(([k,t])=>`<button class="${s===k?'on':''}" onclick="startSatt('${k}')">${t}</button>`).join('')}</div>`;}
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Vyn appen öppnas i på den här telefonen.${farSe('pist')?' Välj Förarpanelen eller Pist på telefonen i pistmaskinen.':''} En larmnotis öppnar ändå larmen.</p>
+    <div class="seg" style="margin-top:12px;flex-wrap:wrap">${V.map(([k,t])=>`<button class="${s===k?'on':''}" onclick="startSatt('${k}')">${t}</button>`).join('')}</div>`;}
 // Pist står överst på Översikt (Kristian, 4 december), för den som får se Pistmaskin.
 const pistGenvag=()=>farSe('pist')?`<button class="linkbtn fram pist-genvag" onclick="go('pist')">${icon('track','#7dd3fc',18)} Pist — mät medan du kör</button>`:'';
 let current=location.hash==='#larm'?'alarms':startVy(), charts={};
+// En notis om en ansökan öppnar appen på #admin. Vem som är administratör är
+// inte känt förrän inloggningen svarat, så vyn väntar här till dess (rollSatt).
+let onskad=location.hash==='#admin'?'ansok':null;
 // go() tar emot alla vyer som funnits (också de gamla namnen i sparade
 // länkar och notiser); vyRatt gör om en okänd eller otillåten till startmenyn.
-function go(id){id=vyRatt(id);if((id==='pist'||id==='panel')&&current!==id){puckAuto=true;puckTystSist=0;}current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
+function go(id){id=vyRatt(id);if((id==='pist'||id==='panel')&&current!==id){puckAuto=true;puckTystSist=0;}
+  // Beskedet efter en ändring i Admin hör till vyn det gjordes i.
+  if(current!==id){adm.msg='';adm.arm='';}
+  current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
 let navSist=null;
 function buildNav(){
   const a=activeAlarms().length;
   // I enhetsvyn lyser vyn man kom ifrån, och i en vy utan egen knapp i raden den hon nås från.
   const cur=current==='unit'?backTo:current, lyser=VY[cur]&&VY[cur].under||cur, avd=avdAv(current);
-  const badge=id=>id==='alarms'&&a?`<span class="badge">${a}</span>`:'';
+  const badge=id=>id==='alarms'&&a?`<span class="badge">${a}</span>`:id==='ansok'&&ansAntal()?`<span class="badge">${ansAntal()}</span>`:'';
   // Sidomenyn (bred skärm): avdelningarna som rubriker med vyerna under. En
   // avdelning med en enda vy blir en rad med avdelningens namn.
   const nav=document.getElementById('nav');
@@ -1661,18 +1756,26 @@ function vOverview(){
    konsolen är lätt att göra fel i — ett stort F eller en punkt som blev kvar
    ger en rad som ser rätt ut men inte släpper in någon.
    ============================================================ */
-let isAdmin=false, myKey='', members=null, memMsg='', memErr=false, memArm='', memArmT=0;
+let isAdmin=DEMO_SOM==='admin', myKey='', members=null, memMsg='', memErr=false, memArm='', memArmT=0;
 let memForm={email:'',name:'',role:'viewer'};
 // Samma omskrivning som i reglerna: gemener, och varje punkt blir ett komma.
 const emailKey=e=>String(e).trim().toLowerCase().split('.').join(',');
 const keyEmail=k=>String(k).split(',').join('.');
-function setAdmin(b,key){
-  // I ?demo finns ingen medlemsvy: den skrev förut i den riktiga listan (K6).
-  if(!real)b=false;
-  const was=isAdmin; isAdmin=!!b; myKey=key||'';
-  if(!isAdmin){members=null; if(avdAv(current)==='admin')current='start';}
-  if(was!==isAdmin&&!document.getElementById('app').classList.contains('hidden'))safeRender(true);
+/* Rollen sätts av inloggningen (atkomstVerkstall), i ?demo av demoSom. I
+   ?demo lyssnar ingenting på den riktiga inloggningen: medlemsvyn skrev en
+   gång i den riktiga listan därifrån (K6). */
+function rollSatt(r,key){
+  const forr=roll;
+  roll=Object.hasOwn(ROLL_NAMN,r)?r:null;
+  isAdmin=roll==='admin'; myKey=key||'';
+  if(!isAdmin){members=null; adm=admTom();}
+  if(isAdmin&&onskad){current=onskad;onskad=null;}
+  current=vyRatt(current);
+  if(forr!==roll&&!document.getElementById('app').classList.contains('hidden'))safeRender(true);
 }
+function setRoll(r,key){if(real)rollSatt(r,key);}
+// Den äldre vägen in (administratör eller inte), som medlemslistan och proven använder.
+function setAdmin(b,key){if(real)rollSatt(b?'admin':roll==='admin'?'medlem':roll,key);}
 function applyMembers(o){if(!real)return; members=o||{}; if(current==='members')liveRefresh();}
 function memSay(t,err){memMsg=t;memErr=!!err;render();}
 async function memWrite(key,data,done){
@@ -1835,7 +1938,7 @@ function vOverviewR(){
   <div class="section-title">Enheter</div>
   ${cannons.length?`<div class="grid g-units">${cannons.map(unitCard).join('')}</div>`:'<p class="muted small">Inga enheter i datan än.</p>'}
   <div class="row" style="margin-top:18px;flex-wrap:wrap;gap:10px">
-  <button class="linkbtn" style="display:inline-flex;align-items:center;gap:8px" onclick="go('rtk')">${icon('track','#7dd3fc',15)} Mätprov — pucken mot barmarken</button>
+  ${farSe('rtk')?`<button class="linkbtn" style="display:inline-flex;align-items:center;gap:8px" onclick="go('rtk')">${icon('track','#7dd3fc',15)} Mätprov — pucken mot barmarken</button>`:''}
   ${isAdmin?`<button class="linkbtn" style="display:inline-flex;align-items:center;gap:8px" onclick="go('members')">${icon('users','#7dd3fc',15)} Medlemmar och åtkomst</button>`:''}
   </div>
   </div>`;
@@ -2297,8 +2400,10 @@ function damSync(){
   dam.V0=volAt(clampH(hFromTape(s.cm,s.punkt))); dam.t0=s.ts;
 }
 const dammJag=()=>real&&window.dammMe?window.dammMe():{uid:'demo',namn:'Demo'};
-const dammFarAndra=x=>!real||isAdmin||(x&&x.uid===(dammJag()||{}).uid);
+const dammFarAndra=x=>farSkriva()&&(!real||isAdmin||(x&&x.uid===(dammJag()||{}).uid));
+const LASLAGE='Volontärer ser driften men ändrar ingenting.';
 function dammSkriv(l,id,data){
+  if(!farSkriva())return Promise.reject(new Error(LASLAGE));
   if(real){ if(!window.dammWrite)return Promise.reject(new Error('Inte inloggad'));
     return window.dammWrite(l,id,data); }
   const o=dammData[l]; if(data===null)delete o[id]; else o[id||('demo'+Date.now())]=data;
@@ -2630,13 +2735,13 @@ function mbCard(h){
     </div>
     <label>Mått längs duken (cm)</label>
     <input type="text" inputmode="decimal" id="mb_cm" value="${esc(calForm.cm)}" placeholder="enligt beräkningen ≈ ${tapeFor(h)}" oninput="mbSkriv(this.value)">
-    <label>Mättes</label>
+    ${farSkriva()?`<label>Mättes</label>
     <input type="datetime-local" id="mb_ts" value="${calForm.ts||toLocalDT(Date.now())}" onchange="calForm.ts=this.value">
     <div class="row" style="margin-top:12px">${red
       ?`<button class="linkbtn fram" onclick="damCalib()">Spara ändring</button>${armKnapp('kalib:'+red,'kalibTaBort','Ta bort')}<button class="linkbtn" onclick="mbAvbryt()">Avbryt</button>`
       :`<button class="linkbtn fram" onclick="damCalib()">Spara mätningen</button>`}</div>
     ${calForm.msg?`<p class="mt-msg ${calForm.err?'fel':''}">${calForm.msg}</p>`:''}
-    <p class="muted small" style="margin-top:12px"><b style="color:var(--text)">Vad händer när jag sparar?</b> Mätningen blir dammens nya utgångsläge för alla i gruppen. Sedan räknar appen vidare själv — plus det vattenmätaren fyller på, minus läckaget — tills nästa mätning. Att bara dra i reglaget sparar ingenting.</p>
+    <p class="muted small" style="margin-top:12px"><b style="color:var(--text)">Vad händer när jag sparar?</b> Mätningen blir dammens nya utgångsläge för alla i gruppen. Sedan räknar appen vidare själv — plus det vattenmätaren fyller på, minus läckaget — tills nästa mätning. Att bara dra i reglaget sparar ingenting.</p>`:''}
     <p class="muted small" style="margin-top:8px">${s
       ?`Senaste mätningen: <b style="color:var(--text)">${fmtDT(s.ts)}, ${fmtCm(s.cm)} cm</b>${s.namn?' ('+esc(s.namn)+')':''}, alltså ${fmtHel(dam.V0)} m³. Sedan dess: påfyllt ${fmtHel(damFillSince(s.ts))} m³, läckage ${fmtHel((Date.now()-s.ts)/864e5*dam.leak)} m³, ${real&&!vattenTimmeOk?'uttaget saknas (timvattnet har inte kommit från bryggan)':'uttag '+fmtHel(damDrawn())+' m³'+(real?' ('+UTTAG_PCT+' % av kanonernas räknade vatten'+(vattenTimmeSenast()?', till '+fmtDT(vattenTimmeSenast()):'')+')':'')}. Alla mätningar finns i loggen.`
       :`Ingen mätning sparad än.${real?'':' (I ?demo sparas den bara i minnet.)'}`}</p>`;
@@ -2695,11 +2800,11 @@ function mtCard(){
     :`<div class="row" style="margin-top:12px">${['start','stopp','avl'].map(t=>`<button class="linkbtn${(t==='start'&&!p.on)||(t==='stopp'&&p.on)?' fram':''}" ${mtForm.sparar?'disabled':''} onclick="mtSpara('${t}')">${t==='avl'?'Avläsning':TYPTXT[t]}</button>`).join('')}</div>`;
   return `<p class="muted small" style="margin:8px 0 0">${status}</p>
     ${red?`<p class="mt-msg">Ändrar avläsningen ${fmtDT(ed&&ed.ts)}${ed&&ed.namn?' ('+esc(ed.namn)+')':''}.</p>`:''}
-    <label>Mätarställning (m³)</label>
+    ${farSkriva()?`<label>Mätarställning (m³)</label>
     <input type="text" inputmode="decimal" id="mt_m3" value="${esc(mtForm.m3)}" placeholder="${est!=null&&!red?'väntat ≈ '+fmtHel(est):'t.ex. 73 478,4'}" oninput="mtForm.m3=this.value">
     <label>Avläst</label>
     <input type="datetime-local" id="mt_ts" value="${mtForm.ts||toLocalDT(now)}" onchange="mtForm.ts=this.value">
-    ${knappar}
+    ${knappar}`:''}
     ${mtForm.msg?`<p class="mt-msg ${mtForm.err?'fel':''}">${mtForm.msg}</p>`:''}
     ${sist&&!red?`<p class="muted small" style="margin-top:10px">Senast: ${fmtDT(sist.ts)}, ${TYPTXT[sist.typ].toLowerCase()} ${fmtM3(sist.m3)} m³${sist.namn?' ('+esc(sist.namn)+')':''}. Alla avläsningar finns i loggen.</p>`:''}
     <p class="muted small" style="margin-top:12px">Räknat med ${num(LACKAGE_M3D,0)} m³/dygn i läckage och avdunstning, och med ${FYLL_M3D} m³/dygn i påfyllning när mätaren inte lästs av med pumpen igång. Värdena är lika för alla.</p>
@@ -3217,7 +3322,7 @@ function vAlarms(){
    <div class="card">${sorted.length?'':'<p class="muted small" style="margin:0">Inga aktiva larm.</p>'}${sorted.map(a=>{const[c,i]=sevIco[a.sev]||sevIco.info;return `<div class="alarm-item ${a.ack?'ack':''}">
       <div class="alarm-ico ${c}">${icon(i,'currentColor',18)}</div>
       <div class="a-body"><div class="a-title">${esc(a.title)}</div><div class="a-meta">${esc(a.meta)}</div></div>
-      ${a.ack?'<span class="chip s-off"><span class="d"></span>Kvitterad</span>':`<button class="linkbtn" style="flex:0 0 auto" onclick="ackOne(${jsArg(a.id)})">${a.push?'Jag tar det':'Kvittera'}</button>`}
+      ${a.ack?'<span class="chip s-off"><span class="d"></span>Kvitterad</span>':a.push&&!farSkriva()?'':`<button class="linkbtn" style="flex:0 0 auto" onclick="ackOne(${jsArg(a.id)})">${a.push?'Jag tar det':'Kvittera'}</button>`}
     </div>`}).join('')}</div>
    <div style="height:16px"></div>${vNotis()}
    ${real?`<div class="section-title">Senaste händelser i styrsystemet</div>
@@ -4228,6 +4333,7 @@ function applyKontroll(v,nekad){
   if(current==='rtk')liveRefresh();
 }
 function kontrollSkriv(id,data){
+  if(!farSkriva())return Promise.reject(new Error(LASLAGE));
   if(real){ if(!window.kontrollWrite)return Promise.reject(new Error('Inte inloggad'));
     return window.kontrollWrite(id,data); }
   if(data===null)delete kontrollData[id]; else kontrollData[id||('demo'+Date.now())]=data;
@@ -4342,7 +4448,7 @@ function rtkMatHTML(){
       <div><b>${num(r.sd*100,1)} cm</b><span>spridning i höjd</span></div>
       <div><b>${r.n}</b><span>värden${r.bort?' ('+r.bort+' utan fix)':''}</span></div></div>
       <p class="muted small" style="margin:10px 0 0;line-height:1.6">${rader.join(' ')}</p>
-      <div class="row" style="margin-top:12px"><button class="linkbtn fram" onclick="rtkSpara()"${mat.sparar||r.ror>MAT_ROR?' disabled':''}>${mat.sparar?'Sparar …':'Spara punkten'}</button><button class="linkbtn" onclick="matStarta()"${l==='fix'?'':' disabled'}>Mät igen</button><button class="linkbtn" onclick="matAvbryt()">Släng</button></div>`;
+      <div class="row" style="margin-top:12px"><button class="linkbtn fram" onclick="rtkSpara()"${mat.sparar||r.ror>MAT_ROR||!farSkriva()?' disabled':''}>${mat.sparar?'Sparar …':'Spara punkten'}</button><button class="linkbtn" onclick="matStarta()"${l==='fix'?'':' disabled'}>Mät igen</button><button class="linkbtn" onclick="matAvbryt()">Släng</button></div>`;
   }else{
     const varfor={ingen:'Anslut pucken först.',bruten:'Väntar på pucken.',vantar:'Väntar på pucken.',tyst:'Väntar på pucken.',fix:''}[l]??'Mätningen kräver RTK-fix.';
     h+=`<div class="row" style="margin-top:14px"><button class="linkbtn fram" onclick="matStarta()"${l==='fix'?'':' disabled'}>Mät ${MAT_S} s</button>${varfor?`<span class="muted small">${varfor}</span>`:''}</div>`;
@@ -4809,7 +4915,7 @@ function snotempHTML(){
    själva. Administratörer och den som får mäta skriver (farAnsla, reglerna
    sedan 9 december). Inget namn sparas: det som står här
    kan vem som helst läsa. */
-const farAnsla=()=>isAdmin||(pist.konto==='ja'&&!!pistConf()&&pistConf().aktiv===true);
+const farAnsla=()=>farSkriva()&&(isAdmin||(pist.konto==='ja'&&!!pistConf()&&pistConf().aktiv===true));
 const ANSLAG_MAX=240, ANSLAG_LANGST_MS=366*864e5, ANSLAG_ID=/^[A-Za-z0-9_-]{1,40}$/;
 const ANSLAG_LAGE={visas:'Visas nu',kommer:'Kommer',slut:'Har tagits ned'};
 const anslagTom=()=>({id:'',text:'',fran:'',till:'',msg:'',err:false});
@@ -5981,19 +6087,24 @@ function vBemanning(){
   return topbar('Snögruppen','Bemanning')+`<div class="view"><div class="card tomvy">${icon('cal','#7dd3fc',36)}
     <b>Bemanningen kommer</b><p class="muted small">Här kommer passen i snögruppen att stå, och vem som är anmäld till dem. Funktionen är inte byggd än.</p></div></div>`;
 }
-/* Min profil: det som hör till personen och telefonen. Nästa steg (roller)
-   lägger mobilnummer, notisval och "ta bort mina uppgifter" som egna kort
-   mellan "Du" och "Den här telefonen". */
+/* Min profil: det som hör till personen och telefonen. Korten för
+   mobilnumret, notiserna och de egna uppgifterna står under "MIN PROFIL"
+   längre ner. */
 function vProfil(){
   const jag=real&&window.profilJag?window.profilJag():null;
   const rad=(e,v)=>`<div class="pf-rad"><span>${e}</span><b>${v}</b></div>`;
+  const rollRad=rad(real?'Roll':'Roll i exemplet',(ROLL_NAMN[roll]||ROLL_NAMN.medlem)+' '+hjalpKnapp('roller'));
   return topbar('Snökoll','Min profil')+`<div class="view">
+   ${real?'':demoKortHTML()}
    <div class="card" id="profildu"><h3>${icon('user','#7dd3fc',15)} Du</h3>
-     ${!real?'<p class="muted small" style="margin:10px 0 0">I ?demo är ingen inloggad.</p>'
-       :jag?rad('Namn',esc(jag.namn||'–'))+rad('E-post',esc(jag.epost||'–'))+rad('Inloggad med',esc(jag.via))+rad('Roll',isAdmin?'Administratör':'Snögruppen')
+     ${!real?'<p class="muted small" style="margin:10px 0 0">I ?demo är ingen inloggad.</p>'+rollRad
+       :jag?rad('Namn',esc(jag.namn||'–'))+rad('E-post',esc(jag.epost||'–'))+rad('Inloggad med',esc(jag.via))+rollRad
        :'<p class="muted small" style="margin:10px 0 0">Ingen är inloggad.</p>'}
      ${real?`<div class="row" style="margin-top:14px"><button class="linkbtn" style="flex:0 0 auto" onclick="logout()">Logga ut</button></div>`:''}
    </div>
+   <div class="card dam-ctrl" style="margin-top:14px" id="profiltel">${profilTelHTML()}</div>
+   <div class="card" style="margin-top:14px" id="profilnotis">${profilNotisHTML()}</div>
+   <div class="card" style="margin-top:14px" id="profiluppg">${profilUppgHTML()}</div>
    <div class="card dam-ctrl" style="margin-top:14px" id="piststart">${startHTML()}</div>
   </div>`;
 }
@@ -6026,7 +6137,7 @@ function startLageHTML(){
 }
 function vStart(){
   const stor=k=>`<button class="st-ruta" onclick="avdGa('${k}')">${icon(AVD[k].icon,'#7dd3fc',24)}<b>${AVD[k].namn}</b><small>${AVD[k].om}</small></button>`;
-  const liten=k=>`<button class="st-liten" onclick="avdGa('${k}')">${icon(AVD[k].icon,'currentColor',17)}<span>${AVD[k].namn}</span></button>`;
+  const liten=k=>`<button class="st-liten" onclick="avdGa('${k}')">${icon(AVD[k].icon,'currentColor',17)}<span>${AVD[k].namn}</span>${k==='admin'?ansBricka():''}</button>`;
   const stora=['sno','pist','plan','bem'].filter(farSe), sma=['admin','profil'].filter(farSe);
   return `<div class="st" id="st">
     <div class="st-kartbox"><div id="opsmap"></div>
@@ -6044,6 +6155,30 @@ function vStart(){
    (hjalp) för hela appen. Texterna står här och kommer aldrig från data.
    ============================================================ */
 const HJALP={
+  roller:{t:'Roller i Snökoll',p:[
+    '<b>Volontär:</b> ser Snösystem med larmlistan och Snöplanering, men ändrar ingenting. Ingen Pistmaskin, inga avläsningar, mätningar eller kvitteringar.',
+    '<b>Medlem</b> (snögruppen): ser allt och för in avläsningar och mätningar, tar hand om larm, och kan läggas till som förare av pistmaskinen.',
+    '<b>Administratör:</b> som medlem, och släpper dessutom in och tar bort andra. Administratörer står i medlemslistan och loggar in med Google.',
+    'Mobilnummer och notiser sköter var och en själv under Min profil.']},
+  sok:{t:'Sök behörighet',p:[
+    'Snökoll visar driften av snöanläggningen och är till för dem som hjälper till. En administratör i snögruppen godkänner varje konto.',
+    '<b>Volontär:</b> du ser läget, larmlistan och körfönstret, men ändrar ingenting.',
+    '<b>Medlem i snögruppen:</b> du för också in avläsningar och mätningar och tar hand om larm.',
+    'Ansökan visas för administratörerna med ditt namn, det du skriver och adressen till kontot du loggat in med. Du kan ta tillbaka den när du vill.',
+    'Vill du bara se spåren behövs ingen inloggning: spårkartan finns på skidspar.pettersson.app.']},
+  mobil:{t:'Mobilnummer',p:[
+    'Numret är frivilligt, och du fyller bara i ditt eget. Appen fungerar lika bra utan.',
+    'Bara du och administratörerna ser det. Det används för att kunna nå dig när det gäller anläggningen.',
+    'Du tar bort det när du vill med <b>Ta bort mitt nummer</b>.']},
+  notisval:{t:'Notiser',p:[
+    'Valen gäller <b>den här telefonen</b>. Har du flera telefoner ställer du in dem var för sig.',
+    '<b>Systemlarm:</b> en kanon som stannar eller står i fel, bryggan som tystnar, styrsystemet som slutar skriva, och nya larm i styrsystemet. Dygnet runt; vill du ha tyst på natten, använd telefonens Stör ej.',
+    'För medlemmar är systemlarmen påslagna från början, för volontärer avstängda.',
+    '<b>Bemanning:</b> valet sparas redan nu och börjar gälla när bemanningen finns i appen.',
+    'Stänger du av reglaget överst tas telefonens notisadress bort, och inga notiser kommer.']},
+  admnummer:{t:'Nummer från andra konton',p:[
+    'Här står nummer som lämnats av konton utan rad i listan ovanför. Det är medlemmar i snögruppen: de står i medlemslistan med sin e-postadress, och numret sparas under kontots id. De två går inte att para ihop härifrån, så namnet saknas.',
+    'Du kan ta bort ett nummer. Ändra det kan bara personen själv.']},
   pistdel:{t:'Pistmaskin',p:[
     '<b>Förarpanelen</b> och <b>Pist</b> är två utseenden på samma mätning. Ett pass som startas i den ena syns i den andra. Förarpanelen är ny och på prov. Pist är den beprövade vyn.',
     '<b>Efter passet:</b> skriv in en spårning för hand, snötemperaturen, och läs in ett efterberäknat pass.',
@@ -7102,6 +7237,8 @@ function render(soft){
   else if(current==='alarms')m.innerHTML=vAlarms();
   else if(current==='forecast')m.innerHTML=vForecast();
   else if(current==='members')m.innerHTML=vMembers();
+  else if(current==='ansok')m.innerHTML=vAnsok();
+  else if(current==='atkomst')m.innerHTML=vAtkomst();
   else if(current==='rtk')m.innerHTML=vRtk();
   else if(current==='pist')m.innerHTML=vPist();
   else if(current==='efter')m.innerHTML=vEfter();
@@ -7140,7 +7277,7 @@ function safeRender(soft){
 function ackOne(id){const a=alarms.find(x=>String(x.id)===String(id));
   // Pushlarm kvitteras för alla, i databasen. Listan uppdateras när det
   // kommer tillbaka därifrån, inte här.
-  if(a&&a.push){if(window.kvittera)window.kvittera(a.pid).catch(e=>{notisSt.msg='Kvitteringen gick inte: '+(e&&e.message||e);notisSt.err=true;render();});return;}
+  if(a&&a.push){if(!farSkriva())return; if(window.kvittera)window.kvittera(a.pid).catch(e=>{notisSt.msg='Kvitteringen gick inte: '+(e&&e.message||e);notisSt.err=true;render();});return;}
   if(a){a.ack=true;if(real){acked.add(String(a.id));saveAck();}}render()}
 function ackAll(){alarms.forEach(a=>{if(a.push)return;a.ack=true;if(real)acked.add(String(a.id));});if(real)saveAck();render()}
 
@@ -7176,10 +7313,396 @@ function tidGar(){ if(!real||document.hidden)return; histFyllPa(); liveRefresh()
 setInterval(tidGar,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tidGar();});
 
+/* ============================================================
+   ÅTKOMSTEN (9 december)
+   Vem som släpps in, i den här ordningen: raden i /members (bara Google, som
+   förut) → annars kontots rad i /atkomst → annars sidan Sök behörighet.
+   Inloggningsskriptet längst ner lyssnar på de tre ställena och matar in
+   svaren här (atkomstIn). Allt som avgörs står här, så att det går att
+   prova. undefined = har inte svarat än. Det som faktiskt släpper in är
+   reglerna i databasen; det här visar bara rätt sida.
+   ============================================================ */
+const SERVERTID={'.sv':'timestamp'};
+const TEL_OK=/^\+?[0-9 ()-]{6,20}$/;
+const VIA_NAMN={'google.com':'Google','facebook.com':'Facebook'};
+const atkTom=()=>({uid:'',namn:'',epost:'',via:'',key:'',mem:undefined,rad:undefined,ans:undefined,inne:false,
+  form:{namn:'',vill:'volontar',text:''},msg:'',err:false,arbetar:false,arm:'',armT:0,demo:false});
+let atk=atkTom();
+// Sidan före appen: 'vanta', 'ut' (inte inloggad), 'sok' (ingen behörighet) eller 'skickad' (ansökan väntar).
+let grind={lage:'vanta',html:'Kontrollerar inloggningen …',err:false};
+const rollAv=(mem,rad)=>mem?(mem.role==='admin'?'admin':'medlem'):rad&&(rad.roll==='volontar'||rad.roll==='medlem')?rad.roll:null;
+function atkomstLage(){
+  if(atk.mem===undefined)return 'vanta';
+  if(atk.mem)return 'inne';                 // medlemslistan gäller först
+  if(atk.rad===undefined)return 'vanta';
+  if(rollAv(null,atk.rad))return 'inne';
+  if(atk.ans===undefined)return 'vanta';
+  return atk.ans?'skickad':'sok';
+}
+function atkomstBorja(u){
+  atk=atkTom(); u=u||{};
+  atk.uid=UID_OK.test(String(u.uid||''))?String(u.uid):'';
+  atk.namn=String(u.namn||'').slice(0,80); atk.epost=String(u.epost||'').slice(0,120);
+  atk.via=String(u.via||''); atk.form.namn=atk.namn;
+  grindSatt('vanta','Kontrollerar åtkomst …');
+}
+// Vägen kontot loggat in med, som reglerna ser den. Kommer strax efter inloggningen.
+function atkomstVia(v){atk.via=String(v||'');}
+function atkomstIn(kalla,v,key){
+  if(!['mem','rad','ans'].includes(kalla)||!atk.uid)return;
+  atk[kalla]=v&&typeof v==='object'?v:null;
+  if(kalla==='mem')atk.key=key||'';
+  atkomstVerkstall();
+}
+function atkomstVerkstall(){
+  const l=atkomstLage();
+  if(l==='inne'){
+    const r=rollAv(atk.mem,atk.rad);
+    setRoll(r,atk.mem?atk.key:'');
+    onskad=null;   // #admin gäller bara när appen öppnas, inte om rollen ändras senare
+    if(!atk.inne){atk.inne=true;showApp();}
+    if(window.atkomstInne)window.atkomstInne(true,{roll:r,rollNamn:ROLL_NAMN[r],
+      namn:atk.namn||(atk.mem&&atk.mem.name)||(atk.rad&&atk.rad.namn)||atk.epost});
+    return;
+  }
+  // Tas raden bort medan appen är öppen stängs den direkt, inte vid nästa omladdning.
+  if(atk.inne){atk.inne=false;if(window.atkomstInne)window.atkomstInne(false,null);clearApp();}
+  if(l==='vanta')grindSatt('vanta','Kontrollerar åtkomst …'); else grindSatt(l,'');
+}
+function atkomstSlut(){clearTimeout(atk.armT);atk=atkTom();}
+// Inloggningsskriptet frågar: Facebook-knappen och dess funktion gäller bara när den är påslagen.
+function facebookPa(){return FACEBOOK_PA===true;}
+
+/* ---------- sidan före appen: logga in, sök behörighet, vänta ---------- */
+const G_GOOGLE='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24c0-1.6-.1-3.1-.4-4.6H24v9.3h11.8c-.5 2.7-2 5-4.3 6.6v5.5h7C42.6 37 45 31 45 24z"/><path fill="#34A853" d="M24 46c5.8 0 10.7-1.9 14.3-5.2l-7-5.5c-1.9 1.3-4.4 2.1-7.3 2.1-5.6 0-10.4-3.8-12.1-8.9H4.7v5.6C8.3 41.6 15.6 46 24 46z"/><path fill="#FBBC05" d="M11.9 28.5c-.4-1.3-.7-2.7-.7-4.5s.3-3.2.7-4.5v-5.6H4.7C3.6 16.6 3 20.2 3 24s.6 7.4 1.7 10.6l7.2-6.1z"/><path fill="#EA4335" d="M24 10.8c3.1 0 5.9 1.1 8.1 3.2l6.1-6.1C34.7 4.3 29.8 2 24 2 15.6 2 8.3 6.4 4.7 13.4l7.2 5.6C13.6 14.6 18.4 10.8 24 10.8z"/></svg>';
+const G_FB='<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>';
+// html kommer från inloggningsskriptet och är dess egen text (aldrig data utifrån utan esc).
+function grindSatt(lage,html,err){grind={lage,html:html||'',err:!!err};grindRita();}
+function grindRita(){const el=document.getElementById('grind');if(el)el.innerHTML=grindHTML();}
+function grindHTML(){
+  const g=grind, m=g.html?`<div class="login-msg${g.err?' err':''}" role="status">${g.html}</div>`:'';
+  if(g.lage==='ut')return `<button class="btn btn-g" onclick="fbLogin()">${G_GOOGLE} Logga in med Google</button>`+
+    (FACEBOOK_PA?`<button class="btn btn-fb" onclick="fbLoginFacebook()">${G_FB} Logga in med Facebook</button>`:'')+m;
+  if(g.lage==='sok'||g.lage==='skickad')return sokHTML();
+  return m||'<div class="login-msg" role="status">Kontrollerar inloggningen …</div>';
+}
+function sokHTML(){
+  const f=atk.form, a=atk.ans||{}, jag=esc(atk.namn||atk.epost||'ett konto utan namn');
+  const ex=atk.demo?'<div class="sok-ex">EXEMPELDATA · inget skickas</div>':'';
+  const sagt=atk.msg?`<div class="login-msg${atk.err?' err':''}" role="status">${esc(atk.msg)}</div>`:'';
+  const ut=atk.demo?`<button class="btn btn-ghost" onclick="demoSom('medlem')">Tillbaka till exemplet</button>`
+    :`<button class="btn btn-ghost" onclick="logout()">Logga ut</button>`;
+  // Den som inte släppts in når inte Min profil, och ska ändå kunna ta bort sitt konto.
+  const bort=atk.demo?'':`<button class="sok-lank${atk.arm==='konto'?' arm':''}" onclick="kontoBort()">${atk.arm==='konto'?'Tryck igen: kontot tas bort och går inte att ångra':'Ta bort mitt konto'}</button>`;
+  if(grind.lage==='skickad')return `${ex}<div class="sok-klar">${icon('clock','#7dd3fc',26)}<b>Ansökan skickad</b>
+      <span>Du kommer in när en administratör har godkänt den. Sidan öppnas av sig själv.</span></div>
+    <div class="login-msg">Inloggad som <b>${jag}</b>. Du sökte som ${a.vill==='medlem'?'medlem i snögruppen':'volontär'}.</div>${sagt}
+    <button class="btn btn-ghost${atk.arm==='ans'?' arm':''}" onclick="ansokTillbaka()"${atk.arbetar?' disabled':''}>${atk.arm==='ans'?'Tryck igen för att ta tillbaka':'Ta tillbaka ansökan'}</button>${ut}${bort}`;
+  return `${ex}<div class="login-msg">Inloggad som <b>${jag}</b>. Du har inte behörighet än.</div>
+    <div class="sok">
+      <div class="sok-rub"><b>Sök behörighet</b>${hjalpKnapp('sok')}</div>
+      <label for="sok_namn">Namn</label>
+      <input id="sok_namn" type="text" maxlength="80" autocomplete="name" value="${esc(f.namn)}" oninput="atk.form.namn=this.value">
+      <label>Jag vill vara med som</label>
+      <div class="seg">${[['volontar','Volontär'],['medlem','Medlem i snögruppen']].map(([k,t])=>`<button class="${f.vill===k?'on':''}" onclick="sokVill('${k}')">${t}</button>`).join('')}</div>
+      <label for="sok_text">Vem är du? <span>(valfritt)</span></label>
+      <input id="sok_text" type="text" maxlength="240" value="${esc(f.text)}" oninput="atk.form.text=this.value">
+      <button class="btn btn-g" onclick="ansokSkicka()"${atk.arbetar?' disabled':''}>${atk.arbetar?'Skickar …':'Skicka ansökan'}</button>
+    </div>${sagt}${ut}${bort}`;
+}
+function sokVill(k){atk.form.vill=k==='medlem'?'medlem':'volontar';grindRita();}
+// Två tryck för det som inte går att ångra (inga inbyggda frågerutor).
+function atkArm(tag){
+  clearTimeout(atk.armT);
+  if(atk.arm===tag){atk.arm='';return true;}
+  atk.arm=tag;
+  atk.armT=setTimeout(()=>{atk.arm='';grindRita();if(current==='profil')liveRefresh();},6000);
+  grindRita();
+  return false;
+}
+/* Ansökan (/ansokan/{uid}), precis de fält reglerna tar emot: namn, vill, via
+   och serverns klocka, och text och adress om de finns. Adressen är kontots
+   egen och inte bekräftad; administratören ser den som "uppgiven adress". */
+async function ansokSkicka(){
+  if(atk.arbetar)return;
+  const f=atk.form, namn=String(f.namn||'').trim().slice(0,80), text=String(f.text||'').trim().slice(0,240);
+  const sag=(t,err)=>{atk.msg=t;atk.err=!!err;atk.arbetar=false;grindRita();};
+  if(!namn)return sag('Skriv ditt namn, så att administratören ser vem som söker.',true);
+  const d={namn,vill:f.vill==='medlem'?'medlem':'volontar',via:atk.via,ts:SERVERTID};
+  if(text)d.text=text;
+  if(atk.epost)d.epost=atk.epost;
+  if(atk.demo){atk.ans=Object.assign({},d,{ts:Date.now()});atk.msg='';return grindSatt('skickad','');}
+  // Reglerna kräver att "via" är vägen kontot faktiskt loggat in med.
+  if(!Object.hasOwn(VIA_NAMN,d.via))return sag('Det gick inte att se hur du är inloggad. Logga ut, logga in igen och försök på nytt.',true);
+  if(!real||!window.ansokanWrite)return sag('Inte inloggad.',true);
+  atk.arbetar=true;atk.msg='';grindRita();
+  try{await window.ansokanWrite(d);atk.arbetar=false;atkomstIn('ans',Object.assign({},d,{ts:Date.now()}));}
+  catch(e){sag('Ansökan gick inte att skicka. Försök igen om en stund. ('+(e&&e.code||e&&e.message||e)+')',true);}
+}
+async function ansokTillbaka(){
+  if(atk.arbetar||!atkArm('ans'))return;
+  if(atk.demo){atk.ans=null;return grindSatt('sok','');}
+  if(!real||!window.ansokanWrite)return;
+  atk.arbetar=true;grindRita();
+  try{await window.ansokanWrite(null);atk.arbetar=false;atk.msg='Ansökan är tillbakatagen.';atk.err=false;atkomstIn('ans',null);}
+  catch(e){atk.arbetar=false;atk.msg='Det gick inte. Försök igen om en stund.';atk.err=true;grindRita();}
+}
+
+/* "Ta bort mina uppgifter och mitt konto" (Min profil), och "Ta bort mitt
+   konto" på sidan Sök behörighet. Numret, behörigheten, ansökan och
+   notisadresserna tas bort i en skrivning, och sedan inloggningskontot. Det
+   är vad integritetssidan lovar (app/integritet.html, "Ta bort dina
+   uppgifter"): ändras det här ska texten där ändras i samma utgåva.
+   Inloggningen tar bara bort ett konto som loggat in alldeles nyss. Det
+   kontrolleras först, så att inget blir halvgjort. Raden i medlemslistan
+   kan bara en administratör ta bort, och det sägs. */
+let bortSt={msg:'',err:false,arbetar:false};
+const iAppen=()=>!document.getElementById('app').classList.contains('hidden');
+async function kontoBort(){
+  if(bortSt.arbetar)return;
+  const rita=()=>{grindRita();if(current==='profil'&&iAppen())render();};
+  const sag=(t,err)=>{bortSt={msg:t,err:!!err,arbetar:false};atk.msg=t;atk.err=!!err;rita();};
+  if(!atkArm('konto')){rita();return;}
+  if(!real||atk.demo)return sag('I ?demo tas ingenting bort.',true);
+  if(!window.kontoTaBort)return sag('Inte inloggad.',true);
+  bortSt={msg:'',err:false,arbetar:true};rita();
+  try{
+    const svar=await window.kontoTaBort(!!atk.mem);
+    if(svar==='gammal')return sag('För att ta bort kontot behöver du ha loggat in alldeles nyss. Logga ut, logga in igen och tryck på knappen inom några minuter. Ingenting är borttaget än.',true);
+    bortSt={msg:'',err:false,arbetar:false};
+  }catch(e){sag('Allt gick inte att ta bort. Försök igen, eller skriv till info@pettersson.app. ('+(e&&e.code||e&&e.message||e)+')',true);}
+}
+
+/* ============================================================
+   ADMIN: ANSÖKNINGAR OCH ÅTKOMST (9 december)
+   Den som loggat in utan behörighet söker den (/ansokan). En administratör
+   godkänner som volontär eller medlem: raden i /atkomst skrivs och ansökan
+   tas bort i en och samma skrivning. Avslå tar bara bort ansökan. Namn,
+   text och adress är den sökandes egna ord: alltid genom esc(), och uid:t
+   genom jsArg() i onclick. Reglerna avgör vem som får skriva.
+   ============================================================ */
+const admTom=()=>({ans:null,atk:null,kon:null,fel:{},msg:'',err:false,arm:'',armT:0,arbetar:false});
+let adm=admTom();
+const DEMO_ADM=()=>({
+  ans:{'exempel-uid-1':{namn:'Exempel Ett',vill:'volontar',via:'facebook.com',text:'Hjälper gärna till när det ska spåras.',ts:Date.now()-2*3600e3},
+       'exempel-uid-2':{namn:'Exempel Två',vill:'medlem',via:'google.com',epost:'exempel.tva@example.com',ts:Date.now()-26*3600e3}},
+  atk:{'exempel-uid-3':{roll:'volontar',namn:'Exempel Tre',sedan:Date.now()-9*864e5,via:'facebook.com',av:'exempel-admin'},
+       'exempel-uid-4':{roll:'medlem',namn:'Exempel Fyra',sedan:Date.now()-30*864e5,via:'google.com',av:'exempel-admin'}},
+  kon:{'exempel-uid-4':{tel:'070-174 06 05',ts:Date.now()-864e5}}});
+const DEMO_MEDL=()=>({'exempel,fem@example,com':{role:'admin',name:'Exempel Fem',added:'2026-11-16'},
+  'exempel,sex@example,com':{role:'viewer',name:'Exempel Sex',added:'2026-11-20'}});
+function demoAdmFyll(){members=DEMO_MEDL();adm=Object.assign(admTom(),DEMO_ADM());}
+if(DEMO_SOM==='admin')demoAdmFyll();
+// Hur många ansökningar som väntar: siffran på rutan Admin och i raden.
+const ansAntal=()=>isAdmin&&adm.ans?Object.keys(adm.ans).filter(u=>UID_OK.test(u)&&adm.ans[u]).length:0;
+function applyAdm(vad,o,nekad){
+  if(!real||!isAdmin||!['ans','atk','kon'].includes(vad))return;
+  adm[vad]=o&&typeof o==='object'?o:{}; adm.fel[vad]=!!nekad;
+  if(avdAv(current)==='admin')liveRefresh(); else buildNav();
+  const e=document.getElementById('st_ansok'); if(e)e.outerHTML=ansBricka();
+}
+const ansBricka=()=>`<span id="st_ansok"${ansAntal()?' class="badge"':''}>${ansAntal()||''}</span>`;
+function admSag(t,err){adm.msg=t;adm.err=!!err;adm.arbetar=false;if(avdAv(current)==='admin')render();}
+function admArm(tag){
+  clearTimeout(adm.armT);
+  if(adm.arm===tag){adm.arm='';return true;}
+  adm.arm=tag; adm.msg='';
+  adm.armT=setTimeout(()=>{adm.arm='';if(avdAv(current)==='admin')render();},6000);
+  render();
+  return false;
+}
+async function admSkriv(paths,klart){
+  if(adm.arbetar)return;
+  if(!real){
+    // I ?demo ändras bara exemplet i minnet, så att det går att se hur det fungerar.
+    for(const [p,v] of Object.entries(paths)){
+      const [gren,uid,falt]=p.split('/'), L={atkomst:adm.atk,ansokan:adm.ans,kontakt:adm.kon}[gren];
+      if(!L)continue;
+      if(v===null)delete L[uid]; else if(falt){if(L[uid])L[uid][falt]=v;} else L[uid]=Object.assign({},v,{sedan:Date.now()});
+    }
+    return admSag(klart+' Bara i exemplet: ingenting sparas i ?demo.');
+  }
+  if(!window.atkomstWrite)return admSag('Inte inloggad.',true);
+  adm.arbetar=true;
+  try{await window.atkomstWrite(paths);admSag(klart);}
+  catch(e){admSag('Databasen sa nej. Är du fortfarande administratör? ('+(e&&e.code||e&&e.message||e)+')',true);}
+}
+function ansGodkann(uid,r){
+  const a=adm.ans&&adm.ans[uid];
+  if(!isAdmin||!a||!UID_OK.test(String(uid))||(r!=='volontar'&&r!=='medlem'))return;
+  const namn=String(a.namn||'').trim().slice(0,80);
+  if(!namn||!Object.hasOwn(VIA_NAMN,a.via))return admSag('Ansökan går inte att godkänna: namnet eller inloggningsvägen saknas. Avslå den och be personen söka igen.',true);
+  return admSkriv({['atkomst/'+uid]:{roll:r,namn,sedan:SERVERTID,via:a.via,av:real?atk.uid:'exempel-admin'},['ansokan/'+uid]:null},
+    namn+' är insläppt som '+(r==='volontar'?'volontär':'medlem')+'. Det gäller direkt.');
+}
+function ansAvsla(uid){
+  const a=adm.ans&&adm.ans[uid];
+  if(!isAdmin||!a||!UID_OK.test(String(uid))||!admArm('avsla:'+uid))return;
+  return admSkriv({['ansokan/'+uid]:null},'Ansökan från '+String(a.namn||'kontot').slice(0,80)+' är avslagen och borttagen.');
+}
+function atkRoll(uid,r){
+  const a=adm.atk&&adm.atk[uid];
+  if(!isAdmin||!a||!UID_OK.test(String(uid))||(r!=='volontar'&&r!=='medlem')||!admArm('roll:'+uid))return;
+  return admSkriv({['atkomst/'+uid+'/roll']:r},String(a.namn||'Kontot').slice(0,80)+' är nu '+(r==='volontar'?'volontär':'medlem')+'.');
+}
+// Numret tas bort i samma skrivning som åtkomsten.
+function atkBort(uid){
+  const a=adm.atk&&adm.atk[uid];
+  if(!isAdmin||!a||!UID_OK.test(String(uid))||!admArm('bort:'+uid))return;
+  return admSkriv({['atkomst/'+uid]:null,['kontakt/'+uid]:null},String(a.namn||'Kontot').slice(0,80)+' är borttagen, med sitt nummer. Det gäller direkt.');
+}
+function konBort(uid){
+  if(!isAdmin||!UID_OK.test(String(uid))||!(adm.kon&&adm.kon[uid])||!admArm('kon:'+uid))return;
+  return admSkriv({['kontakt/'+uid]:null},'Numret är borttaget.');
+}
+// Numret som länk att ringa. Bara siffror och plus hamnar i adressen.
+const telLank=t=>TEL_OK.test(String(t||''))?`<a class="adm-tel" href="tel:${String(t).replace(/[^0-9+]/g,'')}">${esc(t)}</a>`:'';
+// tag = knappens namn för två tryck (tom = ett tryck räcker).
+const admKnapp=(tag,kod,txt,arm,fram)=>{const a=!!tag&&adm.arm===tag;
+  return `<button class="linkbtn${fram?' fram':''}" style="flex:0 0 auto${a?';border-color:var(--alarm);color:var(--alarm)':''}" onclick="${kod}"${adm.arbetar?' disabled':''}>${a?arm:txt}</button>`;};
+const admSagt=()=>adm.msg?`<p class="adm-sagt${adm.err?' fel':''}" role="status">${esc(adm.msg)}</p>`:'';
+const admLista=(vad,tomt,rader)=>adm[vad]===null?'<p class="muted small" style="margin:0">Hämtar listan …</p>'
+  :adm.fel[vad]?'<p class="muted small" style="margin:0">Listan går inte att läsa just nu.</p>'
+  :rader.length?rader.join(''):`<p class="muted small" style="margin:0">${tomt}</p>`;
+function vAnsok(){
+  const L=Object.entries(adm.ans||{}).filter(([u,a])=>a&&UID_OK.test(u)).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
+  return topbar('Admin','Ansökningar',hjalpKnapp('roller'))+`<div class="view">${admSagt()}
+   <div class="card" id="admansok">${admLista('ans','Inga ansökningar väntar.',L.map(([u,a])=>{const vol=a.vill!=='medlem', id=jsArg(u);
+    return `<div class="alarm-item adm-rad">
+      <div class="a-body"><div class="a-title">${esc(a.namn||'(inget namn)')}</div>
+        <div class="a-meta">Vill vara med som <b>${vol?'volontär':'medlem'}</b> · ${esc(VIA_NAMN[a.via]||'okänd inloggning')} · ${fmtDT(a.ts)}</div>
+        ${a.text?`<div class="adm-text">${esc(a.text)}</div>`:''}
+        ${a.epost?`<div class="a-meta">Uppgiven adress: ${esc(a.epost)}</div>`:''}</div>
+      <div class="adm-kn">${admKnapp('','ansGodkann('+id+",'volontar')",'Godkänn som volontär','',vol)}${admKnapp('','ansGodkann('+id+",'medlem')",'Godkänn som medlem','',!vol)}${admKnapp('avsla:'+u,'ansAvsla('+id+')','Avslå','Tryck igen för att avslå')}</div>
+    </div>`;}))}</div>
+  </div>`;
+}
+function vAtkomst(){
+  const A=adm.atk||{}, K=adm.kon||{};
+  const L=Object.entries(A).filter(([u,a])=>a&&UID_OK.test(u)).sort((a,b)=>String(a[1].namn||'').localeCompare(String(b[1].namn||''),'sv'));
+  // Nummer från konton utan rad här: de som står i medlemslistan. Där finns inget id att para ihop numret med.
+  const ovr=Object.keys(K).filter(u=>UID_OK.test(u)&&!A[u]&&K[u]&&TEL_OK.test(String(K[u].tel||'')));
+  return topbar('Admin','Åtkomst',hjalpKnapp('roller'))+`<div class="view">${admSagt()}
+   <div class="card" id="admatk">${admLista('atk','Ingen har släppts in härifrån än. Medlemmarna i snögruppen står under Medlemmar.',L.map(([u,a])=>{const vol=a.roll==='volontar', id=jsArg(u), tel=telLank(K[u]&&K[u].tel);
+    return `<div class="alarm-item adm-rad">
+      <div class="a-body"><div class="a-title">${esc(a.namn||'(inget namn)')} <span class="chip ${vol?'s-standby':'s-run'}"><span class="d"></span>${vol?'Volontär':a.roll==='medlem'?'Medlem':'Okänd roll'}</span></div>
+        <div class="a-meta">${esc(VIA_NAMN[a.via]||'okänd inloggning')} · sedan ${fmtDT(a.sedan)}${tel?' · '+tel:''}</div></div>
+      <div class="adm-kn">${admKnapp('roll:'+u,'atkRoll('+id+",'"+(vol?'medlem':'volontar')+"')",vol?'Gör till medlem':'Gör till volontär','Tryck igen')}${admKnapp('bort:'+u,'atkBort('+id+')','Ta bort','Tryck igen för att ta bort')}</div>
+    </div>`;}))}</div>
+   ${ovr.length?`<div class="section-title">Nummer från andra konton ${hjalpKnapp('admnummer')}</div>
+   <div class="card" id="admkon">${ovr.map(u=>`<div class="alarm-item adm-rad">
+      <div class="a-body"><div class="a-title">${telLank(K[u].tel)}</div><div class="a-meta">${u===atk.uid&&real?'Ditt eget nummer':'Ett konto i medlemslistan'} · sparat ${fmtDT(K[u].ts)}</div></div>
+      <div class="adm-kn">${admKnapp('kon:'+u,'konBort('+jsArg(u)+')','Ta bort numret','Tryck igen')}</div></div>`).join('')}</div>`:''}
+  </div>`;
+}
+
+/* ============================================================
+   MIN PROFIL: mobilnummer, notiser och de egna uppgifterna
+   ============================================================ */
+/* Mobilnumret (/kontakt/{uid}): frivilligt, bara det egna. Bara personen
+   själv och administratörerna kan läsa det. Det får aldrig hamna under
+   /publikt, i en notistext eller i den här filen. */
+let kontaktMin=undefined;   // undefined = inte hämtat än, null = inget nummer sparat
+const telTom=()=>({tel:'',andra:false,msg:'',err:false,sparar:false});
+let telForm=telTom();
+function applyKontakt(v){
+  if(!real)return;
+  kontaktMin=v&&typeof v.tel==='string'?{tel:v.tel,ts:v.ts}:null;
+  if(current==='profil')liveRefresh();
+}
+async function telSpara(){
+  if(telForm.sparar)return;
+  const tel=String(telForm.tel||'').trim();
+  const sag=(t,err)=>{telForm.msg=t;telForm.err=!!err;telForm.sparar=false;if(current==='profil')render();};
+  if(!TEL_OK.test(tel))return sag('Skriv numret med siffror, till exempel 070-174 06 05 eller +46 70 174 06 05.',true);
+  if(!real){kontaktMin={tel,ts:Date.now()};telForm=telTom();return sag('Sparat i exemplet. Ingenting skickas i ?demo.');}
+  if(!window.kontaktWrite)return sag('Inte inloggad.',true);
+  telForm.sparar=true;render();
+  try{await window.kontaktWrite({tel,ts:SERVERTID});kontaktMin={tel,ts:Date.now()};telForm=telTom();sag('Numret är sparat.');}
+  catch(e){sag('Numret gick inte att spara. ('+(e&&e.code||e&&e.message||e)+')',true);}
+}
+async function telBort(){
+  const sag=(t,err)=>{telForm.msg=t;telForm.err=!!err;telForm.sparar=false;if(current==='profil')render();};
+  if(!real){kontaktMin=null;telForm=telTom();return sag('Borttaget i exemplet.');}
+  if(!window.kontaktWrite)return sag('Inte inloggad.',true);
+  try{await window.kontaktWrite(null);kontaktMin=null;telForm=telTom();sag('Numret är borttaget.');}
+  catch(e){sag('Numret gick inte att ta bort. ('+(e&&e.code||e&&e.message||e)+')',true);}
+}
+function telAndra(){telForm=Object.assign(telTom(),{andra:true,tel:kontaktMin?kontaktMin.tel:''});render();}
+function profilTelHTML(){
+  const k=kontaktMin, f=telForm;
+  return `<h3>${icon('user','#7dd3fc',15)} Mobilnummer ${hjalpKnapp('mobil')}</h3>`+
+    (k&&!f.andra?`<div class="pf-rad"><span>Ditt nummer</span><b>${esc(k.tel)}</b></div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="linkbtn" style="flex:0 0 auto" onclick="telAndra()">Ändra</button><button class="linkbtn" style="flex:0 0 auto" onclick="telBort()">Ta bort mitt nummer</button></div>`
+    :`<label for="pf_tel">Frivilligt. Bara du och administratörerna ser det.</label>
+      <input id="pf_tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(f.tel)}" placeholder="070-174 06 05" oninput="telForm.tel=this.value">
+      <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="linkbtn fram" style="flex:0 0 auto" onclick="telSpara()"${f.sparar?' disabled':''}>${f.sparar?'Sparar …':'Spara numret'}</button>${f.andra?'<button class="linkbtn" style="flex:0 0 auto" onclick="telForm=telTom();render()">Avbryt</button>':''}</div>`)+
+    (f.msg?`<p class="mt-msg ${f.err?'fel':''}">${esc(f.msg)}</p>`:'');
+}
+/* Notiserna är ett val per telefon. Reglaget överst sparar eller tar bort
+   telefonens notisadress. Under det väljs vad som ska komma: systemlarm
+   (larm) och bemanning (bem, sparas men används inte än).
+   FÖRVALET AVGÖRS AV MOLNFUNKTIONEN, inte här: saknas valet "larm" får
+   medlemmar och administratörer larmen och volontärer inte. Reglaget visar
+   därför det (larmVal), och appen skriver valet först när någon själv
+   trycker. Skrev appen ett nej som förval skulle medlemmarna tappa larmen. */
+const larmVal=()=>typeof notisSt.larm==='boolean'?notisSt.larm:roll!=='volontar';
+const larmPa=()=>notisSt.pa&&larmVal();
+function notisVal(falt,varde){
+  if(falt!=='larm'&&falt!=='bem')return;
+  return notisKlick('val',{[falt]:!!varde});
+}
+const vaxel=(txt,pa,kod,av)=>`<div class="vx${av?' av':''}"><span>${txt}</span><button class="vx-k${pa?' pa':''}" role="switch" aria-checked="${pa?'true':'false'}" aria-label="${txt}" onclick="${kod}"${av?' disabled':''}><i></i></button></div>`;
+function profilNotisHTML(){
+  const hinder=real?notisHinder():'', pa=notisSt.pa&&!hinder, las=notisSt.arbetar||!!hinder||(real&&!notisSt.laddad);
+  return `<h3>${icon('bell','#7dd3fc',15)} Notiser ${hjalpKnapp('notisval')}</h3>
+    ${vaxel('Notiser på den här telefonen',pa,`notisKlick('${pa?'av':'pa'}')`,las)}
+    ${vaxel('Systemlarm',pa&&larmVal(),`notisVal('larm',${!larmVal()})`,las||!pa)}
+    ${vaxel('Bemanning',pa&&notisSt.bem===true,`notisVal('bem',${notisSt.bem!==true})`,las||!pa)}
+    ${hinder?`<p class="muted small" style="margin:10px 0 0;line-height:1.55">${esc(hinder)}</p>`:''}
+    ${notisSt.msg?`<p class="mt-msg ${notisSt.err?'fel':''}">${esc(notisSt.msg)}</p>`:''}
+    ${pa&&real?`<div class="row" style="margin-top:12px"><button class="linkbtn" style="flex:0 0 auto" onclick="notisKlick('prov')"${notisSt.arbetar?' disabled':''}>Skicka en provnotis</button></div>`:''}`;
+}
+function profilUppgHTML(){
+  const arm=atk.arm==='konto';
+  return `<h3>${icon('user','#7dd3fc',15)} Dina uppgifter</h3>
+    <div class="pf-kn">
+      <a class="linkbtn" href="integritet.html" target="_blank" rel="noopener">Om dina uppgifter</a>
+      <button class="linkbtn"${arm?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="kontoBort()"${bortSt.arbetar?' disabled':''}>${arm?'Tryck igen: allt tas bort och går inte att ångra':'Ta bort mina uppgifter och mitt konto'}</button>
+    </div>
+    ${arm&&atk.mem?'<p class="muted small" style="margin:10px 0 0;line-height:1.55">Du står på snögruppens medlemslista. Raden där tar en administratör bort: skriv till info@pettersson.app.</p>':''}
+    ${bortSt.msg?`<p class="mt-msg ${bortSt.err?'fel':''}">${esc(bortSt.msg)}</p>`:''}`;
+}
+/* ?demo: se exemplet som en annan roll, utan att något riktigt rörs. Rollen
+   från den riktiga inloggningen används aldrig i ?demo (setRoll gör inget där). */
+let demoSokVisad=false;
+function demoKortHTML(){
+  return `<div class="card" id="demosom" style="margin-bottom:14px"><h3>${icon('users','#fbbf24',15)} Exemplet visas som</h3>
+    <div class="seg" style="margin-top:12px;flex-wrap:wrap">${[['medlem','Medlem'],['volontar','Volontär'],['admin','Administratör']].map(([k,t])=>`<button class="${roll===k?'on':''}" onclick="demoSom('${k}')">${t}</button>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="linkbtn" style="flex:0 0 auto" onclick="demoSom('sok')">Visa sidan Sök behörighet</button></div></div>`;
+}
+function demoSom(vem){
+  if(real)return;
+  if(vem==='sok'){
+    demoSokVisad=true;
+    atk=atkTom(); atk.demo=true; atk.namn='Exempel Sökande'; atk.via='google.com'; atk.form.namn=atk.namn;
+    document.getElementById('app').classList.add('hidden'); document.getElementById('login').classList.remove('hidden');
+    return grindSatt('sok','');
+  }
+  if(!Object.hasOwn(ROLL_NAMN,vem))return;
+  atk=atkTom();
+  rollSatt(vem,'');
+  if(isAdmin)demoAdmFyll();
+  showApp();
+}
+
 /* ---------- login ---------- */
 // showApp och clearApp anropas bara av inloggningskoden längst ner, när
 // databasen har bekräftat att kontot står i medlemslistan.
-function showApp(){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');safeRender()}
+function showApp(){
+  // ?demo=sok öppnar exemplet på sidan Sök behörighet, en gång.
+  if(DEMO_SOM==='sok'&&!demoSokVisad)return demoSom('sok');
+  document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');safeRender()}
 // Vid utloggning töms vyn — annars ligger siffrorna kvar i sidan bakom
 // inloggningsrutan.
 function clearApp(){
@@ -7192,12 +7715,13 @@ function clearApp(){
     histLive={};histOld={};histOldRange=null;histOldAt=0;histFyllT=0;histRange=24;histTok++;histLoading=false;histErr='';histInfo='';closeHist();
     dammData={avlas:{},kalib:{}};dammErr='';damSync();
     calForm={cm:'',ts:'',edit:null,msg:'',err:false};mtForm={m3:'',ts:'',typ:'avl',edit:null,msg:'',err:false,sparar:false};loggAlla=false;
-    larmlage={};notisSt={pa:false,laddad:false,arbetar:false,msg:'',err:false};}
+    larmlage={};notisSt={pa:false,laddad:false,arbetar:false,msg:'',err:false};bortSt={msg:'',err:false,arbetar:false};}
   rtkRensa(); pistRensa();
   sno3dStang(); sno3d=Object.assign(sno3d,{yta:null,minne:null,hamtad:0,fel:'',msg:'',kamera:null});
   fpStang(); fp=fpTom();
-  isAdmin=false;myKey='';members=null;memMsg='';memForm={email:'',name:'',role:'viewer'};
-  if(avdAv(current)==='admin')current='start';
+  if(real){roll=null;isAdmin=false;myKey='';members=null;adm=admTom();kontaktMin=undefined;telForm=telTom();}
+  memMsg='';memForm={email:'',name:'',role:'viewer'};
+  if(!farSe(current))current='start';
 }
 
 /* ---------- installerad app ---------- */
@@ -7211,7 +7735,9 @@ function clearApp(){
   if(!('serviceWorker' in navigator)||!secure)return;
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
   // Ett tryck på en larmnotis när appen redan är öppen (sw.js).
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.vy==='alarms')go('alarms');});
+  // Ett tryck på en notis när appen redan är öppen (sw.js): larmen, eller
+  // ansökningarna för en administratör (go gör om den till startmenyn för andra).
+  navigator.serviceWorker.addEventListener('message',e=>{const vy=e.data&&e.data.vy; if(vy==='alarms')go('alarms'); else if(vy==='admin')go('ansok');});
   let etag=null, last=0;
   async function check(){
     if(document.hidden||Date.now()-last<10*60000)return;
@@ -7239,21 +7765,24 @@ function clearApp(){
 <script type="module">
 /* ============================================================
    INLOGGNING
-   Att logga in är inte att få åtkomst: vem som helst med ett Google-konto kan
-   logga in i projektet. Det som släpper in är att adressen står under
-   /members i databasen, och den kontrollen gör databasens regler - koden här
-   visar bara rätt sida. Se docs/anvandarhantering.md.
+   Att logga in är inte att få åtkomst: vem som helst med ett konto hos
+   Google (eller Facebook) kan logga in i projektet. Det som släpper in är
+   att adressen står under /members i databasen, eller att kontot har en rad
+   under /atkomst, och den kontrollen gör databasens regler - koden här
+   visar bara rätt sida. Vem som ser vad avgörs i det vanliga skriptet
+   ("ÅTKOMSTEN"); här finns bara kopplingen till Firebase.
+   Se docs/anvandarhantering.md.
    ============================================================ */
 const $ = id => document.getElementById(id);
-const msg = (html, err) => { const m = $('loginMsg'); m.innerHTML = html; m.classList.toggle('err', !!err); };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// Sidans tre lägen utan app: väntar, utloggad, inloggad utan åtkomst.
+// Sidan före appen ritas av det vanliga skriptet (grindHTML). Här: 'vanta' eller 'ut'.
+let lage = 'vanta';
+const msg = (html, err) => window.grindSatt(lage, html, err);
 function gate(state, html, err) {
   if (window.clearApp) window.clearApp();
-  $('btnLogin').classList.toggle('hidden', state !== 'out');
-  $('btnSwitch').classList.toggle('hidden', state !== 'noaccess');
-  msg(html || '', err);
+  lage = state;
+  window.grindSatt(state, html || '', err);
 }
 
 // Inloggningens adress ska vara samma som appens egen, annars går det inte
@@ -7287,7 +7816,12 @@ const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const INAPP = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|; wv\)/i.test(navigator.userAgent);
 let stopMember = null, stopMeta = null, stopHist = null, stopMembers = null, stopDamm = null, stopVatten = null, curRoll = 'Snögruppen';
 let stopLarm = null, stopNotis = null, stopKontroll = null, stopPist = [], stopPistKonton = null;
+// Åtkomsten (det egna kontots rad och ansökan), det egna numret, och administratörens listor.
+let stopAtk = [], stopKontakt = null, stopAdm = [], dataIgang = false, viaNu = '';
 function stopData() {
+  dataIgang = false;
+  if (stopKontakt) { stopKontakt(); stopKontakt = null; }
+  stopAdm.forEach(f => f()); stopAdm = [];
   if (stopKontroll) { stopKontroll(); stopKontroll = null; }
   stopPist.forEach(f => f()); stopPist = [];
   if (stopPistKonton) { stopPistKonton(); stopPistKonton = null; }
@@ -7298,7 +7832,6 @@ function stopData() {
   if (stopHist) { stopHist(); stopHist = null; }
   if (stopDamm) { stopDamm(); stopDamm = null; }
   if (stopMembers) { stopMembers(); stopMembers = null; }
-  if (window.setAdmin) window.setAdmin(false, '');
 }
 // Längre historik hämtas en gång, inte med en lyssnare: den ändras bara i
 // änden, och änden täcks redan av dygnslyssnaren. Nycklarna är UTC
@@ -7376,7 +7909,8 @@ window.dammMe = () => {
 window.profilJag = () => {
   const u = fb && fb.auth.currentUser;
   if (!u) return null;
-  const p = (u.providerData && u.providerData[0] || {}).providerId || '';
+  // Vägen kontot faktiskt loggat in med (ur inloggningens intyg), annars kontots första.
+  const p = viaNu || (u.providerData && u.providerData[0] || {}).providerId || '';
   return { namn: String(u.displayName || '').slice(0, 80), epost: String(u.email || '').slice(0, 120),
     via: p === 'google.com' ? 'Google' : p === 'facebook.com' ? 'Facebook' : p === 'password' ? 'E-post och lösenord' : 'Okänt' };
 };
@@ -7414,18 +7948,32 @@ async function notisAdress() {
   const reg = await navigator.serviceWorker.ready;
   return msgMod.getToken(m, { vapidKey: window.notisNyckel, serviceWorkerRegistration: reg });
 }
-async function notisSpara() {
+// Valen per telefon: bara de två som finns, och bara ja eller nej.
+const notisValAv = v => {
+  const ut = {};
+  for (const k of ['larm', 'bem']) if (v && typeof v[k] === 'boolean') ut[k] = v[k];
+  return ut;
+};
+/* update, inte set: telefonens val (larm, bem) ska stå kvar när adressen
+   förnyas. Valen skrivs bara när någon själv har gjort dem (val). Saknas
+   "larm" avgör molnfunktionen efter rollen, och ett förval härifrån skulle
+   ta larmen från medlemmarna. */
+async function notisSpara(val) {
   const token = await notisAdress();
   const u = fb.auth.currentUser;
-  await fb.dbm.set(notisRef(), { token, ts: Date.now(), namn: String(u.displayName || u.email || '').slice(0, 80), ua: navigator.userAgent.slice(0, 200) });
+  await fb.dbm.update(notisRef(), Object.assign({ token, ts: Date.now(), namn: String(u.displayName || u.email || '').slice(0, 80), ua: navigator.userAgent.slice(0, 200) }, notisValAv(val)));
 }
-window.notisGor = async vad => {
+window.notisGor = async (vad, val) => {
   if (!fb || !fb.auth.currentUser) throw new Error('Inte inloggad');
   if (vad === 'pa') {
     // Frågan om lov måste komma direkt på trycket, annars visar iPhone den inte.
     const svar = await Notification.requestPermission();
     if (svar !== 'granted') throw new Error('nekad');
-    await notisSpara();
+    await notisSpara(val);
+  } else if (vad === 'val') {
+    const v = notisValAv(val);
+    if (!Object.keys(v).length) throw new Error('Inget val');
+    await fb.dbm.update(notisRef(), v);
   } else if (vad === 'av') {
     await fb.dbm.remove(notisRef());
     try { const m = await messaging(); if (m) await msgMod.deleteToken(m); } catch (e) { }
@@ -7458,10 +8006,94 @@ window.memberWrite = (key, data) => {
   const r = fb.dbm.ref(fb.db, 'members/' + key);
   return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
 };
+/* Åtkomsten: ansökan, raderna i /atkomst och det egna numret. Reglerna
+   avgör vem som kommer igenom; adresserna kontrolleras också här, så att
+   inget annat kan skrivas den här vägen. */
+const UID_RE = '[A-Za-z0-9_-]{1,128}';
+const egen = gren => fb.dbm.ref(fb.db, gren + '/' + fb.auth.currentUser.uid);
+const egenSkriv = gren => data => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  return data === null ? fb.dbm.remove(egen(gren)) : fb.dbm.set(egen(gren), data);
+};
+window.ansokanWrite = egenSkriv('ansokan');   // den egna ansökan: skicka eller ta tillbaka
+window.kontaktWrite = egenSkriv('kontakt');   // det egna mobilnumret: spara eller ta bort
+// Administratören: godkänn (raden och ansökan i en skrivning), avslå, byt roll, ta bort.
+window.atkomstWrite = paths => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  const ok = new RegExp('^(atkomst/' + UID_RE + '(/roll)?|ansokan/' + UID_RE + '|kontakt/' + UID_RE + ')$');
+  const k = Object.keys(paths || {});
+  if (!k.length || !k.every(p => ok.test(p))) return Promise.reject(new Error('Ogiltig adress'));
+  return fb.dbm.update(fb.dbm.ref(fb.db), paths);
+};
+/* "Ta bort mina uppgifter och mitt konto". Numret, behörigheten, ansökan
+   och notisadresserna i en skrivning, och sedan inloggningskontot. Firebase
+   tar bara bort ett konto som loggat in de senaste minuterna, så det
+   kontrolleras FÖRST: annars vore uppgifterna borta och kontot kvar.
+   Raden i /members kan bara en administratör ta bort. */
+const NYSS_MS = 4 * 60e3;
+let bortKlart = false;
+window.kontoTaBort = async () => {
+  const u = fb && fb.auth.currentUser;
+  if (!u) throw new Error('Inte inloggad');
+  const intyg = await u.getIdTokenResult();
+  if (!(Date.now() - Date.parse(intyg.authTime) < NYSS_MS)) return 'gammal';
+  // Lyssnarna stängs först, så att sidan inte byter medan det tas bort.
+  stopListening();
+  try {
+    try { const m = await messaging(); if (m && notisPa) await msgMod.deleteToken(m); } catch (e) { }
+    const bort = {};
+    for (const gren of ['notis', 'kontakt', 'ansokan', 'atkomst']) bort[gren + '/' + u.uid] = null;
+    await fb.dbm.update(fb.dbm.ref(fb.db), bort);
+    notisPa = false;
+    bortKlart = true;
+    await u.delete();          // inloggningen märker det och visar inloggningssidan
+    return 'klart';
+  } catch (e) {
+    bortKlart = false;
+    if (fb.auth.currentUser) borja(fb.auth.currentUser);   // kontot finns kvar: visa läget som det är
+    throw e;
+  }
+};
 function stopListening() {
   if (stopMember) { stopMember(); stopMember = null; }
+  stopAtk.forEach(f => f()); stopAtk = [];
   stopData();
 }
+
+// Felen från inloggningen, lika för Google och Facebook.
+function loginFel(e) {
+  const c = e && e.code || '';
+  if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return '';
+  if (c === 'auth/popup-blocked') return 'Webbläsaren stoppade inloggningsfönstret. Tillåt popup-fönster för sidan och försök igen.';
+  if (c === 'auth/unauthorized-domain') return 'Den här adressen är inte godkänd för inloggning. Använd snow.pettersson.app, eller säg till en administratör.';
+  // Kommer när "Enable create (sign-up)" är avstängt i Firebase: då får inget
+  // nytt konto skapas, och första inloggningen ÄR att skapa ett.
+  if (c === 'auth/admin-restricted-operation') return 'Det här kontot har aldrig loggat in förut, och projektet tillåter just nu inga nya konton. Säg till en administratör.';
+  // Samma adress finns redan hos den andra inloggningen. Kontona slås aldrig ihop här.
+  if (c === 'auth/account-exists-with-different-credential') return 'Du har redan loggat in med Google med den adressen. Logga in med Google.';
+  if (c === 'auth/operation-not-allowed') return 'Den inloggningen är inte påslagen. Logga in med Google.';
+  if (c === 'auth/network-request-failed') return 'Inget nät. Försök igen.';
+  return 'Inloggningen gick inte: ' + esc(c || e && e.message || e);
+}
+async function loggaIn(prov) {
+  try {
+    // På telefon går inloggningen i samma flik i stället för i ett eget
+    // fönster (se fbLogin). Samma flik fungerar bara där appen ligger på
+    // inloggningens egen adress, därför inte på localhost.
+    if (MOBILE && location.hostname === AUTH_HOST) { await fb.authm.signInWithRedirect(fb.auth, prov); return; }
+    await fb.authm.signInWithPopup(fb.auth, prov);
+  } catch (e) { const t = loginFel(e); msg(t, !!t); }
+}
+/* Facebook, bara namnet och adressen (public_profile, email). Knappen visas
+   först när FACEBOOK_PA är sann (docs/meta-app-facebook.md), och utan den
+   gör funktionen ingenting. */
+window.fbLoginFacebook = async function () {
+  if (!fb || !window.facebookPa || !window.facebookPa()) return;
+  msg('Öppnar Facebooks inloggning …');
+  const prov = new fb.authm.FacebookAuthProvider();
+  prov.addScope('public_profile'); prov.addScope('email');
+  await loggaIn(prov);
+};
 
 window.fbLogin = async function () {
   if (!fb) return;
@@ -7479,17 +8111,7 @@ window.fbLogin = async function () {
     // på inloggningens egen adress, därför inte på localhost.
     if (MOBILE && location.hostname === AUTH_HOST) { await fb.authm.signInWithRedirect(fb.auth, prov); return; }
     await fb.authm.signInWithPopup(fb.auth, prov);
-  } catch (e) {
-    const c = e && e.code || '';
-    if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') msg('');
-    else if (c === 'auth/popup-blocked') msg('Webbläsaren stoppade inloggningsfönstret. Tillåt popup-fönster för sidan och försök igen.', true);
-    else if (c === 'auth/unauthorized-domain') msg('Den här adressen är inte godkänd för inloggning. Använd snow.pettersson.app, eller säg till en administratör.', true);
-    // Kommer när "Enable create (sign-up)" är avstängt i Firebase: då får inget
-    // nytt konto skapas, och första inloggningen med Google ÄR att skapa ett.
-    else if (c === 'auth/admin-restricted-operation') msg('Det här kontot har aldrig loggat in förut, och projektet tillåter just nu inga nya konton. Säg till en administratör.', true);
-    else if (c === 'auth/network-request-failed') msg('Inget nät. Försök igen.', true);
-    else msg('Inloggningen gick inte: ' + esc(c || e.message || e), true);
-  }
+  } catch (e) { const t = loginFel(e); msg(t, !!t); }
 };
 
 window.logout = async function () {
@@ -7521,37 +8143,65 @@ if (fb) fb.authm.getRedirectResult(fb.auth).catch(e => {
   const c = e && e.code || '';
   redirectErr = c === 'auth/admin-restricted-operation'
     ? 'Det här kontot har aldrig loggat in förut, och projektet tillåter just nu inga nya konton.'
-    : 'Inloggningen gick inte: ' + esc(c || e.message || e);
+    : loginFel(e);
   if (!fb.auth.currentUser) msg(redirectErr, true);
 });
-const outHint = () => redirectErr || (INAPP
+const outHint = () => bortKlart ? 'Dina uppgifter och ditt konto är borttagna.' : redirectErr || (INAPP
   ? 'Du har öppnat sidan inifrån en annan app. Google loggar inte in där — öppna <b>snow.pettersson.app</b> i Safari eller Chrome i stället.'
   : '');
 
-if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
+/* Någon är inloggad: fråga de tre ställena som avgör åtkomsten, och mata in
+   svaren i det vanliga skriptet (atkomstIn). Ordningen där är /members
+   (bara Google) → /atkomst/{uid} → /ansokan/{uid}. Lyssnar i stället för att
+   läsa en gång: tas en rad bort medan appen är öppen ska den stängas
+   direkt, och godkänns en ansökan ska appen öppnas av sig själv. */
+function borja(user) {
   stopListening();
-  if (!user) { gate('out', outHint(), !!(redirectErr || INAPP)); return; }
-  gate('wait', 'Kontrollerar åtkomst …');
+  if (window.clearApp) window.clearApp();
+  lage = 'vanta';
   const email = user.email || '';
-  const noAccess = () => gate('noaccess',
-    'Du är inloggad som <b>' + esc(email) + '</b> men har inte åtkomst.<br>Be en administratör i snögruppen lägga till dig.');
+  const forsta = (user.providerData && user.providerData[0] || {}).providerId || '';
+  viaNu = '';
+  window.atkomstBorja({ uid: user.uid, namn: user.displayName || '', epost: email, via: user.providerData.length === 1 ? forsta : '' });
+  // Vägen som reglerna ser den: den som kontot loggade in med den här gången.
+  user.getIdTokenResult().then(t => {
+    if (fb.auth.currentUser !== user) return;
+    viaNu = t.signInProvider || '';
+    window.atkomstVia(viaNu);
+  }).catch(() => { });
+  const aktuell = () => fb.auth.currentUser === user;
+  const in_ = (kalla, v, key) => { if (aktuell()) window.atkomstIn(kalla, v, key); };
   // Samma omskrivning som i reglerna: gemener, och alla punkter till komma
   // (databasnycklar får inte innehålla punkt).
   const key = email.toLowerCase().split('.').join(',');
-  let inne = false;
-  // Lyssnar i stället för att läsa en gång: tas raden bort medan appen är
-  // öppen ska den stängas direkt, inte vid nästa omladdning.
-  stopMember = fb.dbm.onValue(fb.dbm.ref(fb.db, 'members/' + key), snap => {
-    const m = snap.val();
-    if (!m) { inne = false; stopData(); noAccess(); return; }
-    const name = user.displayName || m.name || email;
+  // Nekad läsning = inte medlem (annan inloggning än Google, eller obekräftad adress).
+  if (email) stopMember = fb.dbm.onValue(fb.dbm.ref(fb.db, 'members/' + key), s => in_('mem', s.val(), key), () => in_('mem', null, key));
+  else in_('mem', null, '');
+  stopAtk = [
+    fb.dbm.onValue(fb.dbm.ref(fb.db, 'atkomst/' + user.uid), s => in_('rad', s.val()), () => in_('rad', null)),
+    fb.dbm.onValue(fb.dbm.ref(fb.db, 'ansokan/' + user.uid), s => in_('ans', s.val()), () => in_('ans', null))
+  ];
+}
+if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
+  stopListening();
+  if (window.atkomstSlut) window.atkomstSlut();
+  if (!user) { gate('ut', outHint(), !bortKlart && !!(redirectErr || INAPP)); bortKlart = false; return; }
+  borja(user);
+});
+
+/* Det vanliga skriptet säger till när kontot är inne (och med vilken roll),
+   och när det inte längre är det. Rollen kan ändras medan appen är öppen. */
+window.atkomstInne = (inne, vem) => {
+  const user = fb && fb.auth.currentUser;
+  if (!inne || !user || !vem) { stopData(); return; }
+  {
+    const name = vem.namn || user.email || '';
     $('userName').textContent = name;
     $('userInit').textContent = initials(name);
-    // Rollen kan ändras medan appen är öppen (någon gör en till administratör).
-    const adm = m.role === 'admin';
-    curRoll = adm ? 'Administratör' : 'Snögruppen';
-    $('userSub').textContent = curRoll;
-    window.setAdmin(adm, key);
+    const adm = vem.roll === 'admin';
+    curRoll = vem.rollNamn || 'Snögruppen';
+    // Medan datan går skriver lyssnaren på /live raden, med rollen först.
+    if (!dataIgang) $('userSub').textContent = curRoll;
     if (adm && !stopMembers) stopMembers = fb.dbm.onValue(fb.dbm.ref(fb.db, 'members'),
       s4 => window.applyMembers(s4.val()), () => window.applyMembers(null));
     if (!adm && stopMembers) { stopMembers(); stopMembers = null; }
@@ -7559,9 +8209,14 @@ if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
     if (adm && !stopPistKonton) stopPistKonton = fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/konton'),
       s => window.applyPistKonton(s.val()), () => window.applyPistKonton(null));
     if (!adm && stopPistKonton) { stopPistKonton(); stopPistKonton = null; window.applyPistKonton(null); }
-    if (inne) return;
-    inne = true;
-    window.showApp();
+    // Ansökningarna, åtkomstlistan och numren: bara administratörer får läsa dem.
+    if (adm && !stopAdm.length) stopAdm = [['ansokan', 'ans'], ['atkomst', 'atk'], ['kontakt', 'kon']].map(([gren, vad]) =>
+      fb.dbm.onValue(fb.dbm.ref(fb.db, gren), s => window.applyAdm(vad, s.val()), () => window.applyAdm(vad, null, true)));
+    if (!adm && stopAdm.length) { stopAdm.forEach(f => f()); stopAdm = []; }
+    if (dataIgang) return;
+    dataIgang = true;
+    // Det egna mobilnumret (Min profil).
+    stopKontakt = fb.dbm.onValue(fb.dbm.ref(fb.db, 'kontakt/' + user.uid), s => window.applyKontakt(s.val()), () => window.applyKontakt(null));
     // Hela nuläget. Efter första hämtningen skickar databasen bara det som
     // ändrats, så det kostar lite att lyssna.
     stopMeta = fb.dbm.onValue(fb.dbm.ref(fb.db, 'live'), s2 => {
@@ -7603,9 +8258,11 @@ if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
       s7 => window.applyLarmlage(s7.val()), () => window.applyLarmlage(null));
     notisKollad = false;
     stopNotis = fb.dbm.onValue(notisRef(),
-      s8 => { notisPa = s8.exists(); window.applyNotis(notisPa); notisFornya(s8.val()); }, () => { notisPa = false; window.applyNotis(false); });
-  }, () => noAccess());   // nekad läsning = inte medlem (eller obekräftad adress)
-});
+      s8 => { notisPa = s8.exists(); window.applyNotis(notisPa, s8.val()); notisFornya(s8.val()); },
+      // notisPa står kvar: den som tappat åtkomsten ska ändå få adressen borttagen när hen loggar ut.
+      () => { window.applyNotis(false); });
+  }
+};
 </script>
 </body>
 </html>

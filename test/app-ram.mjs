@@ -32,8 +32,17 @@ function element() {
    lagrat: det som ligger i telefonens localStorage när appen startar.
    nu:     en funktion som ger klockan (ms). Utan den går den riktiga.
    hash:   adressens ankare, till exempel '#larm' som en larmnotis öppnar. */
-export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '' } = {}) {
-  const els = { app: element(), login: element(), main: element(), nav: element(), botnav: element(), flakes: element() };
+/* byt = [[från, till], …]: byten i skriptets text innan det laddas, för de
+   fasta val som står som konstanter (FACEBOOK_PA). Varje "från" ska finnas
+   precis en gång, så att provet fälls om raden byter utseende. */
+export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '', byt = [] } = {}) {
+  // grind = sidan före appen (inloggning, Sök behörighet, väntesidan).
+  const els = { app: element(), login: element(), main: element(), nav: element(), botnav: element(), flakes: element(), grind: element() };
+  let kod = appKod;
+  for (const [fran, till] of byt) {
+    if (kod.split(fran).length !== 2) throw new Error('byt: finns inte precis en gång: ' + fran);
+    kod = kod.replace(fran, () => till);
+  }
   els.app.classList.add('hidden');
   const lager = new Map(Object.entries(lagrat));
   const fel = [], intervall = [];
@@ -68,7 +77,7 @@ export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '' } = {}
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(appKod, ctx, { filename: 'app/index.html (skriptet)' });
+  vm.runInContext(kod, ctx, { filename: 'app/index.html (skriptet)' });
   const kor = kod => vm.runInContext(kod, ctx);
   return {
     ctx, kor, fel, intervall, lager,
@@ -76,6 +85,9 @@ export function laddaApp({ search = '', lagrat = {}, nu = null, hash = '' } = {}
     varde: kod => JSON.parse(JSON.stringify(kor(kod))),
     // Vyn som den står i sidan just nu.
     main: () => els.main.innerHTML,
+    // Sidan före appen, och om appen syns.
+    grind: () => els.grind.innerHTML,
+    synlig: () => !els.app.classList.contains('hidden'),
     // Öppnar appen som inloggningen gör, och går till en vy.
     visa(vy) { kor('showApp()'); if (vy) kor(`go(${JSON.stringify(vy)})`); return els.main.innerHTML; },
     // Kör timrarna som appen satt upp med setInterval, som om tiden gått.
