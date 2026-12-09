@@ -363,6 +363,68 @@ kodgranskningen" nedan.
   05:37 (reglerna först), kontrollerat utifrån, och Kristian såg att
   inloggningen fungerar och att det står "Live"; ingen har läst in en fil
   inloggad än. Ordningen på maskinen står i `docs/rtk-livematning.md`.
+- **Utbyggnaden är byggd 8–9 december på grenen
+  `claude/utb-panel-b79141`, inte utlagd**: förarpanelen, startmenyn,
+  rollerna, mobilnumren och integritetssidan. Planen står i
+  `docs/plan-utbyggnad.md`, och ordningen för utläggningen (reglerna,
+  funktionerna, appen) i `docs/roller-och-atkomst.md`.
+- **Förarpanelen (prov)** är vyn `panel`, bredvid gamla Pist: förslag 6
+  ovanpå samma mätning (`pistStarta`, `pistStoppa`, kön och sändningarna
+  är desamma, och ett prov kräver att det som skickas är lika med Pists).
+  Den nås från rutan Pistmaskin. Uppdragsknapparna startar passet; stopp
+  och byte kräver två tryck inom tre sekunder, och ett byte ger ett nytt
+  pass med pucken kvar (`pistStoppa(true)`). Kartan hämtar `pist/yta` en
+  gång när vyn öppnas, aldrig med en lyssnare, och passets egna rutor
+  ligger ovanpå ur minnet (`fp.egna`, sparas och skickas aldrig). Mätaren
+  visar bara det pucken mäter med RTK-fix. **Telefonens GPS är reserv**
+  när pucken varit tyst i tio sekunder under ett pass: den ligger bara i
+  `fp.tel`, läses bara av `fpLage` och får aldrig skrivas till `puck.gga`
+  eller skickas. `puckTappad` letar vidare var 20:e sekund under ett pass
+  (också i gamla Pist). Markera finns inte i panelen. Uppspelning av .pos
+  i `?demo` är inte byggd. Provat med låtsaspuck och i telefonbredderna;
+  inte med riktig puck, RTK-fix eller i maskinen. Se
+  `docs/forslag-forarvy.md`, "Byggd som provvy i Snökoll".
+- **Startmenyn och avdelningarna.** I telefonen öppnas appen i
+  startmenyn (vyn `start`): kartan, raden "Läget nu", larmen, och rutorna
+  Snösystem, Pistmaskin, Snöplanering, Bemanning, Admin och Min profil.
+  Varje avdelning har sin rad längst ner, och Meny uppe till vänster
+  leder hem. På bred skärm finns ingen startmeny: sidomenyn har
+  avdelningarna som rubriker. Vyerna står i `VY` och avdelningarna i
+  `AVD`. **Vem som ser vad avgörs i `farSe()`, och vem som får skriva i
+  `farSkriva()`, och ingen annanstans** — lägg aldrig en rollfråga i
+  `buildNav`, `vStart` eller en vy. Vyn Pist är delad i Pist (mätningen),
+  Efter passet (`efter`) och Inställningar (`pistinst`); mätmotorn är
+  orörd och går vilken vy man än står i (ett prov jämför sändningarna).
+  Admin har Ansökningar (`ansok`), Åtkomst (`atkomst`), Medlemmar,
+  Anslagstavlan (`anslag`) och Pistmaskinen (`maskin`). Snöplanering har
+  Körfönster, Snödjup (`snodjup`) och 3D. Bemanning är en sida som säger
+  att funktionen kommer. Startvyn per telefon: Startmenyn (förval),
+  Kartan, Förarpanelen, Pist.
+- **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
+  `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
+  Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.
+  Volontärer och medlemmar loggar in med Google eller Facebook och står
+  under `/atkomst/{uid}`; **administratörer loggar bara in med Google och
+  står bara i `/members`**. Medlemslistan gäller först, och dess regler
+  är oförändrade. Den som saknar åtkomst får sidan Sök behörighet
+  (`/ansokan/{uid}`), och en administratör godkänner under Admin →
+  Ansökningar. Mobilnummer (frivilligt, bara det egna) ligger under
+  `/kontakt/{uid}`: numret läses bara av personen själv och
+  administratörerna och får aldrig stå under `/publikt`, i en notistext,
+  i en logg eller i `app/index.html`. Larmen är ett val per telefon
+  (`larm` under `/notis`): saknas valet får medlemmar larmen och
+  volontärer inte, så **appen får aldrig skriva `larm: false` som
+  förval**. Facebook-knappen ligger bakom `FACEBOOK_PA`, som är `false`
+  tills Meta-appen finns (`docs/meta-app-facebook.md`). Kontot går bara
+  att ta bort strax efter en inloggning; appen kontrollerar det innan
+  något tas bort. Funktionerna `ansokanvakt` (notis till
+  administratörerna, var femte minut) och `rensning` (den 1:a varje
+  månad, tolv månader utan användning) ligger bredvid `vakt` och
+  `gastvakt`. En notis med `vy: "admin"` öppnar `./#admin`
+  (`app/sw.js`, version 8). `?demo` visar exemplet som en vald roll
+  (Min profil, eller `?demo=volontar`, `?demo=admin`, `?demo=sok`).
+  Provat med prov, i emulatorn och i telefonbredderna; **ingen riktig
+  inloggning, ingen riktig skrivning och ingen telefon**.
 - **Den publika delen, `/publikt`, är utlagd sedan 1 december 17:40**
   (reglerna först, sedan appen), kontrollerat utifrån: utan inloggning går
   `/publikt` att läsa men inte skriva, allt annat ger 401, sidan är samma
@@ -496,6 +558,11 @@ I korthet:
    skriver och tar bort bara sin egen notisadress, hos en av fyra kända
    notistjänster. Ingen kan läsa adresserna utom molnfunktionen, och
    anonyma konton når inget annat än det öppna `/publikt`.
+   `/atkomst`, `/ansokan` och `/kontakt` (8 december): administratörer
+   skriver `/atkomst`; var och en skriver bara sin egen ansökan och sitt
+   eget nummer och kan ta bort sin egen rad. En volontär skriver ingenting
+   annat. `/publikt` är fortfarande det enda som går att läsa utan
+   inloggning, och ett prov går igenom regelfilen och kräver det.
    Inget i Firebase kan styra anläggningen.
 7. **Tidsstämpel på allt** — appen varnar för gammal data, visar aldrig stale
    som live.
@@ -536,6 +603,32 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   `innerWidth`; förhandsvisningens telefonläge gäller inte när rutan är
   gömd. Prova med långa texter och ord utan mellanslag. Kristian såg efter
   rättningen att Pist-vyn ser bra ut i mobilen igen.
+- **Förklaringar läggs bakom ett frågetecken**, inte som text i vyn
+  (Kristian, 8 december): texten i `HJALP`, knappen med
+  `hjalpKnapp('id')`, rutan öppnas av `hjalp(id)`.
+- **Ett nytt läsvillkor får aldrig byta ut det gamla.** Medlemsvillkoret
+  via `/members` står ordagrant i varje regel, med tillägget bredvid.
+- **Nya regler och prov provas baklänges**: försämra regeln eller koden
+  med flit och se att ett prov fälls.
+- **Det appen skriver provas mot de riktiga reglerna**: provet "det appen
+  själv skriver" i `test/regler.test.mjs` tar appens egna skrivningar för
+  rollerna. Ändras ett fält i appen eller i reglerna ska det gå igenom.
+- **Rutnät i telefonbredd ska ha `minmax(0,1fr)`, inte `1fr`.** En
+  `1fr`-kolumn växer efter sitt bredaste innehåll: Översikt blev 330
+  punkter i 320 (9 december). Och en telefonregel som står före
+  grundregeln i stilbladet gäller aldrig; skriv den med `#main` framför.
+- **En vy som täcker hela skärmen har egna stilnamn** (`.fp-…`), och
+  kartbibliotekets klass `.maplibregl-map` sätter `position:relative`:
+  en kartruta som ska fylla sin förälder behöver två klasser i sin regel
+  (`.fp .fp-karta`), annars blir kartan noll hög.
+- **I förhandsvisningen** når man appen i `?demo` med `showApp()` i
+  konsolen. Appens variabler (`pist`, `fp`, `puck`, `roll`) är `let` och
+  syns inte som `window.pist` i en iframe: använd `eval` där. Stäng av
+  övergångarna när höjder mäts.
+- **En knapp med två tryck får inte vara laddad utan namn**: `admKnapp`
+  med tom tagg ritades som "tryck igen" för alla rader (9 december).
+- `npm test` i `functions/` kör sju filer, också `index.test.js`, som
+  provar kopplingen med en låtsas-Firebase.
 - **Prov före varje incheckning**, från repots rot:
 
       node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs test/notis.test.mjs
@@ -651,6 +744,18 @@ de gamla exempelsiffrorna.
 - `app/index.html` — appen, en fil, ingen bygg. Skriv aldrig över den i sin
   helhet när en riktad ändring räcker. Riktiga mätvärden får aldrig stå i
   filen: den går att läsa utan inloggning.
+  En ny vy behöver en rad i `VY`, en plats i `AVD` och en gren i
+  `render()`. Stilar för annat än förarpanelen och hjälprutan läggs före
+  `.hj-knapp`.
+- `app/integritet.html` — Snökolls text om personuppgifter, öppen och
+  utan skript. Adresserna `https://snow.pettersson.app/integritet.html`
+  och `…/integritet.html#radera` står hos Meta (Facebook-inloggningen):
+  byter filen namn eller ankaret id måste det ändras hos Meta samma dag.
+  **Texten får bara säga det som faktiskt görs:** ändras vad som sparas
+  om en person, vilka som ser det eller hur länge (reglerna, rensningen i
+  `functions/`, Min profil), ändras texten och datumet i samma utgåva.
+  Inga namn på personer i filen. `sw.js` sparar den under sitt eget namn,
+  aldrig som appens startsida (prov i `test/sw.test.mjs`).
 - `app/sw.js`, `app/manifest.json`, `app/kanon-*.png` — det som gör appen
   installerbar. `sw.js` sparar aldrig mätvärden och rör inte sidorna under
   `/__/` (Firebases inloggning).
@@ -670,7 +775,9 @@ de gamla exempelsiffrorna.
   snow.pettersson.app** (Kristian, 28 november): bara på förhandslänken, med
   `firebase hosting:channel:deploy forslag --expires 30d --config
   firebase.forslag.json` (`docs/forslag-forarvy.md`). Skriver inget till
-  Firebase. Nya förslag läggs här, aldrig i `app/`.
+  Firebase. Nya förslag läggs här, aldrig i `app/`. Förslag 6 är byggt
+  som vyn `panel` (9 december, inte utlagt); prototypen ligger kvar som
+  förlaga.
 - `publik/` — den publika sidan för gästerna (`index.html`, `rakna.js`,
   `sida.js`, `robots.txt`, och `manifest.json` med ikonerna `skidakare-*.png` som gör
   att den går att lägga på hemskärmen). `notis.js` och `sw.js` är
@@ -692,16 +799,28 @@ de gamla exempelsiffrorna.
   eller citattecken — Windows PowerShell 5.1 läser annars filen fel och
   skriptet går inte att köra. Kontrollera efter varje ändring.
 - `docs/` — granskningen, arkitekturen, planen, användarhanteringen, idéerna.
+- `docs/plan-utbyggnad.md` — planen för utbyggnaden och kontraktet mellan
+  regler, funktioner och app. `docs/roller-och-atkomst.md` — rollerna,
+  ansökan, borttagning, numren, rensningen, skärmarna i appen och
+  ordningen för utläggningen. `docs/meta-app-facebook.md` — hur
+  Meta-appen skapas och sköts; namnen på dem som administrerar den står
+  bara där.
 - `test/` — prov av appen (`app.test.mjs`, `app-ram.mjs`), service workern
   och inställningarna (`sw.test.mjs`) och reglerna mot emulatorn
   (`regler.test.mjs`). `sparkarta-data.mjs` räknar den publika sidans
   höjdprofil ur barmarken (in i `publik/rakna.js`), och
   `sparkarta.test.mjs` provar sidans räkning och fälls om sidan och barmarken går
   isär. `delningsbild.mjs` och `ikoner.mjs` ritar den publika sidans
-  länkbild och ikoner. Ligger utanför `app/` och läggs aldrig ut.
+  länkbild och ikoner. `app-ram.mjs` tar `hash` (adressens ankare) och
+  `byt` (byt en rad i appens kod före laddningen, för att prova en
+  konstant som `FACEBOOK_PA`). Ligger utanför `app/` och läggs aldrig ut.
 - `functions/vakt.js` — vaktens ordning (läs, bedöm, spara, skicka) utan
   Firebase; `functions/index.js` är bara kopplingen till Firebase.
   `functions/gast.js` är samma sak för gästernas notiser (`gastvakt`).
+- `functions/atkomst.js` — roller och vilka telefoner som får larmen;
+  `functions/ansokan.js` — notisen om en ansökan;
+  `functions/rensning.js` — rensningen. Utan Firebase, med prov, som
+  `vakt.js` och `gast.js`.
 
 ## Relation till forecast-repot
 
