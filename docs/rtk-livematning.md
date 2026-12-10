@@ -539,6 +539,25 @@ på 1–3 m håll, 16–35 cm); vid brunn 6 ligger närmaste ruta från passet
 4,9 m bort (36 cm), så de 46 cm kan vara borrade där maskinen inte gick.
 Kristian 7 december: borrhålen stämmer tillräckligt bra.
 
+**Kvällspasset 9 december** (efterberäknat 10 december mot LIDK dygn 343,
+i Snöprognos `matdata/ppk-2026-12-09-spar/pass.pos`): schaktning,
+pistning och spårning enligt Kristian. Maskinen stod i garaget till
+22:24 svensk tid. GLONASS R24 är utesluten, eftersom puckens bana för den
+var trasig efter cirka 23:30; 92,5 % fix. Appens egen inläsning (antenn
+2,59 m som 6 december, 22:24–23:37) ger 92 % fix med säker höjd, 2 632
+rutor på 91 sträckor, median 34 cm, 10 % under 14 cm och 10 % över 57 cm.
+78 rutor saknar barmark, 65 av dem närmast brunn 7. Mot 6 december i
+1 446 gemensamma rutor ligger ytan 2 cm lägre i median (10–90 %: −8 till
++10 cm), alltså samma snö, något packad eller flyttad. Det stämmer med
+antennens höjd över barmarken, som är densamma båda kvällarna (2,93 mot
+2,95 m), så pucken satt troligen på samma ställe; måttet är inte gjort.
+Per brunn inom 10 m: 5 32 cm, 6 36, 7 28, 8 20, 9 26, 10 37 och 11 13 cm.
+Brunn 12 är ny (74 rutor inom 20 m, 13 cm). Med ytan framräknad mellan
+dragen tillkommer 841 rutor, och 733 äldre ersätts; vid brunn 7 ligger
+rutorna 1–2 m från brunnen på 27–31 cm (borrat 26 cm 6 december).
+Inte jämfört med det som skickades live samma kväll (det kräver
+inloggning), och passet är inte inläst i appen.
+
 **Ytan mellan dragen räknas fram** (byggt 7 december, `snoFyll`).
 Kristian: pucken sitter ungefär rakt över maskinens högra band, men två
 drag fräser och slätar ut hela bredden till en plan yta. De omätta rutorna
