@@ -363,7 +363,8 @@ kodgranskningen" nedan.
   05:37 (reglerna först), kontrollerat utifrån, och Kristian såg att
   inloggningen fungerar och att det står "Live"; ingen har läst in en fil
   inloggad än. Ordningen på maskinen står i `docs/rtk-livematning.md`.
-- **Basstationen** (10 december, inte utlagd): den egna basen vid brunn 7
+- **Basstationen** (10 december, utlagd samma kväll runt 21:45, reglerna
+  först): den egna basen vid brunn 7
   sänder från ett låst läge, en uppställning under `/bas`, i stället för
   survey-in vid varje omstart (som flyttade den en meter). Gränssnittet
   bestämdes med sessionen för basens program (repot `kristians_rtk`) och
@@ -378,7 +379,11 @@ kodgranskningen" nedan.
   Kalibreringen sparas under Mätprov (`basKalibSpara`), bara av
   administratörer, och lägger ingen rättning på något. Provat med prov och
   baklänges, i emulatorn (också appens egna skrivningar) och i
-  telefonbredd i `?demo=admin`; inte med den riktiga basen.
+  telefonbredd i `?demo=admin`; inte med den riktiga basen. Kontrollerat
+  utifrån efter utläggningen: utan inloggning ger `/bas` 401 och `/publikt`
+  går att läsa, bryggan skrev vidare, och appen är samma fil som i repot på
+  båda adresserna. Basens program (UM982 och ESP32) är byggt men inte
+  installerat; basens konto är inte upplagt och ingen uppställning finns än.
 - **Utbyggnaden är utlagd sedan 9 december runt 06:35** (reglerna först,
   sedan funktionerna och appen): förarpanelen, startmenyn, rollerna,
   mobilnumren och integritetssidan. Kontrollerat utifrån: utan inloggning
