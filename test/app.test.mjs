@@ -3875,7 +3875,7 @@ test('meny: varje avdelning har sin egen rad längst ner', () => {
   const SNO = ['map:Karta', 'overview:Översikt', 'water:Vatten', 'dam:Damm', 'cannons:Enheter', 'alarms:Larm'];
   const PIST = ['panel:Panel (prov)', 'pist:Pist', 'efter:Efter passet', 'pistinst:Inställningar'];
   const PLAN = ['forecast:Körfönster', 'snodjup:Snödjup', 'sno3d:3D'];
-  const ADMIN = ['ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen', 'besok:Besök'];
+  const ADMIN = ['ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen', 'bas:Basen', 'besok:Besök'];
   const lyser = (rad, vy) => rad.map(r => r.startsWith(vy + ':') ? '*' + r : r);
   // Vyn man står i lyser. En vy utan egen knapp tänder den hon nås från.
   for (const [vy, rad, tand] of [['map', SNO], ['overview', SNO], ['water', SNO], ['dam', SNO], ['cannons', SNO], ['alarms', SNO], ['advisor', SNO, 'water'], ['lances', SNO, 'cannons'],
@@ -3915,7 +3915,7 @@ test('meny: sidomenyn har avdelningarna som rubriker, och bred skärm har ingen 
   // Administratören får Admin före Min profil.
   const adm = medAdmin();
   adm.visa('anslag');
-  assert.deepEqual(sidoAv(adm).slice(-10), ['bemanning:Bemanning', '# Admin', 'ansok:Ansökningar', 'atkomst:Åtkomst', 'members:Medlemmar', '*anslag:Anslagstavlan', 'maskin:Pistmaskinen', 'besok:Besök', '# ', 'profil:Min profil']);
+  assert.deepEqual(sidoAv(adm).slice(-11), ['bemanning:Bemanning', '# Admin', 'ansok:Ansökningar', 'atkomst:Åtkomst', 'members:Medlemmar', '*anslag:Anslagstavlan', 'maskin:Pistmaskinen', 'bas:Basstationen', 'besok:Besök', '# ', 'profil:Min profil']);
   // På bred skärm står avdelningarna alltid i sidomenyn: den som skulle till startmenyn får kartan.
   const bred = medKlocka();
   bred.kor('window.innerWidth=1280');
@@ -4554,7 +4554,7 @@ test('roller: Admin godkänner, avslår, byter roll och tar bort, med de skrivni
   // Admin öppnas i Ansökningar, som står först i raden, med antalet som väntar.
   app.visa('start'); app.kor("avdGa('admin')");
   assert.equal(app.kor('current'), 'ansok');
-  assert.deepEqual(radAv(app), ['*ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen', 'besok:Besök']);
+  assert.deepEqual(radAv(app), ['*ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen', 'bas:Basen', 'besok:Besök']);
   assert.match(app.kor("document.getElementById('botnav').innerHTML"), /go\('ansok'\)">[\s\S]*?<span>Ansökan<\/span><span class="badge">2<\/span>/);
   assert.match(app.visa('start'), /avdGa\('admin'\)">[\s\S]*?<span>Admin<\/span><span id="st_ansok" class="badge">2<\/span>/);
   let html = ren(app.visa('ansok'));
@@ -5587,5 +5587,182 @@ test('besök: i ?demo är siffrorna påhittade och märkta, och ingenting hämta
   // Exemplet som medlem har ingen Besök-vy.
   const medl = laddaApp({ search: '?demo' });
   assert.doesNotMatch(medl.visa('besok'), /id="besok"/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+/* ---------- Basstationen (10 december) ---------- */
+
+// En uppställning av basen. medKlocka börjar 28 november 2026 11:00 UTC.
+const BAS_U = (x = {}) => Object.assign({ lat: 58.50209911, lon: 13.08803087, h: 160.231, ram: 'ITRF2020', epok: 2026.91, kalla: 'ppk-lidk', fran: Date.UTC(2026, 10, 28, 10), status: 'aktiv', uid: 'uid-admin', namn: 'Admin' }, x);
+function medBas(val) {
+  const app = medPist(val), basSkrivet = [];
+  app.ctx.basAdmin = p => { basSkrivet.push(JSON.parse(JSON.stringify(p))); return Promise.resolve(); };
+  app.kor('applyBas')('uppst', { u1: BAS_U(), u0: BAS_U({ lat: 58.5021, status: 'avslutad', fran: Date.UTC(2026, 10, 27), till: Date.UTC(2026, 10, 28, 10), kalla: 'survey-in' }) });
+  app.kor('applyBas')('aktiv', 'u1');
+  return Object.assign(app, { basSkrivet });
+}
+
+test('basen: kontrollpunkter och startade pass får uppställningen som gäller, och ingen när ingen gäller', async () => {
+  let app = medBas();
+  matPunkt(app);
+  await app.kor('rtkSpara()');
+  assert.equal(app.skrivet[0][1].bas, 'bas1/u1');
+  await app.kor('pistStarta()');
+  const passet = () => { const [[k, v]] = Object.entries(app.skickat[0]); assert.match(k, /^pass\/pb100\/[0-9T]{15}$/); return v; };
+  assert.equal(app.skickat.length, 1);
+  assert.deepEqual(Object.keys(passet()).sort(), ['antenn', 'bas', 'de', 'dh', 'dn', 'start', 'uppdrag']);
+  assert.equal(passet().bas, 'bas1/u1');
+  // Pekar bas/aktiv på en avslutad, en som saknas eller ett elakt id, följer ingen bas med.
+  for (const [aktiv, uppst] of [['u0', undefined], ['u9', undefined], ["x');alert(1);('", { "x');alert(1);('": BAS_U() }], [null, undefined]]) {
+    app = medBas();
+    if (uppst) app.kor('applyBas')('uppst', uppst);
+    app.kor('applyBas')('aktiv', aktiv);
+    matPunkt(app);
+    await app.kor('rtkSpara()');
+    assert.equal('bas' in app.skrivet[0][1], false, 'kontrollpunkt med aktiv=' + aktiv);
+    await app.kor('pistStarta()');
+    assert.equal('bas' in Object.values(app.skickat[0])[0], false, 'pass med aktiv=' + aktiv);
+  }
+  // Efterberäknade pass räknas mot Swepos och får ingen.
+  assert.doesNotMatch(app.kor('efterBuntar.toString()'), /basAktiv/);
+});
+
+test('basen: vyn finns bara för administratörer, och gammalt läge ser gammalt ut', () => {
+  const app = medBas();
+  app.kor('applyBas')('status', { ts: app.nu() - 30e3, lage: 'last', uppst: 'u1', dist: 0.004, sand: true, fw: '1.0.0' });
+  app.visa('bas');
+  assert.equal(app.kor('current'), 'start', 'en medlem når inte basvyn');
+  app.kor('setAdmin(true,"admin@example,com")');
+  let html = app.visa('bas');
+  assert.match(html, /<div class="crumb">Admin<\/div><h2>Basstationen<\/h2>/);
+  assert.doesNotMatch(html, /EXEMPELDATA|undefined|NaN/);
+  assert.match(html, /id="basstatus">[\s\S]*?Låst läge[\s\S]*?Sänder<[\s\S]*?0,4 cm/);
+  assert.doesNotMatch(html, /class="card dam-ctrl old" id="basstatus"/);
+  assert.match(html, /id="basgaller">[\s\S]*?58,50209911[\s\S]*?ITRF2020 · 2026,91[\s\S]*?Efterberäknad mot Swepos/);
+  assert.match(html, /id="bashist">[\s\S]*?<b>gäller<\/b>[\s\S]*?Basens egen inmätning/);
+  // Sex minuter utan att basen hörts: streckat, Tyst, och inget "Sänder".
+  app.fram(6);
+  html = app.visa('bas');
+  assert.match(html, /class="card dam-ctrl old" id="basstatus"/);
+  assert.match(html, /Tyst[\s\S]*?Hur det är nu är okänt/);
+  assert.doesNotMatch(html.slice(html.indexOf('id="basstatus"'), html.indexOf('id="basgaller"')), />Sänder</);
+  // Basen läser fortfarande en annan uppställning.
+  app.kor('applyBas')('status', { ts: app.nu(), lage: 'last', uppst: 'u0', sand: true });
+  assert.match(app.visa('bas'), /Basen använde en annan uppställning \(u0\)/);
+  // Utloggningen tömmer allt.
+  app.kor('clearApp()');
+  assert.equal(app.kor('basAktiv()'), null);
+  assert.equal(app.kor('basSt.uppst'), undefined);
+});
+
+test('basen: knapparna kör bara basens egna funktioner, också med elaka id', () => {
+  const app = medBas();
+  app.kor('setAdmin(true,"admin@example,com")');
+  const ELAKT = "x');alert(1);('";
+  app.kor('applyBas')('forslag', { f1: { ts: app.nu() - 60e3, lat: 58.5021, lon: 13.0880, h: 160.2, n: 3600 }, [ELAKT]: { ts: app.nu(), lat: 58.5, lon: 13.08, h: 160, n: 1 } });
+  app.kor('applyBas')('konton', { 'uid-bas1': 'bas1', [ELAKT]: 'bas1' });
+  const html = app.visa('bas');
+  assert.doesNotMatch(html, /alert/);
+  const tillat = ['basNy', 'basAvsluta', 'basInmatning', 'basForslagAnvand', 'basForslagBort', 'basKontoLagg', 'basKontoBort', 'basRam', 'basFormLas', 'hjalp', 'go', 'tillbaka', 'menyHem', 'bakat'];
+  for (const kod of onclick(html)) assert.deepEqual(korOnclick(kod, tillat).intrang.filter(x => x[0] !== 'fel'), [], kod);
+  assert.deepEqual(onclick(html).flatMap(k => korOnclick(k, tillat).anrop).filter(a => a[0] === 'basForslagAnvand'), [['basForslagAnvand', 'f1']], 'det elaka förslaget visas inte');
+});
+
+test('basen: en ny uppställning kräver två tryck, avslutar den gamla och gäller i samma skrivning', async () => {
+  const app = medBas();
+  app.kor('setAdmin(true,"admin@example,com")');
+  app.visa('bas');
+  app.kor("Object.assign(basFormLas(),{lat:'58,50209950',lon:'13,08803100',h:'160,241',epok:'2026,91',kalla:'onocoy',text:'  ny bas  '})");
+  await app.kor('basNy()');
+  assert.deepEqual(app.basSkrivet, [], 'första trycket sparar inget');
+  assert.match(app.main(), /Den som gäller nu avslutas\. Tryck en gång till/);
+  await app.kor('basNy()');
+  const id = 'u' + PASS_ID;
+  assert.deepEqual(app.basSkrivet, [{
+    [`uppst/bas1/${id}`]: { lat: 58.5020995, lon: 13.088031, h: 160.241, ram: 'ITRF2020', epok: 2026.91, kalla: 'onocoy', fran: app.nu(), status: 'aktiv', uid: 'jag', namn: 'Jag', text: 'ny bas' },
+    'aktiv/bas1': id, 'uppst/bas1/u1/status': 'avslutad', 'uppst/bas1/u1/till': { '.sv': 'timestamp' } }]);
+  assert.equal(app.kor("basSt.form.lat"), "", "formuläret är tömt");
+  // Fel i formuläret sparas inte.
+  for (const [falt, v] of [['lat', '59,9'], ['lat', 'norr'], ['h', '0'], ['epok', '26'], ['ram', 'WGS84'], ['kalla', 'gissning']]) {
+    app.kor(`Object.assign(basFormLas(),{lat:'58,5021',lon:'13,0880',h:'160,2',ram:'ITRF2020',epok:'2026,91',kalla:'hand'})`);
+    app.kor(`basSt.form[${JSON.stringify(falt)}]=${JSON.stringify(v)}`);
+    await app.kor('basNy()'); await app.kor('basNy()');
+    assert.equal(app.basSkrivet.length, 1, falt + '=' + v + ' ska inte sparas');
+  }
+  // Ramen fyller i sin epok.
+  app.kor("basRam('ETRF2000')"); assert.equal(app.kor('basSt.form.epok'), '2010');
+  app.kor("basRam('SWEREF99')"); assert.equal(app.kor('basSt.form.epok'), '1999,5');
+});
+
+test('basen: avsluta, inmatningen, förslagen och kontot skriver det reglerna väntar sig', async () => {
+  const app = medBas();
+  app.kor('setAdmin(true,"admin@example,com")');
+  app.visa('bas');
+  app.kor('applyBas')('forslag', { f1: { ts: app.nu() - 60e3, lat: 58.50209902, lon: 13.08803101, h: 160.228, n: 3600 } });
+  app.kor('applyBas')('inmatning', null);
+  for (const fn of ['basAvsluta()', 'basInmatning()', "basForslagBort('f1')", "basKontoBort('uid-bas1')"]) { await app.kor(fn); await app.kor(fn); }
+  app.kor("basSt.uidIn=' uid-bas2 '"); await app.kor('basKontoLagg()');
+  assert.deepEqual(app.basSkrivet, [
+    { 'uppst/bas1/u1/status': 'avslutad', 'uppst/bas1/u1/till': { '.sv': 'timestamp' }, 'aktiv/bas1': null },
+    { 'inmatning/bas1': true }, { 'forslag/bas1/f1': null }, { 'konton/uid-bas1': null }, { 'konton/uid-bas2': 'bas1' }]);
+  // Använd fyller formuläret, utan att spara.
+  app.kor("basForslagAnvand('f1')");
+  assert.deepEqual(app.varde('[basSt.form.lat,basSt.form.lon,basSt.form.h,basSt.form.kalla]'), ['58,50209902', '13,08803101', '160,228', 'survey-in']);
+  assert.equal(app.basSkrivet.length, 5);
+  // En medlem som inte är administratör skriver ingenting.
+  app.kor('setAdmin(false,"admin@example,com")');
+  for (const fn of ['basAvsluta()', 'basInmatning()']) { await app.kor(fn); await app.kor(fn); }
+  assert.equal(app.basSkrivet.length, 5);
+});
+
+test('basen: kalibreringen räknas bara på punkter mätta mot uppställningen och sparas en gång', async () => {
+  const app = medBas();
+  const punkt = (id, x) => [id, Object.assign({ ts: app.nu() - 60e3, n: 30, sd: 0.004, uid: 'jag', namn: 'Jag' }, x)];
+  const p4 = app.vid(0.4, 0.6), q4 = app.vid(0.5, 0.5);
+  // Barmarken ligger på 130,000 m där punkterna hamnar.
+  app.kor('barTaEmot')(BARFIL([p4, q4].map(p => [...app.ruta(p.lat, p.lon), 130000, 3, 10])));
+  app.kor('applyKontroll')(Object.fromEntries([
+    punkt('-Oa', { lat: p4.lat, lon: p4.lon, h: 130.612, brunn: 4, bas: 'bas1/u1' }),
+    punkt('-Ob', { lat: q4.lat, lon: q4.lon, h: 130.6, brunn: 4, bas: 'bas1/u1' }),
+    punkt('-Oc', { lat: p4.lat, lon: p4.lon, h: 131.9, brunn: 4, bas: 'bas1/u0' }),
+    punkt('-Od', { lat: p4.lat, lon: p4.lon, h: 131.9, brunn: 4 })]));
+  assert.doesNotMatch(app.visa('rtk'), /Basens kalibrering/, 'bara administratörer ser kortet');
+  app.kor('setAdmin(true,"admin@example,com")');
+  const K = app.varde('(()=>{const K=basKalibRakna();return {n:K.n,punkter:K.punkter,rest:K.rest,S:K.S}})()');
+  const S = app.varde("kontrollSumma(kontrollList().filter(p=>p.bas==='bas1/u1'))");
+  assert.deepEqual(K.S, S, 'samma räkning som kontrollSumma');
+  assert.equal(K.punkter, '-Oa,-Ob');
+  assert.equal(K.n, 2);
+  // Medianen är 45 cm norr, 55 cm öster och 60,6 cm upp; varje punkt avviker lika mycket åt var sitt håll.
+  assert.equal(K.rest, '-Oa:-0.05,0.05,0.006;-Ob:0.05,-0.05,-0.006');
+  assert.match(app.visa('rtk'), /id="rtkbaskalib"[\s\S]*Punkter mätta mot uppställningen[\s\S]*<b>2<\/b>/);
+  await app.kor('basKalibSpara()');
+  assert.deepEqual([S.nh, S.ns], [2, 2], 'båda punkterna räknas i höjd och i sidled');
+  {
+    assert.equal(app.basSkrivet.length, 1);
+    const [[adress, d]] = Object.entries(app.basSkrivet[0]);
+    assert.equal(adress, `kalib/bas1/u1/k${PASS_ID}`);
+    assert.deepEqual(Object.keys(d).sort(), ['de', 'dh', 'dn', 'n', 'namn', 'punkter', 'rest', 'ts', 'uid']);
+    assert.deepEqual([d.ts, d.n, d.punkter, d.uid], [{ '.sv': 'timestamp' }, 2, '-Oa,-Ob', 'jag']);
+    assert.ok(Math.abs(d.dn - S.dn) < 1e-4 && Math.abs(d.de - S.de) < 1e-4 && Math.abs(d.dh - S.dh) < 1e-4);
+  }
+  // Utan punkter i sidled sparas inget.
+  app.kor('applyKontroll')(Object.fromEntries([punkt('-Oe', { lat: p4.lat, lon: p4.lon, h: 130.612, bas: 'bas1/u1' })]));
+  await app.kor('basKalibSpara()');
+  assert.equal(app.basSkrivet.length, 1);
+  assert.match(app.visa('rtk'), /Det behövs minst en punkt på mätt mark/);
+});
+
+test('basen: ?demo visar en påhittad bas och skriver ingenting', async () => {
+  const app = medKlocka(undefined, { search: '?demo=admin' }), skrivet = [];
+  app.ctx.basAdmin = p => { skrivet.push(p); return Promise.resolve(); };
+  let html = app.visa('bas');
+  assert.match(html, /EXEMPELDATA · en påhittad bas/);
+  assert.match(html, /Efterberäknad mot LIDK/);
+  app.kor('applyBas')('uppst', { riktig: BAS_U() });
+  assert.equal(app.kor("basSt.uppst.riktig"), undefined, 'riktiga uppställningar tas inte in i ?demo');
+  await app.kor('basInmatning()'); await app.kor('basInmatning()');
+  assert.equal(app.kor('basSt.inmatning'), true);
+  assert.deepEqual(skrivet, []);
   assert.deepEqual(utanNat(app.fel), []);
 });

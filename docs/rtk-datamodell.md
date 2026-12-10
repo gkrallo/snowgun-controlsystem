@@ -276,6 +276,64 @@ står under Usage i Firebase-konsolen.
 - Lägg inte till fält per ruta utan att räkna om: varje byte per ruta är
   20 kB på rutnätet.
 
+## Basstationen, `/bas`
+
+10 december 2026. Den egna basen vid brunn 7 (UM982 och ESP32-POE-ISO) körde
+survey-in vid varje omstart och flyttade sig då ungefär en meter (9 december:
+1 m i sidled, 3,6 m i höjd). Nu hämtar den ett låst läge, en *uppställning*,
+ur databasen. Gränssnittet bestämdes i sessionen för basens program (repot
+`kristians_rtk`), med Kristians ja 10 december; ändras det här ska det ändras
+där också. Stationens id är `bas1`.
+
+| Gren | Vad | Vem skriver | Vem läser |
+|---|---|---|---|
+| `konton/{uid}` | Basens konto och dess station (`"bas1"`) | Administratörer | Administratörer; basen sin egen rad |
+| `aktiv/{station}` | Uppställningen som gäller | Administratörer | Medlemmar; basen sin egen station |
+| `uppst/{station}/{id}` | En uppställning: `{ lat, lon, h, ram, epok, kalla, fran, status, uid, namn, till?, text? }` | Administratörer, en gång | Medlemmar; basen sin egen station |
+| `inmatning/{station}` | `true` = basen kör survey-in och sänder, och rapporterar förslag | Administratörer | Medlemmar; basen sin egen |
+| `status/{station}` | Basens läge: `{ ts, lage, uppst?, dist?, sand, x?, y?, z?, fw? }` | Basen, skrivs över | Medlemmar |
+| `forslag/{station}/{id}` | Basens egen inmätning: `{ ts, lat, lon, h, n? }` | Basen, bara nya; administratörer tar bort | Medlemmar |
+| `kalib/{station}/{uppst}/{id}` | Kalibreringen mot barmarken: `{ ts, dn, de, dh, n, punkter, rest, uid, namn }` | Administratörer, bara nya | Medlemmar |
+
+- **Uppställningen** står fast: `lat`, `lon`, `h` (över ellipsoiden), `ram`
+  (`ITRF2020`, `ETRF2000`, `SWEREF99`), `epok` (decimalår), `kalla`
+  (`ppk-lidk`, `onocoy`, `survey-in`, `hand`), `fran`, `uid` och `namn` går
+  aldrig att ändra, och ingenting tas bort. `till`, `status` och `text` får
+  ändras, men en avslutad uppställning blir aldrig aktiv igen, och en
+  avslutad måste ha `till`. Ett nytt läge är en ny uppställning.
+- **`aktiv`** får bara peka på en uppställning med `status: "aktiv"`. Appen
+  lägger upp en ny, avslutar den gamla och byter i en enda skrivning
+  (`basNy`), och avslutar genom att ta bort `aktiv` i samma skrivning
+  (`basAvsluta`).
+- **`status`** har alltid molnets klocka i `ts`. `lage` är `last`, `cache`,
+  `ingen`, `inmatning`, `flyttlarm` eller `survey-in`; `dist` är meter i
+  sidled mellan mottagarens eget läge och det låsta; `sand` säger om
+  korrektioner skickas; `x`, `y`, `z` är det ECEF-läge den sänder. Appen
+  räknar läget som gammalt efter fem minuter (`BAS_GAMMAL_MS`): kortet blir
+  streckat och säger Tyst, aldrig Sänder.
+- **Basens konto** är ett eget lösenordskonto. Det läser bara `konton/{uid}`,
+  `aktiv`, `uppst` och `inmatning` för sin egen station och skriver bara
+  `status` och nya `forslag` där. Ett konto under `pist/konton` kan inte
+  också vara bas, och reglerna nekar en bas som ändå står där.
+- **`bas` på mätningarna.** `pist/kontroll/*` och `pist/pass/*/*` har det
+  frivilliga fältet `bas` = `"bas1/{uppst-id}"`, satt ur `aktiv` när en
+  kontrollpunkt sparas (`rtkSpara`) eller ett pass startar (`pistStarta`).
+  Det är inte satt när ingen uppställning gäller. Gamla poster utan fältet
+  gäller som förut. I ett pass går `bas` inte att byta, och i ett pass äldre
+  än två dygn inte heller att lägga till eller ta bort. Efterberäknade pass
+  räknas mot Swepos och får inget `bas`. Ett pass som startas av maskinens
+  eget lösenordskonto får inget heller, eftersom det kontot inte läser
+  `/bas`; telefonen i maskinen loggar in med Google sedan 4 december.
+- **Kalibreringen** är samma räkning som Mätprovets sammanfattning
+  (`kontrollSumma`), men bara på punkter med samma `bas`, och bara en
+  förskjutning. `punkter` är kontrollpunkternas id, `rest` varje punkts
+  avvikelse `id:dn,de,dh;…` i meter (tom där punkten inte räknas i den
+  ledden). Den sparas av en administratör under Pistmaskin → Mätprov och
+  ändras aldrig. Ingen rättning läggs på mätningarna av den.
+- **Appen** läser `aktiv/bas1` och `uppst/bas1` för alla inloggade, och
+  resten bara i administratörens vy Admin → Basstationen (förslagen bara de
+  30 senaste). Allt är små poster.
+
 ## Inte löst än
 
 - **Vädret i förarvyn.** En medlems telefon läser `/live` som vanligt, men

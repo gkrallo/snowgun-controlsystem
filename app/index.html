@@ -1481,6 +1481,7 @@ const VY={
   anslag:   {namn:'Anslagstavlan',     kort:'Anslag',  icon:'bell'},
   maskin:   {namn:'Pistmaskinen',      kort:'Maskinen',icon:'sliders'},
   besok:    {namn:'Besök',             icon:'chart'},     // hur många som besöker spårkartan och appen
+  bas:      {namn:'Basstationen',      kort:'Basen',   icon:'gauge'},   // basens låsta läge och dess uppställningar
   profil:   {namn:'Min profil',        icon:'user'},
 };
 const AVD={
@@ -1493,7 +1494,7 @@ const AVD={
           rad:['forecast','snodjup','sno3d']},
   bem:   {namn:'Bemanning',    icon:'cal',   om:'Kommer',
           rad:['bemanning']},
-  admin: {namn:'Admin',        icon:'users', rad:['ansok','atkomst','members','anslag','maskin','besok']},
+  admin: {namn:'Admin',        icon:'users', rad:['ansok','atkomst','members','anslag','maskin','bas','besok']},
   profil:{namn:'Min profil',   icon:'user',  rad:['profil']},
 };
 // Avdelningen en vy hör till. Enhetsvyn hör dit man kom ifrån.
@@ -4532,6 +4533,8 @@ async function rtkSpara(){
   if(Number.isFinite(r.sdu))d.sdu=+r.sdu.toFixed(3);
   const b=+rtkForm.brunn; if(Number.isInteger(b)&&b>=1&&b<=19)d.brunn=b;
   const t=String(rtkForm.text||'').trim().slice(0,120); if(t)d.text=t;
+  // Uppställningen av basen som gällde, så att det går att veta vad punkten mättes mot.
+  const ba=basAktiv(); if(ba)d.bas=ba;
   mat.sparar=true; mat.msg=''; rtkRita();
   try{
     await kontrollSkriv(null,d);
@@ -4676,6 +4679,11 @@ function vRtk(){
      <h3>${icon('track','#7dd3fc',15)} Kontrollpunkter</h3>
      ${kontrollHTML()}
    </div>
+   ${isAdmin?`<div class="card dam-ctrl" style="margin-top:14px" id="rtkbaskalib">
+     <h3>${icon('gauge','#7dd3fc',15)} Basens kalibrering ${hjalpKnapp('baskalib')}</h3>
+     ${basSt.msg?`<p class="mt-msg${basSt.err?' fel':''}" style="overflow-wrap:anywhere">${esc(basSt.msg)}</p>`:''}
+     ${basKalibHTML()}
+   </div>`:''}
    <div class="note" style="margin-top:14px"><b>Så gör du:</b> det behövs två sorters punkter. <b>För höjden</b> läggs pucken på mätt mark, alltså där fyrhjulingen körde längs gatans kant; rutan Pucken säger "på mätt mark" när den ligger rätt. Välj flacka ställen med fri himmel. <b>För läget i sidled</b> läggs pucken i brunnens hörn mot spåret, där slangen kommer upp, helst vid brunn 1, 2, 4, 9 och 13–19. Vänta på RTK-fix och mät. Tre punkter av varje räcker för en första bild, fem är bättre. Skiljer höjderna mer än ett par centimeter sinsemellan är det något annat än referenssystemet som spökar: träd, mjuk mark eller att pucken ligger på en tuva.</div>
   </div>`;
 }
@@ -5403,6 +5411,8 @@ async function pistStarta(){
     // Antennhöjden och rättningen som gällde följer med passet, så att det går att räkna om.
     const post={start:nu,uppdrag:pist.uppdrag,antenn:c.antenn};
     for(const f of ['dh','dn','de'])if(Number.isFinite(c[f]))post[f]=c[f];
+    // Och uppställningen av basen som gällde när passet startade.
+    const ba=basAktiv(); if(ba)post.bas=ba;
     pistKoLagg({['pass/'+pist.maskin+'/'+id]:post});
   }
   pist.gar=true; pist.tick=0; pist.nekad=false; pist.svarFor=null; pist.msg=''; pist.err=false;
@@ -6242,6 +6252,269 @@ function vAnslag(){
 function vMaskin(){
   return topbar('Admin','Pistmaskinen')+`<div class="view"><div class="card dam-ctrl" id="pistadmin">${pistAdminHTML()}</div></div>`;
 }
+
+/* ============================================================
+   BASSTATIONEN (/bas, 10 december 2026)
+   Den egna basen vid brunn 7 (UM982 och ESP32) sänder korrektioner från ett
+   låst läge, en uppställning. Läget, ramen, epoken och källan står fast när
+   uppställningen väl är sparad (reglerna); vill man flytta basen läggs en ny
+   upp. Vilken som gäller står i bas/aktiv/bas1, och kontrollpunkter och pass
+   som startas får den med sig i fältet bas ("bas1/<id>"), så att det går att
+   veta vad de mättes mot. Basen läser själv vilken uppställning som gäller
+   och om inmatningen är på; mer än så styr appen inte. Basens konto
+   skriver sitt läge (bas/status) och sina förslag (bas/forslag).
+   Datamodellen står i docs/rtk-datamodell.md, "Basstationen".
+   ============================================================ */
+const BAS_STATION='bas1';
+const BAS_GAMMAL_MS=5*60e3;   // basens läge räknas som gammalt efter fem minuter
+const BAS_RAM=['ITRF2020','ETRF2000','SWEREF99'];
+const BAS_KALLA={'ppk-lidk':'Efterberäknad mot Swepos (LIDK)',onocoy:'Från onocoy','survey-in':'Basens egen inmätning',hand:'Inskriven för hand'};
+const BAS_LAGE={last:'Låst läge',cache:'Låst läge ur basens minne',ingen:'Inget låst läge',inmatning:'Inmatning (survey-in)',flyttlarm:'Flyttlarm','survey-in':'Mäter in sig (survey-in)'};
+const basTom=()=>({aktiv:undefined,uppst:undefined,status:undefined,inmatning:undefined,forslag:undefined,kalib:undefined,konton:undefined,
+  fel:'',msg:'',err:false,arbetar:false,form:null,uidIn:''});
+let basSt=basTom();
+// I ?demo: en påhittad bas i minnet. Inget skickas.
+function basDemo(){
+  const nu=Date.now();
+  return {aktiv:'u20261210T060000',
+    uppst:{u20261205T120000:{lat:58.50209874,lon:13.08803152,h:160.214,ram:'ITRF2020',epok:2026.93,kalla:'survey-in',fran:nu-5*86400e3,till:nu-4*3600e3,status:'avslutad',uid:'demo',namn:'Demo'},
+      u20261210T060000:{lat:58.50209911,lon:13.08803087,h:160.231,ram:'ITRF2020',epok:2026.94,kalla:'ppk-lidk',fran:nu-4*3600e3,status:'aktiv',uid:'demo',namn:'Demo',text:'Efterberäknad mot LIDK, 24 timmar'}},
+    status:{ts:nu-20e3,lage:'last',uppst:'u20261210T060000',dist:0.004,sand:true,fw:'1.0.0'},
+    inmatning:null, forslag:{f20261210T050000:{ts:nu-5*3600e3,lat:58.50209902,lon:13.08803101,h:160.228,n:3600}},
+    kalib:{}, konton:{'uid-bas1':BAS_STATION}};
+}
+function basKlar(){if(!real&&basSt.uppst===undefined)Object.assign(basSt,basDemo());}
+const basObj=v=>v&&typeof v==='object'?v:{};
+function applyBas(gren,v,nekad){
+  if(!real)return;
+  basSt[gren]=v??null;
+  if(nekad)basSt.fel='Får inte läsa basstationen. Säg till en administratör.';
+  if(['bas','rtk'].includes(current))liveRefresh();
+}
+const basUppst=()=>Object.entries(basObj(basSt.uppst)).filter(([id,u])=>DAMM_ID.test(id)&&u&&typeof u==='object'&&[u.lat,u.lon,u.h,u.fran].every(Number.isFinite))
+  .map(([id,u])=>Object.assign({},u,{id})).sort((a,b)=>b.fran-a.fran);
+// Uppställningen som gäller, bara om den finns och står som aktiv.
+function basGaller(){
+  basKlar();
+  const id=basSt.aktiv; if(typeof id!=='string'||!DAMM_ID.test(id))return null;
+  const u=basUppst().find(x=>x.id===id); return u&&u.status==='aktiv'?u:null;
+}
+// Det som följer med en kontrollpunkt eller ett pass: "bas1/<id>", eller inget.
+function basAktiv(){const u=basGaller(); return u?BAS_STATION+'/'+u.id:null;}
+const basId=()=>{const d=new Date(), p=n=>String(n).padStart(2,'0');
+  return d.getUTCFullYear()+p(d.getUTCMonth()+1)+p(d.getUTCDate())+'T'+p(d.getUTCHours())+p(d.getUTCMinutes())+p(d.getUTCSeconds());};
+// Ett decimalår för epoken, med två decimaler (2026,94).
+const basAr=(t=Date.now())=>{const d=new Date(t), y=d.getUTCFullYear(), a=Date.UTC(y,0,1), b=Date.UTC(y+1,0,1); return Math.round((y+(t-a)/(b-a))*100)/100;};
+const BAS_EPOK={ITRF2020:()=>basAr(),ETRF2000:()=>2010,SWEREF99:()=>1999.5};
+const basTal=(v,d)=>Number.isFinite(v)?String(+v.toFixed(d)).replace('.',','):'';
+function basFormLas(){
+  return basSt.form||(basSt.form={lat:'',lon:'',h:'',ram:'ITRF2020',epok:basTal(basAr(),2),kalla:'ppk-lidk',text:''});
+}
+function basRam(r){const f=basFormLas(); if(!BAS_RAM.includes(r))return; f.ram=r; f.epok=basTal(BAS_EPOK[r](),2); render();}
+// Basen ska stå vid spåret: inom två kilometer från en brunn.
+const basNara=(lat,lon)=>WELLS.some(w=>!w.spare&&Math.hypot((lat-w.lat)*BAR_M.lat,(lon-w.lon)*BAR_M.lon)<2000);
+const basSag=(t,err)=>{basSt.msg=t;basSt.err=!!err;basSt.arbetar=false;if(['bas','rtk'].includes(current))render();};
+const basAter=()=>{basSt.msg='';if(['bas','rtk'].includes(current))render();};
+// Server-tiden ersätts med telefonens i ?demo, där allt ligger i minnet.
+function basDemoSkriv(paths){
+  const sv=v=>v&&typeof v==='object'?(v['.sv']?Date.now():Object.fromEntries(Object.entries(v).map(([k,x])=>[k,sv(x)]))):v;
+  for(const [p,v] of Object.entries(paths)){
+    const d=p.split('/'), gren=d.shift(), nyc=gren==='konton'?d:d.slice(1);
+    if(!nyc.length){basSt[gren]=v;continue;}
+    let o=basSt[gren]=Object.assign({},basObj(basSt[gren]));
+    for(const k of nyc.slice(0,-1))o=o[k]=Object.assign({},basObj(o[k]));
+    if(v===null)delete o[nyc[nyc.length-1]]; else o[nyc[nyc.length-1]]=sv(v);
+  }
+}
+async function basSkriv(paths,klart){
+  if(!isAdmin)return basSag('Bara administratörer sköter basen.',true);
+  basSt.arbetar=true; basSt.msg=''; render();
+  try{
+    if(real){if(!window.basAdmin)throw new Error('Inte inloggad'); await window.basAdmin(paths);}
+    else basDemoSkriv(paths);
+    basSag(klart);
+    return true;
+  }catch(e){basSag('Kunde inte spara: '+felText(e),true); return false;}
+}
+async function basNy(){
+  const f=basFormLas(), me=dammJag(), lat=talTeck(f.lat), lon=talTeck(f.lon), h=talTeck(f.h), epok=talTeck(f.epok), text=String(f.text||'').trim();
+  if(!(lat>=-90&&lat<=90&&lon>=-180&&lon<=180)||!basNara(lat,lon))return basSag('Skriv latitud och longitud i grader med decimaler. Läget ska ligga vid spåret.',true);
+  if(!(h>0&&h<1000))return basSag('Skriv höjden över ellipsoiden i meter.',true);
+  if(!BAS_RAM.includes(f.ram))return basSag('Välj ram.',true);
+  if(!(epok>=1989&&epok<=2100))return basSag('Skriv epoken som ett årtal med decimaler, till exempel 2026,94.',true);
+  if(!Object.hasOwn(BAS_KALLA,f.kalla))return basSag('Välj varifrån läget kommer.',true);
+  if(text.length>200)return basSag('Anteckningen får vara högst 200 tecken.',true);
+  if(!me)return basSag('Inte inloggad.',true);
+  if(!tvaTryck('basny',basAter))return basSag('Spara och låt den nya uppställningen gälla? Den som gäller nu avslutas. Tryck en gång till.');
+  const id='u'+basId(), u={lat:+lat.toFixed(8),lon:+lon.toFixed(8),h:+h.toFixed(3),ram:f.ram,epok,kalla:f.kalla,fran:Date.now(),status:'aktiv',uid:me.uid,namn:me.namn};
+  if(text)u.text=text;
+  const paths={['uppst/'+BAS_STATION+'/'+id]:u,['aktiv/'+BAS_STATION]:id};
+  // Alla som står som aktiva avslutas, så att bara en gäller.
+  for(const x of basUppst())if(x.status==='aktiv'){paths['uppst/'+BAS_STATION+'/'+x.id+'/status']='avslutad'; paths['uppst/'+BAS_STATION+'/'+x.id+'/till']=SERVERTID;}
+  if(await basSkriv(paths,'Den nya uppställningen gäller. Basen läser den själv.'))basSt.form=null;
+  render();
+}
+async function basAvsluta(){
+  const u=basGaller(); if(!u)return;
+  if(!tvaTryck('basslut',basAter))return basSag('Avsluta uppställningen? Då gäller ingen, och basen sänder inte från ett låst läge förrän en ny läggs upp. Tryck en gång till.',true);
+  await basSkriv({['uppst/'+BAS_STATION+'/'+u.id+'/status']:'avslutad',['uppst/'+BAS_STATION+'/'+u.id+'/till']:SERVERTID,['aktiv/'+BAS_STATION]:null},'Uppställningen är avslutad.');
+}
+async function basInmatning(){
+  const pa=basSt.inmatning===true;
+  if(!tvaTryck('basinm',basAter))return basSag((pa?'Stänga av':'Slå på')+' inmatningen på basen? Tryck en gång till.');
+  await basSkriv({['inmatning/'+BAS_STATION]:pa?null:true},pa?'Inmatningen är avstängd.':'Inmatningen är påslagen.');
+}
+const basForslagList=()=>Object.entries(basObj(basSt.forslag)).filter(([id,x])=>DAMM_ID.test(id)&&x&&[x.ts,x.lat,x.lon,x.h].every(Number.isFinite))
+  .map(([id,x])=>Object.assign({},x,{id})).sort((a,b)=>b.ts-a.ts);
+function basForslagAnvand(id){
+  const x=basForslagList().find(p=>p.id===id); if(!x)return;
+  Object.assign(basFormLas(),{lat:basTal(x.lat,8),lon:basTal(x.lon,8),h:basTal(x.h,3),kalla:'survey-in'});
+  basSag('Förslaget står i formuläret. Kontrollera ramen och epoken innan du sparar.');
+}
+async function basForslagBort(id){
+  if(!DAMM_ID.test(String(id)))return;
+  if(!tvaTryck('basf:'+id,basAter))return basSag('Ta bort förslaget? Tryck en gång till.',true);
+  await basSkriv({['forslag/'+BAS_STATION+'/'+id]:null},'Förslaget är borttaget.');
+}
+async function basKontoLagg(){
+  const uid=String(basSt.uidIn||'').trim();
+  if(!UID_OK.test(uid))return basSag('Det där ser inte ut som ett id.',true);
+  if(await basSkriv({['konton/'+uid]:BAS_STATION},'Kontot är basens.'))basSt.uidIn='';
+  render();
+}
+async function basKontoBort(uid){
+  if(!UID_OK.test(String(uid)))return;
+  if(!tvaTryck('baskonto:'+uid,basAter))return basSag('Ta bort basens konto? Då kan basen inte läsa uppställningen eller skriva sitt läge. Tryck en gång till.',true);
+  await basSkriv({['konton/'+uid]:null},'Kontot är borttaget.');
+}
+
+/* Kalibreringen: Mätprovets kontrollpunkter mot barmarken, bara de som är
+   mätta mot uppställningen som gäller. Samma räkning som kontrollSumma, och
+   bara en förskjutning (ingen vridning eller skalning). rest är varje punkts
+   avvikelse från den, tom där punkten inte räknas i den ledden. Sparas som en
+   ögonblicksbild som aldrig ändras (bas/kalib). */
+function basKalibRakna(){
+  const u=basGaller(); if(!u)return null;
+  const b=BAS_STATION+'/'+u.id, L=kontrollList().filter(p=>p.bas===b), S=kontrollSumma(L);
+  const R=L.map(p=>[p,kontrollRakna(p)]).filter(([,r])=>!r.langt);
+  const m=v=>Number.isFinite(v)?String(+v.toFixed(3)):'';
+  const rest=R.map(([p,r])=>p.id+':'+m(r.dn!=null&&!r.osaker&&S.dn!=null?r.dn-S.dn:null)+','+m(r.dn!=null&&!r.osaker&&S.de!=null?r.de-S.de:null)+','+m(r.dh!=null&&r.avst===0&&S.dh!=null?r.dh-S.dh:null)).join(';');
+  return {u,L,S,n:R.length,punkter:R.map(([p])=>p.id).join(','),rest};
+}
+const basKalibList=id=>Object.entries(basObj(basObj(basSt.kalib)[id])).filter(([k,x])=>DAMM_ID.test(k)&&x&&Number.isFinite(x.ts))
+  .map(([k,x])=>Object.assign({},x,{id:k})).sort((a,b)=>b.ts-a.ts);
+async function basKalibSpara(){
+  const K=basKalibRakna(), me=dammJag(); if(!K)return basSag('Ingen uppställning gäller.',true);
+  if(!K.S.nh||!K.S.ns)return basSag('Det behövs minst en punkt på mätt mark och en vid en säkert inmätt brunn, mätta mot den här uppställningen.',true);
+  if(![K.S.dh,K.S.dn,K.S.de].every(v=>Math.abs(v)<=5))return basSag('Skillnaden är över fem meter. Något är fel; spara inte.',true);
+  if(!me)return basSag('Inte inloggad.',true);
+  const d={ts:SERVERTID,dn:+K.S.dn.toFixed(4),de:+K.S.de.toFixed(4),dh:+K.S.dh.toFixed(4),n:K.n,punkter:K.punkter,rest:K.rest,uid:me.uid,namn:me.namn};
+  await basSkriv({['kalib/'+BAS_STATION+'/'+K.u.id+'/k'+basId()]:d},'Kalibreringen är sparad.');
+}
+function basKalibHTML(){
+  const K=basKalibRakna();
+  if(!K)return `<p class="muted small" style="margin:8px 0 0">Ingen uppställning av basen gäller, så det finns inget att kalibrera.</p>`;
+  const S=K.S, sist=basKalibList(K.u.id)[0];
+  const rad=(e,v)=>`<div class="pf-rad"><span>${e}</span><b>${v}</b></div>`;
+  return `<p class="muted small" style="margin:8px 0 0;line-height:1.5">Punkter mätta mot uppställningen från ${fmtDT(K.u.fran)}: <b>${K.L.length}</b>.</p>
+    ${rad('Höjd'+(S.nh?' ('+S.nh+' punkter)':''),S.dh==null?'–':cmTeck(S.dh))}
+    ${rad('Norr'+(S.ns?' ('+S.ns+' punkter)':''),S.dn==null?'–':cmTeck(S.dn))}
+    ${rad('Öster',S.de==null?'–':cmTeck(S.de))}
+    ${sist?`<p class="muted small" style="margin:10px 0 0">Senast sparad ${fmtDT(sist.ts)} av ${esc(sist.namn||'')}: höjd ${cmTeck(sist.dh)}, norr ${cmTeck(sist.dn)}, öster ${cmTeck(sist.de)}, ${sist.n} punkter.</p>`:''}
+    <div class="row" style="margin-top:12px"><button class="linkbtn fram" onclick="basKalibSpara()"${basSt.arbetar?' disabled':''}>Spara kalibreringen</button></div>`;
+}
+
+/* ---------- vyn ---------- */
+const basGrad=v=>Number.isFinite(v)?v.toFixed(8).replace('.',','):'–';
+// Epoken som ett årtal, utan mellanrum i tusental (2026,94).
+const basEpok=v=>Number.isFinite(v)?String(v).replace('.',','):'–';
+function basStatusHTML(){
+  const s=basSt.status, g=basGaller();
+  if(s===undefined)return `<p class="muted small" style="margin:8px 0 0">Hämtar basens läge …</p>`;
+  if(!s||!Number.isFinite(s.ts))return `<p class="muted small" style="margin:8px 0 0">Basen har inte hörts av än.</p>`;
+  const gammal=Date.now()-s.ts>BAS_GAMMAL_MS, lage=BAS_LAGE[s.lage]||'Okänt läge';
+  const chip=(k,t)=>`<span class="chip ${k}"><span class="d"></span>${esc(t)}</span>`;
+  let h=`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px">`;
+  if(gammal)h+=chip('s-off','Tyst')+`</div><p class="muted small" style="margin:8px 0 0">Senast hörd: ${esc(lage.toLowerCase())}, ${s.sand?'sände':'sände inte'}. Hur det är nu är okänt.</p>`;
+  else h+=chip(s.lage==='flyttlarm'?'s-alarm':['last','cache'].includes(s.lage)?'s-run':'s-limit',lage)+chip(s.sand?'s-run':'s-alarm',s.sand?'Sänder':'Sänder inte')+`</div>`;
+  const rad=(e,v)=>`<div class="pf-rad"><span>${e}</span><b>${v}</b></div>`;
+  if(Number.isFinite(s.dist))h+=rad('Avstånd till låst läge',(s.dist<1?num(s.dist*100,1)+' cm':num(s.dist,2)+' m')+(gammal?' (då)':''));
+  if(typeof s.uppst==='string'&&g&&s.uppst!==g.id)h+=`<p class="mt-msg fel">Basen använde en annan uppställning (${esc(s.uppst)}) än den som gäller. Den byter när den läser nästa gång.</p>`;
+  if(typeof s.fw==='string')h+=rad('Programversion',esc(s.fw));
+  h+=`<p class="muted small" style="margin:10px 0 0">${agoHTML(s.ts,fmtDT(s.ts))}</p>`;
+  return h;
+}
+function basUppstHTML(u,kort){
+  const rad=(e,v)=>`<div class="pf-rad"><span>${e}</span><b>${v}</b></div>`;
+  return rad('Latitud',basGrad(u.lat))+rad('Longitud',basGrad(u.lon))+rad('Höjd över ellipsoiden',num(u.h,3)+' m')
+    +rad('Ram och epok',esc(u.ram)+' · '+basEpok(u.epok))+rad('Källa',esc(BAS_KALLA[u.kalla]||u.kalla))
+    +(kort?'':rad('Gäller sedan',fmtDT(u.fran))+rad('Upplagd av',esc(u.namn||'–')))
+    +(u.text?`<p class="muted small" style="margin:8px 0 0;overflow-wrap:anywhere">${esc(u.text)}</p>`:'');
+}
+function vBas(){
+  if(!isAdmin)return vStart();
+  basKlar();
+  const g=basGaller(), A=basUppst(), F=basForslagList().slice(0,10), f=basFormLas(), K=Object.entries(basObj(basSt.konton)).filter(([u,s])=>UID_OK.test(u)&&typeof s==='string');
+  const gammal=basSt.status&&Number.isFinite(basSt.status.ts)&&Date.now()-basSt.status.ts>BAS_GAMMAL_MS;
+  const falt=(id,etikett,nyckel,extra='')=>`<label for="${id}">${etikett}</label><input type="text" id="${id}" value="${esc(f[nyckel])}" oninput="basFormLas().${nyckel}=this.value"${extra}>`;
+  const knapp=(tag,fn,txt,farlig)=>`<button class="linkbtn${farlig?'':' fram'}"${armad(tag)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="${fn}"${basSt.arbetar?' disabled':''}>${armad(tag)?'Tryck igen':txt}</button>`;
+  const inm=basSt.inmatning===true;
+  return topbar('Admin','Basstationen',hjalpKnapp('bas'))+`<div class="view" id="bas">
+   ${real?'':'<div class="sok-ex" style="margin-bottom:12px">EXEMPELDATA · en påhittad bas, inget sparas</div>'}
+   ${basSt.fel?`<p class="adm-sagt fel" role="status">${esc(basSt.fel)}</p>`:''}
+   ${basSt.msg?`<p class="adm-sagt${basSt.err?' fel':''}" role="status">${esc(basSt.msg)}</p>`:''}
+   <div class="dam-grid">
+     <div class="card dam-ctrl${gammal?' old':''}" id="basstatus">
+       <h3>${icon('gauge','#7dd3fc',15)} Basen just nu</h3>
+       ${basStatusHTML()}
+     </div>
+     <div class="card dam-ctrl" id="basgaller">
+       <h3>${icon('map','#7dd3fc',15)} Uppställningen som gäller</h3>
+       ${basSt.uppst===undefined?'<p class="muted small" style="margin:8px 0 0">Hämtar …</p>'
+         :g?basUppstHTML(g)+`<div class="row" style="margin-top:12px">${knapp('basslut','basAvsluta()','Avsluta uppställningen',true)}</div>`
+         :'<p class="muted small" style="margin:8px 0 0">Ingen uppställning gäller. Kontrollpunkter och pass sparas då utan bas.</p>'}
+     </div>
+   </div>
+   <div class="dam-grid" style="margin-top:14px">
+     <div class="card dam-ctrl" id="basny">
+       <h3>${icon('sliders','#7dd3fc',15)} Ny uppställning ${hjalpKnapp('basny')}</h3>
+       ${falt('bas_lat','Latitud (grader)','lat',' inputmode="decimal" autocomplete="off"')}
+       ${falt('bas_lon','Longitud (grader)','lon',' inputmode="decimal" autocomplete="off"')}
+       ${falt('bas_h','Höjd över ellipsoiden (m)','h',' inputmode="decimal" autocomplete="off"')}
+       <label for="bas_ram">Ram</label>
+       <select id="bas_ram" onchange="basRam(this.value)">${BAS_RAM.map(r=>`<option value="${r}"${f.ram===r?' selected':''}>${r}</option>`).join('')}</select>
+       ${falt('bas_epok','Epok (år med decimaler)','epok',' inputmode="decimal" autocomplete="off"')}
+       <label for="bas_kalla">Varifrån läget kommer</label>
+       <select id="bas_kalla" onchange="basFormLas().kalla=this.value">${Object.entries(BAS_KALLA).map(([k,t])=>`<option value="${k}"${f.kalla===k?' selected':''}>${esc(t)}</option>`).join('')}</select>
+       ${falt('bas_text','Anteckning','text',' maxlength="200"')}
+       <div class="row" style="margin-top:12px">${knapp('basny','basNy()','Spara och låt den gälla')}</div>
+     </div>
+     <div class="card dam-ctrl" id="basinm">
+       <h3>${icon('bolt','#7dd3fc',15)} Inmatning ${hjalpKnapp('basinmatning')}</h3>
+       <p class="muted small" style="margin:8px 0 0">Inmatningen är <b>${basSt.inmatning===undefined?'okänd':inm?'påslagen':'avstängd'}</b>.</p>
+       <div class="row" style="margin-top:12px">${knapp('basinm','basInmatning()',inm?'Stäng av inmatningen':'Slå på inmatningen',!inm)}</div>
+       <h3 style="margin-top:20px">${icon('track','#7dd3fc',15)} Förslag från basen</h3>
+       ${basSt.forslag===undefined?'<p class="muted small" style="margin:8px 0 0">Hämtar …</p>':F.length?`<table class="kron-tab mt-tab fri">${F.map(x=>`<tr><td>${fmtDT(x.ts)}<br><span class="muted">${basGrad(x.lat)}, ${basGrad(x.lon)}, ${num(x.h,3)} m${Number.isFinite(x.n)?' · '+x.n+' lägen':''}</span></td>
+         <td class="r"><button class="linkbtn" onclick="basForslagAnvand(${jsArg(x.id)})">Använd</button> ${knapp('basf:'+x.id,'basForslagBort('+jsArg(x.id)+')','Ta bort',true)}</td></tr>`).join('')}</table>`
+         :'<p class="muted small" style="margin:8px 0 0">Inga förslag.</p>'}
+     </div>
+   </div>
+   <div class="card" style="margin-top:14px" id="bashist">
+     <h3>${icon('clock','#7dd3fc',15)} Alla uppställningar</h3>
+     ${A.length?`<table class="kron-tab mt-tab fri">${A.map(u=>{const k=basKalibList(u.id); return `<tr><td>${fmtDT(u.fran)} – ${u.status==='aktiv'?'<b>gäller</b>':fmtDT(u.till)}<br><span class="muted">${esc(u.ram)} ${basEpok(u.epok)} · ${esc(BAS_KALLA[u.kalla]||u.kalla)} · ${num(u.h,3)} m${k.length?' · kalibrerad '+fmtDT(k[0].ts)+': höjd '+cmTeck(k[0].dh):''}</span>${u.text?`<br><span class="muted">${esc(u.text)}</span>`:''}</td></tr>`;}).join('')}</table>`
+       :'<p class="muted small" style="margin:8px 0 0">Ingen uppställning är upplagd än.</p>'}
+     <p class="muted small" style="margin:10px 0 0">Kalibreringen mot barmarken sparas under Pistmaskin → Mätprov.</p>
+   </div>
+   <div class="card dam-ctrl" style="margin-top:14px" id="baskonto">
+     <h3>${icon('user','#7dd3fc',15)} Basens konto ${hjalpKnapp('baskonto')}</h3>
+     ${K.length?`<table class="kron-tab mt-tab fri">${K.map(([u,s])=>`<tr><td><code>${esc(u)}</code></td><td>${esc(s)}</td><td class="r">${knapp('baskonto:'+u,'basKontoBort('+jsArg(u)+')','Ta bort',true)}</td></tr>`).join('')}</table>`
+       :'<p class="muted small" style="margin:8px 0 0">Inget konto är upplagt.</p>'}
+     <label for="bas_uid">Lägg till basens konto: kontots id</label>
+     <input type="text" id="bas_uid" value="${esc(basSt.uidIn)}" oninput="basSt.uidIn=this.value" autocapitalize="off" autocomplete="off">
+     <div class="row" style="margin-top:10px"><button class="linkbtn" onclick="basKontoLagg()"${basSt.arbetar?' disabled':''}>Lägg till</button></div>
+   </div>
+  </div>`;
+}
 // Bemanning: en lugn sida tills funktionen finns. Ingen funktion, inga data.
 function vBemanning(){
   return topbar('Snögruppen','Bemanning')+`<div class="view"><div class="card tomvy">${icon('cal','#7dd3fc',36)}
@@ -6315,6 +6588,27 @@ function vStart(){
    (hjalp) för hela appen. Texterna står här och kommer aldrig från data.
    ============================================================ */
 const HJALP={
+  bas:{t:'Basstationen',p:[
+    'Basen står vid brunn 7 och sänder korrektioner till pucken och pistmaskinen. Den sänder från ett <b>låst läge</b>, en uppställning: latitud, longitud och höjd i en bestämd ram och epok.',
+    '<b>Basen just nu</b> är det basen själv senast skrev: om den sänder, från vilket läge och hur långt i sidled mottagarens eget läge ligger från det låsta (Avstånd till låst läge). Har den inte hörts på fem minuter står det Tyst, och då är läget nu okänt.',
+    '<b>Uppställningen som gäller</b> följer med varje kontrollpunkt och varje pass som startas, så att det går att veta vad de mättes mot. Ett efterberäknat pass räknas mot Swepos och får ingen.',
+    'Ingenting här styr anläggningen. Basen läser bara vilken uppställning som gäller och om inmatningen är på.']},
+  basny:{t:'Ny uppställning',p:[
+    'En uppställning går inte att ändra när den är sparad: läget, ramen, epoken och källan står fast. Har basen flyttats, eller fått ett bättre läge, läggs en ny upp. Den gamla avslutas och finns kvar i listan.',
+    '<b>Höjden</b> är över ellipsoiden, inte över havet. <b>Epoken</b> är året läget gäller, med decimaler. ITRF2020 rör sig med kontinenten, ungefär 2,5 cm om året här, så epoken måste stämma. ETRF2000 och SWEREF99 följer med Europa.',
+    '<b>Använd</b> vid ett förslag från basen fyller i formuläret med basens egen inmätning. Kontrollera ramen och epoken innan du sparar.',
+    'Spara kräver två tryck.']},
+  basinmatning:{t:'Inmatning',p:[
+    'När inmatningen är på mäter basen in sitt eget läge (survey-in) och sänder från det, i stället för från den låsta uppställningen. Resultatet kommer som ett förslag under Förslag från basen.',
+    'Ett sådant läge flyttar sig mellan omstarter: 9 december skilde det en meter i sidled och 3,6 meter i höjd. Slå på inmatningen bara när basen ska mätas in, och stäng av den när en uppställning är upplagd.',
+    'Båda hållen kräver två tryck.']},
+  baskonto:{t:'Basens konto',p:[
+    'Basen loggar in med ett eget konto med lösenord. Det kontot får bara läsa den här basens uppställning och inmatning och skriva sitt läge och sina förslag. Det kommer inte åt något annat i Snökoll.',
+    'Ett konto som mäter åt pistmaskinen kan inte också vara basens.']},
+  baskalib:{t:'Basens kalibrering',p:[
+    'Kontrollpunkterna jämförs med barmarken, som är räknad mot Swepos. Här räknas bara punkter mätta mot uppställningen som gäller nu.',
+    '<b>Höjden</b> är medianen av punkterna på mätt mark, <b>norr och öster</b> medianen av punkterna vid säkert inmätta brunnar. Det är bara en förskjutning, ingen vridning.',
+    'Spara kalibreringen sparar siffrorna och varje punkts avvikelse som de är just nu. Den går inte att ändra efteråt; mät fler punkter och spara igen om det behövs. Ingen rättning läggs på mätningarna av det här.']},
   roller:{t:'Roller i Snökoll',p:[
     '<b>Volontär:</b> ser Snösystem med larmlistan och Snöplanering, men ändrar ingenting. Ingen Pistmaskin, inga avläsningar, mätningar eller kvitteringar.',
     '<b>Medlem</b> (snögruppen): ser allt och för in avläsningar och mätningar, tar hand om larm, och kan läggas till som förare av pistmaskinen.',
@@ -7439,6 +7733,7 @@ function render(soft){
   else if(current==='anslag')m.innerHTML=vAnslag();
   else if(current==='maskin')m.innerHTML=vMaskin();
   else if(current==='besok')m.innerHTML=vBesok();
+  else if(current==='bas')m.innerHTML=vBas();
   else if(current==='bemanning')m.innerHTML=vBemanning();
   else if(current==='profil')m.innerHTML=vProfil();
   else if(current==='sno3d')m.innerHTML=vSno3d();
@@ -8095,7 +8390,7 @@ function clearApp(){
   rtkRensa(); pistRensa();
   sno3dStang(); sno3d=Object.assign(sno3d,{yta:null,minne:null,hamtad:0,fel:'',msg:'',kamera:null});
   fpStang(); fp=fpTom();
-  if(real){roll=null;isAdmin=false;myKey='';members=null;adm=admTom();bes=besTom();kontaktMin=undefined;telForm=telTom();}
+  if(real){roll=null;isAdmin=false;myKey='';members=null;adm=admTom();bes=besTom();kontaktMin=undefined;telForm=telTom();basSt=basTom();}
   memMsg='';memForm={email:'',name:'',role:'viewer'};
   if(!farSe(current))current='start';
 }
@@ -8191,7 +8486,7 @@ const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 // inget om varför.
 const INAPP = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|; wv\)/i.test(navigator.userAgent);
 let stopMember = null, stopMeta = null, stopHist = null, stopMembers = null, stopDamm = null, stopVatten = null, curRoll = 'Snögruppen';
-let stopLarm = null, stopNotis = null, stopKontroll = null, stopPist = [], stopPistKonton = null;
+let stopLarm = null, stopNotis = null, stopKontroll = null, stopPist = [], stopPistKonton = null, stopBasAdm = [];
 // Åtkomsten (det egna kontots rad och ansökan), det egna numret, och administratörens listor.
 let stopAtk = [], stopKontakt = null, stopAdm = [], dataIgang = false, viaNu = '';
 function stopData() {
@@ -8201,6 +8496,7 @@ function stopData() {
   if (stopKontroll) { stopKontroll(); stopKontroll = null; }
   stopPist.forEach(f => f()); stopPist = [];
   if (stopPistKonton) { stopPistKonton(); stopPistKonton = null; }
+  stopBasAdm.forEach(f => f()); stopBasAdm = [];
   if (stopLarm) { stopLarm(); stopLarm = null; }
   if (stopNotis) { stopNotis(); stopNotis = null; }
   if (stopVatten) { stopVatten(); stopVatten = null; }
@@ -8276,6 +8572,18 @@ window.pistAdmin = (path, data) => {
   if (!/^(maskiner\/[a-z0-9-]{1,20}|konton\/[A-Za-z0-9_-]{1,128})$/.test(path)) return Promise.reject(new Error('Ogiltig adress'));
   const r = fb.dbm.ref(fb.db, 'pist/' + path);
   return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
+};
+/* Basstationen (/bas): administratörens uppställningar, inmatningen, förslagen,
+   kalibreringen och basens konto. Allt i en skrivning, så att en ny
+   uppställning, den gamlas slut och bytet sker tillsammans eller inte alls.
+   Basens läge (bas/status) och förslag skriver bara basen själv. */
+window.basAdmin = paths => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  const st = '[a-z0-9-]{1,20}', id = '[A-Za-z0-9_-]{1,40}';
+  const ok = new RegExp('^(aktiv/' + st + '|inmatning/' + st + '|uppst/' + st + '/' + id + '(/(status|till|text))?|forslag/' + st + '/' + id + '|kalib/' + st + '/' + id + '/' + id + '|konton/' + UID_RE + ')$');
+  const k = Object.keys(paths || {});
+  if (!k.length || !k.every(p => ok.test(p))) return Promise.reject(new Error('Ogiltig adress'));
+  return fb.dbm.update(fb.dbm.ref(fb.db, 'bas'), paths);
 };
 window.dammMe = () => {
   const u = fb && fb.auth.currentUser;
@@ -8598,6 +8906,12 @@ window.atkomstInne = (inne, vem) => {
     if (adm && !stopAdm.length) stopAdm = [['ansokan', 'ans'], ['atkomst', 'atk'], ['kontakt', 'kon']].map(([gren, vad]) =>
       fb.dbm.onValue(fb.dbm.ref(fb.db, gren), s => window.applyAdm(vad, s.val()), () => window.applyAdm(vad, null, true)));
     if (!adm && stopAdm.length) { stopAdm.forEach(f => f()); stopAdm = []; }
+    // Basens läge, inmatningen, förslagen, kalibreringarna och kontot: bara i administratörens vy.
+    // Förslagen kan bli många under en säsong, så bara de senaste.
+    if (adm && !stopBasAdm.length) stopBasAdm = [['status', 'status/' + BAS_STATION], ['inmatning', 'inmatning/' + BAS_STATION], ['kalib', 'kalib/' + BAS_STATION], ['konton', 'konton']].map(([gren, p]) =>
+      fb.dbm.onValue(fb.dbm.ref(fb.db, 'bas/' + p), s => window.applyBas(gren, s.val()), () => window.applyBas(gren, null, true)))
+      .concat(fb.dbm.onValue(fb.dbm.query(fb.dbm.ref(fb.db, 'bas/forslag/' + BAS_STATION), fb.dbm.limitToLast(30)), s => window.applyBas('forslag', s.val()), () => window.applyBas('forslag', null, true)));
+    if (!adm && stopBasAdm.length) { stopBasAdm.forEach(f => f()); stopBasAdm = []; }
     if (dataIgang) return;
     dataIgang = true;
     // Det egna mobilnumret (Min profil).
@@ -8636,7 +8950,10 @@ window.atkomstInne = (inne, vem) => {
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/strack'), s => window.applyPistStrack(s.val()), () => window.applyPistStrack(null)),
       // Det allmänheten ser: maskinens ställe, sträckornas tider, snötemperaturen och anslagen, drygt 10 kB.
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'publikt'), s => window.applyPub(s.val()), () => window.applyPub(null, true)),
-      fb.dbm.onValue(fb.dbm.ref(fb.db, '.info/connected'), s => window.applyPistNat(s.val() === true))
+      fb.dbm.onValue(fb.dbm.ref(fb.db, '.info/connected'), s => window.applyPistNat(s.val() === true)),
+      // Basens uppställning som gäller, och alla uppställningar: följer med kontrollpunkter och pass. Några små poster.
+      fb.dbm.onValue(fb.dbm.ref(fb.db, 'bas/aktiv/' + BAS_STATION), s => window.applyBas('aktiv', s.val()), () => window.applyBas('aktiv', null, true)),
+      fb.dbm.onValue(fb.dbm.ref(fb.db, 'bas/uppst/' + BAS_STATION), s => window.applyBas('uppst', s.val()), () => window.applyBas('uppst', null, true))
     ];
     // Pushlarm som pågår, och om den här telefonen har larmen på.
     stopLarm = fb.dbm.onValue(fb.dbm.ref(fb.db, 'larmlage/aktiva'),

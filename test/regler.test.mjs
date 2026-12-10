@@ -1034,8 +1034,22 @@ async function saAtkomst() {
   }), 'så in åtkomsten');
 }
 // Det en medlem läser i dag, och allt annat.
-const DRIFT = ['live', 'hist', 'vattenTimme', 'larmlage', 'damm', 'pist/kontroll', 'pist/maskiner', 'pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/passdata'];
-const STANGT = ['', 'members', 'atkomst', 'ansokan', 'kontakt', 'notis', 'publikNotis', 'pist', 'pist/konton', 'ansokanlage', 'rensningslage', 'gastlage', 'besok', 'besok/dag', 'besok/konton', 'besokRa', 'besokRa/nyckel', 'besokRa/avtryck'];
+/* Basstationen (/bas, 10 december). Basens eget konto är ett lösenordskonto,
+   knutet till sin station under bas/konton. Uppställningen är basens låsta
+   läge: läget, ramen, epoken och källan står fast när den väl är sparad. */
+const BAS = losen('uid-bas1', 'bas1@example.com');
+const uppst = (uid, x = {}) => Object.assign({ lat: 58.5021, lon: 13.0881, h: 160.123, ram: 'ITRF2020', epok: 2026.94, kalla: 'ppk-lidk', fran: NU - 86400e3, status: 'aktiv', uid, namn: 'Prov' }, x);
+const basStatus = (x = {}) => Object.assign({ ts: SV, lage: 'last', uppst: 'u1', dist: 0.004, sand: true, x: 3267000.1, y: 756000.2, z: 5413000.3, fw: '1.0.0' }, x);
+const forslag = (x = {}) => Object.assign({ ts: NU - 60000, lat: 58.50211, lon: 13.08811, h: 160.13, n: 3600 }, x);
+const baskalib = (uid, x = {}) => Object.assign({ ts: SV, dn: 0.012, de: -0.008, dh: 0.031, n: 3, punkter: '-Okp_1,-Okp_2,-Okp_3', rest: '-Okp_1:0.001,-0.002,0.004;-Okp_2:-0.001,0.002,-0.003', uid, namn: 'Prov' }, x);
+async function saBas() {
+  await far(andra('', 'owner', { 'bas/konton/uid-bas1': 'bas1', 'bas/uppst/bas1/u1': uppst('uid-admin'), 'bas/aktiv/bas1': 'u1' }), 'så in basen');
+}
+
+const DRIFT = ['live', 'hist', 'vattenTimme', 'larmlage', 'damm', 'pist/kontroll', 'pist/maskiner', 'pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/passdata',
+  'bas/aktiv', 'bas/uppst', 'bas/inmatning', 'bas/status', 'bas/forslag', 'bas/kalib'];
+const STANGT = ['', 'members', 'atkomst', 'ansokan', 'kontakt', 'notis', 'publikNotis', 'pist', 'pist/konton', 'ansokanlage', 'rensningslage', 'gastlage', 'besok', 'besok/dag', 'besok/konton', 'besokRa', 'besokRa/nyckel', 'besokRa/avtryck',
+  'bas', 'bas/konton', 'bas/konton/uid-bas1'];
 // Allt någon kan tänkas vilja skriva som inte är ens eget. uid är den som försöker.
 const skrivForsok = uid => [
   ['en dammavläsning', 'damm/avlas/v1', avlas(uid)],
@@ -1057,7 +1071,10 @@ const skrivForsok = uid => [
   ['någon annans ansökan', 'ansokan/uid-ny', ansok('google.com')], ['någon annans nummer', 'kontakt/uid-ny', kont()], ['någon annans telefon', 'notis/uid-ny/' + TEL, telefon()],
   ['funktionernas läge', 'ansokanlage/sedd/x', 1], ['rensningens läge', 'rensningslage/ts', 1], ['gästnotisernas läge', 'gastlage/sparaT', 1], ['en gästadress', 'publikNotis/' + uid, prenum()],
   ['besökens dagssumma', 'besok/dag/2026-12-09/n', 99], ['antalet aktiva konton', 'besok/konton/2026-12-09', { alla: 1, d1: 1, d7: 1, d30: 1, ts: 1 }],
-  ['ett avtryck', 'besokRa/avtryck/2026-12-09/abcdefghijklmnopqrstuv', { karta: 1 }], ['dygnets nyckel', 'besokRa/nyckel/2026-12-09', 'x'.repeat(44)]
+  ['ett avtryck', 'besokRa/avtryck/2026-12-09/abcdefghijklmnopqrstuv', { karta: 1 }], ['dygnets nyckel', 'besokRa/nyckel/2026-12-09', 'x'.repeat(44)],
+  ['ett baskonto', 'bas/konton/' + uid, 'bas1'], ['basens uppställning', 'bas/uppst/bas1/u9', uppst(uid)], ['vilken uppställning som gäller', 'bas/aktiv/bas1', 'u1'],
+  ['basens inmatning', 'bas/inmatning/bas1', true], ['basens läge', 'bas/status/bas1', basStatus()], ['ett förslag från basen', 'bas/forslag/bas1/f9', forslag()],
+  ['en kalibrering av basen', 'bas/kalib/bas1/u1/k9', baskalib(uid)]
 ];
 
 test('roller: /publikt är fortfarande det enda som går att läsa utan inloggning', async () => {
@@ -1691,4 +1708,184 @@ test('besök: ingenting om besök ligger under den publika delen', async () => {
   assert.deepEqual(Object.keys(regler.publikt).sort(), ['.read', 'anslag', 'maskin', 'snotemp', 'strack']);
   assert.equal(regler.besok['.write'], false);
   assert.deepEqual(regler.besokRa, { '.read': false, '.write': false });
+});
+
+/* ---------- Basstationen (/bas, 10 december) ---------- */
+
+test('basen: medlemmar läser basens läge och uppställningar, men bara administratörer ser kontona', async () => {
+  await saBas(); await saAtkomst();
+  await far(satt('bas/status/bas1', BAS, basStatus()), 'basen skriver sitt läge');
+  for (const p of ['bas/aktiv', 'bas/uppst', 'bas/inmatning', 'bas/status', 'bas/forslag', 'bas/kalib', 'bas/status/bas1', 'bas/uppst/bas1/u1'])
+    await far(las(p, MEDLEM), 'medlem läser /' + p);
+  assert.equal((await las('bas/uppst/bas1/u1/ram', MEDLEM)).val, 'ITRF2020');
+  for (const p of ['bas', 'bas/konton', 'bas/konton/uid-bas1']) await nekas(las(p, MEDLEM), 'medlem läser /' + p);
+  await far(las('bas/konton', ADMIN), 'administratören läser kontona');
+  for (const tok of [UTANFOR, OBEKRAFTAD, ANONYM(), OKANT, MASKIN, BRYGGAN_L, null])
+    for (const p of ['bas/aktiv', 'bas/uppst', 'bas/status', 'bas/forslag', 'bas/kalib', 'bas/inmatning', 'bas/konton'])
+      await nekas(las(p, tok), 'ett konto utan åtkomst läser /' + p);
+});
+
+test('basen: basens konto läser bara sin egen station och skriver bara sitt läge och sina förslag', async () => {
+  await saBas(); await saMaskiner();
+  await far(andra('', 'owner', { 'bas/uppst/bas2/v1': uppst('uid-admin'), 'bas/aktiv/bas2': 'v1', 'bas/inmatning/bas1': true }), 'så in en andra bas');
+  for (const p of ['bas/aktiv/bas1', 'bas/uppst/bas1', 'bas/uppst/bas1/u1', 'bas/inmatning/bas1', 'bas/konton/uid-bas1']) await far(las(p, BAS), 'basen läser /' + p);
+  assert.equal((await las('bas/aktiv/bas1', BAS)).val, 'u1');
+  for (const p of ['bas', 'bas/aktiv', 'bas/aktiv/bas2', 'bas/uppst', 'bas/uppst/bas2', 'bas/inmatning/bas2', 'bas/konton', 'bas/status', 'bas/status/bas1', 'bas/forslag', 'bas/kalib', ...DRIFT.filter(p => !p.startsWith('bas/'))])
+    await nekas(las(p, BAS), 'basen läser /' + p);
+  // Läget: basen skriver över det, alltid med databasens tid.
+  await far(satt('bas/status/bas1', BAS, basStatus()), 'basen skriver sitt läge');
+  await far(satt('bas/status/bas1', BAS, { ts: SV, lage: 'ingen', sand: false }), 'och skriver över det');
+  await nekas(satt('bas/status/bas2', BAS, basStatus()), 'basen skriver en annan stations läge');
+  for (const [vad, v] of [['egen tid', basStatus({ ts: NU })], ['okänt läge', basStatus({ lage: 'fix' })], ['okänt fält', basStatus({ lan: 1 })], ['utan sand', basStatus({ sand: undefined })],
+    ['sand som text', basStatus({ sand: 'ja' })], ['för lång fw', basStatus({ fw: 'x'.repeat(41) })], ['negativt avstånd', basStatus({ dist: -1 })], ['elak uppställning', basStatus({ uppst: ELAK })]])
+    await nekas(satt('bas/status/bas1', BAS, JSON.parse(JSON.stringify(v))), 'läget med ' + vad);
+  await nekas(tabort('bas/status/bas1', BAS), 'basen tar bort sitt läge');
+  // Förslagen: bara nya.
+  await far(satt('bas/forslag/bas1/f1', BAS, forslag()), 'basen föreslår ett läge');
+  await nekas(satt('bas/forslag/bas1/f1', BAS, forslag({ h: 1 })), 'basen skriver över ett förslag');
+  await nekas(tabort('bas/forslag/bas1/f1', BAS), 'basen tar bort ett förslag');
+  await nekas(satt('bas/forslag/bas2/f1', BAS, forslag()), 'basen föreslår åt en annan station');
+  for (const [vad, v] of [['tid i framtiden', forslag({ ts: Date.now() + 3600e3 })], ['okänt fält', forslag({ q: 4 })], ['utan höjd', forslag({ h: undefined })]])
+    await nekas(satt('bas/forslag/bas1/f2', BAS, JSON.parse(JSON.stringify(v))), 'förslag med ' + vad);
+  await nekas(satt('bas/forslag/bas1/' + ELAK, BAS, forslag()), 'förslag med elak nyckel');
+  // Allt annat är stängt för basen.
+  for (const [vad, p, d] of [['uppställningen', 'bas/uppst/bas1/u1/text', 'x'], ['en ny uppställning', 'bas/uppst/bas1/u2', uppst('uid-bas1')], ['vilken som gäller', 'bas/aktiv/bas1', 'u2'],
+    ['inmatningen', 'bas/inmatning/bas1', null], ['sitt konto', 'bas/konton/uid-bas1', 'bas2'], ['en kalibrering', 'bas/kalib/bas1/u1/k1', baskalib('uid-bas1')], ...skrivForsok('uid-bas1').filter(([, p]) => !p.startsWith('bas/'))])
+    await nekas(d === null ? tabort(p, BAS) : satt(p, BAS, d), 'basen skriver ' + vad);
+  // Ett konto som också är förare skriver inte som bas, och en bas läggs inte upp på ett förarkonto.
+  await far(satt('bas/konton/uid-pb100', 'owner', 'bas1'), 'så in en felaktig dubbelroll');
+  await nekas(satt('bas/status/bas1', MASKIN, basStatus()), 'ett förarkonto skriver basens läge');
+  await nekas(las('bas/aktiv/bas1', MASKIN), 'ett förarkonto läser basens uppställning');
+  await nekas(satt('bas/konton/uid-pb2', ADMIN, 'bas1'), 'administratören gör ett förarkonto till bas');
+  // Ett Google-konto med samma uid är inte basen.
+  await nekas(satt('bas/status/bas1', token('uid-bas1', 'bas1@example.com'), basStatus()), 'ett Google-konto med basens uid');
+});
+
+test('basen: administratören lägger upp en uppställning en gång, och läget står fast', async () => {
+  await saBas();
+  // Ny uppställning och byte i en skrivning: den gamla avslutas, den nya gäller.
+  await far(andra('bas', ADMIN, { 'uppst/bas1/u2': uppst('uid-admin', { kalla: 'onocoy', fran: NU - 1000 }), 'uppst/bas1/u1/status': 'avslutad', 'uppst/bas1/u1/till': SV, 'aktiv/bas1': 'u2' }), 'byta uppställning');
+  assert.equal((await las('bas/aktiv/bas1', MEDLEM)).val, 'u2');
+  assert.equal((await las('bas/uppst/bas1/u1/status', MEDLEM)).val, 'avslutad');
+  // Läget, ramen, epoken, källan och början står fast.
+  for (const [falt, v] of [['lat', 58.6], ['lon', 13.2], ['h', 161], ['ram', 'SWEREF99'], ['epok', 2010], ['kalla', 'hand'], ['fran', NU - 5000], ['uid', 'uid-annan'], ['namn', 'Annan']])
+    await nekas(satt('bas/uppst/bas1/u2/' + falt, ADMIN, v), 'ändra ' + falt);
+  await nekas(satt('bas/uppst/bas1/u2', ADMIN, uppst('uid-admin', { lat: 58.6, kalla: 'onocoy', fran: NU - 1000 })), 'skriva om hela uppställningen med ett annat läge');
+  await nekas(satt('bas/uppst/bas1/u2/lat', ADMIN, null), 'ta bort läget');
+  // Texten och slutet får ändras.
+  await far(satt('bas/uppst/bas1/u2/text', ADMIN, 'Inmätt med PPK mot LIDK'), 'skriva en text');
+  await far(satt('bas/uppst/bas1/u1/till', ADMIN, NU - 500), 'rätta slutet');
+  await nekas(satt('bas/uppst/bas1/u1/till', ADMIN, NU - 2 * 86400e3), 'slutet före början');
+  await nekas(satt('bas/uppst/bas1/u1/status', ADMIN, 'aktiv'), 'väcka en avslutad uppställning');
+  await nekas(satt('bas/uppst/bas1/u2/status', ADMIN, 'avslutad'), 'avsluta utan slut');
+  // Ingenting tas bort.
+  for (const p of ['bas/uppst/bas1/u1', 'bas/uppst/bas1', 'bas/uppst', 'bas']) await nekas(tabort(p, ADMIN), 'ta bort /' + p);
+  // Vilken som gäller pekar bara på en uppställning som gäller.
+  await nekas(satt('bas/aktiv/bas1', ADMIN, 'u1'), 'peka på en avslutad');
+  await nekas(satt('bas/aktiv/bas1', ADMIN, 'u9'), 'peka på en som inte finns');
+  await nekas(satt('bas/aktiv/bas1', ADMIN, ELAK), 'elak nyckel');
+  await far(tabort('bas/aktiv/bas1', ADMIN), 'ingen uppställning gäller');
+  // Nya uppställningar kontrolleras.
+  for (const [vad, v] of [['okänd ram', { ram: 'WGS84' }], ['okänd källa', { kalla: 'gissning' }], ['orimlig epok', { epok: 26 }], ['början i framtiden', { fran: Date.now() + 3 * 86400e3 }],
+    ['okänt fält', { x: 1 }], ['utan höjd', { h: undefined }], ['någon annans namn', { uid: 'uid-annan' }], ['avslutad utan slut', { status: 'avslutad' }], ['okänd status', { status: 'vilande' }], ['för lång text', { text: 'x'.repeat(201) }]])
+    await nekas(satt('bas/uppst/bas1/u3', ADMIN, JSON.parse(JSON.stringify(uppst('uid-admin', v)))), 'uppställning med ' + vad);
+  await nekas(satt('bas/uppst/bas1/' + ELAK, ADMIN, uppst('uid-admin')), 'uppställning med elak nyckel');
+  await nekas(satt('bas/uppst/BAS 1/u3', ADMIN, uppst('uid-admin')), 'station med otillåtet namn');
+  await far(satt('bas/uppst/bas1/u3', ADMIN, uppst('uid-admin', { status: 'avslutad', till: NU - 1000, ram: 'ETRF2000', epok: 2010, kalla: 'survey-in' })), 'en avslutad uppställning i efterhand');
+  // En medlem som inte är administratör gör inget av det.
+  for (const [vad, p, d] of [['en uppställning', 'bas/uppst/bas1/u4', uppst('uid-medlem')], ['en text', 'bas/uppst/bas1/u2/text', 'x'], ['vilken som gäller', 'bas/aktiv/bas1', 'u2'], ['inmatningen', 'bas/inmatning/bas1', true], ['ett konto', 'bas/konton/uid-x', 'bas1']])
+    await nekas(satt(p, MEDLEM, d), 'medlem skriver ' + vad);
+});
+
+test('basen: inmatningen, kontona, förslagen och kalibreringen sköts av administratören', async () => {
+  await saBas();
+  await far(satt('bas/inmatning/bas1', ADMIN, true), 'slå på inmatningen');
+  await nekas(satt('bas/inmatning/bas1', ADMIN, false), 'inmatningen som false');
+  await far(tabort('bas/inmatning/bas1', ADMIN), 'slå av inmatningen');
+  await far(satt('bas/konton/uid-bas9', ADMIN, 'bas9'), 'lägga upp ett baskonto');
+  await nekas(satt('bas/konton/uid-bas8', ADMIN, 'Bas 8'), 'station med otillåtet namn');
+  await far(tabort('bas/konton/uid-bas9', ADMIN), 'ta bort ett baskonto');
+  // Förslagen tar administratören bort, ingen annan.
+  await far(satt('bas/forslag/bas1/f1', BAS, forslag()), 'basen föreslår');
+  await nekas(satt('bas/forslag/bas1/f2', ADMIN, forslag()), 'administratören föreslår');
+  await nekas(tabort('bas/forslag/bas1/f1', MEDLEM), 'medlem tar bort ett förslag');
+  await far(tabort('bas/forslag/bas1/f1', ADMIN), 'administratören tar bort ett förslag');
+  // Kalibreringen: bara nya, bara på en uppställning som finns, alltid med databasens tid.
+  await far(satt('bas/kalib/bas1/u1/k1', ADMIN, baskalib('uid-admin')), 'spara en kalibrering');
+  await nekas(satt('bas/kalib/bas1/u1/k1', ADMIN, baskalib('uid-admin', { dh: 0 })), 'skriva över en kalibrering');
+  await nekas(tabort('bas/kalib/bas1/u1/k1', ADMIN), 'ta bort en kalibrering');
+  await nekas(satt('bas/kalib/bas1/u9/k1', ADMIN, baskalib('uid-admin')), 'kalibrera en uppställning som inte finns');
+  for (const [vad, v] of [['egen tid', { ts: NU }], ['någon annans namn', { uid: 'uid-annan' }], ['orimlig rättning', { dh: 9 }], ['inga punkter', { n: 0 }], ['elak lista', { punkter: "a');x('" }], ['elak rest', { rest: '<b>' }], ['okänt fält', { rot: 1 }]])
+    await nekas(satt('bas/kalib/bas1/u1/k2', ADMIN, baskalib('uid-admin', v)), 'kalibrering med ' + vad);
+  await nekas(satt('bas/kalib/bas1/u1/k3', MEDLEM, baskalib('uid-medlem')), 'medlem kalibrerar');
+});
+
+test('basen: kontrollpunkter och pass får veta vilken uppställning de mättes mot', async () => {
+  await saMaskiner(); await saBas();
+  await far(satt('pist/kontroll/-Okp_b', MEDLEM, kpunkt('uid-medlem', { bas: 'bas1/u1' })), 'en kontrollpunkt med basen');
+  await far(satt('pist/kontroll/-Okp_g', MEDLEM, kpunkt('uid-medlem')), 'en utan, som förut');
+  for (const v of ['bas1', 'bas1/', '/u1', 'BAS 1/u1', 'bas1/' + ELAK, 7]) await nekas(satt('pist/kontroll/-Okp_x', MEDLEM, kpunkt('uid-medlem', { bas: v })), 'en kontrollpunkt med bas ' + v);
+  await far(satt('pist/pass/pb100/p1', MASKIN, passet({ bas: 'bas1/u1' })), 'ett pass med basen');
+  await far(andra('pist/pass/pb100/p1', MASKIN, { slut: NU - 60000, rutor: 4 }), 'passet avslutas, basen står kvar');
+  assert.equal((await las('pist/pass/pb100/p1/bas', MEDLEM)).val, 'bas1/u1');
+  await nekas(andra('pist/pass/pb100/p1', MASKIN, { bas: 'bas1/u2' }), 'byta bas i ett pass');
+  await far(satt('pist/pass/pb100/p2', MASKIN, passet()), 'ett pass utan, som förut');
+  await nekas(satt('pist/pass/pb100/p3', MASKIN, passet({ bas: 'bas1' })), 'ett pass med en bas utan uppställning');
+  // Ett pass äldre än två dygn skickas om oförändrat, men basen går inte att lägga till eller ta bort.
+  const gammalt = passet({ start: NU - 3 * 86400e3, slut: NU - 3 * 86400e3 + 3600e3, bas: 'bas1/u1' });
+  await far(satt('pist/pass/pb100/gammalt', 'owner', gammalt), 'så in ett tre dygn gammalt pass');
+  await far(satt('pist/pass/pb100/gammalt', MASKIN, gammalt), 'skicka om det oförändrat');
+  await nekas(satt('pist/pass/pb100/gammalt', MASKIN, passet({ start: gammalt.start, slut: gammalt.slut })), 'ta bort basen ur ett gammalt pass');
+  await far(satt('pist/pass/pb100/gammalt2', 'owner', passet({ start: gammalt.start, slut: gammalt.slut })), 'så in ett gammalt pass utan bas');
+  await nekas(andra('pist/pass/pb100/gammalt2', MASKIN, { bas: 'bas1/u1' }), 'lägga till basen i ett gammalt pass');
+});
+
+/* Basens skrivningar byggda av appen själv (app/index.html), mot de riktiga
+   reglerna. Ändras ett fält i appen eller i reglerna utan det andra fälls provet. */
+test('basen: det appen själv skriver för basen godtas av reglerna', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  const kopia = x => JSON.parse(JSON.stringify(x));
+  await saMaskiner(); await saBas();
+  const app = laddaApp(), bas = [];
+  app.ctx.dammMe = () => ({ uid: 'uid-admin', namn: 'Admin' });
+  app.ctx.basAdmin = p => { bas.push(kopia(p)); return Promise.resolve(); };
+  app.kor('setAdmin(true,"admin@example,com")');
+  const hamta = async () => { for (const g of ['aktiv', 'uppst', 'inmatning', 'forslag', 'konton']) app.kor('applyBas')(g, (await las('bas/' + g + (g === 'konton' ? '' : '/bas1'), 'owner')).val); };
+  const skicka = async vad => { await far(andra('bas', ADMIN, bas.at(-1)), vad + ', som appen skrev det'); await hamta(); };
+  await hamta();
+  assert.equal(app.kor('basAktiv()'), 'bas1/u1');
+  // Kontrollpunkten och passet med den uppställning appen säger gäller.
+  await far(satt('pist/kontroll/-Okp_app', MEDLEM, kpunkt('uid-medlem', { bas: app.kor('basAktiv()') })), 'en kontrollpunkt med appens bas');
+  await far(satt('pist/pass/pb100/app1', MASKIN, passet({ bas: app.kor('basAktiv()') })), 'ett pass med appens bas');
+  // En ny uppställning, som avslutar den gamla.
+  app.kor("Object.assign(basFormLas(),{lat:'58,50209950',lon:'13,08803100',h:'160,241',ram:'ITRF2020',epok:'2026,94',kalla:'onocoy',text:'Ny från appen'})");
+  await app.kor('basNy()'); await app.kor('basNy()');
+  await skicka('en ny uppställning');
+  const ny = app.kor('basAktiv()');
+  assert.match(ny, /^bas1\/u[0-9T]{15}$/);
+  assert.equal((await las('bas/uppst/bas1/u1/status', 'owner')).val, 'avslutad');
+  // Inmatningen på och av, ett förslag från basen som tas bort, och basens konto.
+  for (let i = 0; i < 2; i++) { await app.kor('basInmatning()'); await app.kor('basInmatning()'); await skicka('inmatningen ' + (i ? 'av' : 'på')); }
+  assert.equal((await las('bas/inmatning/bas1', 'owner')).val, null);
+  await far(satt('bas/forslag/bas1/f1', BAS, forslag()), 'basen föreslår');
+  await hamta();
+  await app.kor("basForslagBort('f1')"); await app.kor("basForslagBort('f1')");
+  await skicka('ett förslag tas bort');
+  app.kor("basSt.uidIn='uid-bas7'"); await app.kor('basKontoLagg()'); await skicka('ett baskonto');
+  await app.kor("basKontoBort('uid-bas7')"); await app.kor("basKontoBort('uid-bas7')"); await skicka('ett baskonto tas bort');
+  // Kalibreringen, med räkningen utbytt mot fasta tal (barmarken finns inte här).
+  app.kor('applyKontroll')({ '-Oa': kpunkt('uid-admin', { bas: ny }), '-Ob': kpunkt('uid-admin', { bas: ny }), '-Oc': kpunkt('uid-admin', { bas: 'bas1/u1' }) });
+  app.kor("kontrollSumma=()=>({n:2,nh:2,dh:0.606,dhMin:0.6,dhMax:0.612,ns:2,dn:0.45,de:0.55})");
+  app.kor("kontrollRakna=p=>p.id==='-Oa'?{dh:0.612,avst:0,dn:0.4,de:0.6,osaker:false,langt:false}:{dh:0.6,avst:0,dn:0.5,de:0.5,osaker:false,langt:false}");
+  await app.kor('basKalibSpara()');
+  const [[kAdress, kData]] = Object.entries(bas.at(-1));
+  assert.match(kAdress, /^kalib\/bas1\/u[0-9T]{15}\/k[0-9T]{15}$/);
+  assert.equal(kData.rest, '-Oa:-0.05,0.05,0.006;-Ob:0.05,-0.05,-0.006');
+  await skicka('en kalibrering');
+  await nekas(andra('bas', ADMIN, bas.at(-1)), 'samma kalibrering en gång till');
+  // Avsluta: ingen uppställning gäller.
+  await app.kor('basAvsluta()'); await app.kor('basAvsluta()');
+  await skicka('uppställningen avslutas');
+  assert.equal(app.kor('basAktiv()'), null);
+  assert.equal((await las('bas/aktiv/bas1', 'owner')).val, null);
 });
