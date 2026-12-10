@@ -6591,6 +6591,8 @@ const HJALP={
   bas:{t:'Basstationen',p:[
     'Basen står vid brunn 7 och sänder korrektioner till pucken och pistmaskinen. Den sänder från ett <b>låst läge</b>, en uppställning: latitud, longitud och höjd i en bestämd ram och epok.',
     '<b>Basen just nu</b> är det basen själv senast skrev: om den sänder, från vilket läge och hur långt i sidled mottagarens eget läge ligger från det låsta (Avstånd till låst läge). Har den inte hörts på fem minuter står det Tyst, och då är läget nu okänt.',
+    '<b>Låst läge:</b> basen sänder från uppställningen som gäller, senast hämtad härifrån. <b>Låst läge ur basens minne:</b> basen startade utan kontakt och använder uppställningen den sparade senast; det byts inom en kvart när den når fram. <b>Inget låst läge:</b> ingen uppställning gäller, och basen sänder inte. <b>Inmatning:</b> basen mäter in sig och sänder, och lägger ett förslag när den är klar. <b>Flyttlarm:</b> basens eget läge ligger mer än 10 meter från det låsta, och korrektionerna är stoppade.',
+    'De första minuterna efter en start eller ett byte kan det stå Sänder inte också vid låst läge: basen väntar tills mottagarens eget läge bekräftar det låsta. Basen skriver sitt läge varannan minut.',
     '<b>Uppställningen som gäller</b> följer med varje kontrollpunkt och varje pass som startas, så att det går att veta vad de mättes mot. Ett efterberäknat pass räknas mot Swepos och får ingen.',
     'Ingenting här styr anläggningen. Basen läser bara vilken uppställning som gäller och om inmatningen är på.']},
   basny:{t:'Ny uppställning',p:[

@@ -308,9 +308,20 @@ där också. Stationens id är `bas1`.
 - **`status`** har alltid molnets klocka i `ts`. `lage` är `last`, `cache`,
   `ingen`, `inmatning`, `flyttlarm` eller `survey-in`; `dist` är meter i
   sidled mellan mottagarens eget läge och det låsta; `sand` säger om
-  korrektioner skickas; `x`, `y`, `z` är det ECEF-läge den sänder. Appen
-  räknar läget som gammalt efter fem minuter (`BAS_GAMMAL_MS`): kortet blir
-  streckat och säger Tyst, aldrig Sänder.
+  korrektioner skickas; `x`, `y`, `z` är det ECEF-läge den sänder. Basen
+  skriver varannan minut och vid varje ändring, och försöker igen efter 15
+  sekunder om det misslyckas. Appen räknar läget som gammalt efter fem
+  minuter (`BAS_GAMMAL_MS`): kortet blir streckat och säger Tyst, aldrig
+  Sänder. Lägena enligt basens program (10 december): `last` = sänder från
+  uppställningen som gäller, senast hämtad (står kvar om databasen inte nås);
+  `cache` = startade utan kontakt och använder kopian i flashminnet, byts mot
+  `last` inom en kvart; `ingen` = ingen användbar uppställning, sänder inte
+  (finns ingen aktiv i databasen raderas också kopian); `inmatning` =
+  survey-in pågår eller är klar, sänder och lägger ett förslag; `flyttlarm`
+  = eget läge mer än 10 m från det låsta, korrektionerna stoppade.
+  `survey-in` skrivs inte av programmet men står kvar i reglerna. Under
+  `last` och `cache` kan `sand` vara false de första minuterna, tills
+  mottagarens eget läge bekräftat det låsta. Förslagen skickas utan `n`.
 - **Basens konto** är ett eget lösenordskonto. Det läser bara `konton/{uid}`,
   `aktiv`, `uppst` och `inmatning` för sin egen station och skriver bara
   `status` och nya `forslag` där. Ett konto under `pist/konton` kan inte
