@@ -501,6 +501,16 @@ kodgranskningen" nedan.
   bara administratörer skriver (rutan Anslagstavlan i vyn Pist; text från
   användare visas alltid som text; utlagt 1 december 22:04; Kristian satte
   upp de två första meddelandena samma kväll).
+  **Dela till Facebook** (11 december, Kristian valde delningsrutan före
+  att publicera via Metas API; inte utlagd): administratörer, och bara de,
+  har knappen Dela vid ett meddelande. Snökoll publicerar ingenting själv:
+  texten med länken `https://skidspar.pettersson.app/?fb` kopieras (Facebook
+  tar inte emot förifylld text), och bilden går genom telefonens
+  delningsruta. Bilden ritas om till högst 2048 punkter, och
+  `jpegMetadata` vägrar allt som fortfarande bär Exif, XMP eller IPTC
+  (platsen). Den sparas ingenstans. Besöksräkningen läser inte `?fb` än.
+  Direkt publicering kräver en egen Meta-app för sidan (den går inte att
+  kombinera med inloggningens) och är bara utredd.
   En spårning kan också skrivas in för hand (rutan "Skriv in en
   spårning" i vyn Pist: hela varvet eller från brunn till brunn, åt båda
   hållen; `handSegment`, `sparHandSpara`; utlagt 1 december 22:26, inte

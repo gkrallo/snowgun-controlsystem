@@ -2346,8 +2346,9 @@ test('anslagstavlan: listan säger vad som gäller, och ett meddelande ändras e
   assert.doesNotMatch(html, /<img src=x/, 'text i ett meddelande blir aldrig kod');
   // Knapparna bär bara meddelandets id, och det går genom jsArg.
   const knappar = onclick(lista);
-  assert.deepEqual(knappar, ['a1', 'a5', 'a2', 'a3'].flatMap(id => [`anslagAndra("${id}")`, `anslagBort("${id}")`]));
-  for (const k of knappar) assert.deepEqual(korOnclick(k, ['anslagAndra', 'anslagBort']).intrang, []);
+  // Dela finns för administratören, men inte för det som redan tagits ned.
+  assert.deepEqual(knappar, ['a1', 'a5', 'a2', 'a3'].flatMap(id => [...(id === 'a3' ? [] : [`anslagDela("${id}")`]), `anslagAndra("${id}")`, `anslagBort("${id}")`]));
+  for (const k of knappar) assert.deepEqual(korOnclick(k, ['anslagDela', 'anslagAndra', 'anslagBort']).intrang, []);
   // Kortet "Det allmänheten ser" visar bara det som gäller nu.
   const kort = pubkort();
   assert.match(kort, /<b>Anslag<\/b> <span class="muted small">Premiär på torsdag · tas ned /);
@@ -2390,6 +2391,10 @@ test('anslagstavlan: administratörer och den som får mäta ser rutan och kan s
   assert.equal(forare.pubSkrivet.length, 1);
   assert.match(forare.pubSkrivet[0][0], /^anslag\/a[a-z0-9]{6,20}$/);
   assert.equal(forare.pubSkrivet[0][1].text, 'Spårat till brunn 9');
+  // Föraren skriver på tavlan men delar inte till Facebook: bara administratörer talar för klubben där.
+  assert.doesNotMatch(forare.visa('efter'), /anslagDela\(|Dela till Facebook/);
+  forare.kor('anslagDela("a1")');
+  assert.equal(forare.kor('dela'), null);
   // En medlem som inte får mäta: ingen ruta, och inget skrivs.
   const medlem = medPist(undefined, { konto: null });
   medlem.kor('applyPub')({ anslag: { a1: { text: 'Premiär', fran: medlem.nu() - 1000, till: medlem.nu() + 3600e3, t: 1 } } });
@@ -2417,6 +2422,117 @@ test('anslagstavlan: administratörer och den som får mäta ser rutan och kan s
   await demo.kor('anslagSpara()');
   assert.equal(demo.kor('anslagForm.msg'), 'I ?demo sparas ingenting.');
   assert.deepEqual(anrop, []);
+});
+
+/* ---------- dela till Facebook ---------- */
+
+// Små JPEG-filer, segment för segment: början, ett segment, bilddatan, slut.
+const seg = (m, data) => [0xFF, m, (data.length + 2) >> 8, (data.length + 2) & 255, ...data];
+const ascii = s => [...s].map(c => c.charCodeAt(0));
+const jpeg = (...segment) => new Uint8Array([0xFF, 0xD8, ...segment.flat(), 0xFF, 0xDA, 0, 2, 1, 2, 3, 0xFF, 0xD9]);
+const JFIF = seg(0xE0, [...ascii('JFIF'), 0, 1, 1, 0, 0, 1, 0, 1, 0, 0]);
+const RENT = jpeg(JFIF, seg(0xDB, [0, 1, 2]), seg(0xE2, ascii('ICC_PROFILE')));
+const MED_EXIF = jpeg(JFIF, seg(0xE1, [...ascii('Exif'), 0, 0, 0x4D, 0x4D, 0, 42]));
+
+test('dela till Facebook: bara en bild utan Exif, XMP eller IPTC får delas', () => {
+  const app = medAnslag(), md = u => app.varde(`jpegMetadata(new Uint8Array(${JSON.stringify([...u])}))`);
+  assert.deepEqual(md(RENT), [], 'det en webbläsare skriver (JFIF, tabeller, färgprofil) är rent');
+  assert.deepEqual(md(MED_EXIF), ['Exif']);
+  assert.deepEqual(md(jpeg(seg(0xE1, ascii('http://ns.adobe.com/xap/1.0/')))), ['XMP'], 'XMP kan också bära platsen');
+  assert.deepEqual(md(jpeg(JFIF, seg(0xED, ascii('Photoshop 3.0')))), ['IPTC']);
+  // Fyllnadsbyte och markörer utan längd läses förbi.
+  assert.deepEqual(md(new Uint8Array([0xFF, 0xD8, 0xFF, 0xFF, ...seg(0xE1, ascii('Exif')), 0xFF, 0xDA, 0, 2])), ['Exif']);
+  // Det som inte går att läsa till slut räknas inte som rent.
+  for (const u of [new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0, 0]), new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0, 1, 0, 0]), new Uint8Array([0xFF, 0xD8, ...JFIF]), new Uint8Array([0xFF, 0xD8, 0x12, 0x34, 0, 0])])
+    assert.ok(md(u).includes('okänt'), JSON.stringify([...u]));
+});
+
+test('dela till Facebook: texten med den märkta länken kopieras, och bilden delas genom telefonens delningsruta', async () => {
+  const app = medAnslag(), nu = app.nu(), H = 3600e3, kopierat = [], delat = [];
+  app.ctx.File = File;
+  app.ctx.navigator.clipboard = { writeText: async t => { kopierat.push(t); } };
+  app.ctx.navigator.canShare = d => !!d.files;
+  app.ctx.navigator.share = async d => { delat.push(d); };
+  app.kor('applyPub')({ anslag: { a1: { text: 'Nyspårat i morse, −6 och sol.', fran: nu - H, till: nu + H, t: nu } } });
+  assert.doesNotMatch(app.visa('anslag'), /Dela till Facebook/, 'rutan syns först när man tryckt Dela');
+  app.kor('anslagDela("a1")');
+  const html = app.main(), text = 'Nyspårat i morse, −6 och sol.\n\nSpår och väder just nu: https://skidspar.pettersson.app/?fb';
+  assert.match(html, /<b>Dela till Facebook<\/b> <button class="hj-knapp" onclick="hjalp\('fbdela'\)"/);
+  assert.ok(html.includes(text), 'texten som kopieras står att läsa');
+  assert.match(html, /<input type="file" id="dela_bild" accept="image\/\*" onchange="delaBild\(this\)">/);
+  assert.match(html, />Kopiera texten och dela<\/button>/);
+  assert.doesNotMatch(html, /\?demo: meddelandet är påhittat/);
+  // Utan bild: bara texten.
+  await app.kor('delaSkicka()');
+  assert.deepEqual(kopierat, [text]);
+  assert.deepEqual(JSON.parse(JSON.stringify(delat)), [{ text }], 'utan bild skickas bara texten');
+  assert.match(app.kor('dela.msg'), /^Klart\./);
+  // Med bild. Omritningen kräver en riktig webbläsare, så den byts ut här.
+  app.kor('anslagDela("a1")');
+  app.kor(`bildTillJpeg=async()=>({blob:new Blob([new Uint8Array(${JSON.stringify([...RENT])})],{type:'image/jpeg'}),b:2048,h:1536})`);
+  await app.kor('delaBild({files:[{}]})');
+  assert.equal(app.kor('dela.err'), false);
+  assert.match(app.main(), /<img src="blob:[^"]+" alt="Bilden som delas"[\s\S]*2048 × 1536 punkter, 1 kB, utan platsen och andra uppgifter från kameran\. <a href="blob:[^"]+" download="sparet\.jpg">Spara bilden<\/a>/);
+  await app.kor('delaSkicka()');
+  assert.equal(delat.length, 2);
+  assert.equal(delat[1].text, text);
+  assert.equal(delat[1].files.length, 1);
+  assert.equal(delat[1].files[0].name, 'sparet.jpg');
+  assert.equal(delat[1].files[0].type, 'image/jpeg');
+  assert.deepEqual(new Uint8Array(await delat[1].files[0].arrayBuffer()), RENT, 'det som delas är den omritade bilden');
+  // En bild som fortfarande bär Exif delas aldrig.
+  app.kor(`bildTillJpeg=async()=>({blob:new Blob([new Uint8Array(${JSON.stringify([...MED_EXIF])})],{type:'image/jpeg'}),b:800,h:600})`);
+  await app.kor('delaBild({files:[{}]})');
+  assert.equal(app.kor('dela.err'), true);
+  assert.match(app.kor('dela.msg'), /^Bilden delas inte: den bär fortfarande uppgifter från kameran \(Exif\)/);
+  assert.equal(app.kor('dela.blob'), null);
+  assert.doesNotMatch(app.main(), /alt="Bilden som delas"/);
+  // Stäng tömmer rutan.
+  app.kor('delaStang()');
+  assert.equal(app.kor('dela'), null);
+  assert.doesNotMatch(app.main(), /Dela till Facebook/);
+});
+
+test('dela till Facebook: avbruten delning, nekad delning och en webbläsare utan delning', async () => {
+  const app = medAnslag(), nu = app.nu(), kopierat = [], delat = [];
+  app.ctx.File = File;
+  app.ctx.navigator.clipboard = { writeText: async t => { kopierat.push(t); } };
+  app.kor('applyPub')({ anslag: { a1: { text: 'Hej', fran: nu - 1000, till: nu + 3600e3, t: nu } } });
+  app.visa('anslag'); app.kor('anslagDela("a1")');
+  const fel = namn => async d => { delat.push(d); throw Object.assign(new Error(namn), { name: namn }); };
+  // Avbrutet i delningsrutan: inget fel, texten ligger kvar kopierad.
+  app.ctx.navigator.share = fel('AbortError');
+  await app.kor('delaSkicka()');
+  assert.equal(app.kor('dela.msg'), 'Delningen avbröts. Texten är kopierad.');
+  assert.equal(app.kor('dela.err'), false);
+  assert.match(app.main(), />Dela<\/button>/, 'nästa tryck delar direkt');
+  // Nekat (telefonen kräver ett nytt tryck): nästa tryck kopierar inte igen.
+  app.ctx.navigator.share = fel('NotAllowedError');
+  await app.kor('delaSkicka()');
+  assert.equal(kopierat.length, 1);
+  assert.match(app.kor('dela.msg'), /tryck Dela en gång till/);
+  app.ctx.navigator.share = async d => { delat.push(d); };
+  await app.kor('delaSkicka()');
+  assert.equal(delat.length, 3);
+  // Urklippet går inte: ingen delning utan texten.
+  app.ctx.navigator.clipboard = { writeText: async () => { throw new Error('nej'); } };
+  await app.kor('delaSkicka()');
+  assert.equal(delat.length, 3);
+  assert.match(app.kor('dela.msg'), /^Texten gick inte att kopiera/);
+  // En dator utan delning av bilder: texten kopieras och bilden går att spara.
+  app.ctx.navigator.clipboard = { writeText: async t => { kopierat.push(t); } };
+  app.ctx.navigator.canShare = () => false;
+  app.kor(`bildTillJpeg=async()=>({blob:new Blob([new Uint8Array(${JSON.stringify([...RENT])})],{type:'image/jpeg'}),b:10,h:10})`);
+  await app.kor('delaBild({files:[{}]})');
+  await app.kor('delaSkicka()');
+  assert.equal(delat.length, 3);
+  assert.match(app.kor('dela.msg'), /^Texten är kopierad\. Den här webbläsaren kan inte dela bilder/);
+  // Utan inloggad administratör händer ingenting.
+  assert.equal(kopierat.length, 2);
+  app.kor('setAdmin(false,"")');
+  await app.kor('delaSkicka()');
+  assert.equal(kopierat.length, 2);
+  assert.equal(delat.length, 3);
 });
 
 /* ---------- en spårning inskriven för hand ---------- */

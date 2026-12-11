@@ -5134,7 +5134,7 @@ function anslagListaHTML(){
   const L=anslagLista();
   if(!L.length)return '<p class="muted small" style="margin:12px 0 0">Inga meddelanden.</p>';
   return `<table class="kron-tab mt-tab fri" style="margin-top:12px">${L.map(a=>`<tr${a.lage==='slut'?' style="opacity:.55"':''}><td><b>${ANSLAG_LAGE[a.lage]}</b><br>${esc(a.text)}<br><span class="muted small">${narKort(a.fran)} – ${narKort(a.till)}</span></td>
-    <td class="r"><button class="linkbtn" onclick="anslagAndra(${jsArg(a.id)})">Ändra</button> <button class="linkbtn"${armad('anslag:'+a.id)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="anslagBort(${jsArg(a.id)})">${armad('anslag:'+a.id)?'Tryck igen':'Ta bort'}</button></td></tr>`).join('')}</table>`;
+    <td class="r">${isAdmin&&a.lage!=='slut'?`<button class="linkbtn" onclick="anslagDela(${jsArg(a.id)})">Dela</button> `:''}<button class="linkbtn" onclick="anslagAndra(${jsArg(a.id)})">Ändra</button> <button class="linkbtn"${armad('anslag:'+a.id)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="anslagBort(${jsArg(a.id)})">${armad('anslag:'+a.id)?'Tryck igen':'Ta bort'}</button></td></tr>`).join('')}</table>`;
 }
 function anslagHTML(){
   const f=anslagForm;
@@ -5148,7 +5148,125 @@ function anslagHTML(){
     <input type="datetime-local" id="an_till" value="${esc(f.till)}" onchange="anslagForm.till=this.value">
     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px"><button class="linkbtn fram" onclick="anslagSpara()">${f.id?'Spara ändringen':'Sätt upp'}</button>${f.id?'<button class="linkbtn" onclick="anslagAvbryt()">Avbryt</button>':''}</div>
     ${f.msg?`<p class="mt-msg ${f.err?'fel':''}">${esc(f.msg)}</p>`:''}
+    ${delaHTML()}
     <div id="pist_anslag">${anslagListaHTML()}</div>`;
+}
+
+/* ---------- dela ett meddelande till Facebook ----------
+   Kristian, 11 december: klubben når åkarna mest på sin Facebooksida, och
+   de ska styras till spårkartan. Snökoll publicerar inte själv: knappen
+   öppnar telefonens delningsruta med en bild, och administratören lägger
+   upp den från klubbens sida i Facebookappen. Ingen Meta-app, ingen
+   hemlighet. Att publicera direkt via Metas API kräver en egen Meta-app
+   för sidan och är utrett men inte byggt (förslaget 11 december).
+
+   - Bara administratörer. Den som får mäta skriver på tavlan men talar
+     inte för klubben på Facebook.
+   - Facebook tar inte emot förifylld text från andra appar (Metas regel),
+     så texten kopieras först och klistras in där.
+   - Bilden ritas om i telefonen, högst DELA_PX på längsta sidan. Då följer
+     ingenting med ur kamerans fil: inte platsen, inte telefonen, inte
+     tiden. Ändå kontrolleras det färdiga (jpegMetadata) innan den får
+     delas. Bilden sparas ingenstans och skickas bara dit den delas.
+   - Länken bär ?fb, så att besöken från klubbens inlägg kan skiljas från
+     andra Facebooklänkar. */
+const DELA_LANK='https://skidspar.pettersson.app/?fb', DELA_PX=2048, DELA_KVAL=0.85;
+let dela=null;   // {id, text, blob, url, b, h, kopierad, laddar, msg, err}
+const delaRita=()=>{if(pistVy())render();};
+const delaSag=(t,err)=>{if(!dela)return; dela.msg=t; dela.err=!!err; dela.laddar=false; delaRita();};
+const delaText=t=>String(t||'').trim()+'\n\nSpår och väder just nu: '+DELA_LANK;
+/* Segmenten i en JPEG som kan bära uppgifter om var och hur bilden togs:
+   APP1 (Exif och XMP, där platsen står) och APP13 (IPTC). Läser fram till
+   bilddatan. Ger namnen på det som hittas; tomt betyder rent. Något som
+   inte går att läsa räknas som "okänt" och delas inte. */
+function jpegMetadata(u){
+  if(!u||u.length<4||u[0]!==0xFF||u[1]!==0xD8)return ['okänt'];
+  const hittat=[]; let i=2;
+  while(i+4<=u.length){
+    if(u[i]!==0xFF)return hittat.concat('okänt');
+    const m=u[i+1];
+    if(m===0xFF){i++;continue;}
+    if(m===0xDA||m===0xD9)return hittat;                    // bilddatan börjar, eller slut
+    if(m===0x01||(m>=0xD0&&m<=0xD7)){i+=2;continue;}         // markörer utan längd
+    const len=(u[i+2]<<8)|u[i+3];
+    if(len<2)return hittat.concat('okänt');
+    if(m===0xE1)hittat.push(String.fromCharCode(...u.slice(i+4,i+8))==='Exif'?'Exif':'XMP');
+    if(m===0xED)hittat.push('IPTC');
+    i+=2+len;
+  }
+  return hittat.concat('okänt');
+}
+// Ritar om bilden som en ny JPEG. Telefonen vrider den efter kamerans vinkel.
+async function bildTillJpeg(fil){
+  let src, stang=()=>{};
+  if(typeof createImageBitmap==='function'){
+    try{src=await createImageBitmap(fil,{imageOrientation:'from-image'}); stang=()=>src.close&&src.close();}catch(e){src=null;}
+  }
+  if(!src){
+    const url=URL.createObjectURL(fil), img=new Image(); img.src=url;
+    try{await img.decode();}finally{URL.revokeObjectURL(url);}
+    src=img;
+  }
+  const w=src.width||src.naturalWidth, h=src.height||src.naturalHeight, k=Math.min(1,DELA_PX/Math.max(w,h));
+  const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height); stang();
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',DELA_KVAL));
+  if(!blob)throw new Error('Bilden gick inte att göra om.');
+  return {blob,b:c.width,h:c.height};
+}
+function delaRensaBild(){if(dela&&dela.url)URL.revokeObjectURL(dela.url); if(dela)Object.assign(dela,{blob:null,url:'',b:0,h:0});}
+function anslagDela(id){
+  if(!isAdmin)return;
+  const a=anslagLista().find(x=>x.id===String(id)); if(!a)return;
+  delaRensaBild();
+  dela={id:a.id,text:delaText(a.text),blob:null,url:'',b:0,h:0,kopierad:false,laddar:false,msg:'',err:false};
+  delaRita();
+  // Rutan står ovanför listan: på telefonen syns den annars inte när man trycker Dela längre ner.
+  const el=document.getElementById('dela_ruta'); if(el&&el.scrollIntoView)el.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function delaStang(){delaRensaBild(); dela=null; delaRita();}
+async function delaBild(input){
+  const fil=input&&input.files&&input.files[0]; if(!dela||!fil)return;
+  delaRensaBild(); dela.laddar=true; dela.msg=''; delaRita();
+  try{
+    const r=await bildTillJpeg(fil), rest=jpegMetadata(new Uint8Array(await r.blob.arrayBuffer()));
+    if(!dela)return;
+    if(rest.length)return delaSag('Bilden delas inte: den bär fortfarande uppgifter från kameran ('+rest.join(', ')+'). Ta en skärmbild av den och välj den i stället.',true);
+    Object.assign(dela,{blob:r.blob,url:URL.createObjectURL(r.blob),b:r.b,h:r.h,laddar:false});
+    delaSag('');
+  }catch(e){delaSag('Bilden gick inte att läsa: '+felText(e),true);}
+}
+async function delaSkicka(){
+  if(!dela||!isAdmin)return;
+  const text=dela.text, nav=window.navigator||{};
+  if(!dela.kopierad){
+    try{await nav.clipboard.writeText(text); dela.kopierad=true;}
+    catch(e){return delaSag('Texten gick inte att kopiera. Markera den ovanför och kopiera den själv, och tryck Dela igen.',true);}
+  }
+  const filer=dela.blob&&typeof File==='function'?[new File([dela.blob],'sparet.jpg',{type:'image/jpeg'})]:null;
+  const data=filer?{files:filer,text}:{text};
+  if(typeof nav.share!=='function'||(filer&&typeof nav.canShare==='function'&&!nav.canShare({files:filer})))
+    return delaSag(filer?'Texten är kopierad. Den här webbläsaren kan inte dela bilder: spara bilden med länken under den och lägg upp den själv.':'Texten är kopierad. Klistra in den i ett inlägg från klubbens sida.');
+  try{await nav.share(data); dela.kopierad=false; delaSag('Klart. Ser du inte texten i Facebook: håll fingret i rutan och välj Klistra in.');}
+  catch(e){
+    if(e&&e.name==='AbortError')return delaSag('Delningen avbröts. Texten är kopierad.');
+    delaSag('Telefonen öppnade inte delningen. Texten är kopierad: tryck Dela en gång till.',true);
+  }
+}
+function delaHTML(){
+  const d=dela; if(!d||!isAdmin)return '';
+  const bild=d.url?`<img src="${esc(d.url)}" alt="Bilden som delas" style="display:block;max-width:100%;max-height:260px;margin-top:10px;border-radius:8px">
+      <p class="muted small" style="margin:6px 0 0">${d.b} × ${d.h} punkter, ${Math.max(1,Math.round(d.blob.size/1024))} kB, utan platsen och andra uppgifter från kameran. <a href="${esc(d.url)}" download="sparet.jpg">Spara bilden</a></p>`:'';
+  return `<div id="dela_ruta" style="margin-top:14px;padding:12px;border:1px solid var(--border-hi);border-radius:10px;scroll-margin-top:70px">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>Dela till Facebook</b> ${hjalpKnapp('fbdela')}</div>
+    ${DEMO?'<p class="mt-msg fel">?demo: meddelandet är påhittat. Avbryt i Facebook.</p>':''}
+    <p class="small" style="margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(d.text)}</p>
+    <label for="dela_bild">${d.url?'Byt bild':'Bild från spåret (frivillig)'}</label>
+    <input type="file" id="dela_bild" accept="image/*" onchange="delaBild(this)">
+    ${d.laddar?'<p class="muted small">Gör om bilden …</p>':bild}
+    <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px"><button class="linkbtn fram" onclick="delaSkicka()"${d.laddar?' disabled':''}>${d.kopierad?'Dela':'Kopiera texten och dela'}</button><button class="linkbtn" onclick="delaStang()">Stäng</button></div>
+    ${d.msg?`<p class="mt-msg ${d.err?'fel':''}">${esc(d.msg)}</p>`:''}
+  </div>`;
 }
 
 /* ---------- en spårning inskriven för hand ----------
@@ -6667,6 +6785,12 @@ const HJALP={
     '<b>Inget nät:</b> mätningarna väntar i telefonen och skickas när nätet kommer tillbaka.',
     'Längre än 60 meter från spåret skickas ingenting, och inget mäts.',
     'Puckens batteri syns bara på puckens egen skärm. Titta på den före passet.']},
+  fbdela:{t:'Dela till Facebook',p:[
+    'Snökoll lägger inte upp något själv. Du lägger upp inlägget från <b>klubbens sida</b> i Facebookappen, så byt till sidan där först. Annars hamnar det på ditt eget flöde.',
+    '<b>Så går det till:</b> välj eller ta en bild (frivilligt), tryck Kopiera texten och dela, välj Facebook i rutan som öppnas, och klistra in texten i inlägget. Facebook tar inte emot text från andra appar, därför kopieras den.',
+    '<b>Bilden</b> görs om i telefonen till högst 2048 punkter på längsta sidan. Då följer ingenting med från kameran: inte platsen, inte telefonen och inte tiden. Den sparas ingenstans och skickas bara dit du delar den.',
+    '<b>Länken</b> går till spårkartan och slutar på ?fb, en märkning för besöken som kommer från klubbens inlägg.',
+    'Ändras eller tas meddelandet bort här händer inget med inlägget på Facebook. Det ändrar eller tar du bort där.']},
   tips:{t:'Tipset när du schaktar',p:[
     'När det finns en svacka (under 40 cm) inom 50 meter framför dig säger raden ovanför profilen varifrån snön kan tas. Bågen i profilen och den vita pilen på kartan går från snön ("ta") till det djupaste i svackan ("släpp").',
     'Bladet skjuter bara framåt, och man vänder i ändarna. Ligger snön på andra sidan svackan står det därför "på vägen tillbaka" eller "från andra hållet", och pilen är streckad.',
