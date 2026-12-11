@@ -437,5 +437,13 @@ test('besök: integritetssidan säger det som görs, med meningen Kristian godk�
   const fn = las('functions/besok.js');
   assert.match(fn, /besokRa\/avtryck\//);
   assert.match(las('functions/index.js'), /besoksnatt/);
-  assert.match(html, /Senast ändrad 9 december 2026/);
+  // Den märkta länken (?fb): texten säger att den räknas och att märkningen tas bort, och koden gör det.
+  assert.ok(html.includes('aldrig hela adressen). Länken som klubben delar på Facebook är märkt, och kommer du genom den räknas besöket som ett besök från Facebook. Märkningen tas bort ur adressen när sidan öppnats. Din nätadress sparas aldrig'));
+  assert.match(fn, /if \(a\.k === 'fb'\) return 'fb';/);
+  const sida = las('publik/sida.js');
+  assert.match(sida, /besokMark='fb';[\s\S]{0,200}history\.replaceState\(/);
+  assert.match(sida, /if\(besokForsta&&besokMark\)o\.k=besokMark;/);
+  // Inget annat ur adressen följer med: det som skickas är de fem fälten, och k är bara ordet.
+  assert.match(sida, /o=\{y:'karta',d:'karta',r,a\};/);
+  assert.match(html, /Senast ändrad 11 december 2026/);
 });

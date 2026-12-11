@@ -117,24 +117,36 @@ async function nyckelFor(io, dag) {
   return k;
 }
 
+/* Märkta länkar, per yta: det som får stå efter frågetecknet i en länk vi
+   själva delar, och som räknas som källa. 'fb' är länken klubben delar på
+   Facebook (Dela på anslagstavlan i Snökoll, skidspar.pettersson.app/?fb).
+   Sidan skickar bara ordet, aldrig adressen. */
+const MARKEN = { karta: ['fb'] };
+
 /* Kroppen: { y: yta, d: del, r: varifrån (värdnamn eller tomt), a: 1 om
-   sidan redan var öppen }. Svarar null för allt som inte är precis det. */
+   sidan redan var öppen, k: märkningen i länken (bara när den finns) }.
+   Svarar null för allt som inte är precis det. */
 function tolka(kropp) {
   if (Buffer.isBuffer(kropp)) { if (kropp.length > KROPP_MAX) return null; kropp = kropp.toString('utf8'); }
   if (typeof kropp !== 'string' || !kropp || kropp.length > KROPP_MAX) return null;
   let o; try { o = JSON.parse(kropp); } catch (e) { return null; }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
-  if (!Object.keys(o).every(k => ['y', 'd', 'r', 'a'].includes(k))) return null;
+  if (!Object.keys(o).every(k => ['y', 'd', 'r', 'a', 'k'].includes(k))) return null;
   if (typeof o.y !== 'string' || !Object.hasOwn(YTOR, o.y) || typeof o.d !== 'string' || !YTOR[o.y].includes(o.d)) return null;
   if (o.r !== undefined && typeof o.r !== 'string') return null;
   if (o.a !== undefined && o.a !== 0 && o.a !== 1) return null;
-  return { y: o.y, d: o.d, r: o.r || '', ater: o.a === 1 };
+  if (o.k !== undefined && (!Object.hasOwn(MARKEN, o.y) || !MARKEN[o.y].includes(o.k))) return null;
+  return { y: o.y, d: o.d, r: o.r || '', ater: o.a === 1, k: o.k || '' };
 }
-/* Varifrån besöket kom, som nyckel: 'ater' (sidan var redan öppen), 'direkt'
-   (ingen källa, eller den egna webbplatsen), ett värdnamn, eller 'annan'.
-   Bara värdnamnet, aldrig hela adressen; www. och m. framför tas bort. */
+/* Varifrån besöket kom, som nyckel: 'ater' (sidan var redan öppen), 'fb'
+   (länken klubben delar på Facebook, vad webbläsaren än säger om källan),
+   'direkt' (ingen källa, eller den egna webbplatsen), ett värdnamn, eller
+   'annan'. Bara värdnamnet, aldrig hela adressen; www. och m. framför tas
+   bort. Ett värdnamn har alltid ett kommatecken som nyckel, så de fasta
+   orden kan aldrig förväxlas med ett. */
 function kallaAv(a, ingang) {
   if (a.ater) return 'ater';
+  if (a.k === 'fb') return 'fb';
   if (!a.r) return 'direkt';
   const v = vard(a.r);
   if (!v) return 'annan';
@@ -142,7 +154,7 @@ function kallaAv(a, ingang) {
   return dbNyckel(v.replace(/^(www|m|l|lm|mobile)\.(?=.+\.)/, ''));
 }
 // En ny nyckel över taket blir 'annan'. De fasta orden räknas inte mot taket.
-const FASTA = ['annan', 'direkt', 'ater'];
+const FASTA = ['annan', 'direkt', 'ater', 'fb'];
 function underTak(k, finns, tak) {
   finns = finns && typeof finns === 'object' ? finns : {};
   if (FASTA.includes(k) || Object.hasOwn(finns, k)) return k;
@@ -272,4 +284,4 @@ async function korningNatt(io, nu) {
 }
 
 module.exports = { taEmot, korningNatt, aktivaKonton, svTid, vard, dbNyckel, forhand, adress, arBot, avtryckAv, tolka, kallaAv, underTak, nyckelFor,
-  PAUS_MS, KROPP_MAX, TAK, YTOR, URSPRUNG, DAG_RE };
+  PAUS_MS, KROPP_MAX, TAK, YTOR, MARKEN, URSPRUNG, DAG_RE };

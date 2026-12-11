@@ -255,6 +255,35 @@ test('varifrån: bara värdnamnet, den egna webbplatsen är direkt, och en sida 
   assert.doesNotMatch(JSON.stringify(d.trad()), /hemlig|ond\.example|x=1/, 'en hel adress sparas aldrig');
 });
 
+test('märkt länk: ?fb räknas som klubbens länk på Facebook vad källan än är, bara på spårkartan och bara det ordet', async () => {
+  const d = bas();
+  // Märkningen går före källan, också när webbläsaren inte säger någon. En sida som redan var öppen är ändå bara det.
+  const fall = [[{ k: 'fb' }, 'fb'], [{ k: 'fb', r: 'm.facebook.com' }, 'fb'], [{ k: 'fb', r: 'com.google.android.gm' }, 'fb'], [{ k: 'fb', r: 'skidspar.pettersson.app' }, 'fb'],
+    [{ r: 'm.facebook.com' }, 'facebook,com'], [{}, 'direkt'], [{ k: 'fb', a: 1 }, 'ater']];
+  for (const [i, [falt]] of fall.entries())
+    assert.strictEqual((await b.taEmot(d.io, fraga({ ip: '10.4.0.' + i, falt }), T0)).raknat, true, JSON.stringify(falt));
+  const vantat = { fb: 4, 'facebook,com': 1, direkt: 1, ater: 1 };
+  assert.deepStrictEqual(dag(d).ref, vantat);
+  assert.deepStrictEqual(dag(d).yta.karta.ref, vantat, 'också i spårkartans egen räkning');
+  assert.strictEqual(dag(d).n, 7, 'märkningen är en källa, inget eget besök');
+  // Bara ordet fb tas emot. Allt annat efter frågetecknet kastar hela anmälan, så att ingen kan skriva egna nycklar.
+  const fore = JSON.stringify(d.trad());
+  for (const k of ['FB', 'fb ', 'fbclid', 'facebook', '', 'direkt', 'ater', 'annan', 'x,y', 1, true, null, ['fb'], { fb: 1 }]) {
+    const r = await b.taEmot(d.io, fraga({ ip: '10.4.1.1', falt: { k } }), T0);
+    assert.deepStrictEqual([r.orsak, r.raknat], ['falt', false], JSON.stringify(k));
+  }
+  // Appen har ingen märkt länk.
+  assert.strictEqual((await b.taEmot(d.io, fraga({ ip: '10.4.1.2', vard: 'snow.pettersson.app', falt: { y: 'app', d: 'start', k: 'fb' } }), T0)).orsak, 'falt');
+  assert.strictEqual(JSON.stringify(d.trad()), fore, 'ingenting skrevs');
+  assert.deepStrictEqual(b.MARKEN, { karta: ['fb'] });
+  // Ordet räknas inte mot taket för källor, och blir aldrig "annan".
+  const t = bas(), opt = { tak: { kallor: 1 } };
+  await b.taEmot(t.io, fraga({ ip: '10.4.2.1', falt: { r: 'k1.example.com' } }), T0, opt);
+  await b.taEmot(t.io, fraga({ ip: '10.4.2.2', falt: { k: 'fb' } }), T0, opt);
+  await b.taEmot(t.io, fraga({ ip: '10.4.2.3', falt: { r: 'k2.example.com' } }), T0, opt);
+  assert.deepStrictEqual(dag(t).ref, { 'k1,example,com': 1, fb: 1, annan: 1 });
+});
+
 /* ---------- missbruk ---------- */
 test('bara POST, och en fråga i förväg nekas från andra webbplatser', async () => {
   const d = bas();

@@ -12,8 +12,9 @@ visade riktiga siffror hos Kristian samma dag. När den lades ut, och om
 `adr/fastly` kontrollerades efteråt (steg 3 nedan), är inte antecknat
 här.
 
-**Uppdelningen i två delar (11 december) är inte utlagd.** Den ligger på
-grenen `claude/besok-tva-delar` med prov. Se "Vyn: två delar" nedan.
+**Uppdelningen i två delar och den märkta länken `?fb` (11 december) är
+inte utlagda.** Uppdelningen ligger i `main`, den märkta länken på grenen
+`claude/besok-tva-delar`, båda med prov. Se "Vyn: två delar" nedan.
 
 ## Vad den är till för
 
@@ -60,7 +61,7 @@ ett avtryck inte att knyta till någon, inte heller av oss.
 | När på dygnet | Besök per timme, svensk tid. Sammanlagt, och från 11 december också för spårkartan och appen var för sig. |
 | Ingång | Adressen sidan öppnades på, till exempel `skidspar.pettersson.app`. Kommer från Hosting, inte från sidan. Sammanlagt och per sida. |
 | Del | Spårkartan, eller i appen: inloggningssidan, startmenyn eller avdelningen. |
-| Varifrån | Namnet på webbplatsen besöket kom ifrån (`facebook.com`), aldrig hela adressen. Utan källa: "Direkt". En sida som redan var öppen och kom fram igen har ingen källa och räknas för sig. Sammanlagt och per sida. |
+| Varifrån | Namnet på webbplatsen besöket kom ifrån (`facebook.com`), aldrig hela adressen. Utan källa: "Direkt". En sida som redan var öppen och kom fram igen har ingen källa och räknas för sig. Länken klubben delar på Facebook är märkt med `?fb` och räknas för sig (`fb`), vad webbläsaren än säger om källan. Sammanlagt och per sida. |
 | Aktiva konton | Hur många konton med åtkomst som använt appen senaste dygnet, 7 och 30 dygnen. Bara antal, aldrig vilka. Räknas en gång per natt ur inloggningens egna tider, som rensningen gör. |
 
 ## Det som inte räknas och inte sparas
@@ -148,6 +149,34 @@ för sig, tid på dygnet och ingång.
   har ingen källa och står på en egen rad under grupperna.
 - Facebook är snarare för lågt än för högt: en länk i Messenger, i ett
   sms eller kopierad ur ett inlägg har ingen källa och blir Direkt.
+  Undantaget är länken klubben själv delar, som är märkt (nedan).
+
+**Den märkta länken, `?fb`** (byggd 11 december, Kristians ja samma dag).
+Dela på anslagstavlan i Snökoll lägger länken
+`https://skidspar.pettersson.app/?fb` i inlägget (`DELA_LANK`).
+Spårkartan läser ordet när sidan öppnas, skickar det med det första
+besöket (fältet `k`, bara när det fanns) och tar bort det ur adressen med
+`history.replaceState`: annars följer det med när någon kopierar adressen
+eller lägger sidan på hemskärmen. Funktionen tar bara emot ordet `fb`, och
+bara från spårkartan (`MARKEN`); allt annat i fältet kastar anmälan.
+Besöket räknas under källan `fb` i stället för under ett värdnamn, också
+när webbläsaren säger `facebook.com`, och ordet räknas inte mot taket för
+källor.
+
+- I vyn hör `fb` till gruppen Facebook och heter "Klubbens länk på
+  Facebook" i listan över webbplatser. En rad under grupperna säger hur
+  många av besöken från Facebook som kom genom länken. Raden visas bara
+  när det finns sådana besök: för dagarna före utläggningen vore noll fel
+  besked.
+- Länken räknas som Facebook också när någon skickat den vidare i ett sms
+  eller i Messenger. Det är med flit: det är klubbens inlägg som nått
+  fram.
+- Facebook lägger själv till `fbclid=…` efter länken. Det läses inte,
+  skickas inte och lämnas som det står i adressen.
+- Andra länkar till spårkartan på Facebook (någon annans inlägg, en
+  kommentar) är inte märkta och räknas som förut.
+- Texten om personuppgifter har fått en mening om märkningen, och nytt
+  datum (11 december).
 
 **Appen** visar aktiva konton (senaste sju dygnen av alla med åtkomst),
 besök och olika besökare per dag. Under dem: aktiva konton per dygn som
@@ -169,19 +198,23 @@ säger det på en rad längst ner, med datumet, tills dagarna är äldre än
 trettio dagar. Besök, besökare och delarna per vecka har alltid räknats
 per sida och är rätt hela vägen.
 
-**Utläggningen av uppdelningen** är två steg, och ordningen spelar ingen
-roll för att något ska fungera: `firebase deploy --only functions:besok`
-och `firebase deploy --only hosting`. Med funktionen först börjar dagarna
-delas innan vyn visar det. Inga regler ändras, och integritetstexten
-gäller som den står: det är samma summor per dag, bara räknade för varje
-sida för sig.
+**Utläggningen av uppdelningen och den märkta länken** är tre steg, och
+**funktionen ska ut först**:
+
+    firebase deploy --only functions:besok
+    firebase deploy --only hosting --config firebase.publik.json
+    firebase deploy --only hosting
+
+Läggs spårkartan ut före funktionen kastar den gamla funktionen varje
+besök som kommer genom `?fb` (den känner inte fältet `k`), tills
+funktionen är ute. Övriga besök räknas som vanligt, och inget går sönder
+för besökaren. Appen kan läggas ut när som helst. Inga regler ändras.
+Efteråt: öppna `https://skidspar.pettersson.app/?fb` i en telefon och se
+att `?fb` försvinner ur adressen och att Besök → Spårkartan får ett besök
+under "Klubbens länk på Facebook".
 
 **Inte byggt, väntar på Kristians beslut:**
 
-- En märkt länk för det snögruppen lägger på Facebook (till exempel
-  `skidspar.pettersson.app/?fb`), så att besök därifrån räknas säkert
-  också när Facebook inte säger var de kom ifrån. Det är en ny uppgift
-  som räknas, och texten om personuppgifter behöver då en mening till.
 - Aktiva konton per roll. Med få administratörer säger antalet nästan
   vilka det är.
 - Återkommande användare (flera veckor i rad). Det kräver att

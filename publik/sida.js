@@ -449,9 +449,24 @@ requestAnimationFrame(bild);
    öppnas, namnet på webbplatsen besöket kom ifrån (aldrig hela adressen).
    Går anmälan inte fram händer ingenting: den får aldrig störa sidan.
    Ingen anmälan i ?demo, på datorn (localhost), på en förhandskanal eller
-   när en robot styr webbläsaren. Samma kod står i Snökoll (app/index.html). */
+   när en robot styr webbläsaren. Samma kod står i Snökoll (app/index.html).
+
+   Märkningen ?fb: länken klubben delar på Facebook slutar på ?fb (Dela på
+   anslagstavlan i Snökoll). Ordet läses en gång när sidan öppnas, följer med
+   den första anmälan som k, och tas sedan bort ur adressen: annars följer
+   det med när någon kopierar adressen eller lägger sidan på hemskärmen, och
+   de besöken skulle räknas som Facebook. Inget annat i adressen läses eller
+   skickas, och resten av den lämnas som den är. */
 const BESOK_PAUS=30*60000;
-let besokSist=0, besokForsta=true;
+let besokSist=0, besokForsta=true, besokMark='';
+try{
+  const fraga=String(location.search||'').replace(/^\?/,'').split('&'), arFb=p=>p==='fb'||p.startsWith('fb=');
+  if(fraga.some(arFb)){
+    besokMark='fb';
+    const kvar=fraga.filter(p=>p&&!arFb(p)).join('&');
+    history.replaceState(history.state,'',location.pathname+(kvar?'?'+kvar:'')+(location.hash||''));
+  }
+}catch(e){}
 function besokAnmal(){
   try{
     const v=String(location.hostname||'');
@@ -459,9 +474,12 @@ function besokAnmal(){
       ||(v.includes('--')&&/\.(web\.app|firebaseapp\.com)$/.test(v)))return;
     const nu=Date.now(); if(nu-besokSist<BESOK_PAUS)return; besokSist=nu;
     let r=''; if(besokForsta){try{r=document.referrer?new URL(document.referrer).hostname.slice(0,100):'';}catch(e){}}
-    const a=besokForsta?0:1; besokForsta=false;
+    const a=besokForsta?0:1, o={y:'karta',d:'karta',r,a};
+    // Märkningen följer bara med när sidan öppnas, och bara när den fanns i adressen.
+    if(besokForsta&&besokMark)o.k=besokMark;
+    besokForsta=false;
     fetch('/api/hej',{method:'POST',keepalive:true,credentials:'omit',cache:'no-store',headers:{'Content-Type':'text/plain'},
-      body:JSON.stringify({y:'karta',d:'karta',r,a})}).catch(()=>{});
+      body:JSON.stringify(o)}).catch(()=>{});
   }catch(e){}
 }
 document.addEventListener('visibilitychange',besokAnmal);

@@ -5178,7 +5178,8 @@ function anslagHTML(){
      tiden. Ändå kontrolleras det färdiga (jpegMetadata) innan den får
      delas. Bilden sparas ingenstans och skickas bara dit den delas.
    - Länken bär ?fb, så att besöken från klubbens inlägg kan skiljas från
-     andra Facebooklänkar. */
+     andra Facebooklänkar. Spårkartan läser ordet, skickar det med besöket
+     och tar bort det ur adressen (publik/sida.js); vyn Besök visar det. */
 const DELA_LANK='https://skidspar.pettersson.app/?fb', DELA_PX=2048, DELA_KVAL=0.85;
 let dela=null;   // {id, text, blob, url, b, h, kopierad, laddar, msg, err}
 const delaRita=()=>{if(pistVy())render();};
@@ -6766,7 +6767,7 @@ const HJALP={
     '<b>Ett besök</b> räknas när spårkartan eller appen öppnas eller kommer fram på skärmen, högst en gång per halvtimme och besökare.',
     '<b>Olika besökare</b> är en uppskattning, och den gäller per dag. Ett avtryck räknas fram av besökarens nätadress och webbläsare. Två personer på samma nät med likadana telefoner blir en besökare, och samma person på wifi och på mobilnätet blir två.',
     'Avtrycken tas bort natten efter. Därför går det inte att säga hur många olika personer en vecka eller en månad haft, bara hur många det var varje dag.',
-    '<b>Så kom de hit</b> är webbplatsen besökaren kom ifrån, när webbläsaren säger det: bara webbplatsens namn, aldrig hela adressen. Facebook är också Messenger. Facebooks app säger inte alltid var besöket kom ifrån, så den siffran är snarare för låg. <b>Direkt</b> är den som skrev adressen, hade ett bokmärke, fick länken i ett sms eller öppnade sidan från hemskärmen.',
+    '<b>Så kom de hit</b> är webbplatsen besökaren kom ifrån, när webbläsaren säger det: bara webbplatsens namn, aldrig hela adressen. Facebook är också Messenger. Facebooks app säger inte alltid var besöket kom ifrån. Därför är länken som delas från anslagstavlan märkt: den slutar på ?fb, och ett besök genom den räknas som Facebook vad webbläsaren än säger. Den räknas så också när någon skickat länken vidare på annat sätt. Andra länkar till spårkartan på Facebook är inte märkta, så siffran är snarare för låg. <b>Direkt</b> är den som skrev adressen, hade ett bokmärke, fick länken i ett sms eller öppnade sidan från hemskärmen.',
     'En sida som redan var öppen i telefonen och <b>togs fram igen</b> är ett besök, men den har ingen källa och räknas inte in i andelen från Facebook. <b>Ingång</b> är adressen sidan öppnades på.',
     '<b>Aktiva konton</b> är hur många konton med åtkomst som använt appen, räknat ur inloggningen en gång per natt. Staplarna visar hur många det var varje dygn. Bara antalet sparas, aldrig vilka.',
     '<b>Delar per vecka</b> är var i appen man stod när den öppnades eller togs fram, inte varje sida någon tittat på. Inloggningssidan är ett besök men inte användning.',
@@ -8395,7 +8396,10 @@ function besVecka(man){
    andra webbplatser. Androids appar anger sitt paketnamn i stället för en
    webbplats (com.facebook.katana), därför letas ordet var det än står. */
 const BES_FB=/(^|,)(facebook|fb|messenger)(,|$)/, BES_SOK=/(^|,)(google|bing|duckduckgo|ecosia|startpage|yahoo|qwant)(,|$)/, BES_EJSOK=/(^|,)(mail|gmail|gm)(,|$)/;
-const besGrupp=k=>k==='direkt'?'direkt':BES_FB.test(k)?'fb':BES_SOK.test(k)&&!BES_EJSOK.test(k)?'sok':'ovr';
+/* Nyckeln 'fb' är inget värdnamn: det är länken klubben delar på Facebook,
+   märkt med ?fb (BES_LANK, samma ord som i DELA_LANK och i functions/besok.js). */
+const BES_LANK='fb';
+const besGrupp=k=>k==='direkt'?'direkt':k===BES_LANK||BES_FB.test(k)?'fb':BES_SOK.test(k)&&!BES_EJSOK.test(k)?'sok':'ovr';
 const BES_GRUPP={fb:'Facebook',sok:'Sökmotor',direkt:'Direkt',ovr:'Andra webbplatser'};
 function besokSummera(dagar,idag){
   dagar=besObj(dagar);
@@ -8441,7 +8445,7 @@ function besokSummera(dagar,idag){
   /* Spårkartan: hur besökarna kom. En sida som redan var öppen och togs
      fram igen (ater) har ingen källa och hålls utanför. */
   const K=S.yta.karta;
-  K.ater=K.ref.ater||0; K.kom={}; K.grupp={fb:0,sok:0,direkt:0,ovr:0}; K.komSum=0;
+  K.ater=K.ref.ater||0; K.lank=K.ref[BES_LANK]||0; K.kom={}; K.grupp={fb:0,sok:0,direkt:0,ovr:0}; K.komSum=0;
   for(const [k,v] of Object.entries(K.ref)){if(k==='ater')continue; K.kom[k]=v; K.grupp[besGrupp(k)]+=v; K.komSum+=v;}
   // Appen: inloggningssidan är ett besök men inte användning. De fyra senaste veckorna, den sista pågår.
   const P=S.yta.app;
@@ -8481,7 +8485,7 @@ function demoBesok(){
     const u=Math.round((helg?92:46)*(.75+slump()*.5)*(i?1:.45)), n=Math.round(u*(1.35+slump()*.3));
     const app=Math.round(n*.16), appU=Math.min(app,Math.round(u*.1));
     const k={n:n-app,u:u-appU,tim:dela(n-app,TIM),in:{'skidspar,pettersson,app':n-app},
-      ref:dela(n-app,{direkt:40,ater:25,'facebook,com':22,'google,com':8,'klubben,example':5})};
+      ref:dela(n-app,{direkt:36,ater:25,fb:14,'facebook,com':12,'google,com':8,'klubben,example':5})};
     const a={n:app,u:appU,tim:dela(app,TIMAPP),in:{'snow,pettersson,app':app},ref:dela(app,{direkt:55,ater:45})};
     dag[d]={n,u,yta:{karta:k,app:a},tim:ihop(k.tim,a.tim),in:ihop(k.in,a.in),ref:ihop(k.ref,a.ref),
       del:Object.assign({karta:n-app},dela(app,{sno:6,start:4,plan:3,pist:2,login:2,profil:1}))};
@@ -8517,7 +8521,7 @@ function besokFlik(f){
 // Efter varje punkt får raden brytas, så att en lång adress inte delas mitt i ett ord.
 // Androids appar anger sitt paketnamn i stället för en webbplats: de vanligaste får sitt namn.
 const BES_APP={'com,facebook,katana':'Facebooks app (Android)','com,facebook,lite':'Facebook Lite (Android)','com,facebook,orca':'Messenger (Android)','com,google,android,googlequicksearchbox':'Googles app (Android)','com,google,android,gm':'Gmail (Android)'};
-const besVard=k=>k==='annan'?'Övriga':Object.hasOwn(BES_APP,k)?BES_APP[k]:esc(k.split(',').join('.')).replace(/\./g,'.<wbr>');
+const besVard=k=>k==='annan'?'Övriga':k===BES_LANK?'Klubbens länk på Facebook':Object.hasOwn(BES_APP,k)?BES_APP[k]:esc(k.split(',').join('.')).replace(/\./g,'.<wbr>');
 const besAppDel=k=>k==='start'?'Startmenyn':Object.hasOwn(AVD,k)?esc(AVD[k].namn):esc(k);
 // En lista med de största överst. Högst åtta rader: resten läggs ihop.
 function besLista(o,namn,tomt){
@@ -8563,6 +8567,7 @@ function besKartaHTML(S){
    ${besDagKort(K)}
    <div class="grid bs-g">
      <div class="card" id="beskom"><h3>${icon('users','#7dd3fc',15)} Så kom de hit</h3>${besLista(G,k=>BES_GRUPP[k],'Inga besök än.')}
+       ${K.lank?`<p class="muted small" id="beslank" style="margin:10px 0 0">Av besöken från Facebook kom ${besAntal(K.lank)} via länken klubben delar (den slutar på ?fb).</p>`:''}
        ${K.ater?`<p class="muted small" style="margin:10px 0 0">Dessutom ${besAntal(K.ater)} besök där sidan redan var öppen och togs fram igen.</p>`:''}</div>
      <div class="card" id="besref"><h3>${icon('track','#7dd3fc',15)} Webbplatser</h3>${besLista(sajter,besVard,'Inga besök från andra webbplatser än.')}</div>
      ${besTimKort(K)}

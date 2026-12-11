@@ -535,14 +535,16 @@ test('anslagstavlan: bara det som gäller just nu visas, och alltid som text', (
 
 // Anmälan i sida.js, körd för sig med en låtsaswebbläsare.
 const BESOKSBIT = /\/\* BESOK-START[\s\S]*?BESOK-SLUT \*\//.exec(sidkod)[0];
-function besokSida({ demo = false, vard = 'skidspar.pettersson.app', protokoll = 'https:', referrer = '', gomd = false, robot = false, svar = () => Promise.resolve({ ok: true }) } = {}) {
+function besokSida({ demo = false, vard = 'skidspar.pettersson.app', protokoll = 'https:', referrer = '', gomd = false, robot = false, sok = '', ankare = '', lage = null, historik = true, svar = () => Promise.resolve({ ok: true }) } = {}) {
   let t = Date.UTC(2026, 11, 9, 8, 0, 0);
-  const skickat = [], lyssnare = {}, ror = [];
+  const skickat = [], lyssnare = {}, ror = [], adresser = [];
   const fälla = namn => new Proxy({}, { get: (_, k) => { ror.push(namn + '.' + String(k)); return () => null; }, set: (_, k) => { ror.push(namn + '.' + String(k)); return true; } });
   const ctx = {
     DEMO: demo, URL, JSON, String,
     Date: class extends Date { static now() { return t; } },
-    location: { hostname: vard, protocol: protokoll },
+    location: { hostname: vard, protocol: protokoll, search: sok, pathname: '/', hash: ankare },
+    // Historiken: bara replaceState finns. Ett pushState, eller ett byte av sida, fäller provet.
+    history: historik ? { state: lage, replaceState: (s, _, adr) => { adresser.push([s, adr]); } } : undefined,
     navigator: { webdriver: robot },
     document: { hidden: gomd, referrer, addEventListener: (n, f) => { lyssnare[n] = f; }, get cookie() { ror.push('cookie'); return ''; }, set cookie(v) { ror.push('cookie'); } },
     localStorage: fälla('localStorage'), sessionStorage: fälla('sessionStorage'), indexedDB: fälla('indexedDB'),
@@ -550,7 +552,7 @@ function besokSida({ demo = false, vard = 'skidspar.pettersson.app', protokoll =
   };
   vm.createContext(ctx);
   vm.runInContext(BESOKSBIT, ctx, { filename: 'publik/sida.js (besöksräkningen)' });
-  return { ctx, skickat, lyssnare, ror, fram: min => { t += min * 60000; }, kroppar: () => skickat.map(s => JSON.parse(s[1].body)) };
+  return { ctx, skickat, lyssnare, ror, adresser, fram: min => { t += min * 60000; }, kroppar: () => skickat.map(s => JSON.parse(s[1].body)) };
 }
 
 test('besök: spårkartan anmäler ett besök när den öppnas, högst en gång per halvtimme, utan att spara något', () => {
@@ -578,6 +580,42 @@ test('besök: spårkartan anmäler ett besök när den öppnas, högst en gång 
   assert.equal(bak.skickat.length, 0);
   bak.ctx.document.hidden = false; bak.lyssnare.visibilitychange();
   assert.deepEqual(bak.kroppar(), [{ y: 'karta', d: 'karta', r: 'www.lidkoping.se', a: 0 }]);
+});
+
+test('besök: länken som slutar på ?fb märker det första besöket, och märkningen tas bort ur adressen', () => {
+  // Klubbens länk på Facebook: ordet följer med den första anmälan, också när webbläsaren inte säger var besöket kom ifrån.
+  const s = besokSida({ sok: '?fb' });
+  assert.deepEqual(s.kroppar(), [{ y: 'karta', d: 'karta', r: '', a: 0, k: 'fb' }]);
+  assert.deepEqual(s.adresser, [[null, '/']], 'adressen är sidans egen igen, utan ?fb');
+  // Nästa gång sidan tas fram är det en sida som redan var öppen: ingen märkning.
+  s.fram(31); s.lyssnare.visibilitychange();
+  assert.deepEqual(s.kroppar()[1], { y: 'karta', d: 'karta', r: '', a: 1 });
+  assert.deepEqual(s.ror, [], 'ingenting sparas i telefonen för märkningens skull');
+  // Facebook lägger till sitt eget id efter länken. Det läses inte, skickas inte och lämnas som det står.
+  const f = besokSida({ sok: '?fb&fbclid=HEMLIGT', referrer: 'https://l.facebook.com/l.php?u=x', ankare: '#profil', lage: { prognos: 1 } });
+  assert.deepEqual(f.kroppar(), [{ y: 'karta', d: 'karta', r: 'l.facebook.com', a: 0, k: 'fb' }]);
+  assert.doesNotMatch(f.skickat[0][1].body, /HEMLIGT|fbclid/);
+  assert.deepEqual(f.adresser, [[{ prognos: 1 }, '/?fbclid=HEMLIGT#profil']], 'resten av adressen och historikens läge står kvar');
+  // Var ordet än står, och också som fb=1. Annat som börjar likadant är ingen märkning.
+  for (const sok of ['?fb=1', '?x=1&fb', '?demo&fb&y=2']) assert.equal(besokSida({ sok }).kroppar()[0].k, 'fb', sok);
+  assert.deepEqual(besokSida({ sok: '?demo&fb&y=2' }).adresser, [[null, '/?demo&y=2']]);
+  for (const sok of ['', '?', '?fbclid=abc', '?FB', '?fbx', '?x=fb', '?demo']) {
+    const u = besokSida({ sok });
+    assert.deepEqual(u.kroppar(), [{ y: 'karta', d: 'karta', r: '', a: 0 }], sok);
+    assert.deepEqual(u.adresser, [], sok + ': adressen rörs inte utan märkning');
+  }
+  // Öppnas sidan i bakgrunden följer märkningen med när den kommer fram.
+  const bak = besokSida({ sok: '?fb', gomd: true });
+  assert.equal(bak.skickat.length, 0);
+  bak.ctx.document.hidden = false; bak.lyssnare.visibilitychange();
+  assert.deepEqual(bak.kroppar(), [{ y: 'karta', d: 'karta', r: '', a: 0, k: 'fb' }]);
+  // I ?demo anmäls inget, märkt eller inte. Utan historik (en gammal webbläsare) anmäls besöket ändå.
+  assert.equal(besokSida({ sok: '?demo&fb', demo: true }).skickat.length, 0);
+  assert.deepEqual(besokSida({ sok: '?fb', historik: false }).kroppar(), [{ y: 'karta', d: 'karta', r: '', a: 0, k: 'fb' }]);
+  // Ordet är samma som i länken Snökoll delar, och det enda sidan gör med historiken här är att byta ut adressen.
+  assert.match(las('app/index.html'), /const DELA_LANK='https:\/\/skidspar\.pettersson\.app\/\?fb'/);
+  assert.deepEqual(BESOKSBIT.match(/history\.\w+/g), ['history.replaceState', 'history.state']);
+  assert.doesNotMatch(BESOKSBIT, /location\.(href|assign|replace|reload)|pushState/);
 });
 
 test('besök: spårkartan anmäler inget i ?demo, på datorn, på en förhandskanal eller när en robot styr', () => {

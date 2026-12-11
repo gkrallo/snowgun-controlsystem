@@ -5713,12 +5713,12 @@ test('besök: dagar från före uppdelningen hör till sin sida när det går, o
 test('besök: källan delas i Facebook, sökmotor, direkt och andra, och veckorna räknas rätt', () => {
   const app = somAdmin(), grupp = app.kor('besGrupp');
   const G = { fb: [], sok: [], direkt: [], ovr: [] };
-  for (const k of ['direkt', 'facebook,com', 'lm,facebook,com', 'com,facebook,katana', 'com,facebook,orca', 'fb,me', 'fb,com', 'messenger,com',
+  for (const k of ['direkt', 'fb', 'facebook,com', 'lm,facebook,com', 'com,facebook,katana', 'com,facebook,orca', 'fb,me', 'fb,com', 'messenger,com',
     'google,com', 'google,se', 'com,google,android,googlequicksearchbox', 'bing,com', 'duckduckgo,com', 'se,search,yahoo,com',
     // E-post hos en sökmotor är ingen sökning, och ett namn som bara liknar Facebook är inte Facebook.
     'mail,google,com', 'com,google,android,gm', 'mail,yahoo,com', 'notfacebook,com', 'facebook-fans,example', 'instagram,com', 'lidkoping,se', 'annan', 'ater']) G[grupp(k)].push(k);
   assert.deepEqual(G, {
-    fb: ['facebook,com', 'lm,facebook,com', 'com,facebook,katana', 'com,facebook,orca', 'fb,me', 'fb,com', 'messenger,com'],
+    fb: ['fb', 'facebook,com', 'lm,facebook,com', 'com,facebook,katana', 'com,facebook,orca', 'fb,me', 'fb,com', 'messenger,com'],
     sok: ['google,com', 'google,se', 'com,google,android,googlequicksearchbox', 'bing,com', 'duckduckgo,com', 'se,search,yahoo,com'],
     direkt: ['direkt'],
     ovr: ['mail,google,com', 'com,google,android,gm', 'mail,yahoo,com', 'notfacebook,com', 'facebook-fans,example', 'instagram,com', 'lidkoping,se', 'annan', 'ater']
@@ -5732,6 +5732,44 @@ test('besök: källan delas i Facebook, sökmotor, direkt och andra, och veckorn
   assert.equal(serie.length, 30);
   assert.deepEqual(serie.slice(26), [null, { dag: '2026-11-26', alla: 3, d1: 3, d7: 0, d30: 0, dygn: '2026-11-25' }, null, { dag: '2026-11-28', alla: 14, d1: 5, d7: 0, d30: 0, dygn: '2026-11-27' }]);
   assert.ok(serie.slice(0, 26).every(x => x === null));
+});
+
+test('besök: länken klubben delar (?fb) räknas som Facebook och står för sig, bara på spårkartan', async () => {
+  // 28 november: fem besök genom den märkta länken, ett från Facebook utan märkning.
+  const data = BESOKSDATA(), d = data.dag['2026-11-28'];
+  d.ref = { direkt: 4, fb: 5, 'facebook,com': 1, 'google,com': 2 }; d.yta.karta.ref = Object.assign({}, d.ref);
+  const app = medBesokData(somAdmin(), data);
+  await besOppna(app);
+  let html = app.main(), text = besText(html);
+  // Facebook: 12 + 3 + 1 utan märkning och 5 med, av de 37 som öppnade sidan.
+  assert.match(text, /Från Facebook 57 % 21 av 37 som öppnade sidan/);
+  assert.match(text, /Så kom de hit Facebook 21 57 % Direkt 14 38 % Sökmotor 2 5 % Andra webbplatser 0 0 % Av besöken från Facebook kom 5 via länken klubben delar \(den slutar på \?fb\)\. Dessutom 5 besök/);
+  // I listan har länken sitt eget namn, inte nyckeln ur databasen.
+  assert.deepEqual(besRader(html, 'besref'), ['facebook.com|13|57 %', 'Klubbens länk på Facebook|5|22 %', 'Facebooks app (Android)|3|13 %', 'google.com|2|9 %']);
+  assert.doesNotMatch(html, /<span>fb<\/span>/);
+  const S = app.varde("besokSummera(bes.dag,'2026-11-28')");
+  assert.deepEqual([S.yta.karta.lank, S.yta.karta.grupp.fb, S.yta.karta.komSum], [5, 21, 37]);
+  // Appen har ingen märkt länk och ingen rad om den.
+  app.kor("besokFlik('app')");
+  assert.doesNotMatch(app.main(), /id="beslank"|Klubbens länk/);
+  // Utan märkta besök står ingen rad: före utläggningen räknades länken inte, och noll vore fel besked.
+  const utan = medBesokData(somAdmin());
+  await besOppna(utan);
+  assert.doesNotMatch(utan.main(), /id="beslank"|Klubbens länk/);
+  assert.equal(utan.varde("besokSummera(bes.dag,'2026-11-28')").yta.karta.lank, 0);
+  // Skräp i stället för ett tal räknas som noll.
+  const skrap = BESOKSDATA(); skrap.dag['2026-11-28'].yta.karta.ref.fb = '<b>många</b>';
+  const s = medBesokData(somAdmin(), skrap);
+  await besOppna(s);
+  assert.doesNotMatch(s.main(), /id="beslank"|många/);
+  // Ordet är samma i länken som delas, i vyn och i funktionen som räknar.
+  assert.equal(app.varde('BES_LANK'), 'fb');
+  assert.equal(app.varde('DELA_LANK'), 'https://skidspar.pettersson.app/?' + app.varde('BES_LANK'));
+  const fn = fs.readFileSync(new URL('../functions/besok.js', import.meta.url), 'utf8');
+  assert.match(fn, /const MARKEN = \{ karta: \['fb'\] \};/);
+  assert.match(fn, /if \(a\.k === 'fb'\) return 'fb';/);
+  // Hjälpen säger vad märkningen är.
+  assert.match(app.varde('HJALP.besok.p.join(" ")'), /slutar på \?fb, och ett besök genom den räknas som Facebook/);
 });
 
 test('besök: text ur databasen ritas aldrig som kod, och skräp räknas som noll', async () => {
@@ -5864,8 +5902,8 @@ test('besök: i ?demo är siffrorna påhittade och märkta, och ingenting hämta
   // Inga riktiga adresser utöver sidornas egna och kända källor, och inga namn.
   assert.deepEqual(Object.keys(S.yta.karta.in), ['skidspar,pettersson,app']);
   assert.deepEqual(Object.keys(S.yta.app.in), ['snow,pettersson,app']);
-  assert.deepEqual(Object.keys(S.yta.karta.kom).sort(), ['direkt', 'facebook,com', 'google,com', 'klubben,example']);
-  assert.ok(S.yta.karta.grupp.fb > 0 && S.yta.karta.ater > 0 && S.yta.app.login > 0 && S.appDelar.length >= 4);
+  assert.deepEqual(Object.keys(S.yta.karta.kom).sort(), ['direkt', 'facebook,com', 'fb', 'google,com', 'klubben,example']);
+  assert.ok(S.yta.karta.grupp.fb > S.yta.karta.lank && S.yta.karta.lank > 0 && S.yta.karta.ater > 0 && S.yta.app.login > 0 && S.appDelar.length >= 4);
   // Exemplet som medlem har ingen Besök-vy.
   const medl = laddaApp({ search: '?demo' });
   assert.doesNotMatch(medl.visa('besok'), /id="besok"/);
