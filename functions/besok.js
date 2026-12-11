@@ -7,8 +7,10 @@
 
    Det som sparas:
    - /besok/dag/{dag}: dagens summor (svensk tid). Bara antal: besök, olika
-     besökare, per timme, per ingång, per del och varifrån. Läses bara av
-     administratörer. Sparas tills vidare.
+     besökare, per timme, per ingång, per del och varifrån. Timme, ingång
+     och källa räknas också per yta (yta/{yta}/tim, in och ref, från 11
+     december), så att spårkartan och appen går att visa var för sig. Läses
+     bara av administratörer. Sparas tills vidare.
    - /besok/konton/{dag}: hur många konton med åtkomst som använt appen
      senaste dygnet, 7 och 30 dygnen. Bara antal, aldrig vilka.
    - /besokRa/nyckel/{dag} och /besokRa/avtryck/{dag}/{avtryck}: dygnets
@@ -203,8 +205,12 @@ async function taEmot(io, fraga, nu, opt) {
   const bas = 'besok/dag/' + dag + '/', upp = {};
   const plus = k => { upp[bas + k] = 1; };
   plus('n'); plus('yta/' + a.y + '/n'); plus('tim/h' + tim); plus('del/' + a.d); plus('adr/' + adr.kalla);
-  plus('in/' + underTak(dbNyckel(ingang), summa.in, tak.ingangar));
-  plus('ref/' + underTak(kallaAv(a, ingang), summa.ref, tak.kallor));
+  const ingK = underTak(dbNyckel(ingang), summa.in, tak.ingangar), kalK = underTak(kallaAv(a, ingang), summa.ref, tak.kallor);
+  plus('in/' + ingK); plus('ref/' + kalK);
+  /* Samma tre saker en gång till, för ytan: spårkartan och appen visas var
+     för sig. Samma nycklar som ovan, så taken gäller här också. */
+  const y = 'yta/' + a.y + '/';
+  plus(y + 'tim/h' + tim); plus(y + 'in/' + ingK); plus(y + 'ref/' + kalK);
   if (utfall === 'ny') { plus('u'); plus('yta/' + a.y + '/u'); }
   if (utfall === 'nyYta') plus('yta/' + a.y + '/u');
   if (utfall === 'fullt') plus('fullt');

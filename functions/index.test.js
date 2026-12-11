@@ -230,7 +230,11 @@ test('besök: en anmälan genom Hosting räknas, svaret är tomt, och nätadress
   // 9 december 2026 kl 06 svensk tid.
   const dag = las('besok/dag/2026-12-09');
   assert.deepStrictEqual(dag, {
-    n: 3, u: 2, yta: { karta: { n: 2, u: 1 }, app: { n: 1, u: 1 } }, tim: { h06: 3 }, del: { karta: 2, sno: 1 },
+    n: 3, u: 2, tim: { h06: 3 }, del: { karta: 2, sno: 1 },
+    yta: {
+      karta: { n: 2, u: 1, tim: { h06: 2 }, in: { 'skidspar,pettersson,app': 2 }, ref: { 'facebook,com': 1, direkt: 1 } },
+      app: { n: 1, u: 1, tim: { h06: 1 }, in: { 'snow,pettersson,app': 1 }, ref: { direkt: 1 } }
+    },
     in: { 'skidspar,pettersson,app': 2, 'snow,pettersson,app': 1 }, ref: { 'facebook,com': 1, direkt: 2 }, adr: { fastly: 3 }
   });
   assert.deepStrictEqual(Object.keys(las('besokRa')).sort(), ['avtryck', 'nyckel']);

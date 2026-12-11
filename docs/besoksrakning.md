@@ -6,8 +6,14 @@ ser siffrorna, avtrycken tas bort natten efter, källan sparas bara som
 webbplatsens namn, för inloggade räknas bara antalet aktiva konton, och
 integritetstexten säger vad som görs.
 
-**Inte utlagd än.** Allt ligger på grenen `claude/besoksrakning-7cc0cd`
-med prov. Ordningen för utläggningen står längst ner.
+**Räkningen är utlagd.** Sedd utifrån 11 december: `/api/hej` svarar 405
+på både skidspar.pettersson.app och snoprognos.firebaseapp.com, och vyn
+visade riktiga siffror hos Kristian samma dag. När den lades ut, och om
+`adr/fastly` kontrollerades efteråt (steg 3 nedan), är inte antecknat
+här.
+
+**Uppdelningen i två delar (11 december) är inte utlagd.** Den ligger på
+grenen `claude/besok-tva-delar` med prov. Se "Vyn: två delar" nedan.
 
 ## Vad den är till för
 
@@ -15,6 +21,14 @@ Att kunna säga till klubben och sponsorerna hur många som använder
 spårkartan (skidspar.pettersson.app) och Snökoll (snow.pettersson.app):
 hur många besök, hur många olika besökare en dag haft, när på dygnet, och
 varifrån de kom. Siffrorna står i Snökoll under **Admin → Besök**.
+
+De två sidorna har olika syften, och det har siffrorna också (Kristian,
+11 december):
+
+- **Spårkartan:** når vi åkarna, och lyckas vi styra dem från Facebook
+  till spårkartan för att nå ut med information?
+- **Appen:** hur aktiva och intresserade är medlemmar och volontärer, för
+  att på sikt lägga mer på appen än på Facebooksidan?
 
 ## Så räknas det
 
@@ -43,10 +57,10 @@ ett avtryck inte att knyta till någon, inte heller av oss.
 | --- | --- |
 | Besök | Sidan öppnades eller kom fram på skärmen. Högst ett per halvtimme, besökare och sida (spårkartan och appen var för sig). |
 | Olika besökare | Antalet olika avtryck under ett svenskt dygn. Sammanlagt, och för spårkartan och appen var för sig. |
-| När på dygnet | Besök per timme, svensk tid. |
-| Ingång | Adressen sidan öppnades på, till exempel `skidspar.pettersson.app`. Kommer från Hosting, inte från sidan. |
+| När på dygnet | Besök per timme, svensk tid. Sammanlagt, och från 11 december också för spårkartan och appen var för sig. |
+| Ingång | Adressen sidan öppnades på, till exempel `skidspar.pettersson.app`. Kommer från Hosting, inte från sidan. Sammanlagt och per sida. |
 | Del | Spårkartan, eller i appen: inloggningssidan, startmenyn eller avdelningen. |
-| Varifrån | Namnet på webbplatsen besöket kom ifrån (`facebook.com`), aldrig hela adressen. Utan källa: "Direkt". En sida som redan var öppen och kom fram igen: "Sidan var redan öppen". |
+| Varifrån | Namnet på webbplatsen besöket kom ifrån (`facebook.com`), aldrig hela adressen. Utan källa: "Direkt". En sida som redan var öppen och kom fram igen har ingen källa och räknas för sig. Sammanlagt och per sida. |
 | Aktiva konton | Hur många konton med åtkomst som använt appen senaste dygnet, 7 och 30 dygnen. Bara antal, aldrig vilka. Räknas en gång per natt ur inloggningens egna tider, som rensningen gör. |
 
 ## Det som inte räknas och inte sparas
@@ -99,7 +113,7 @@ Säg så här när de visas för någon:
 
 | Gren | Innehåll | Vem läser | Vem skriver |
 | --- | --- | --- | --- |
-| `/besok/dag/{dag}` | Dagens summor. Sparas tills vidare, cirka 1 kB per dag. | Administratörer | Bara funktionen |
+| `/besok/dag/{dag}` | Dagens summor. Sparas tills vidare, cirka 2 kB per dag. | Administratörer | Bara funktionen |
 | `/besok/konton/{dag}` | Antalet aktiva konton, en rad per natt. | Administratörer | Bara funktionen |
 | `/besokRa/nyckel/{dag}` | Dygnets slumpade nyckel. Tas bort natten efter. | Ingen | Bara funktionen |
 | `/besokRa/avtryck/{dag}/…` | Dygnets avtryck. Tas bort natten efter. | Ingen | Bara funktionen |
@@ -108,6 +122,71 @@ Ingenting om besök ligger under `/publikt`, som fortfarande är det enda
 som går att läsa utan inloggning. I dagens summor finns också `adr`: ur
 vilken rubrik nätadressen lästes. Den visas inte i vyn och är till för
 kontrollen efter utläggningen (se nedan).
+
+Under `yta/karta` och `yta/app` står sidans egna besök (`n`), besökare
+(`u`) och, från 11 december, också `tim`, `in` och `ref`: samma tre
+räkningar som för hela dagen, med samma nycklar och samma tak. Dagens
+egna `tim`, `in` och `ref` skrivs som förut, så en äldre utgåva av appen
+visar rätt.
+
+## Vyn: två delar
+
+Två knappar överst i vyn: **Spårkartan** och **Appen**. Samma trettio
+dagar för båda, hämtade i en läsning. Valet sparas inte.
+
+**Spårkartan** visar besök, olika besökare per dag och andelen från
+Facebook. Under dem: staplar per dag, "Så kom de hit", webbplatserna var
+för sig, tid på dygnet och ingång.
+
+- "Så kom de hit" har fyra grupper: Facebook (också Messenger, och
+  Facebooks app på Android, som anger sitt paketnamn i stället för en
+  webbplats), Sökmotor, Direkt och Andra webbplatser. Grupperna står i
+  appen (`besGrupp`), inte i databasen: de går att ändra utan att något
+  räknas om.
+- **Andelen från Facebook räknas bland dem som öppnade sidan.** En sida
+  som redan var öppen i telefonen och togs fram igen är ett besök, men den
+  har ingen källa och står på en egen rad under grupperna.
+- Facebook är snarare för lågt än för högt: en länk i Messenger, i ett
+  sms eller kopierad ur ett inlägg har ingen källa och blir Direkt.
+
+**Appen** visar aktiva konton (senaste sju dygnen av alla med åtkomst),
+besök och olika besökare per dag. Under dem: aktiva konton per dygn som
+staplar, besök per dag, delarna per vecka (de fyra senaste veckorna, så
+att det syns om något växer), tid på dygnet och ingång.
+
+- Aktiva konton per dygn kommer ur raderna under `/besok/konton`, en per
+  natt. En natt utan rad visas som tom, inte som noll.
+- Inloggningssidan är ett besök men inte användning. Den står inte i
+  tabellen, utan som en rad under den.
+- Fortfarande bara antal: vyn säger aldrig vilka konton det är.
+
+**Dagar från före uppdelningen.** Tid, ingång och källa räknades ihop för
+de två sidorna till och med dagen funktionen med uppdelningen läggs ut.
+En sådan dag där bara den ena sidan hade besök hör till den. En dag med
+besök på båda går inte att dela i efterhand: den visas på Spårkartan,
+med appens besök inräknade, och är inte med i Appens tid och ingång. Vyn
+säger det på en rad längst ner, med datumet, tills dagarna är äldre än
+trettio dagar. Besök, besökare och delarna per vecka har alltid räknats
+per sida och är rätt hela vägen.
+
+**Utläggningen av uppdelningen** är två steg, och ordningen spelar ingen
+roll för att något ska fungera: `firebase deploy --only functions:besok`
+och `firebase deploy --only hosting`. Med funktionen först börjar dagarna
+delas innan vyn visar det. Inga regler ändras, och integritetstexten
+gäller som den står: det är samma summor per dag, bara räknade för varje
+sida för sig.
+
+**Inte byggt, väntar på Kristians beslut:**
+
+- En märkt länk för det snögruppen lägger på Facebook (till exempel
+  `skidspar.pettersson.app/?fb`), så att besök därifrån räknas säkert
+  också när Facebook inte säger var de kom ifrån. Det är en ny uppgift
+  som räknas, och texten om personuppgifter behöver då en mening till.
+- Aktiva konton per roll. Med få administratörer säger antalet nästan
+  vilka det är.
+- Återkommande användare (flera veckor i rad). Det kräver att
+  aktiviteten sparas per konto, vilket beslutet från 9 december säger
+  nej till.
 
 ## Filerna
 
@@ -123,8 +202,10 @@ kontrollen efter utläggningen (se nedan).
 - `publik/sida.js` (mellan `BESOK-START` och `BESOK-SLUT`) och
   `app/index.html` (`besokAnmal`) — anmälan. Samma spärrar på båda
   ställena; ett prov håller dem lika.
-- `app/index.html`, vyn `besok` (`vBesok`, `besokSummera`) — siffrorna
-  under Admin. De hämtas en gång när vyn öppnas, aldrig med en lyssnare.
+- `app/index.html`, vyn `besok` (`vBesok`, `besokSummera`, och de två
+  delarna `besKartaHTML` och `besAppHTML`) — siffrorna under Admin. De
+  hämtas en gång när vyn öppnas, aldrig med en lyssnare: högst 31 dagar
+  och 31 nätters konton.
 - `app/integritet.html` — texten, under "Besök räknas".
 
 Läggs en avdelning till i appen (`AVD`) måste den också in i `YTOR` i
@@ -294,6 +375,8 @@ Högst 12 olika ingångar räknas per dygn; resten blir "Övriga".
   klient skriver dem, nyckeln och avtrycken når ingen, och `/publikt` är
   fortfarande det enda öppna.
 - `test/app.test.mjs` och `test/sparkarta.test.mjs`: anmälan (inget i
-  `?demo`, inget sparat, inget störs av ett fel) och vyn.
+  `?demo`, inget sparat, inget störs av ett fel) och vyn: de två delarna
+  var för sig, grupperna av källor, veckorna över nyår, och dagarna från
+  före uppdelningen.
 - `test/sw.test.mjs`: vägen på båda webbplatserna, att service workern
   inte rör anmälan, och att integritetstexten säger det som görs.

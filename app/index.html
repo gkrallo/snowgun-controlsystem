@@ -615,6 +615,15 @@ canvas{max-width:100%}
 .bs-rad .s{height:4px;border-radius:2px;background:#0c1626;margin-top:7px;overflow:hidden}
 .bs-rad .s i{display:block;height:100%;border-radius:2px;background:#38bdf8aa}
 .bs-fot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:16px}
+.bs-flik{display:flex;margin-bottom:14px}
+.bs-flik button{flex:1 1 0;min-width:0;min-height:44px;padding:10px 12px;font-size:.9rem}
+.bs-not{margin:14px 2px 0}
+.bs-vecka{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:8px;font-size:.88rem;font-variant-numeric:tabular-nums}
+.bs-vecka th{font-size:.72rem;font-weight:600;color:var(--muted2);text-align:right;padding:6px 0 6px 6px;white-space:nowrap}
+.bs-vecka th.nu{color:var(--text)}
+.bs-vecka td{text-align:right;padding:8px 0 8px 6px;border-top:1px solid var(--border);color:var(--muted)}
+.bs-vecka th:first-child,.bs-vecka td:first-child{text-align:left;width:40%;padding-left:0;overflow-wrap:anywhere}
+.bs-vecka td:first-child{color:var(--text)}
 /* ---------- hjälprutan ----------
    Förklaringar ligger bakom ett litet frågetecken i stället för som text i
    vyn (Kristian, 8 december). Samma knapp och samma ruta överallt. */
@@ -6757,8 +6766,10 @@ const HJALP={
     '<b>Ett besök</b> räknas när spårkartan eller appen öppnas eller kommer fram på skärmen, högst en gång per halvtimme och besökare.',
     '<b>Olika besökare</b> är en uppskattning, och den gäller per dag. Ett avtryck räknas fram av besökarens nätadress och webbläsare. Två personer på samma nät med likadana telefoner blir en besökare, och samma person på wifi och på mobilnätet blir två.',
     'Avtrycken tas bort natten efter. Därför går det inte att säga hur många olika personer en vecka eller en månad haft, bara hur många det var varje dag.',
-    '<b>Ingång</b> är adressen sidan öppnades på. <b>Varifrån</b> är webbplatsen besökaren kom ifrån, när webbläsaren säger det: bara webbplatsens namn, aldrig hela adressen. Direkt är den som skrev adressen, hade ett bokmärke eller öppnade sidan från hemskärmen.',
-    '<b>Aktiva konton</b> är hur många konton med åtkomst som använt appen, räknat ur inloggningen en gång per natt. Bara antalet sparas, aldrig vilka.',
+    '<b>Så kom de hit</b> är webbplatsen besökaren kom ifrån, när webbläsaren säger det: bara webbplatsens namn, aldrig hela adressen. Facebook är också Messenger. Facebooks app säger inte alltid var besöket kom ifrån, så den siffran är snarare för låg. <b>Direkt</b> är den som skrev adressen, hade ett bokmärke, fick länken i ett sms eller öppnade sidan från hemskärmen.',
+    'En sida som redan var öppen i telefonen och <b>togs fram igen</b> är ett besök, men den har ingen källa och räknas inte in i andelen från Facebook. <b>Ingång</b> är adressen sidan öppnades på.',
+    '<b>Aktiva konton</b> är hur många konton med åtkomst som använt appen, räknat ur inloggningen en gång per natt. Staplarna visar hur många det var varje dygn. Bara antalet sparas, aldrig vilka.',
+    '<b>Delar per vecka</b> är var i appen man stod när den öppnades eller togs fram, inte varje sida någon tittat på. Inloggningssidan är ett besök men inte användning.',
     'Inga kakor används, och ingenting sparas i besökarens telefon. Sökmotorer och andra robotar räknas inte, så långt de går att känna igen.']},
   pistdel:{t:'Pistmaskin',p:[
     '<b>Förarpanelen</b> och <b>Pist</b> är två utseenden på samma mätning. Ett pass som startas i den ena syns i den andra. Förarpanelen är ny och på prov. Pist är den beprövade vyn.',
@@ -8355,7 +8366,7 @@ document.addEventListener('visibilitychange',besokAnmal);
    Bara administratörer får läsa dem (reglerna), och bara de ser vyn (farSe).
    Ingångar och källor är text ur databasen: alltid genom esc(). */
 const BES_DAGAR=30, BES_DAG_RE=/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/, BES_NYCKEL_RE=/^[a-z0-9,-]{1,90}$/;
-const besTom=()=>({dag:null,konton:null,hamtad:0,fel:'',laddar:false,vald:''});
+const besTom=()=>({dag:null,konton:null,hamtad:0,fel:'',laddar:false,vald:'',flik:'karta'});
 let bes=besTom();
 const besTal=x=>{x=Number(x);return Number.isFinite(x)&&x>0?Math.min(Math.round(x),1e9):0;};
 const besAntal=n=>besTal(n).toLocaleString('sv-SE');
@@ -8363,56 +8374,120 @@ const besAntal=n=>besTal(n).toLocaleString('sv-SE');
 const besIdag=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const besDagFore=(dag,i)=>new Date(Date.UTC(+dag.slice(0,4),+dag.slice(5,7)-1,+dag.slice(8,10))-i*864e5).toISOString().slice(0,10);
 const besDagNamn=dag=>new Date(dag+'T12:00:00Z').toLocaleDateString('sv-SE',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).replace(/\./g,'');
-/* De senaste 30 dygnen ur dagssummorna. Allt som inte är ett tal blir noll,
-   och nycklar som inte ser ut som de ska hoppas över. */
+/* De senaste 30 dygnen ur dagssummorna, för spårkartan och appen var för
+   sig. Allt som inte är ett tal blir noll, och nycklar som inte ser ut som
+   de ska hoppas över.
+   Timme, ingång och källa räknas per yta från 11 december (yta/{yta}/tim,
+   in och ref). En äldre dag där bara den ena hade besök hör till den. En
+   äldre dag med besök på båda går inte att dela: den räknas till
+   spårkartan, som har de flesta besöken (blandat), och är inte med för
+   appen (saknas). Vyn säger det så länge sådana dagar finns kvar. */
+const BES_YTOR=['karta','app'];
+const besObj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
+const besMandag=dag=>besDagFore(dag,(new Date(dag+'T12:00:00Z').getUTCDay()+6)%7);
+// Veckans nummer (ISO) för veckan som börjar den måndagen.
+function besVecka(man){
+  const t=new Date(man+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()+3);
+  const j=new Date(Date.UTC(t.getUTCFullYear(),0,4,12));
+  return 1+Math.round(((t-j)/864e5-3+(j.getUTCDay()+6)%7)/7);
+}
+/* Källan i fyra grupper: Facebook (också Messenger), sökmotorer, direkt och
+   andra webbplatser. Androids appar anger sitt paketnamn i stället för en
+   webbplats (com.facebook.katana), därför letas ordet var det än står. */
+const BES_FB=/(^|,)(facebook|fb|messenger)(,|$)/, BES_SOK=/(^|,)(google|bing|duckduckgo|ecosia|startpage|yahoo|qwant)(,|$)/, BES_EJSOK=/(^|,)(mail|gmail|gm)(,|$)/;
+const besGrupp=k=>k==='direkt'?'direkt':BES_FB.test(k)?'fb':BES_SOK.test(k)&&!BES_EJSOK.test(k)?'sok':'ovr';
+const BES_GRUPP={fb:'Facebook',sok:'Sökmotor',direkt:'Direkt',ovr:'Andra webbplatser'};
 function besokSummera(dagar,idag){
-  dagar=dagar&&typeof dagar==='object'?dagar:{};
-  const S={n:0,fullt:0,tim:Array(24).fill(0),in:{},del:{},ref:{},dagar:[]};
-  const lagg=(mal,o)=>{for(const [k,v] of Object.entries(o&&typeof o==='object'?o:{}))if(BES_NYCKEL_RE.test(k)&&besTal(v))mal[k]=(mal[k]||0)+besTal(v);};
-  const yta=(d,y)=>{const o=d.yta&&d.yta[y]&&typeof d.yta[y]==='object'?d.yta[y]:{}; return {n:besTal(o.n),u:Math.min(besTal(o.u),besTal(o.n))};};
+  dagar=besObj(dagar);
+  const lagg=(mal,o)=>{for(const [k,v] of Object.entries(besObj(o)))if(BES_NYCKEL_RE.test(k)&&besTal(v))mal[k]=(mal[k]||0)+besTal(v);};
+  const laggTim=(mal,o)=>{o=besObj(o);for(let h=0;h<24;h++)mal[h]+=besTal(o['h'+String(h).padStart(2,'0')]);};
+  const ny=()=>({n:0,tim:Array(24).fill(0),in:{},ref:{},dagar:[],blandat:0,saknas:0,odelad:''});
+  const S={fullt:0,del:{},yta:{karta:ny(),app:ny()}}, perVecka=new Map();
   for(let i=BES_DAGAR-1;i>=0;i--){
-    const dag=besDagFore(idag,i), d=Object.hasOwn(dagar,dag)&&dagar[dag]&&typeof dagar[dag]==='object'?dagar[dag]:{};
-    const n=besTal(d.n);
-    S.dagar.push({dag,n,u:Math.min(besTal(d.u),n),idag:i===0,karta:yta(d,'karta'),app:yta(d,'app')});
-    S.n+=n; S.fullt+=besTal(d.fullt);
-    for(let h=0;h<24;h++)S.tim[h]+=besTal(d.tim&&d.tim['h'+String(h).padStart(2,'0')]);
-    lagg(S.in,d.in); lagg(S.del,d.del); lagg(S.ref,d.ref);
+    const dag=besDagFore(idag,i), d=Object.hasOwn(dagar,dag)?besObj(dagar[dag]):{}, Y={};
+    for(const y of BES_YTOR){
+      const o=besObj(besObj(d.yta)[y]), n=besTal(o.n);
+      /* Delad är dagen när sidans timmar räcker till alla dess besök. Dagen då
+         uppdelningen lades ut är delad bara för en del av besöken, och räknas
+         som en gammal dag. */
+      Y[y]={o,n,u:Math.min(besTal(o.u),n),delad:Object.values(besObj(o.tim)).reduce((s,v)=>s+besTal(v),0)>=n};
+    }
+    S.fullt+=besTal(d.fullt);
+    // Delarna, för hela perioden och per vecka (måndag till söndag).
+    const delar={}; lagg(delar,d.del); lagg(S.del,delar);
+    const man=besMandag(dag);
+    if(!perVecka.has(man))perVecka.set(man,{man,nr:besVecka(man),nu:false,del:{}});
+    const V=perVecka.get(man); if(i===0)V.nu=true; lagg(V.del,delar);
+    for(const y of BES_YTOR){
+      const A=S.yta[y], a=Y[y], annan=Y[y==='karta'?'app':'karta'];
+      A.dagar.push({dag,n:a.n,u:a.u,idag:i===0}); A.n+=a.n;
+      if(!a.n)continue;
+      let k=null;
+      if(a.delad)k=a.o;
+      else if(!annan.n)k=d;
+      else if(y==='karta'){k=d;A.blandat++;A.odelad=dag;}
+      else{A.saknas++;A.odelad=dag;}
+      if(k){laggTim(A.tim,k.tim);lagg(A.in,k.in);lagg(A.ref,k.ref);}
+    }
   }
   /* Snittet per dag räknas från första dagen med besök. Dagen i dag är inte
      slut och räknas inte med, utom när den är den enda. */
-  const forsta=S.dagar.findIndex(x=>x.n>0);
-  const hela=forsta<0?[]:forsta<BES_DAGAR-1?S.dagar.slice(forsta,-1):S.dagar.slice(forsta);
-  const snitt=f=>hela.length?hela.reduce((s,x)=>s+f(x),0)/hela.length:0;
-  S.forsta=forsta<0?'':S.dagar[forsta].dag; S.hela=hela.length;
-  S.uSnitt=snitt(x=>x.u);
-  S.topp=S.dagar.reduce((b,x)=>x.u>(b?b.u:0)?x:b,null);
-  S.yta={}; for(const y of ['karta','app'])S.yta[y]={n:S.dagar.reduce((s,x)=>s+x[y].n,0),uSnitt:snitt(x=>x[y].u)};
+  for(const y of BES_YTOR){
+    const A=S.yta[y], forsta=A.dagar.findIndex(x=>x.n>0);
+    const hela=forsta<0?[]:forsta<BES_DAGAR-1?A.dagar.slice(forsta,-1):A.dagar.slice(forsta);
+    A.uSnitt=hela.length?hela.reduce((s,x)=>s+x.u,0)/hela.length:0;
+    A.topp=A.dagar.reduce((b,x)=>x.u>(b?b.u:0)?x:b,null);
+  }
+  /* Spårkartan: hur besökarna kom. En sida som redan var öppen och togs
+     fram igen (ater) har ingen källa och hålls utanför. */
+  const K=S.yta.karta;
+  K.ater=K.ref.ater||0; K.kom={}; K.grupp={fb:0,sok:0,direkt:0,ovr:0}; K.komSum=0;
+  for(const [k,v] of Object.entries(K.ref)){if(k==='ater')continue; K.kom[k]=v; K.grupp[besGrupp(k)]+=v; K.komSum+=v;}
+  // Appen: inloggningssidan är ett besök men inte användning. De fyra senaste veckorna, den sista pågår.
+  const P=S.yta.app;
+  P.login=S.del.login||0;
+  S.veckor=[...perVecka.values()].slice(-4);
+  const iVeckor=k=>S.veckor.reduce((s,v)=>s+(v.del[k]||0),0);
+  S.appDelar=['start',...Object.keys(AVD)].filter(k=>iVeckor(k)>0).sort((a,b)=>iVeckor(b)-iVeckor(a));
   return S;
 }
 // Det senaste antalet aktiva konton: { dag, alla, d1, d7, d30 } eller null.
+const besKontoRad=(k,dag)=>{const r=besObj(besObj(k)[dag]), alla=besTal(r.alla), inom=x=>Math.min(besTal(x),alla); return {dag,alla,d1:inom(r.d1),d7:inom(r.d7),d30:inom(r.d30)};};
 function besKonton(k){
-  const dag=Object.keys(k&&typeof k==='object'?k:{}).filter(d=>BES_DAG_RE.test(d)&&k[d]&&typeof k[d]==='object').sort().pop();
-  if(!dag)return null;
-  const alla=besTal(k[dag].alla), inom=x=>Math.min(besTal(x),alla);
-  return {dag,alla,d1:inom(k[dag].d1),d7:inom(k[dag].d7),d30:inom(k[dag].d30)};
+  const dag=Object.keys(besObj(k)).filter(d=>BES_DAG_RE.test(d)&&k[d]&&typeof k[d]==='object').sort().pop();
+  return dag?besKontoRad(k,dag):null;
+}
+/* Aktiva konton natt för natt, de senaste 30. Raden räknas kvart över tre
+   och gäller dygnet före: dygn är dagen aktiviteten hör till. En natt utan
+   rad är null, inte noll. */
+function besKontoSerie(k,idag){
+  k=besObj(k);
+  return Array.from({length:BES_DAGAR},(_,j)=>{
+    const dag=besDagFore(idag,BES_DAGAR-1-j);
+    return Object.hasOwn(k,dag)&&k[dag]&&typeof k[dag]==='object'?Object.assign(besKontoRad(k,dag),{dygn:besDagFore(dag,1)}):null;
+  });
 }
 // ?demo: påhittade besök, i samma form som databasen, så att de går samma väg som de riktiga.
 function demoBesok(){
-  const idag=besIdag(), dag={};
+  const idag=besIdag(), dag={}, konton={};
   let s=7; const slump=()=>(s=s*16807%2147483647)/2147483647;
   const dela=(n,W)=>{const K=Object.keys(W), sum=K.reduce((a,k)=>a+W[k],0), ut={}; let kvar=n;
     K.forEach((k,i)=>{const v=Math.min(kvar,i===K.length-1?kvar:Math.round(n*W[k]/sum)); if(v>0)ut[k]=v; kvar-=v;}); return ut;};
+  const ihop=(a,b)=>{const o=Object.assign({},a); for(const [k,v] of Object.entries(b))o[k]=(o[k]||0)+v; return o;};
   const TIM={h06:3,h07:6,h08:5,h09:4,h10:4,h11:4,h12:5,h13:4,h14:4,h15:5,h16:8,h17:11,h18:12,h19:9,h20:6,h21:3,h22:1};
+  const TIMAPP={h05:5,h06:9,h07:5,h12:3,h16:4,h18:6,h20:9,h21:7,h22:4};
   for(let i=BES_DAGAR-1;i>=0;i--){
     const d=besDagFore(idag,i), vd=new Date(d+'T12:00:00Z').getUTCDay(), helg=vd===0||vd===6;
     const u=Math.round((helg?92:46)*(.75+slump()*.5)*(i?1:.45)), n=Math.round(u*(1.35+slump()*.3));
     const app=Math.round(n*.16), appU=Math.min(app,Math.round(u*.1));
-    dag[d]={n,u,yta:{karta:{n:n-app,u:u-appU},app:{n:app,u:appU}},tim:dela(n,TIM),
-      in:{'skidspar,pettersson,app':n-app,'snow,pettersson,app':app},
-      del:Object.assign({karta:n-app},dela(app,{sno:6,start:4,plan:3,pist:2,login:2,profil:1})),
-      ref:dela(n,{direkt:46,ater:22,'facebook,com':19,'google,com':8,'klubben,example':5})};
+    const k={n:n-app,u:u-appU,tim:dela(n-app,TIM),in:{'skidspar,pettersson,app':n-app},
+      ref:dela(n-app,{direkt:40,ater:25,'facebook,com':22,'google,com':8,'klubben,example':5})};
+    const a={n:app,u:appU,tim:dela(app,TIMAPP),in:{'snow,pettersson,app':app},ref:dela(app,{direkt:55,ater:45})};
+    dag[d]={n,u,yta:{karta:k,app:a},tim:ihop(k.tim,a.tim),in:ihop(k.in,a.in),ref:ihop(k.ref,a.ref),
+      del:Object.assign({karta:n-app},dela(app,{sno:6,start:4,plan:3,pist:2,login:2,profil:1}))};
+    konton[d]={alla:14,d1:Math.min(12,3+Math.round(slump()*4)+(helg?2:0)),d7:9,d30:12,ts:Date.now()};
   }
-  return {dag,konton:{[idag]:{alla:14,d1:5,d7:9,d30:12,ts:Date.now()}}};
+  return {dag,konton};
 }
 async function besokLadda(tvinga){
   if(!isAdmin||bes.laddar)return;
@@ -8433,11 +8508,17 @@ function besokValj(dag){
   if(!BES_DAG_RE.test(dag))return;
   bes.vald=bes.vald===dag?'':dag; render();
 }
+// De två delarna: spårkartan (når vi åkarna?) och appen (hur aktiva är vi?). Valet sparas inte.
+function besokFlik(f){
+  if(!BES_YTOR.includes(f)||bes.flik===f)return;
+  bes.flik=f; bes.vald=''; render();
+}
 // Namnen som visas. Värdnamn står med komma i databasen (nycklar tål inte punkt).
 // Efter varje punkt får raden brytas, så att en lång adress inte delas mitt i ett ord.
-const besVard=k=>k==='annan'?'Övriga':esc(k.split(',').join('.')).replace(/\./g,'.<wbr>');
-const besKalla=k=>k==='direkt'?'Direkt':k==='ater'?'Sidan var redan öppen':besVard(k);
-const besDelNamn=k=>k==='karta'?'Spårkartan':k==='login'?'Appen: inloggningssidan':k==='start'?'Appen: startmenyn':Object.hasOwn(AVD,k)?'Appen: '+esc(AVD[k].namn):esc(k);
+// Androids appar anger sitt paketnamn i stället för en webbplats: de vanligaste får sitt namn.
+const BES_APP={'com,facebook,katana':'Facebooks app (Android)','com,facebook,lite':'Facebook Lite (Android)','com,facebook,orca':'Messenger (Android)','com,google,android,googlequicksearchbox':'Googles app (Android)','com,google,android,gm':'Gmail (Android)'};
+const besVard=k=>k==='annan'?'Övriga':Object.hasOwn(BES_APP,k)?BES_APP[k]:esc(k.split(',').join('.')).replace(/\./g,'.<wbr>');
+const besAppDel=k=>k==='start'?'Startmenyn':Object.hasOwn(AVD,k)?esc(AVD[k].namn):esc(k);
 // En lista med de största överst. Högst åtta rader: resten läggs ihop.
 function besLista(o,namn,tomt){
   const sum=Object.values(o).reduce((s,v)=>s+v,0);
@@ -8446,7 +8527,76 @@ function besLista(o,namn,tomt){
   if(L.length>8){ovr+=L.slice(7).reduce((s,x)=>s+x[1],0); L=L.slice(0,7);}
   if(ovr)L.push(['annan',ovr]);
   const max=Math.max(...L.map(x=>x[1]));
-  return L.map(([k,v])=>`<div class="bs-rad"><div class="t"><span>${namn(k)}</span><b>${besAntal(v)}<small>${Math.round(v/sum*100)} %</small></b></div><div class="s"><i style="width:${Math.max(1,Math.round(v/max*100))}%"></i></div></div>`).join('');
+  return L.map(([k,v])=>`<div class="bs-rad"><div class="t"><span>${namn(k)}</span><b>${besAntal(v)}<small>${Math.round(v/sum*100)} %</small></b></div><div class="s"><i style="width:${v?Math.max(1,Math.round(v/max*100)):0}%"></i></div></div>`).join('');
+}
+const besToppText=A=>A.topp?'som mest '+besAntal(A.topp.u)+', '+esc(besDagNamn(A.topp.dag)):A.n?'inga besökare räknade':'inga besök än';
+const besKpi=(rub,val,fot)=>`<div class="card kpi"><h3>${rub}</h3><div class="val">${val}</div><div class="foot">${fot}</div></div>`;
+// Staplar per dag för en yta: besöken, med olika besökare som den ljusa delen. Ett tryck visar dagens siffror.
+function besDagKort(A){
+  const max=Math.max(1,...A.dagar.map(x=>x.n)), vald=A.dagar.find(x=>x.dag===bes.vald);
+  const rad=x=>`${esc(besDagNamn(x.dag))}${x.idag?' (i dag, hittills)':''}: <b>${besAntal(x.n)}</b> besök · <b>${besAntal(x.u)}</b> olika besökare`;
+  return `<div class="card" style="margin-top:14px">
+     <h3>${icon('chart','#7dd3fc',15)} Besök per dag</h3>
+     <div class="bs-forkl"><span><i class="u"></i>Olika besökare</span><span><i></i>Besök</span></div>
+     <div class="bs-diag" role="group" aria-label="Besök per dag, senaste 30 dagarna">${A.dagar.map(x=>`<button class="bs-dag${x.idag?' idag':''}${x.dag===bes.vald?' vald':''}" onclick="besokValj(${jsArg(x.dag)})" aria-label="${esc(besDagNamn(x.dag))}: ${x.n} besök, ${x.u} olika besökare"><i style="height:${x.n?Math.max(2,Math.round(x.n/max*100)):0}%"><b style="height:${x.n?Math.round(x.u/x.n*100):0}%"></b></i></button>`).join('')}</div>
+     <div class="bs-axel"><span>${esc(besDagNamn(A.dagar[0].dag))}</span><span>${esc(besDagNamn(A.dagar[BES_DAGAR>>1].dag))}</span><span>i dag</span></div>
+     <p class="bs-vald" id="besvald">${vald?rad(vald):A.n?'Tryck på en stapel för dagens siffror.':'Inga besök räknade än. Siffrorna kommer hit av sig själva.'}</p>
+   </div>`;
+}
+function besTimKort(A){
+  const tmax=Math.max(1,...A.tim);
+  return `<div class="card" id="bestim"><h3>${icon('clock','#7dd3fc',15)} När på dygnet</h3>
+       <div class="bs-diag tim" role="img" aria-label="Besök per timme på dygnet, senaste 30 dagarna">${A.tim.map((v,h)=>`<span style="height:${v?Math.max(3,Math.round(v/tmax*100)):0}%" title="${String(h).padStart(2,'0')}–${String(h+1).padStart(2,'0')}: ${v} besök"></span>`).join('')}</div>
+       <div class="bs-axel"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>`;
+}
+/* Spårkartan: når vi åkarna, och kommer de från Facebook? Andelen från
+   Facebook räknas bland dem som öppnade sidan, inte bland dem som tog fram
+   en sida som redan var öppen. */
+function besKartaHTML(S){
+  const K=S.yta.karta, G=K.grupp, andel=K.komSum?Math.round(G.fb/K.komSum*100):null;
+  const sajter=Object.fromEntries(Object.entries(K.kom).filter(x=>x[0]!=='direkt'));
+  return `<div class="grid bs-kpi">
+     ${besKpi('Besök',besAntal(K.n),'senaste 30 dagarna')}
+     ${besKpi('Olika besökare',besAntal(K.uSnitt)+' <small>per dag</small>',besToppText(K))}
+     ${besKpi('Från Facebook',andel===null?'–':andel+' <small>%</small>',andel===null?'inga besök än':besAntal(G.fb)+' av '+besAntal(K.komSum)+' som öppnade sidan')}
+   </div>
+   ${besDagKort(K)}
+   <div class="grid bs-g">
+     <div class="card" id="beskom"><h3>${icon('users','#7dd3fc',15)} Så kom de hit</h3>${besLista(G,k=>BES_GRUPP[k],'Inga besök än.')}
+       ${K.ater?`<p class="muted small" style="margin:10px 0 0">Dessutom ${besAntal(K.ater)} besök där sidan redan var öppen och togs fram igen.</p>`:''}</div>
+     <div class="card" id="besref"><h3>${icon('track','#7dd3fc',15)} Webbplatser</h3>${besLista(sajter,besVard,'Inga besök från andra webbplatser än.')}</div>
+     ${besTimKort(K)}
+     <div class="card" id="besin"><h3>${icon('map','#7dd3fc',15)} Ingång</h3>${besLista(K.in,besVard,'Inga besök än.')}</div>
+   </div>
+   ${K.blandat?`<p class="muted small bs-not">Till och med ${esc(besDagNamn(K.odelad))} räknades källa, tid och ingång ihop för spårkartan och appen. För de dagarna är appens besök med i rutorna här.</p>`:''}`;
+}
+/* Appen: hur aktiva är medlemmar och volontärer? Aktiva konton kommer ur
+   inloggningen (bara antal). Inloggningssidan är ett besök men inte
+   användning, och står för sig. */
+function besAppHTML(S,K,serie){
+  const P=S.yta.app, V=S.veckor, R=S.appDelar, nu=V.find(v=>v.nu);
+  const kmax=Math.max(1,...serie.map(x=>x?x.alla:0)), finns=serie.filter(Boolean);
+  const kontorad=(e,v)=>`<div class="pf-rad"><span>${e}</span><b>${v}</b></div>`;
+  return `<div class="grid bs-kpi">
+     ${besKpi('Aktiva konton',K?besAntal(K.d7)+' <small>av '+besAntal(K.alla)+'</small>':'–',K?'senaste 7 dygnen':'räknas i natt')}
+     ${besKpi('Besök',besAntal(P.n),'senaste 30 dagarna')}
+     ${besKpi('Olika besökare',besAntal(P.uSnitt)+' <small>per dag</small>',besToppText(P))}
+   </div>
+   <div class="card" id="beskonton" style="margin-top:14px"><h3>${icon('user','#7dd3fc',15)} Aktiva konton per dygn</h3>
+     ${finns.length?`<div class="bs-diag tim" role="img" aria-label="Aktiva konton per dygn, senaste 30 dygnen">${serie.map(x=>x?`<span style="height:${x.d1?Math.max(3,Math.round(x.d1/kmax*100)):0}%" title="${esc(besDagNamn(x.dygn))}: ${x.d1} av ${x.alla} konton"></span>`:'<span title="ingen räkning"></span>').join('')}</div>
+     <div class="bs-axel"><span>${esc(besDagNamn(besDagFore(S.yta.app.dagar[0].dag,1)))}</span><span>i går</span></div>`:''}
+     ${K?kontorad('Senaste dygnet',besAntal(K.d1))+kontorad('Senaste 7 dygnen',besAntal(K.d7))+kontorad('Senaste 30 dygnen',besAntal(K.d30))+kontorad('Konton med åtkomst',besAntal(K.alla))
+       +`<p class="muted small" style="margin:10px 0 0">Räknat natten mot ${esc(besDagNamn(K.dag))}.</p>`:'<p class="muted small" style="margin:10px 0 0">Räknas en gång per natt.</p>'}</div>
+   ${besDagKort(P)}
+   <div class="grid bs-g">
+     <div class="card" id="besdel"><h3>${icon('grid','#7dd3fc',15)} Delar per vecka</h3>
+       ${R.length?`<table class="bs-vecka"><thead><tr><th></th>${V.map(v=>`<th${v.nu?' class="nu"':''}>v ${v.nr}</th>`).join('')}</tr></thead>
+       <tbody>${R.map(k=>`<tr><td>${besAppDel(k)}</td>${V.map(v=>`<td>${v.del[k]?besAntal(v.del[k]):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p class="muted small" style="margin:10px 0 0">Inga besök inne i appen än.</p>'}
+       ${R.length&&nu||P.login?`<p class="muted small" style="margin:10px 0 0">${R.length&&nu?`Vecka ${nu.nr} pågår. `:''}${P.login?`Av besöken var ${besAntal(P.login)} på inloggningssidan. De räknas inte som användning.`:''}</p>`:''}</div>
+     ${besTimKort(P)}
+     <div class="card" id="besin"><h3>${icon('map','#7dd3fc',15)} Ingång</h3>${besLista(P.in,besVard,'Inga besök än.')}</div>
+   </div>
+   ${P.saknas?`<p class="muted small bs-not">Till och med ${esc(besDagNamn(P.odelad))} räknades tid och ingång ihop för spårkartan och appen. De dagarna är inte med i rutorna När på dygnet och Ingång.</p>`:''}`;
 }
 function vBesok(){
   if(!isAdmin)return vStart();
@@ -8454,41 +8604,13 @@ function vBesok(){
   const huvud=topbar('Admin','Besök',hjalpKnapp('besok'));
   if(!bes.dag)return huvud+`<div class="view"><div class="card tomvy">${icon('chart','#7dd3fc',36)}<b>${bes.fel?'Kunde inte hämta besöken':'Hämtar besöken …'}</b>
     ${bes.fel?`<p class="muted small">${esc(bes.fel)}</p><div class="bs-fot" style="justify-content:center"><button class="linkbtn" onclick="besokLadda(true)">Försök igen</button></div>`:''}</div></div>`;
-  const idag=besIdag(), S=besokSummera(bes.dag,idag), K=besKonton(bes.konton);
-  const max=Math.max(1,...S.dagar.map(x=>x.n)), tmax=Math.max(1,...S.tim);
-  const rad=x=>`${esc(besDagNamn(x.dag))}${x.idag?' (i dag, hittills)':''}: <b>${besAntal(x.n)}</b> besök · <b>${besAntal(x.u)}</b> olika besökare`;
-  const vald=S.dagar.find(x=>x.dag===bes.vald);
-  const kpi=(rub,val,fot)=>`<div class="card kpi"><h3>${rub}</h3><div class="val">${val}</div><div class="foot">${fot}</div></div>`;
-  const ytrad=(namn,y)=>`<div class="bs-rad"><div class="t"><span>${namn}</span><b>${besAntal(y.n)}<small>besök</small></b></div>
-      <div class="t" style="margin-top:3px"><span class="muted small">Olika besökare per dag, i snitt</span><b>${besAntal(y.uSnitt)}</b></div></div>`;
-  const kontorad=(e,v)=>`<div class="pf-rad"><span>${e}</span><b>${v}</b></div>`;
+  const idag=besIdag(), S=besokSummera(bes.dag,idag), app=bes.flik==='app';
   return huvud+`<div class="view" id="besok">
    ${real?'':'<div class="sok-ex" style="margin-bottom:12px">EXEMPELDATA · påhittade besök</div>'}
    ${bes.fel?`<p class="adm-sagt fel" role="status">${esc(bes.fel)}</p>`:''}
-   <div class="grid bs-kpi">
-     ${kpi('Besök',besAntal(S.n),'senaste 30 dagarna')}
-     ${kpi('Olika besökare',besAntal(S.uSnitt)+' <small>per dag</small>',S.topp?'som mest '+besAntal(S.topp.u)+', '+esc(besDagNamn(S.topp.dag)):'inga besök än')}
-     ${kpi('Aktiva konton',K?besAntal(K.d7)+' <small>av '+besAntal(K.alla)+'</small>':'–',K?'senaste 7 dygnen':'räknas i natt')}
-   </div>
-   <div class="card" style="margin-top:14px">
-     <h3>${icon('chart','#7dd3fc',15)} Per dag</h3>
-     <div class="bs-forkl"><span><i class="u"></i>Olika besökare</span><span><i></i>Besök</span></div>
-     <div class="bs-diag" role="group" aria-label="Besök per dag, senaste 30 dagarna">${S.dagar.map(x=>`<button class="bs-dag${x.idag?' idag':''}${x.dag===bes.vald?' vald':''}" onclick="besokValj(${jsArg(x.dag)})" aria-label="${esc(besDagNamn(x.dag))}: ${x.n} besök, ${x.u} olika besökare"><i style="height:${x.n?Math.max(2,Math.round(x.n/max*100)):0}%"><b style="height:${x.n?Math.round(x.u/x.n*100):0}%"></b></i></button>`).join('')}</div>
-     <div class="bs-axel"><span>${esc(besDagNamn(S.dagar[0].dag))}</span><span>${esc(besDagNamn(S.dagar[BES_DAGAR>>1].dag))}</span><span>i dag</span></div>
-     <p class="bs-vald" id="besvald">${vald?rad(vald):S.n?'Tryck på en stapel för dagens siffror.':'Inga besök räknade än. Siffrorna kommer hit av sig själva.'}</p>
-     ${S.fullt?'<p class="muted small" style="margin:8px 0 0">Någon dag nåddes taket för hur många besökare som räknas. Antalet olika besökare är då för lågt.</p>':''}
-   </div>
-   <div class="grid bs-g">
-     <div class="card"><h3>${icon('clock','#7dd3fc',15)} När på dygnet</h3>
-       <div class="bs-diag tim" role="img" aria-label="Besök per timme på dygnet, senaste 30 dagarna">${S.tim.map((v,h)=>`<span style="height:${v?Math.max(3,Math.round(v/tmax*100)):0}%" title="${String(h).padStart(2,'0')}–${String(h+1).padStart(2,'0')}: ${v} besök"></span>`).join('')}</div>
-       <div class="bs-axel"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
-     <div class="card"><h3>${icon('map','#7dd3fc',15)} Spårkartan och appen</h3>${ytrad('Spårkartan',S.yta.karta)}${ytrad('Appen',S.yta.app)}</div>
-     <div class="card" id="besin"><h3>${icon('track','#7dd3fc',15)} Ingång</h3>${besLista(S.in,besVard,'Inga besök än.')}</div>
-     <div class="card" id="besref"><h3>${icon('users','#7dd3fc',15)} Varifrån</h3>${besLista(S.ref,besKalla,'Inga besök än.')}</div>
-     <div class="card" id="besdel"><h3>${icon('grid','#7dd3fc',15)} Del</h3>${besLista(S.del,besDelNamn,'Inga besök än.')}</div>
-     <div class="card" id="beskonton"><h3>${icon('user','#7dd3fc',15)} Aktiva konton</h3>${K?kontorad('Senaste dygnet',besAntal(K.d1))+kontorad('Senaste 7 dygnen',besAntal(K.d7))+kontorad('Senaste 30 dygnen',besAntal(K.d30))+kontorad('Konton med åtkomst',besAntal(K.alla))
-       +`<p class="muted small" style="margin:10px 0 0">Räknat natten mot ${esc(besDagNamn(K.dag))}.</p>`:'<p class="muted small" style="margin:10px 0 0">Räknas en gång per natt.</p>'}</div>
-   </div>
+   <div class="seg bs-flik"><button class="${app?'':'on'}" onclick="besokFlik('karta')">Spårkartan</button><button class="${app?'on':''}" onclick="besokFlik('app')">Appen</button></div>
+   ${app?besAppHTML(S,besKonton(bes.konton),besKontoSerie(bes.konton,idag)):besKartaHTML(S)}
+   ${S.fullt?'<p class="muted small bs-not">Någon dag nåddes taket för hur många besökare som räknas. Antalet olika besökare är då för lågt.</p>':''}
    ${real?`<div class="bs-fot"><button class="linkbtn" onclick="besokLadda(true)"${bes.laddar?' disabled':''}>${bes.laddar?'Hämtar …':'Uppdatera'}</button><span class="muted small">Hämtat ${fmtDT(bes.hamtad)}</span></div>`:''}
   </div>`;
 }
@@ -8822,7 +8944,7 @@ window.memberWrite = (key, data) => {
 window.besokHamta = async () => {
   if (!fb || !fb.auth.currentUser) throw new Error('Inte inloggad');
   const sista = (gren, n) => fb.dbm.get(fb.dbm.query(fb.dbm.ref(fb.db, gren), fb.dbm.orderByKey(), fb.dbm.limitToLast(n))).then(s => s.val());
-  const [dag, konton] = await Promise.all([sista('besok/dag', 31), sista('besok/konton', 1)]);
+  const [dag, konton] = await Promise.all([sista('besok/dag', 31), sista('besok/konton', 31)]);
   return { dag, konton };
 };
 /* Åtkomsten: ansökan, raderna i /atkomst och det egna numret. Reglerna

@@ -5504,14 +5504,19 @@ test('besök: går anmälan inte fram märks ingenting i appen', async () => {
   assert.doesNotMatch(kod, /localStorage|sessionStorage|indexedDB|cookie|sendBeacon|uid|email|epost/i);
 });
 
-// Dagssummor som funktionen skriver dem, för två dagar. Dagen i dag är 28 november 2026 i provets klocka.
+/// Dagssummor som funktionen skriver dem, för två dagar. Dagen i dag är lördag 28 november 2026 i provets klocka.
 const BESOKSDATA = () => ({
   dag: {
-    '2026-11-27': { n: 40, u: 25, yta: { karta: { n: 30, u: 20 }, app: { n: 10, u: 6 } }, tim: { h07: 10, h18: 30 },
-      in: { 'skidspar,pettersson,app': 30, 'snow,pettersson,app': 10 }, del: { karta: 30, sno: 6, login: 4 }, ref: { direkt: 20, 'facebook,com': 15, ater: 5 }, adr: { fastly: 40 } },
-    '2026-11-28': { n: 12, u: 9, yta: { karta: { n: 12, u: 9 } }, tim: { h09: 12 }, in: { 'skidspar,pettersson,app': 12 }, del: { karta: 12 }, ref: { direkt: 12 } },
+    '2026-11-27': { n: 40, u: 25, tim: { h07: 10, h18: 30 }, in: { 'skidspar,pettersson,app': 30, 'snow,pettersson,app': 10 }, del: { karta: 30, sno: 6, login: 4 },
+      ref: { direkt: 20, 'facebook,com': 12, 'com,facebook,katana': 3, ater: 5 }, adr: { fastly: 40 },
+      yta: {
+        karta: { n: 30, u: 20, tim: { h07: 5, h18: 25 }, in: { 'skidspar,pettersson,app': 30 }, ref: { direkt: 10, 'facebook,com': 12, 'com,facebook,katana': 3, ater: 5 } },
+        app: { n: 10, u: 6, tim: { h07: 5, h18: 5 }, in: { 'snow,pettersson,app': 10 }, ref: { direkt: 10 } }
+      } },
+    '2026-11-28': { n: 12, u: 9, tim: { h09: 12 }, in: { 'skidspar,pettersson,app': 12 }, del: { karta: 12 }, ref: { direkt: 8, 'google,com': 4 },
+      yta: { karta: { n: 12, u: 9, tim: { h09: 12 }, in: { 'skidspar,pettersson,app': 12 }, ref: { direkt: 8, 'google,com': 4 } } } },
     // För gammalt: ligger utanför de trettio dagarna och räknas inte.
-    '2026-10-01': { n: 999, u: 999 }
+    '2026-10-01': { n: 999, u: 999, yta: { karta: { n: 999, u: 999 }, app: { n: 999, u: 999 } } }
   },
   konton: { '2026-11-27': { ts: 1, alla: 9, d1: 1, d7: 2, d30: 3 }, '2026-11-28': { ts: 2, alla: 14, d1: 5, d7: 9, d30: 12 } }
 });
@@ -5552,49 +5557,90 @@ test('besök: vyn finns bara för administratörer, under Admin', async () => {
   assert.match(adm.main(), /id="besok"/);
 });
 
-test('besök: vyn visar de senaste trettio dagarna, hämtade en gång och aldrig med en lyssnare', async () => {
+// Raderna i en lista i vyn, som "namn|antal|andel", och timmarna som har besök.
+const besRader = (html, id) => [...new RegExp(`id="${id}">([\\s\\S]*?)</div>\\s*(?:<div class="card"|</div>\\s*<div class="bs-fot|</div>\\s*</div>)`).exec(html.replace(/<wbr>/g, ''))[1].matchAll(/<div class="t"><span>([^<]*)<\/span><b>([^<]*)<small>([^<]*)<\/small>/g)].map(m => m.slice(1, 4).join('|'));
+const besTimmar = html => [...html.matchAll(/title="(\d\d)–\d\d: (\d+) besök"/g)].map(m => [m[1], +m[2]]);
+const besStaplar = html => [...html.matchAll(/<button class="bs-dag([^"]*)" onclick="([^"]*)" aria-label="([^"]*)"/g)];
+
+test('besök: vyn har två delar, Spårkartan och Appen, hämtade en gång och aldrig med en lyssnare', async () => {
   const app = medBesokData(somAdmin());
   app.kor('applyLive')(liveVid(app.nu()));
   await besOppna(app);
   assert.equal(app.anrop(), 1);
-  const html = app.main(), text = besText(html);
+  let html = app.main(), text = besText(html);
   assert.doesNotMatch(html, /EXEMPELDATA/);
-  // Summan av de två dagarna; oktober ligger utanför.
-  assert.match(text, /Besök 52 senaste 30 dagarna/);
+  // Två knappar överst, och spårkartan visas först.
+  assert.match(html, /<div class="seg bs-flik"><button class="on" onclick="besokFlik\('karta'\)">Spårkartan<\/button><button class="" onclick="besokFlik\('app'\)">Appen<\/button><\/div>/);
+
+  /* ---- Spårkartan: bara spårkartans besök. Oktober ligger utanför. ---- */
+  assert.match(text, /Spårkartan Appen Besök 42 senaste 30 dagarna/);
   // Olika besökare är ett snitt per dag över hela dagar: dagen i dag är inte slut och räknas inte in.
-  assert.match(text, /Olika besökare 25 per dag som mest 25, fre 27 nov Aktiva konton/);
-  assert.match(text, /Aktiva konton 9 av 14 senaste 7 dygnen/);
+  assert.match(text, /Olika besökare 20 per dag som mest 20, fre 27 nov Från Facebook/);
+  // Andelen från Facebook räknas bland dem som öppnade sidan: de fem som tog fram en öppen sida är inte med.
+  assert.match(text, /Från Facebook 41 % 15 av 37 som öppnade sidan/);
   // Trettio staplar, en per dag, den sista är i dag.
-  const staplar = [...html.matchAll(/<button class="bs-dag([^"]*)" onclick="([^"]*)" aria-label="([^"]*)"/g)];
+  let staplar = besStaplar(html);
   assert.equal(staplar.length, 30);
   assert.equal(staplar[29][1], ' idag');
   assert.equal(staplar[29][3], 'lör 28 nov: 12 besök, 9 olika besökare');
-  assert.equal(staplar[28][3], 'fre 27 nov: 40 besök, 25 olika besökare');
+  assert.equal(staplar[28][3], 'fre 27 nov: 30 besök, 20 olika besökare');
   assert.equal(staplar[0][3], 'fre 30 okt: 0 besök, 0 olika besökare');
   // Tid på dygnet: 24 staplar, summerade över dagarna.
-  const timmar = [...html.matchAll(/title="(\d\d)–\d\d: (\d+) besök"/g)].map(m => [m[1], +m[2]]);
-  assert.equal(timmar.length, 24);
-  assert.deepEqual(timmar.filter(t => t[1]), [['07', 10], ['09', 12], ['18', 30]]);
-  // Ingång, källa och del, med punkterna tillbaka i namnen och störst först.
-  const lista = id => [...new RegExp(`id="${id}">([\\s\\S]*?)</div>\\s*(?:<div class="card"|</div>\\s*<div class="bs-fot|</div>\\s*</div>)`).exec(html.replace(/<wbr>/g, ''))[1].matchAll(/<div class="t"><span>([^<]*)<\/span><b>([^<]*)<small>([^<]*)<\/small>/g)].map(m => m.slice(1, 4).join('|'));
-  assert.deepEqual(lista('besin'), ['skidspar.pettersson.app|42|81 %', 'snow.pettersson.app|10|19 %']);
+  assert.equal(besTimmar(html).length, 24);
+  assert.deepEqual(besTimmar(html).filter(t => t[1]), [['07', 5], ['09', 12], ['18', 25]]);
+  // Så kom de hit: fyra grupper, alltid alla fyra. Facebooks app på Android räknas till Facebook.
+  assert.deepEqual(besRader(html, 'beskom'), ['Direkt|18|49 %', 'Facebook|15|41 %', 'Sökmotor|4|11 %', 'Andra webbplatser|0|0 %']);
+  assert.match(text, /Dessutom 5 besök där sidan redan var öppen och togs fram igen\./);
+  // Webbplatserna var för sig, med punkterna tillbaka i namnen och störst först. Direkt är ingen webbplats.
+  assert.deepEqual(besRader(html, 'besref'), ['facebook.com|12|63 %', 'google.com|4|21 %', 'Facebooks app (Android)|3|16 %']);
+  assert.deepEqual(besRader(html, 'besin'), ['skidspar.pettersson.app|42|100 %']);
   // En lång adress får brytas efter punkterna, inte mitt i ett ord.
   assert.match(html, /<span>skidspar\.<wbr>pettersson\.<wbr>app<\/span>/);
-  assert.deepEqual(lista('besref'), ['Direkt|32|62 %', 'facebook.com|15|29 %', 'Sidan var redan öppen|5|10 %']);
-  assert.deepEqual(lista('besdel'), ['Spårkartan|42|81 %', 'Appen: Snösystem|6|12 %', 'Appen: inloggningssidan|4|8 %']);
-  assert.match(text, /Spårkartan 42 besök Olika besökare per dag, i snitt 20 Appen 10 besök Olika besökare per dag, i snitt 6/);
-  assert.match(text, /Senaste dygnet 5 Senaste 7 dygnen 9 Senaste 30 dygnen 12 Konton med åtkomst 14 Räknat natten mot lör 28 nov\./);
+  // Inget av appens siffror står här, och ingen anmärkning om gamla dagar när det inte finns några.
+  assert.doesNotMatch(text, /Aktiva konton|Delar per vecka|Senaste dygnet|snow\.pettersson|inloggningssidan|räknades .* ihop/);
   // Var nätadressen lästes ifrån (adr) är till för felsökning och visas inte.
   assert.doesNotMatch(html, /fastly/);
   // Ett tryck på en stapel visar dagens siffror, ett till tar bort dem. Dagen går genom jsArg.
   assert.match(text, /Tryck på en stapel för dagens siffror\./);
   app.kor(avkoda(staplar[28][2]));
-  assert.match(besText(app.main()), /fre 27 nov: 40 besök · 25 olika besökare/);
+  assert.match(besText(app.main()), /fre 27 nov: 30 besök · 20 olika besökare/);
   assert.match(app.main(), /class="bs-dag vald"/);
   app.kor(avkoda(staplar[28][2]));
   assert.doesNotMatch(app.main(), /class="bs-dag vald"/);
   app.kor("besokValj('2026-11-28\\');alert(1);(\\'')");
   assert.equal(app.kor('bes.vald'), '', 'en dag som inte är ett datum väljs aldrig');
+
+  /* ---- Appen: bara appens besök, och kontona. Den valda dagen följer inte med. ---- */
+  app.kor(avkoda(staplar[28][2]));
+  app.kor("besokFlik('app')");
+  assert.equal(app.kor('bes.vald'), '');
+  html = app.main(); text = besText(html);
+  assert.match(html, /<button class="" onclick="besokFlik\('karta'\)">Spårkartan<\/button><button class="on" onclick="besokFlik\('app'\)">Appen<\/button>/);
+  assert.match(text, /Spårkartan Appen Aktiva konton 9 av 14 senaste 7 dygnen Besök 10 senaste 30 dagarna Olika besökare 6 per dag som mest 6, fre 27 nov/);
+  // Aktiva konton natt för natt: raden gäller dygnet före, och en natt utan rad är ingen stapel, inte noll.
+  assert.deepEqual([...html.matchAll(/<span style="height:(\d+)%" title="([^"]*) konton"><\/span>/g)].map(m => m[1] + ' ' + m[2]), ['7 tors 26 nov: 1 av 9', '36 fre 27 nov: 5 av 14']);
+  assert.equal(html.split('<span title="ingen räkning"></span>').length - 1, 28);
+  assert.match(text, /Senaste dygnet 5 Senaste 7 dygnen 9 Senaste 30 dygnen 12 Konton med åtkomst 14 Räknat natten mot lör 28 nov\./);
+  staplar = besStaplar(html);
+  assert.equal(staplar.length, 30);
+  assert.equal(staplar[28][3], 'fre 27 nov: 10 besök, 6 olika besökare');
+  assert.equal(staplar[29][3], 'lör 28 nov: 0 besök, 0 olika besökare');
+  // Delarna per vecka, de fyra senaste, och inloggningssidan för sig: den är inte användning.
+  assert.match(text, /Delar per vecka v 45 v 46 v 47 v 48 Snösystem – – – 6 Vecka 48 pågår\. Av besöken var 4 på inloggningssidan\. De räknas inte som användning\./);
+  assert.match(html, /<th class="nu">v 48<\/th>/);
+  assert.deepEqual(besTimmar(html).filter(t => t[1]), [['07', 5], ['18', 5]]);
+  assert.deepEqual(besRader(html, 'besin'), ['snow.pettersson.app|10|100 %']);
+  // Inget av spårkartans siffror står här.
+  assert.doesNotMatch(text, /Från Facebook|Så kom de hit|Webbplatser|skidspar\.pettersson|google|räknades .* ihop/);
+  assert.doesNotMatch(html, /fastly/);
+  // En del som inte finns väljs aldrig, och valet sparas inte i telefonen.
+  app.kor("besokFlik('admin')"); app.kor("besokFlik('<b>')");
+  assert.equal(app.kor('bes.flik'), 'app');
+  assert.doesNotMatch(/function besokFlik\(f\)\{[^}]*\}/.exec(appKod)[0], /localStorage|spara/i);
+  assert.equal(app.kor('besTom().flik'), 'karta');
+  app.kor("besokFlik('karta')");
+  assert.match(besText(app.main()), /Från Facebook 41 %/);
+
   // Vyn ritas om och öppnas igen utan en ny hämtning; Uppdatera hämtar.
   app.tick(); await app.kor('besokLadda()'); app.kor("go('start')"); await besOppna(app);
   assert.equal(app.anrop(), 1);
@@ -5605,47 +5651,133 @@ test('besök: vyn visar de senaste trettio dagarna, hämtade en gång och aldrig
   assert.equal(app.anrop(), 3);
   // Förklaringen ligger bakom frågetecknet, inte som text i vyn.
   assert.match(html, /onclick="hjalp\('besok'\)"/);
-  assert.doesNotMatch(text, /avtryck/i);
-  assert.match(app.kor("hjalpHTML('besok')"), /Så räknas besöken[\s\S]*Olika besökare<\/b> är en uppskattning[\s\S]*avtryck/);
-  // Den andra delen av appen (Firebase) läser bara de två grenarna, en gång, och högst 31 dagar.
+  assert.doesNotMatch(text + besText(app.main()), /avtryck/i);
+  assert.match(app.kor("hjalpHTML('besok')"), /Så räknas besöken[\s\S]*Olika besökare<\/b> är en uppskattning[\s\S]*avtryck[\s\S]*Så kom de hit<\/b>[\s\S]*togs fram igen<\/b>[\s\S]*Aktiva konton<\/b>[\s\S]*aldrig vilka[\s\S]*Delar per vecka<\/b>/);
+  // Den andra delen av appen (Firebase) läser bara de två grenarna, en gång, och högst 31 dagar av varje.
   const modul = /window\.besokHamta = async \(\) => \{[\s\S]*?\n\};/.exec(appHtml)[0];
   assert.match(modul, /const sista = \(gren, n\) => fb\.dbm\.get\(fb\.dbm\.query\(fb\.dbm\.ref\(fb\.db, gren\), fb\.dbm\.orderByKey\(\), fb\.dbm\.limitToLast\(n\)\)\)/);
-  assert.match(modul, /Promise\.all\(\[sista\('besok\/dag', 31\), sista\('besok\/konton', 1\)\]\)/);
+  assert.match(modul, /Promise\.all\(\[sista\('besok\/dag', 31\), sista\('besok\/konton', 31\)\]\)/);
   assert.doesNotMatch(modul, /onValue|besokRa|ref\(fb\.db, '/);
   assert.doesNotMatch(appHtml, /besokRa/, 'appen känner inte grenen med nyckeln och avtrycken');
   assert.deepEqual(utanNat(app.fel), []);
 });
 
-test('besök: text ur databasen ritas aldrig som kod, och skräp räknas som noll', async () => {
-  const elak = BESOKSDATA();
-  Object.assign(elak.dag['2026-11-27'], {
-    in: { 'snow,pettersson,app': 3, '<img src=x onerror=alert(1)>': 50, "x');alert(1);('": 50, 'A,B': 50, annan: 2, ['a'.repeat(91)]: 50 },
-    ref: { direkt: 1, '<script>alert(1)</script>': 9, 'javascript:alert(1)': 9, 'facebook,com': '7', 'lvsk,se': -5, 'google,com': 'många', 'x,se': { n: 1 } },
-    del: { karta: 2, '<b>fet</b>': 4, okand: 1 },
-    tim: { h07: 'tio', h18: -3, h25: 100, '<i>': 5, h09: 1e15 },
-    n: '40', u: 9999, fullt: 1
+test('besök: dagar från före uppdelningen hör till sin sida när det går, och annars står det i vyn', async () => {
+  const data = BESOKSDATA();
+  Object.assign(data.dag, {
+    // Båda sidorna hade besök, och tid, ingång och källa är inte delade: det går inte att dela i efterhand.
+    '2026-11-20': { n: 10, u: 8, yta: { karta: { n: 6, u: 5 }, app: { n: 4, u: 3 } }, tim: { h12: 10 }, in: { 'skidspar,pettersson,app': 6, 'snow,pettersson,app': 4 }, del: { karta: 6, start: 4 }, ref: { direkt: 7, 'facebook,com': 3 } },
+    // Bara spårkartan, och bara appen: dagens summor är den sidans.
+    '2026-11-21': { n: 5, u: 5, yta: { karta: { n: 5, u: 5 } }, tim: { h10: 5 }, in: { 'skidspar,pettersson,app': 5 }, del: { karta: 5 }, ref: { 'facebook,com': 5 } },
+    '2026-11-22': { n: 3, u: 2, yta: { app: { n: 3, u: 2 } }, tim: { h21: 3 }, in: { 'snow,pettersson,app': 3 }, del: { pist: 3 }, ref: { direkt: 3 } }
   });
+  const app = medBesokData(somAdmin(), data);
+  app.kor('applyLive')(liveVid(app.nu()));
+  await besOppna(app);
+  const S = app.varde("besokSummera(bes.dag,'2026-11-28')"), tim = A => A.tim.map((v, h) => [h, v]).filter(x => x[1]);
+  const K = S.yta.karta, P = S.yta.app;
+  // Spårkartan: sina egna dagar, och den blandade dagen med appens fyra besök i tid, ingång och källa.
+  assert.equal(K.n, 53);
+  assert.deepEqual(tim(K), [[7, 5], [9, 12], [10, 5], [12, 10], [18, 25]]);
+  assert.deepEqual(K.in, { 'skidspar,pettersson,app': 53, 'snow,pettersson,app': 4 });
+  assert.deepEqual(K.grupp, { fb: 23, sok: 4, direkt: 25, ovr: 0 });
+  assert.deepEqual([K.komSum, K.ater, K.blandat, K.saknas, K.odelad], [52, 5, 1, 0, '2026-11-20']);
+  assert.equal(K.uSnitt, 30 / 8, 'snittet räknas från första dagen med besök till och med i går');
+  // Appen: den blandade dagen räknas som besök men är inte med i tid och ingång.
+  assert.equal(P.n, 17);
+  assert.deepEqual(tim(P), [[7, 5], [18, 5], [21, 3]]);
+  assert.deepEqual(P.in, { 'snow,pettersson,app': 13 });
+  assert.deepEqual([P.blandat, P.saknas, P.odelad, P.login], [0, 1, '2026-11-20', 4]);
+  // Delarna per vecka finns för alla dagar: de har alltid räknats per del.
+  assert.deepEqual(S.veckor.map(v => [v.nr, v.man, v.nu, v.del]), [
+    [45, '2026-11-02', false, {}], [46, '2026-11-09', false, {}],
+    [47, '2026-11-16', false, { karta: 11, start: 4, pist: 3 }], [48, '2026-11-23', true, { karta: 42, sno: 6, login: 4 }]]);
+  assert.deepEqual(S.appDelar, ['sno', 'start', 'pist']);
+  // Vyn säger till, på båda delarna, vilken dag det gäller till och med.
+  let text = besText(app.main());
+  assert.match(text, /Från Facebook 44 % 23 av 52 som öppnade sidan/);
+  assert.match(text, /Till och med fre 20 nov räknades källa, tid och ingång ihop för spårkartan och appen\. För de dagarna är appens besök med i rutorna här\./);
+  app.kor("besokFlik('app')");
+  text = besText(app.main());
+  assert.match(text, /Delar per vecka v 45 v 46 v 47 v 48 Snösystem – – – 6 Startmenyn – – 4 – Pistmaskin – – 3 – Vecka 48 pågår\./);
+  assert.match(text, /Till och med fre 20 nov räknades tid och ingång ihop för spårkartan och appen\. De dagarna är inte med i rutorna När på dygnet och Ingång\./);
+  // Dagen då uppdelningen lades ut är delad bara för en del av besöken: den räknas som en gammal dag.
+  const halv = kopia(app.kor('besokSummera')({ '2026-11-28': { n: 40,
+    yta: { karta: { n: 30, u: 20, tim: { h18: 10 }, in: { 'skidspar,pettersson,app': 10 }, ref: { direkt: 10 } }, app: { n: 10, u: 6, tim: { h18: 10 }, in: { 'snow,pettersson,app': 10 }, ref: { direkt: 10 } } },
+    tim: { h07: 20, h18: 20 }, in: { 'skidspar,pettersson,app': 30, 'snow,pettersson,app': 10 }, ref: { direkt: 35, 'facebook,com': 5 } } }, '2026-11-28'));
+  assert.deepEqual([halv.yta.karta.blandat, tim(halv.yta.karta), halv.yta.karta.grupp.fb], [1, [[7, 20], [18, 20]], 5]);
+  assert.deepEqual([halv.yta.app.saknas, tim(halv.yta.app)], [0, [[18, 10]]]);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('besök: källan delas i Facebook, sökmotor, direkt och andra, och veckorna räknas rätt', () => {
+  const app = somAdmin(), grupp = app.kor('besGrupp');
+  const G = { fb: [], sok: [], direkt: [], ovr: [] };
+  for (const k of ['direkt', 'facebook,com', 'lm,facebook,com', 'com,facebook,katana', 'com,facebook,orca', 'fb,me', 'fb,com', 'messenger,com',
+    'google,com', 'google,se', 'com,google,android,googlequicksearchbox', 'bing,com', 'duckduckgo,com', 'se,search,yahoo,com',
+    // E-post hos en sökmotor är ingen sökning, och ett namn som bara liknar Facebook är inte Facebook.
+    'mail,google,com', 'com,google,android,gm', 'mail,yahoo,com', 'notfacebook,com', 'facebook-fans,example', 'instagram,com', 'lidkoping,se', 'annan', 'ater']) G[grupp(k)].push(k);
+  assert.deepEqual(G, {
+    fb: ['facebook,com', 'lm,facebook,com', 'com,facebook,katana', 'com,facebook,orca', 'fb,me', 'fb,com', 'messenger,com'],
+    sok: ['google,com', 'google,se', 'com,google,android,googlequicksearchbox', 'bing,com', 'duckduckgo,com', 'se,search,yahoo,com'],
+    direkt: ['direkt'],
+    ovr: ['mail,google,com', 'com,google,android,gm', 'mail,yahoo,com', 'notfacebook,com', 'facebook-fans,example', 'instagram,com', 'lidkoping,se', 'annan', 'ater']
+  });
+  // Veckan börjar på måndagen, och numret är det som står i almanackan, också över nyår (2026 har 53 veckor).
+  const man = app.kor('besMandag'), vecka = app.kor('besVecka');
+  assert.deepEqual(['2026-11-23', '2026-11-28', '2026-11-29', '2026-11-30', '2027-01-03'].map(man), ['2026-11-23', '2026-11-23', '2026-11-23', '2026-11-30', '2026-12-28']);
+  assert.deepEqual(['2026-11-23', '2026-12-07', '2026-12-28', '2027-01-04', '2024-12-30', '2025-12-29'].map(vecka), [48, 50, 53, 1, 1, 1]);
+  // Aktiva konton per natt: trettio platser, den sista är natten mot i dag, och en natt utan rad är tom.
+  const serie = kopia(app.kor('besKontoSerie')({ '2026-11-28': { alla: 14, d1: 5 }, '2026-11-26': { alla: 3, d1: 9 }, '2026-10-01': { alla: 9, d1: 9 }, '2026-11-27': 'skräp' }, '2026-11-28'));
+  assert.equal(serie.length, 30);
+  assert.deepEqual(serie.slice(26), [null, { dag: '2026-11-26', alla: 3, d1: 3, d7: 0, d30: 0, dygn: '2026-11-25' }, null, { dag: '2026-11-28', alla: 14, d1: 5, d7: 0, d30: 0, dygn: '2026-11-27' }]);
+  assert.ok(serie.slice(0, 26).every(x => x === null));
+});
+
+test('besök: text ur databasen ritas aldrig som kod, och skräp räknas som noll', async () => {
+  const elak = BESOKSDATA(), d = elak.dag['2026-11-27'];
+  Object.assign(d.yta.karta, {
+    in: { 'skidspar,pettersson,app': 3, '<img src=x onerror=alert(1)>': 50, "x');alert(1);('": 50, 'A,B': 50, annan: 2, ['a'.repeat(91)]: 50 },
+    ref: { direkt: 1, ater: 2, '<script>alert(1)</script>': 9, 'javascript:alert(1)': 9, 'facebook,com': '7', 'lvsk,se': -5, 'google,com': 'många', 'x,se': { n: 1 } },
+    tim: { h07: 'tio', h18: -3, h25: 100, '<i>': 5, h09: 1e15 },
+    n: '30', u: 9999
+  });
+  Object.assign(d.yta.app, { in: { '<img src=x onerror=alert(2)>': 5, 'snow,pettersson,app': 10 }, ref: 'skräp' });
+  Object.assign(d, { del: { karta: 2, '<b>fet</b>': 4, okand: 1, sno: 3, start: '<i>' }, fullt: 1 });
   elak.dag['<script>'] = { n: 5 };
   elak.dag['2026-11-26'] = 'skräp';
   elak.dag['2026-11-25'] = { n: -4, u: 'x', yta: 'nej', tim: [1, 2, 3], in: 'a', del: 7, ref: null };
+  elak.dag['2026-11-24'] = { n: 3, yta: { karta: 'nej', app: ['x'] }, del: 'x' };
   elak.konton['<b>'] = { alla: 99, d7: 99 };
   elak.konton['2026-11-28'] = { alla: 5, d1: 80, d7: 'x', d30: -1 };
+  elak.konton['2026-11-27'] = '<img src=x onerror=alert(3)>';
   const app = medBesokData(somAdmin(), elak);
   app.kor('applyLive')(liveVid(app.nu()));
   await besOppna(app);
-  const html = app.main(), text = besText(html);
-  assert.doesNotMatch(html, /<img|<script|onerror|alert\(|javascript:|<b>fet|&lt;|aaaaaaaaaa/);
+  let html = app.main(), text = besText(html);
+  const rent = /<img|<script|onerror|alert\(|javascript:|<b>fet|&lt;|aaaaaaaaaa|NaN|undefined|Infinity/;
+  assert.doesNotMatch(html, rent);
   // Bara nycklar som ser ut som de ska kommer med, "annan" heter Övriga och står sist.
-  assert.match(text, /Ingång skidspar\.pettersson\.app 12 71 % snow\.pettersson\.app 3 18 % Övriga 2 12 %/);
-  assert.match(text, /Varifrån Direkt 13 65 % facebook\.com 7 35 %/);
-  assert.match(text, /Del Spårkartan 14 93 % okand 1 7 %/);
-  // Olika besökare kan aldrig bli fler än besöken, och aktiva konton aldrig fler än kontona.
-  assert.match(html, /aria-label="fre 27 nov: 40 besök, 40 olika besökare"/);
-  assert.match(text, /Senaste dygnet 5 Senaste 7 dygnen 0 Senaste 30 dygnen 0 Konton med åtkomst 5/);
+  assert.match(text, /Ingång skidspar\.pettersson\.app 15 88 % Övriga 2 12 %/);
+  assert.match(text, /Så kom de hit Direkt 9 45 % Facebook 7 35 % Sökmotor 4 20 % Andra webbplatser 0 0 % Dessutom 2 besök/);
+  assert.match(text, /Webbplatser facebook\.com 7 64 % google\.com 4 36 %/);
+  // Olika besökare kan aldrig bli fler än besöken.
+  assert.match(html, /aria-label="fre 27 nov: 30 besök, 30 olika besökare"/);
   assert.match(text, /Någon dag nåddes taket/);
   const S = app.varde("besokSummera(bes.dag,'2026-11-28')");
-  assert.equal(S.n, 52);
-  assert.equal(S.tim.reduce((a, b) => a + b, 0), 12 + 1e9, 'ett orimligt tal kapas');
+  assert.equal(S.yta.karta.n, 42);
+  assert.equal(S.yta.karta.tim.reduce((a, b) => a + b, 0), 12 + 1e9, 'ett orimligt tal kapas');
+  // Appen: en del som inte finns i appen visas aldrig, och aktiva konton blir aldrig fler än kontona.
+  app.kor("besokFlik('app')");
+  html = app.main(); text = besText(html);
+  assert.doesNotMatch(html, rent);
+  assert.doesNotMatch(html, /okand/);
+  assert.match(text, /Aktiva konton 0 av 5 senaste 7 dygnen/);
+  assert.match(text, /Senaste dygnet 5 Senaste 7 dygnen 0 Senaste 30 dygnen 0 Konton med åtkomst 5/);
+  assert.match(html, /title="fre 27 nov: 5 av 5 konton"/);
+  assert.match(text, /Delar per vecka v 45 v 46 v 47 v 48 Snösystem – – – 3 /);
+  assert.match(text, /Ingång snow\.pettersson\.app 10 100 %/);
+  assert.match(text, /Någon dag nåddes taket/);
   assert.deepEqual(utanNat(app.fel), []);
 });
 
@@ -5654,52 +5786,86 @@ test('besök: tomt, fel och utloggning visas som de är', async () => {
   const tom = medBesokData(somAdmin(), { dag: null, konton: null });
   tom.kor('applyLive')(liveVid(tom.nu()));
   await besOppna(tom);
-  const t = besText(tom.main());
-  assert.match(t, /Besök 0 senaste 30 dagarna Olika besökare 0 per dag inga besök än Aktiva konton – räknas i natt/);
+  let t = besText(tom.main());
+  assert.match(t, /Besök 0 senaste 30 dagarna Olika besökare 0 per dag inga besök än Från Facebook – inga besök än/);
   assert.match(t, /Inga besök räknade än\./);
-  assert.match(t, /Aktiva konton Räknas en gång per natt\./);
-  assert.doesNotMatch(tom.main(), /EXEMPELDATA|NaN|undefined|Infinity/);
+  assert.match(t, /Så kom de hit Inga besök än\. Webbplatser Inga besök från andra webbplatser än\./);
+  assert.doesNotMatch(tom.main(), /EXEMPELDATA|NaN|undefined|Infinity|Dessutom/);
+  tom.kor("besokFlik('app')");
+  t = besText(tom.main());
+  assert.match(t, /Aktiva konton – räknas i natt Besök 0 senaste 30 dagarna Olika besökare 0 per dag inga besök än/);
+  assert.match(t, /Aktiva konton per dygn Räknas en gång per natt\./);
+  assert.match(t, /Delar per vecka Inga besök inne i appen än\./);
+  assert.doesNotMatch(tom.main(), /EXEMPELDATA|NaN|undefined|Infinity|pågår|inloggningssidan|ingen räkning/);
+  // Besök utan en enda räknad besökare (taket nått hela dagen) är inte "inga besök".
+  const utan = kopia(tom.kor('besokSummera')({ '2026-11-27': { n: 8, yta: { karta: { n: 8 } }, fullt: 8 } }, '2026-11-28'));
+  assert.equal(tom.kor('besToppText')(utan.yta.karta), 'inga besökare räknade');
+  assert.equal(tom.kor('besToppText')(utan.yta.app), 'inga besök än');
   // Databasen säger nej: felet står i vyn, och det går att försöka igen.
   let nej = true;
   const fel = medBesokData(somAdmin(), () => nej ? Promise.reject(Object.assign(new Error('x'), { code: 'PERMISSION_DENIED' })) : Promise.resolve(BESOKSDATA()));
   fel.kor('applyLive')(liveVid(fel.nu()));
   await besOppna(fel);
   assert.match(besText(fel.main()), /Kunde inte hämta besöken Besöken gick inte att hämta just nu\. \(PERMISSION_DENIED\) Försök igen/);
-  assert.doesNotMatch(fel.main(), /id="besok"/);
+  assert.doesNotMatch(fel.main(), /id="besok"|bs-flik/);
   // Ingen ny hämtning av sig själv direkt efter felet.
   fel.tick(); await fel.kor('besokLadda()'); await vanta();
   assert.equal(fel.anrop(), 1);
   nej = false;
   assert.match(fel.main(), /<button class="linkbtn" onclick="besokLadda\(true\)">Försök igen<\/button>/); fel.kor('besokLadda(true)');
   await vanta();
-  assert.match(besText(fel.main()), /Besök 52 senaste 30 dagarna/);
-  // Ett fel senare lämnar de hämtade siffrorna kvar, med felet ovanför.
+  assert.match(besText(fel.main()), /Besök 42 senaste 30 dagarna/);
+  // Ett fel senare lämnar de hämtade siffrorna kvar, med felet ovanför, på båda delarna.
   nej = true;
   fel.kor('besokLadda(true)');
   await vanta();
   assert.match(fel.main(), /class="adm-sagt fel" role="status">Besöken gick inte att hämta just nu/);
-  assert.match(besText(fel.main()), /Besök 52 senaste 30 dagarna/);
-  // Vid utloggning töms siffrorna ur minnet.
+  assert.match(besText(fel.main()), /Besök 42 senaste 30 dagarna/);
+  fel.kor("besokFlik('app')");
+  assert.match(fel.main(), /class="adm-sagt fel" role="status">Besöken gick inte att hämta just nu/);
+  assert.match(besText(fel.main()), /Besök 10 senaste 30 dagarna/);
+  // Vid utloggning töms siffrorna ur minnet, och vyn börjar på spårkartan igen.
   fel.kor('clearApp()');
   assert.deepEqual(fel.varde('bes'), fel.varde('besTom()'));
+  assert.equal(fel.kor('bes.flik'), 'karta');
   assert.deepEqual(utanNat(fel.fel), []);
 });
 
 test('besök: i ?demo är siffrorna påhittade och märkta, och ingenting hämtas', async () => {
   const app = medBesokData(medBesok(medKlocka(undefined, { search: '?demo=admin' })));
-  const html = app.visa('besok');
+  let html = app.visa('besok');
   await vanta();
-  assert.match(html, /<div class="sok-ex"[^>]*>EXEMPELDATA · påhittade besök<\/div>/);
+  for (const flik of ['karta', 'app']) {
+    app.kor(`besokFlik('${flik}')`);
+    html = app.main();
+    assert.match(html, /<div class="sok-ex"[^>]*>EXEMPELDATA · påhittade besök<\/div>/, flik);
+    assert.doesNotMatch(html, /Uppdatera|Hämtat|räknades .* ihop|NaN|undefined/, flik);
+  }
+  assert.match(besText(html), /Aktiva konton 9 av 14 senaste 7 dygnen/);
+  assert.equal(html.split('<span title="ingen räkning"></span>').length - 1, 0, 'exemplet har en stapel för varje natt');
   assert.equal(app.anrop(), 0);
   assert.equal(app.skickat.length, 0);
-  assert.doesNotMatch(html, /Uppdatera|Hämtat/);
-  // Exemplet går samma väg som riktig data: trettio dagar, rimliga tal.
-  const S = app.varde('besokSummera(bes.dag,besIdag())');
-  assert.equal(S.dagar.length, 30);
-  assert.ok(S.dagar.every(d => d.n > 0 && d.u > 0 && d.u <= d.n && d.karta.n + d.app.n === d.n));
-  for (const d of Object.values(app.varde('bes.dag'))) for (const g of ['tim', 'in', 'del', 'ref']) assert.equal(Object.values(d[g]).reduce((a, b) => a + b, 0), d.n, g + ' summerar till dagens besök');
+  // Exemplet går samma väg som riktig data: trettio dagar, rimliga tal, delat per sida som funktionen skriver det.
+  const S = app.varde('besokSummera(bes.dag,besIdag())'), sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  for (const y of ['karta', 'app']) {
+    assert.equal(S.yta[y].dagar.length, 30);
+    assert.ok(S.yta[y].dagar.every(d => d.n > 0 && d.u > 0 && d.u <= d.n), y);
+    assert.deepEqual([S.yta[y].blandat, S.yta[y].saknas], [0, 0]);
+  }
+  for (const d of Object.values(app.varde('bes.dag'))) {
+    assert.equal(d.yta.karta.n + d.yta.app.n, d.n);
+    for (const g of ['tim', 'in', 'ref']) {
+      for (const y of ['karta', 'app']) assert.equal(sum(d.yta[y][g]), d.yta[y].n, g + ' summerar till sidans besök');
+      assert.equal(sum(d[g]), d.n, g + ' summerar till dagens besök');
+    }
+    assert.equal(sum(d.del), d.n);
+    assert.equal(d.del.karta, d.yta.karta.n, 'spårkartan är en del, resten är appens');
+  }
   // Inga riktiga adresser utöver sidornas egna och kända källor, och inga namn.
-  assert.deepEqual(Object.keys(S.in).sort(), ['skidspar,pettersson,app', 'snow,pettersson,app']);
+  assert.deepEqual(Object.keys(S.yta.karta.in), ['skidspar,pettersson,app']);
+  assert.deepEqual(Object.keys(S.yta.app.in), ['snow,pettersson,app']);
+  assert.deepEqual(Object.keys(S.yta.karta.kom).sort(), ['direkt', 'facebook,com', 'google,com', 'klubben,example']);
+  assert.ok(S.yta.karta.grupp.fb > 0 && S.yta.karta.ater > 0 && S.yta.app.login > 0 && S.appDelar.length >= 4);
   // Exemplet som medlem har ingen Besök-vy.
   const medl = laddaApp({ search: '?demo' });
   assert.doesNotMatch(medl.visa('besok'), /id="besok"/);

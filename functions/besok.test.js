@@ -52,9 +52,33 @@ test('ett besök räknas: besök, besökare, timme, ingång, del och varifrån',
   assert.strictEqual(r.status, 204);
   assert.strictEqual(r.raknat, true);
   assert.deepStrictEqual(dag(d), {
-    n: 1, u: 1, yta: { karta: { n: 1, u: 1 } }, tim: { h12: 1 }, del: { karta: 1 },
+    n: 1, u: 1, tim: { h12: 1 }, del: { karta: 1 },
+    yta: { karta: { n: 1, u: 1, tim: { h12: 1 }, in: { 'skidspar,pettersson,app': 1 }, ref: { 'facebook,com': 1 } } },
     in: { 'skidspar,pettersson,app': 1 }, ref: { 'facebook,com': 1 }, adr: { fastly: 1 }
   });
+});
+
+test('spårkartan och appen var för sig: timme, ingång och källa räknas också per yta', async () => {
+  const d = bas();
+  const app = { vard: 'snow.pettersson.app', falt: { y: 'app', d: 'sno' } };
+  await b.taEmot(d.io, fraga({ falt: { r: 'm.facebook.com' } }), T0);                          // spårkartan från Facebook, kl 12
+  await b.taEmot(d.io, fraga(Object.assign({ ip: IP2 }, app)), T0 + 2 * TIM);                  // appen direkt, kl 14
+  await b.taEmot(d.io, fraga({ falt: { a: 1 } }), T0 + 3 * TIM);                               // spårkartan togs fram igen, kl 15
+  await b.taEmot(d.io, fraga({ ip: IP2, ua: UA2, falt: { r: 'www.google.se' } }), T0 + 3 * TIM); // spårkartan från en sökning
+  const s = dag(d);
+  assert.deepStrictEqual(s.yta, {
+    karta: { n: 3, u: 2, tim: { h12: 1, h15: 2 }, in: { 'skidspar,pettersson,app': 3 }, ref: { 'facebook,com': 1, ater: 1, 'google,se': 1 } },
+    app: { n: 1, u: 1, tim: { h14: 1 }, in: { 'snow,pettersson,app': 1 }, ref: { direkt: 1 } }
+  });
+  // Summan av ytorna är precis det som står för hela dagen: inget räknas två gånger och inget tappas.
+  for (const g of ['tim', 'in', 'ref']) {
+    const sum = {};
+    for (const y of Object.values(s.yta)) for (const [k, v] of Object.entries(y[g])) sum[k] = (sum[k] || 0) + v;
+    assert.deepStrictEqual(sum, s[g], g);
+  }
+  assert.strictEqual(s.yta.karta.n + s.yta.app.n, s.n);
+  // Ingenting annat än antal: nycklarna under en yta är samma sorter som för hela dagen.
+  for (const y of Object.values(s.yta)) assert.deepStrictEqual(Object.keys(y).sort(), ['in', 'n', 'ref', 'tim', 'u']);
 });
 
 test('halvtimmen avgörs här: samma besökare räknas igen först efter 30 minuter', async () => {
@@ -87,7 +111,7 @@ test('samma besökare på spårkartan och i appen: en besökare, men en per yta'
   const s = dag(d);
   assert.strictEqual(s.n, 2);
   assert.strictEqual(s.u, 1);
-  assert.deepStrictEqual(s.yta, { karta: { n: 1, u: 1 }, app: { n: 1, u: 1 } });
+  assert.deepStrictEqual([s.yta.karta.n, s.yta.karta.u, s.yta.app.n, s.yta.app.u], [1, 1, 1, 1]);
   assert.deepStrictEqual(s.in, { 'skidspar,pettersson,app': 1, 'snow,pettersson,app': 1 });
   assert.deepStrictEqual(s.del, { karta: 1, sno: 1 });
 });
@@ -287,6 +311,9 @@ test('taken: över dem blir en ny ingång och en ny källa "annan", en ny besök
   await en(4, { vard: 'a.example.com', falt: { r: '' } });                    // kända och fasta går alltid
   assert.deepStrictEqual(dag(d).in, { 'a,example,com': 2, 'b,example,com': 1, annan: 1 });
   assert.deepStrictEqual(dag(d).ref, { 'k1,example,com': 1, 'k2,example,com': 1, annan: 1, direkt: 1 });
+  // Taken gäller också det som räknas per yta: samma nycklar, inga fler.
+  assert.deepStrictEqual(dag(d).yta.karta.in, dag(d).in);
+  assert.deepStrictEqual(dag(d).yta.karta.ref, dag(d).ref);
   assert.strictEqual(dag(d).u, 4);
   // Taket för avtryck är nått: en ny besökare räknas som besök men sparas inte.
   const r5 = await en(5);
