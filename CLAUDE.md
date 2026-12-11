@@ -502,7 +502,8 @@ kodgranskningen" nedan.
   användare visas alltid som text; utlagt 1 december 22:04; Kristian satte
   upp de två första meddelandena samma kväll).
   **Dela till Facebook** (11 december, Kristian valde delningsrutan före
-  att publicera via Metas API; inte utlagd): administratörer, och bara de,
+  att publicera via Metas API; utlagt 11 december 15:27, kontrollerat
+  utifrån, inte provat på telefon): administratörer, och bara de,
   har knappen Dela vid ett meddelande. Snökoll publicerar ingenting själv:
   texten med länken `https://skidspar.pettersson.app/?fb` kopieras (Facebook
   tar inte emot förifylld text), och bilden går genom telefonens
