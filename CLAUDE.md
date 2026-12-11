@@ -503,13 +503,15 @@ kodgranskningen" nedan.
   upp de två första meddelandena samma kväll).
   **Dela till Facebook** (11 december, Kristian valde delningsrutan före
   att publicera via Metas API; utlagt 11 december 15:27, kontrollerat
-  utifrån, inte provat på telefon): administratörer, och bara de,
+  utifrån, provat på telefon samma dag): administratörer, och bara de,
   har knappen Dela vid ett meddelande. Snökoll publicerar ingenting själv:
   texten med länken `https://skidspar.pettersson.app/?fb` kopieras (Facebook
   tar inte emot förifylld text), och bilden går genom telefonens
   delningsruta. Bilden ritas om till högst 2048 punkter, och
   `jpegMetadata` vägrar allt som fortfarande bär Exif, XMP eller IPTC
-  (platsen). Den sparas ingenstans. Besöksräkningen läser inte `?fb` än.
+  (platsen). Den sparas ingenstans, och Spårkartan visar ingen bild: Kristian
+  vill inte ha det än, det blir mer att skrolla (11 december). Besöksräkningen
+  läser inte `?fb` än.
   Direkt publicering kräver en egen Meta-app för sidan (den går inte att
   kombinera med inloggningens) och är bara utredd.
   En spårning kan också skrivas in för hand (rutan "Skriv in en
