@@ -246,7 +246,11 @@ kodgranskningen" nedan.
   **Inte sett mot riktiga data:** om lägestalet lämnar 6 redan när
   stoppfasen börjar larmar notisen fortfarande efter tre minuter under
   stoppfasen. Läs av lägestalet vid nästa omstart innan regeln ändras.
-  Provat med påhittade händelser och i telefonbredderna. **Kanonen på adress 2
+  Provat med påhittade händelser och i telefonbredderna. Appen utlagd
+  12 december 18:22, kontrollerad utifrån (samma fil som i repot på båda
+  adresserna). Larmfunktionen utlagd samma kväll omkring 18:30
+  (Kristian); `vakt` går varje minut utan fel i loggen, men vilken kod
+  som går syns inte utifrån. Inte sett på telefonen. **Kanonen på adress 2
   finns inte längre** men står kvar i styrsystemets databas med flit; appen
   hoppar över den och dess gamla larm.
 - **Livemätning av snödjup (RTK) är påbörjad** (28 november), se
@@ -433,7 +437,9 @@ kodgranskningen" nedan.
   I liggande telefon ryms inte tre stycken i panelens ruta före start,
   så förklaringen till knappen göms där. Provat med prov (varje ny sak
   borttagen en i taget fäller minst ett) och mätt i 320–412 och
-  liggande; inte i maskinen.
+  liggande; inte i maskinen. Utlagt 12 december 18:22, kontrollerat
+  utifrån. Inte sett: att maskinens telefon, som hade Pist som startvy,
+  öppnar panelen.
 - **Förarpanelen** är vyn `panel` (till 12 december ett prov bredvid
   gamla Pist): förslag 6
   ovanpå samma mätning (`pistStarta`, `pistStoppa`, kön och sändningarna
