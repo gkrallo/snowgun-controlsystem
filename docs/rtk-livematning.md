@@ -608,13 +608,52 @@ Det som inte är gjort eller provat:
   är inte provat mot något facit. En hög mäts bäst med ett par linjer
   över den. Uppdraget sparas inte per ruta, och föraren hade Spåra på
   hela kvällen 6 december, så räkningen kan inte skilja på dem.
-- **Ett ensamt drag, och ytan utanför det yttersta.** Fräsen når en bit
-  till vänster om pucken, men hur långt beror på fräsens bredd och var
-  pucken sitter i sidled. Kristian mäter båda nästa gång han är vid
-  maskinen. Fabrikens uppgifter för en PistenBully 100: band 2,48–3,12 m,
-  fräs 3,31–3,93 m i transportläge och 4,2–4,85 m med utfällda
-  sidovändare. Då går också 8 m att pröva: det är valt så att två drag
-  utan överlapp ryms, och det största mätta mellanrummet var 7 m.
+- **Ett ensamt drag, och ytan utanför det yttersta.** Inte byggt. Måtten
+  finns nu (se "Pistmaskinens mått" nedan): ett drag fräser från 2,49 m
+  till vänster om pucken till 0,64 m till höger, räknat åt det håll
+  maskinen står. Det kräver att varje mätt ruta vet åt vilket håll
+  maskinen stod och om den backade (då fräser den inte). Det sparas inte
+  i `pist/yta` i dag, så det är en ändring av datamodellen och väntar på
+  Kristian.
+
+### Pistmaskinens mått (Kristian mätte 12 december)
+
+Fabrikens uppgifter för en PistenBully 100 (fräs 3,31–3,93 m) stämmer inte
+med maskinen vid spåret:
+
+- fräsen är 3,13 m bred;
+- banden är 0,95 m breda var, 2,80 m från ytterkant till ytterkant, så
+  bandens mitt ligger 0,925 m från maskinens mitt;
+- pucken sitter ungefär mitt över **höger** band, alltså cirka 0,92 m till
+  höger om maskinens mitt.
+
+Om fräsen sitter mitt på maskinen fräser ett drag från 2,49 m till vänster
+om pucken till 0,64 m till höger, räknat åt det håll fronten pekar. Två
+drag fräser då ihop om linjerna (pucken) ligger högst:
+
+| Två drag | Fräser ihop upp till |
+|---|---|
+| åt samma håll | 3,13 m isär |
+| åt var sitt håll, pucken på gatans utsida | 4,98 m isär |
+| åt var sitt håll, pucken på gatans insida | 1,28 m isär |
+
+Ur de efterberäknade passen, räknat med förarpanelens front (nedan): när
+maskinen kör framåt på gatan sitter pucken på gatans **utsida** 94 % av
+tiden under spårningen 6 december (22:10–22:21), 95 % hela kvällen
+6 december och 83 % 9 december. Gatans två ben ligger 6,3 m isär
+(median). De 4–6 m mellan spårningens linjer 6 december fräste alltså ihop
+upp till 5 m, och vid 5–6 m blev en remsa på högst en meter i mitten
+ofräst.
+
+**`SNO_SPANN` står kvar på 8 m.** Den valdes ur fabrikens fräs (två drag
+utan överlapp), och med de riktiga måtten fräser inga två drag ihop över
+5 m. Men räkningen mellan linjerna stämde mot pistningens mätningar
+6 december (hälften inom 3 cm, nio av tio inom 7 cm), och en ofräst remsa
+på en meter mitt emellan två plana ytor ligger nära deras höjd. Att sänka
+gränsen till 5 m skulle ta bort det framräknade mellan de flesta av
+spårningens linjer för att vinna någon centimeter. Prövas den igen bör det
+vara mot ett pass där linjerna ligger 5–8 m isär och mellanrummet mätts
+för sig.
 - Inte provat med riktiga mätningar i appen (ingen kan logga in åt
   Kristian), bara med appens räkning på passens filer och med `?demo`,
   där exemplet nu är två drag med omätt yta emellan. Mätt i telefonbredd
@@ -627,6 +666,74 @@ gick inte att kontrollera** från nätet datorn satt på: ett webbfilter
 (FortiGuard, kategorin "Unrated") spärrade adressen. Kristian såg samma
 dag på telefonen att `snow.pettersson.app` öppnas och att 3D-vyn har
 valet "Med framräknat", med de riktiga mätningarna.
+
+## Kartans håll i förarpanelen (12 december)
+
+Förarna klagade på att kartan i förarpanelen snurrar. Den följde rörelsen
+längs varvet och vände efter 25 m åt andra hållet (60 m med Schakta). Med
+schaktningens omtag, 30–75 m fram och tillbaka, vände den 9 december
+33 gånger, fast maskinen vände 8–9 gånger. Läget bytte också ben i gatan
+(21 gånger 9 december), och då vrids kartan ett halvt varv om hållet
+räknas längs varvet. Snöprognos-sessionen gick igenom passen
+(`snowgun-forecast/matdata/vandningar-2026-12-12/`, `LASMIG.md`) och
+föreslog att kartan följer maskinens front. Det är byggt i `fpHall`:
+
+- **Fronten** (`fpFront`): läget läggs ut var meter längs den körda vägen
+  (medel per sekund), och rörelsens riktning tas över de fyra senaste
+  metrarna (`FP_FRONT_M`). Där maskinen inte kommit minst 80 % av vägen
+  rakt fram (`FP_FRONT_RAK`) vänder den eller står nästan still, och
+  riktningen räknas inte.
+- **En spets** är ett växelbyte: har riktningen slagit om mer än 90° sedan
+  den senast gick att räkna (`FP_SPETS_GRAD`), står fronten kvar och
+  maskinen backar. Maskinen står nästan aldrig still vid ett byte (0,2–0,8 s
+  i passen), så att den stannar säger inget.
+- **En vridning** vrider fronten.
+- **En vändning på stället** ser ut som en spets. Men pucken sitter över
+  höger band: vänder maskinen åt vänster svänger pucken ut 3–4 m åt
+  vänster, medan den vid en backning kommer tillbaka i sina egna spår
+  (högst 2,4 m åt sidan i passen; den längsta backningen, 75 m vid brunn
+  10 → 9 den 9 december). Slår rörelsen om från framåt till bakåt med
+  pucken minst 2,5 m åt vänster (`FP_VAND_SIDLED_M`) är det en vändning.
+  **Flyttas pucken till vänster band gäller det åt andra hållet.**
+- **"Backar" maskinen längre än 100 m** (`FP_BACK_MAX_M`) var det en
+  vändning ändå, åt höger runt bandet pucken sitter över (då står pucken
+  nästan still). Kartan rättar sig då efter 100 m.
+- **Kartan byter håll** först när fronten står mer än 125° från kartans
+  riktning (`FP_HALL_GRAD`), och bara inom 15 m från spåret. Den svänger
+  inte när maskinen svänger av mot garaget.
+- **Ett byte av ben vrider inte kartan**: ett hopp längre än 40 m längs
+  varvet på under fem sekunder är inte körning, och kartan står kvar åt
+  samma väderstreck (`FP_BEN_HOPP_M`).
+- **Utan korrektioner** (pucken utan bas, "grov") bär bruset inte fronten,
+  och ett läge sämre än ±0,4 m inte heller (`FP_HALL_SD_M`). Då vänder
+  kartan först efter 120 m åt andra hållet (`FP_VAND_GROV_M`).
+  Kompassknappen vänder kartan direkt, och fronten med den (annars vände
+  fronten tillbaka kartan nästa sekund). Telefonens GPS och ett osäkert
+  läge vänder aldrig kartan.
+
+Provat med appens egen kod på de efterberäknade passen (fix och float,
+samma lägen som pucken skickar):
+
+| Pass | Maskinen vände (ungefär) | Kartan vände förut (25 m) | Kartan vänder nu |
+|---|---|---|---|
+| 9 december | 7–9 (brunn 4, 11–12, garaget) | 33 | 7: brunn 7, 4, 12, 4, 12, 4, 11, alla där den vände |
+| 6 december | ~10 | 28 | 9, varav 2 rättade först efter 100 m |
+| 2 december | ~15 | 59 | 13 |
+
+Med Snöprognos-sessionens första förslag (spetsen ur riktningen meter för
+meter, utan vändningen på stället) blev det 9, 14 och 25 i deras skript.
+I appen gav samma räkning 10–20 vändningar 9 december, beroende på vilka
+float-lägen som togs med. Att jämföra riktningen meter för meter visade
+sig skört: var punkterna råkade hamna i en backning
+avgjorde om spetsen syntes, och en missad spets vänder fronten fel till
+nästa. Vid garaget 6 december, där float-läget hade flera meters fel och
+ibland låg över 60 m från spåret, vrids kartan ändå några gånger när
+läget kommer tillbaka. Utan korrektioner (`single.pos` 9 december) vände
+den 5 gånger, en till två minuter efter vändningarna.
+
+Proven står i `test/app.test.mjs` ("panel: kartan följer fronten" och
+de sex efter). Varje regel ovan är provad baklänges: tas den bort fälls
+ett prov. Inte provat med den riktiga pucken i maskinen.
 
 ## Efterberäknat pass (byggt 30 november, utlagt 1 december)
 

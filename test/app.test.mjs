@@ -3690,6 +3690,141 @@ test('panel: mätaren visar bara det pucken mäter just då', async () => {
   assert.deepEqual(utanNat(app.fel), []);
 });
 
+/* Kartans håll följer maskinens front (12 december). Vägen läggs ut i
+   barmarkens meter längs en rak bit av gatan, ett läge i sekunden, och
+   fpHall får dem som fpLage skulle ge dem. Ur passen 2, 6 och 9 december:
+   en backning kommer tillbaka i sina egna spår, och en vändning på stället
+   åt vänster flyttar pucken (över höger band) 3–4 m åt vänster. */
+const vinkel = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
+// Hållen kartan stod åt, steg för steg (1 = som spåret, -1 = mot), utan stegen där den inte följde spåret.
+const hall = V => V.kurs().filter(k => k != null).reduce((a, k) => (a.at(-1) === k ? a : [...a, k]), []);
+function medVag() {
+  const app = laddaApp({ search: '?demo' });
+  app.kor(`fp=fpTom(); globalThis.__toast=[]; fpToast=function(t){__toast.push(t);}; globalThis.__K=null; globalThis.__t=0;
+    globalThis.__steg=(x,y,k,acc)=>{const lat=BAR_ORIGO.lat+y/BAR_M.lat, lon=BAR_ORIGO.lon+x/BAR_M.lon; __t+=1000;
+      const n=sparNarmast(lat,lon,__K), P={k:k||'fix',x,y,s:n.s,d:n.d,acc:acc==null?0.02:acc,t:__t}; __K={s:n.s}; fp.P=P; fpHall(P);
+      return fp.riktKand&&n.d<=FP_NARA_SPAR_M?fpTangent(n.s,fp.rikt):null;};
+    globalThis.__vid=(s,sid)=>{const [x,y]=fpPunkt(s), h=fpKurs(s,1,3,3)*Math.PI/180; return [x+sid*Math.cos(h),y-sid*Math.sin(h)];};`);
+  // En bit av gatan, där spåret går åt båda hållen, med 150 m gata åt båda håll.
+  const s0 = app.kor(`(()=>{for(let s=0;s<fpL();s+=5){let ok=true; for(let m=-150;m<=150;m+=10)if(!fpAndraBenet(s+m))ok=false; if(ok)return s;} return null;})()`);
+  assert.ok(s0 != null, 'det finns en bit gata');
+  // Maskinen går längs spårlinjen (s), sid meter åt höger om spårets riktning.
+  let s = s0, sid = 0;
+  const kurs = [], steg = (x, y, k, acc) => {
+    const v = app.kor(`__steg(${x},${y},${JSON.stringify(k || 'fix')},${acc == null ? 'null' : acc})`), a = app.kor(`fpTangent(${s},1)`);
+    kurs.push(v == null ? null : vinkel(v, a) < 45 ? 1 : vinkel(v, a) > 135 ? -1 : 0);
+  };
+  const vid = (s, sid) => app.kor(`__vid(${s},${sid})`);
+  return {
+    app, kurs: () => kurs, toast: () => app.kor('__toast.length'),
+    // Kör m meter längs spåret, åt hållet r (1 = som spåret, -1 = mot), två meter i sekunden.
+    kor(m, r, k, acc) { for (let i = 0; i < m / 2; i++) { s += 2 * r; steg(...vid(s, sid), k, acc); } },
+    // Vänd på stället, åt vänster (sida -1) eller höger (1) om färdriktningen r: pucken går en halvcirkel med radien R.
+    vand(r, sida, R) {
+      const [x0, y0] = vid(s, sid), [x1, y1] = vid(s, sid + sida * r * 2 * R), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const h = app.kor(`fpKurs(${s},${r},3,3)`) * Math.PI / 180, f = [Math.sin(h), Math.cos(h)], e = [(x0 - cx) / R, (y0 - cy) / R];
+      // En halvcirkel från där maskinen är till R*2 åt sidan, som buktar ut framåt. Maskinen rycker fram och
+      // tillbaka medan den vänder (i passen var riktningen osäker i 9–13 m och 13–70 s).
+      for (const i of [1, 0.5, 2, 1.5, 3, 2.5, 4, 3.5, 5, 4.5, 6, 5.5, 7, 6.5, 8]) { const t = Math.PI * i / 8; steg(cx + R * (Math.cos(t) * e[0] + Math.sin(t) * f[0]), cy + R * (Math.cos(t) * e[1] + Math.sin(t) * f[1])); }
+      sid += sida * r * 2 * R;
+    },
+    // Sväng av från spåret: grader åt höger (minus är vänster) om färdriktningen r, sedan m meter rakt fram.
+    ut(r, grader, m) {
+      const [x0, y0] = vid(s, sid), h = (app.kor(`fpKurs(${s},${r},3,3)`) + grader) * Math.PI / 180;
+      for (let i = 1; i <= m / 2; i++) steg(x0 + 2 * i * Math.sin(h), y0 + 2 * i * Math.cos(h));
+    },
+    // Ett läge på ett annat ställe på spåret, utan att maskinen flyttar sig (ett läge som hoppar).
+    hopp(s1, k, acc) { steg(...vid(s1, 0), k, acc); },
+    s: () => s,
+  };
+}
+
+test('panel: kartan följer fronten, så att schaktning fram och tillbaka inte vänder den', () => {
+  const V = medVag();
+  V.kor(60, 1);
+  for (const m of [45, 50, 30, 75]) { V.kor(m, -1); V.kor(m, 1); }   // omtag, som vid brunn 4–5 och 9–10 9 december
+  assert.ok(V.kurs().filter(k => k != null).length > 100);
+  assert.deepEqual(hall(V), [1], 'kartan står åt samma håll hela tiden');
+  assert.equal(V.toast(), 0);
+});
+
+test('panel: en vändning på stället åt vänster vänder kartan direkt, en backning efteråt gör det inte', () => {
+  // Åt båda hållen längs gatan, så att det andra benet ligger till vänster en gång och till höger en gång.
+  for (const r of [1, -1]) {
+    const V = medVag();
+    V.kor(60, r); V.kor(40, -r); V.kor(40, r);
+    assert.equal(V.toast(), 0);
+    V.vand(r, -1, 1.85);                   // runt vänster band: pucken hamnar 3,7 m åt vänster
+    V.kor(20, -r);
+    assert.equal(V.toast(), 1, 'kartan vände en gång, med en notis');
+    V.kor(50, r); V.kor(50, -r);           // backar 50 m och kör fram igen
+    assert.deepEqual(hall(V), [r, -r], 'kartan vände direkt och stod sedan kvar');
+    assert.equal(V.toast(), 1);
+  }
+});
+
+test('panel: en vändning som ser ut som en backning rättas efter 100 meter', () => {
+  const V = medVag();
+  V.kor(60, 1);
+  V.kor(90, -1);                           // åt höger runt bandet pucken sitter över: pucken står nästan still
+  assert.equal(V.toast(), 0, 'efter 90 m tror kartan fortfarande att maskinen backar');
+  assert.deepEqual(hall(V), [1]);
+  V.kor(30, -1);
+  assert.equal(V.toast(), 1);
+  assert.deepEqual(hall(V), [1, -1]);
+});
+
+test('panel: kartan vänder inte när maskinen svänger av från spåret, bara när den vänt', () => {
+  for (const grader of [-110, 110]) {      // som in mot garaget vid brunn 7
+    const V = medVag();
+    V.kor(40, 1); V.ut(1, grader, 10);
+    assert.deepEqual(hall(V), [1], 'kartan står kvar längs spåret');
+    assert.equal(V.toast(), 0);
+  }
+});
+
+test('panel: läget som byter ben i gatan vrider inte kartan', () => {
+  const V = medVag();
+  V.kor(30, 1);
+  // Ett osäkert float-läge som hoppar mellan gatans två ben, som vid garaget 6 december.
+  const andra = V.app.kor(`(()=>{const [x,y]=fpPunkt(${V.s()}), S=sparLinje(); let b=null;
+    for(let i=1;i<S.length;i++){const a=S[i-1], c=S[i], dx=c.x-a.x, dy=c.y-a.y, t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))), s=a.s+t*(c.s-a.s), d=Math.hypot(x-a.x-t*dx,y-a.y-t*dy);
+      if(Math.abs(fpDs(s,${V.s()}))>40&&(!b||d<b.d))b={d,s};} return b;})()`);
+  assert.ok(andra.d > 3 && andra.d < 12, 'det andra benet ligger några meter bort');
+  const kompass = [];
+  for (let i = 0; i < 12; i++) { if (i % 2) V.hopp(andra.s, 'float', 2); else V.hopp(V.s(), 'float', 2); kompass.push(V.app.kor('fp.hallKurs')); }
+  assert.ok(V.app.kor(`Math.abs(fpDs(fp.P.s,${andra.s}))`) < 5, 'läget hamnade på det andra benet');
+  assert.ok(kompass.every(k => vinkel(k, kompass[0]) < 30), 'kartan står kvar åt samma väderstreck');
+  assert.equal(V.toast(), 0);
+});
+
+test('panel: kompassknappen vänder kartan och fronten, och det står sig', () => {
+  const V = medVag();
+  V.kor(30, 1);
+  V.app.kor('fpRita=function(){}; fpVand()');
+  V.kor(150, 1);
+  assert.equal(V.toast(), 0);
+  assert.equal(V.kurs().at(-1), -1, 'kartan står som föraren vände den');
+});
+
+test('panel: utan korrektioner vänder kartan först efter 120 meter åt andra hållet', () => {
+  const V = medVag();
+  V.kor(40, 1, 'grov'); V.kor(100, -1, 'grov');
+  assert.equal(V.toast(), 0);
+  assert.deepEqual(hall(V), [1]);
+  V.kor(30, -1, 'grov');
+  assert.equal(V.toast(), 1);
+  assert.deepEqual(hall(V), [1, -1]);
+});
+
+test('panel: kartans håll räknas bara ur pucken, aldrig ur telefonen eller ett osäkert läge', () => {
+  const V = medVag();
+  V.kor(40, 1);
+  V.kor(150, -1, 'tel', 8); V.kor(150, -1, 'osaker', 7);
+  assert.equal(V.toast(), 0);
+  assert.equal(V.app.kor('fp.rikt'), 1);
+});
+
 test('panel: kartans snödjup hämtas en gång när vyn öppnas, och passets egna mätningar ligger ovanpå', async () => {
   const app = medPanel(m => m >= -40 && m <= 60 ? 0.30 : null);
   assert.equal(app.hamtat.length, 0, 'inget hämtas förrän vyn öppnas');

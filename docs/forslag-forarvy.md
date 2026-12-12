@@ -68,7 +68,9 @@ en egen `pist-manifest.json` så att förarvyn kan installeras som en egen app
 - **Kartans riktning.** Mottagaren vet åt vilket håll maskinen rör sig, inte
   vart den pekar, så en backning ser ut som en vändning. Kartan vrids därför
   efter spåret, åt det håll maskinen kört, och byter håll först efter 25 m
-  åt andra hållet. Ett tryck på kompassen vänder den direkt. Utanför spåret
+  åt andra hållet. (I den byggda panelen följer kartan sedan 12 december
+  maskinens front, se `docs/rtk-livematning.md`, "Kartans håll i
+  förarpanelen".) Ett tryck på kompassen vänder den direkt. Utanför spåret
   ska den visa norr uppåt (inte byggt, maskinen är alltid på spåret i provet).
 - **En markeringsknapp.** Markeringen läggs direkt där maskinen står. Sedan
   öppnas ett ark för en kommentar, som stängs av sig självt efter 20 sekunder
@@ -348,6 +350,9 @@ Schakta):
   25 m). Mottagaren kan inte skilja en backning från en vändning, och
   eftersom man bara vänder i ändarna är en lång körning bakåt mitt på
   spåret ett omtag. Med 25 m vände både kartan och tipset mitt i omtaget.
+  (Ersatt 12 december: kartan följer maskinens front, och backningar
+  känns igen i rörelsen. 9 december vände den 7 gånger i stället för 33.
+  Se `docs/rtk-livematning.md`, "Kartans håll i förarpanelen".)
 
 Gissningar att ställa in efter hur det blir: hur mycket som kommer fram
 (10 % tappas upp till 25 m, upp mot 35 % vid 50 m), gränsen fyra

@@ -317,8 +317,8 @@ kodgranskningen" nedan.
   räknas när vyn ritas och **sparas aldrig**: `pist/yta` innehåller bara
   det pucken mätt. Texten säger hur mycket som är mätt och framräknat, och
   "Bara mätt" stänger av det. Inte gjort: ett ensamt drag och ytan utanför
-  det yttersta (kräver fräsens bredd och puckens läge i sidled, som
-  Kristian mäter), och schaktning är inte provad mot något facit. Se
+  det yttersta (kräver att varje ruta vet åt vilket håll maskinen stod;
+  måtten mätte Kristian 12 december, se "Pistmaskinens mått" där), och schaktning är inte provad mot något facit. Se
   `docs/rtk-livematning.md`, "Ytan mellan dragen räknas fram". Utlagt
   7 december 12:09, kontrollerat utifrån på `snoprognos.firebaseapp.com`
   (samma fil som i repot); `snow.pettersson.app` var spärrad av ett
@@ -419,7 +419,12 @@ kodgranskningen" nedan.
   man än valt: då lyser "Hela" (`fpNivaVisad`), valet är inringat och ett
   tryck säger varför. En knapp får aldrig lysa som vald när kartan visar
   något annat. Utlagt 9 december 08:27, kontrollerat utifrån; Kristian
-  provade i `?demo` på telefonen samma förmiddag. Markera finns inte i
+  provade i `?demo` på telefonen samma förmiddag. **Kartans håll följer
+  maskinens front** (12 december, `fpHall`, inte utlagt): en backning
+  vänder inte kartan, en vändning gör det. Pucken sitter över höger band,
+  och vändningar på stället känns igen på att pucken svänger ut åt
+  vänster: flyttas pucken måste `FP_VAND_SIDLED_M` ses över. Se
+  `docs/rtk-livematning.md`, "Kartans håll i förarpanelen". Markera finns inte i
   panelen. Uppspelning av .pos i `?demo` är inte byggd. Provat med
   låtsaspuck och i telefonbredderna; inte med riktig puck, RTK-fix eller i
   maskinen. Se `docs/forslag-forarvy.md`, "Byggd som provvy i Snökoll".

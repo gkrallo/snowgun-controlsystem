@@ -6846,7 +6846,16 @@ const FP_VMAX=130;                         // mätarens och profilens skala, cm
 const FP_ARM_MS=3000;                      // andra trycket ska komma inom tre sekunder
 const FP_TEL_MAX_M=30;                     // sämre än så från telefonens GPS räknas som inget läge (en gissning)
 const FP_TEL_VANTA_MS=10000, FP_TEL_FARSK_MS=20000;   // så länge ska pucken ha varit tyst, och så gammalt får telefonens läge bli
-const FP_VAND_M=25, FP_VAND_SCHAKTA_M=60;  // kartan vänder först efter så många meter åt andra hållet (en backning är inte en vändning)
+// Kartans håll följer maskinens front (12 december), se fpHall.
+const FP_FRONT_M=4;                        // rörelsens riktning tas över så många meter körd väg
+const FP_FRONT_RAK=0.8;                    // och bara där maskinen kommit minst så stor del av vägen rakt fram
+const FP_SPETS_GRAD=90;                    // slår riktningen om mer än så är det en spets: maskinen byter växel
+const FP_VAND_SIDLED_M=2.5;                // pucken minst så långt åt vänster när rörelsen slår om framåt till bakåt: en vändning på stället
+const FP_BACK_MAX_M=100;                   // "backar" den längre än så var det en vändning (längsta backningen i passen: 75 m)
+const FP_HALL_GRAD=125;                    // kartan byter håll först när fronten står mer än så från kartans riktning
+const FP_HALL_SD_M=0.4;                    // sämre läge än så bär inte fronten
+const FP_BEN_HOPP_M=40, FP_BEN_HOPP_MS=5000;  // så långt längs varvet på så kort tid är ett byte av ben, inte körning
+const FP_VAND_GROV_M=120;                  // utan korrektioner: kartan vänder först efter så lång sträcka åt andra hållet
 const FP_PROFIL_M=4;                       // rutor närmare spårlinjen än så räknas till profilen
 const FP_NARA_SPAR_M=15;                   // närmare spårlinjen än så följer kartan spåret, annars läget
 /* Zoomlägena räknas i brunnar (Kristian, 9 december): "1" visar så långt
@@ -6861,7 +6870,7 @@ const FP_IKON={
   spara:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 3v18M9 3v18M15 3v18M19 3v18"/></svg>',
   transport:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h15M13 6l6 6-6 6"/></svg>'};
 const fpTom=()=>({oppen:false,map:null,klar:false,mk:null,obs:null,raf:0,niva:'en',zoom:{tre:16.6,en:18.2},kam:null,flyger:0,sistKam:'',sistT:0,utanLage:false,
-  rikt:1,riktKand:false,mot:0,forrS:null,P:null,vis:null,sistKand:null,kalla:null,
+  rikt:1,riktKand:false,mot:0,forrS:null,fr:null,hallKurs:null,hallS:null,hallT:0,P:null,vis:null,sistKand:null,kalla:null,
   yta:null,hamtar:false,fel:'',minne:null,ritadM:null,egna:new Map(),egnaM:new Map(),bildNy:false,sistBild:0,duk:null,ruta:null,sistKort:'',sistTips:'',
   tel:null,telVakt:null,telFel:'',tystSedan:0,demoTyst:false,
   arm:null,armTill:0,startar:false,ark:'',arkHtml:'',arkTill:0,toast:null,natt:false,st:-3,kartfel:'',ritat:{}});
@@ -6970,26 +6979,117 @@ function fpDemoTyst(){
   if(fp.demoTyst){clearInterval(puck.demo);puck.demo=0;} else puckDemo(puck.t0);
   fpArkStang(); fpToast(fp.demoTyst?'Prov: pucken har tystnat':'Prov: pucken svarar igen');
 }
-/* Åt vilket håll kartan står. Hållet tas ur rörelsen längs varvet, och byts
-   först när maskinen gått FP_VAND_M meter åt andra hållet: en backning är
-   inte en vändning. När man schaktar backar man längre för att ta omtag.
-   Telefonens GPS och ett osäkert läge bär inte hållet: bruset skulle vända
-   kartan. */
-const fpVandEfter=()=>pist.pass&&pist.pass.uppdrag==='schakta'?FP_VAND_SCHAKTA_M:FP_VAND_M;
+/* Åt vilket håll kartan står (12 december). Förut följde kartan rörelsen
+   längs varvet och vände efter 25 m åt andra hållet (Schakta 60 m).
+   9 december vände den 33 gånger, fast maskinen vände 8–9 gånger: när man
+   schaktar pendlar man 30–75 m fram och tillbaka. Nu följer kartan
+   maskinens front:
+   - Läget läggs ut var meter längs den körda vägen (medel per sekund), och
+     rörelsens riktning tas över de FP_FRONT_M senaste metrarna (fpFront).
+     Där maskinen inte kommit FP_FRONT_RAK av den vägen rakt fram vänder den
+     eller står nästan still, och riktningen räknas inte.
+   - En spets, där riktningen slagit om mer än FP_SPETS_GRAD sedan den
+     senast gick att räkna, är ett växelbyte: fronten står kvar. Maskinen
+     står nästan aldrig still vid ett byte, så att den stannar säger inget.
+   - En vridning vrider fronten.
+   - En vändning på stället ser ut som en spets, men pucken sitter över
+     höger band och svänger därför ut åt vänster: hamnar den minst
+     FP_VAND_SIDLED_M åt vänster när rörelsen slår om från framåt till
+     bakåt, var det en vändning och maskinen kör framåt. Vid en backning
+     kommer den tillbaka i sina egna spår (i passen högst 2,4 m åt sidan).
+     Flyttas pucken till vänster band gäller det åt andra hållet.
+   - "Backar" maskinen längre än FP_BACK_MAX_M var det en vändning ändå
+     (åt höger runt bandet pucken sitter över står pucken nästan still):
+     då är det framåt igen.
+   - Kartan byter håll först när fronten står mer än FP_HALL_GRAD från
+     kartans riktning, och bara nära spåret. Riktningen är spårets tangent
+     där maskinen är, åt det håll som ligger närmast fronten, så ett byte
+     av ben i gatan vänder inte kartan.
+   Provat mot de efterberäknade passen (docs/rtk-livematning.md, "Kartans
+   håll"): 9 december vände kartan 7 gånger i stället för 33.
+   Utan korrektioner (grov) bär bruset inte fronten: då vänder kartan först
+   efter FP_VAND_GROV_M åt andra hållet, och kompassknappen finns.
+   Telefonens GPS och ett osäkert läge vänder aldrig kartan. */
+const fpVinkel=(a,b)=>Math.abs((((a-b)%360)+540)%360-180);   // mellan två riktningar, 0–180 grader
+const fpTangent=(s,r)=>fpKurs(s,r,3,3);
+function fpFrontSteg(x,y){                 // en punkt var meter längs den körda vägen
+  const f=fp.fr; f.sp.push([x,y]); if(f.sp.length>FP_FRONT_M+1)f.sp.shift();
+  if(f.sp.length<=FP_FRONT_M)return;
+  f.sedan++;
+  const a=f.sp[0], b=f.sp[FP_FRONT_M];
+  if(Math.hypot(b[0]-a[0],b[1]-a[1])<FP_FRONT_M*FP_FRONT_RAK)return;
+  const hd=(Math.atan2(b[0]-a[0],b[1]-a[1])*180/Math.PI+360)%360;
+  if(f.hd!=null&&fpVinkel(hd,f.hd)>FP_SPETS_GRAD){
+    const u=f.hd*Math.PI/180, sid=(b[0]-f.sb[0])*Math.cos(u)-(b[1]-f.sb[1])*Math.sin(u);   // plus är åt höger
+    if(f.back||sid>-FP_VAND_SIDLED_M)f.back=!f.back;
+    f.sedan=0; f.las=false;
+  }
+  else if(f.sedan>FP_BACK_MAX_M&&f.back&&!f.las)f.back=false;
+  f.hd=hd; f.sb=b; f.F=(hd+(f.back?180:0))%360;
+}
+function fpFrontPunkt(x,y){
+  const f=fp.fr;
+  if(f.lx==null||Math.hypot(x-f.lx,y-f.ly)>50){f.lx=x;f.ly=y;f.rest=0;f.sp=[];f.hd=null;fpFrontSteg(x,y);return;}
+  const L=Math.hypot(x-f.lx,y-f.ly); let d=1-f.rest;
+  for(;d<=L;d++)fpFrontSteg(f.lx+(x-f.lx)*d/L,f.ly+(y-f.ly)*d/L);
+  f.rest=L-(d-1); f.lx=x; f.ly=y;
+}
+function fpFront(P){
+  const f=fp.fr||(fp.fr={t:null,sek:null,sx:0,sy:0,n:0,lx:null,ly:null,rest:0,sp:[],hd:null,back:false,sedan:0,las:false,F:null});
+  if(P.t===f.t)return;                     // samma läge som förra gången (fpTick går två gånger i sekunden)
+  f.t=P.t;
+  const sek=Math.floor(P.t/1000);
+  if(f.sek!==sek&&f.n){fpFrontPunkt(f.sx/f.n,f.sy/f.n);f.sx=f.sy=f.n=0;}
+  f.sek=sek; f.sx+=P.x; f.sy+=P.y; f.n++;
+}
+function fpHallByt(s,r){
+  const fore=fp.hallKurs; fp.rikt=r; fp.mot=0;
+  if(fore==null||fpVinkel(fpTangent(s,r),fore)>90){fp.kam=null;fpToast('Kartan vände: du kör åt andra hållet');}
+}
 function fpHall(P){
-  if(!['fix','float','grov'].includes(P.k)||P.d>PIST_NARA_M){fp.forrS=null;return;}
-  if(fp.forrS==null){fp.forrS=P.s;return;}
-  const ds=fpDs(P.s,fp.forrS);
+  const front=['fix','float'].includes(P.k)&&!(P.acc>FP_HALL_SD_M);
+  if(front)fpFront(P);
+  if(!['fix','float','grov'].includes(P.k)||P.d==null){fp.forrS=null;return;}
+  if(P.d>PIST_NARA_M){fp.forrS=null;fp.riktKand=false;fp.hallS=null;return;}
+  /* Byter läget ben i gatan (eller till ett annat ställe på spåret nära
+     garaget) ska kartan stå kvar åt samma väderstreck: hållet längs varvet
+     vänds, inte kartan. Ett hopp längre än FP_BEN_HOPP_M längs varvet på
+     några sekunder är inte körning utan ett byte av ben. Med ett osäkert
+     float-läge vid garaget hoppade läget så fram och tillbaka 6 december. */
+  if(fp.riktKand&&fp.hallKurs!=null&&fp.hallS!=null&&P.t-fp.hallT<=FP_BEN_HOPP_MS&&Math.abs(fpDs(P.s,fp.hallS))>FP_BEN_HOPP_M&&fpVinkel(fpTangent(P.s,fp.rikt),fp.hallKurs)>90)fp.rikt=-fp.rikt;
+  fp.hallS=P.s; fp.hallT=P.t;
+  const F=fp.fr&&fp.fr.F;
+  if(front&&F!=null){
+    fp.forrS=null; fp.mot=0;
+    const r=fpVinkel(F,fpTangent(P.s,1))<=90?1:-1;
+    if(!fp.riktKand){fp.rikt=r;fp.riktKand=true;}
+    else if(r!==fp.rikt&&P.d<=FP_NARA_SPAR_M&&fpVinkel(F,fpTangent(P.s,fp.rikt))>FP_HALL_GRAD)fpHallByt(P.s,r);
+    fp.hallKurs=fpTangent(P.s,fp.rikt);
+    return;
+  }
+  if(front)return;                         // fronten är inte känd än: vänta några meter
+  // Utan korrektioner: rörelsen längs varvet, och bara en lång sträcka åt andra hållet vänder kartan.
+  const forr=fp.forrS;
+  if(forr==null){fp.forrS=P.s;return;}
+  const ds=fpDs(P.s,forr);
   if(Math.abs(ds)<2)return;                 // mätbrus när maskinen står
   fp.forrS=P.s;
-  if(Math.abs(ds)>40)return;                // ett hopp till andra benet eller efter ett glapp säger inget om hållet
+  if(Math.abs(ds)>FP_BEN_HOPP_M){fp.mot=0;fp.hallKurs=fp.riktKand?fpTangent(P.s,fp.rikt):null;return;}   // ett hopp: till andra benet (se ovan), eller efter ett glapp
   const r=ds>0?1:-1;
-  if(!fp.riktKand){fp.rikt=r;fp.riktKand=true;fp.mot=0;return;}
-  if(r===fp.rikt){fp.mot=0;return;}
-  fp.mot+=Math.abs(ds);
-  if(fp.mot>=fpVandEfter()){fp.rikt=r;fp.mot=0;fp.kam=null;fpToast('Kartan vände: du kör åt andra hållet');}
+  if(!fp.riktKand){fp.rikt=r;fp.riktKand=true;fp.mot=0;}
+  else if(r===fp.rikt)fp.mot=0;
+  else if((fp.mot+=Math.abs(ds))>=FP_VAND_GROV_M)fpHallByt(P.s,r);
+  fp.hallKurs=fpTangent(P.s,fp.rikt);
 }
-function fpVand(){fp.rikt=-fp.rikt;fp.riktKand=true;fp.mot=0;fp.sistKam='';fpRita();}
+/* Kompassknappen vänder kartan, och fronten med den: annars vände fronten
+   tillbaka kartan nästa sekund. En front som vänts för hand rättas inte
+   efter FP_BACK_MAX_M, bara vid nästa spets. */
+function fpVand(){
+  fp.rikt=-fp.rikt;fp.riktKand=true;fp.mot=0;fp.sistKam='';
+  const f=fp.fr; if(f&&f.F!=null){f.back=!f.back;f.F=(f.F+180)%360;f.sedan=0;f.las=true;}
+  fp.hallKurs=fp.P&&fp.P.s!=null?fpTangent(fp.P.s,fp.rikt):null;
+  fpRita();
+}
 
 /* ---------- snödjupet: det hämtade, och passets eget ovanpå ---------- */
 function fpHamta(){
