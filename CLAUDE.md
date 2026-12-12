@@ -522,9 +522,9 @@ kodgranskningen" nedan.
   (`MARKEN` i `functions/besok.js`), och vyn Besök visar det som Klubbens
   länk på Facebook. Ordet står på tre ställen som måste vara lika:
   `DELA_LANK`, `BES_LANK` och `MARKEN`. Appen och spårkartan med detta är
-  utlagda, kontrollerat utifrån 12 december (samma filer som i repot). Om
-  funktionen `besok` är utlagd har ingen kunnat se utifrån; är den inte
-  det räknas ett besök genom `?fb` inte alls.
+  utlagda, kontrollerat utifrån 12 december (samma filer som i repot).
+  Funktionen `besok` med detta är också utlagd: Kristian öppnade länken i
+  telefonen 12 december, och besöket kom under Klubbens länk på Facebook.
   Direkt publicering kräver en egen Meta-app för sidan (den går inte att
   kombinera med inloggningens) och är bara utredd.
   En spårning kan också skrivas in för hand (rutan "Skriv in en
