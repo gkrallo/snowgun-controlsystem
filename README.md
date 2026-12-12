@@ -126,8 +126,8 @@ Det som kommit sedan den publika sidan lades ut:
   Meta-appen finns inte än.
 - **Förarpanelen** (vyn `panel`, utlagd 9 december som prov bredvid Pist).
   Kartan som följer maskinens front, så att en backning inte vänder den
-  (12 december), är incheckad men **inte utlagd**. Panelen är inte provad
-  med riktig puck i maskinen.
+  (utlagd 12 december), är inte provad i maskinen. Panelen är inte provad
+  med riktig puck.
 - **Skidvädret** på den publika sidan (utlagt 9 december): rutan Väder nu
   fäller ut 48 timmars prognos.
 - **Basstationen** (utlagt 10 december): basens låsta läge under `/bas`,
@@ -140,13 +140,11 @@ Det som kommit sedan den publika sidan lades ut:
   egen räknare utan kakor och utan tredje part. Siffrorna står under
   Admin → Besök och syns bara för administratörer. Sedan 11 december är
   vyn delad i Spårkartan och Appen, och länken klubben delar på Facebook
-  (den slutar på `?fb`) räknas för sig. Appen och den publika sidan med
-  detta är utlagda, kontrollerat utifrån 12 december: samma filer som i
-  repot. **Om funktionen `besok` är utlagd med uppdelningen och `?fb` går
-  inte att se utifrån.** Det syns så här: öppna
-  `https://skidspar.pettersson.app/?fb` i en telefon och se att besöket
-  kommer under "Klubbens länk på Facebook" i vyn. Så länge funktionen är
-  den äldre räknas ett besök genom `?fb` inte alls. Kontrollen av
+  (den slutar på `?fb`) räknas för sig. Appen, den publika sidan och
+  funktionen `besok` med detta är utlagda. Kontrollerat 12 december:
+  sidorna utifrån (samma filer som i repot), och funktionen genom att
+  Kristian öppnade `https://skidspar.pettersson.app/?fb` i telefonen och
+  såg besöket under "Klubbens länk på Facebook" i vyn. Kontrollen av
   `adr/fastly` efter den första utläggningen (steg 3 i dokumentet) är inte
   antecknad; den görs i Firebase-konsolen.
 

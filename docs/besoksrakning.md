@@ -13,14 +13,14 @@ visade riktiga siffror hos Kristian samma dag. När den lades ut, och om
 här.
 
 **Uppdelningen i två delar och den märkta länken `?fb` (11 december)
-ligger i `main`, med prov. Appen och spårkartan med dem är utlagda.**
-Kontrollerat utifrån 12 december: Snökoll på båda adresserna och
-spårkartan är samma filer som i repot. **Om funktionen `besok` är utlagd
-med uppdelningen och `?fb` går inte att se utifrån.** Så länge den är den
-äldre räknas tid, ingång och källa inte per sida, och ett besök genom
-`?fb` räknas inte alls. Det syns så här: öppna
-`https://skidspar.pettersson.app/?fb` i en telefon och se att besöket
-kommer under "Klubbens länk på Facebook" i vyn. Se "Vyn: två delar" nedan.
+ligger i `main`, med prov. Appen, spårkartan och funktionen `besok` med
+dem är utlagda.** Kontrollerat 12 december. Sidorna utifrån: Snökoll på
+båda adresserna och spårkartan är samma filer som i repot. Funktionen går
+inte att se utifrån, så den kontrollerades med ett besök: Kristian öppnade
+`https://skidspar.pettersson.app/?fb` i telefonen, och besöket kom under
+"Klubbens länk på Facebook" i vyn. En äldre funktion hade kastat det
+besöket, så funktionen är den med uppdelningen och `?fb`. När den lades
+ut är inte antecknat här. Se "Vyn: två delar" nedan.
 
 ## Vad den är till för
 
