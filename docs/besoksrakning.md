@@ -8,9 +8,12 @@ integritetstexten säger vad som görs.
 
 **Räkningen är utlagd.** Sedd utifrån 11 december: `/api/hej` svarar 405
 på både skidspar.pettersson.app och snoprognos.firebaseapp.com, och vyn
-visade riktiga siffror hos Kristian samma dag. När den lades ut, och om
-`adr/fastly` kontrollerades efteråt (steg 3 nedan), är inte antecknat
-här.
+visade riktiga siffror hos Kristian samma dag. När den lades ut är inte
+antecknat här. `adr/fastly` (steg 3 nedan) kontrollerade Kristian i
+Firebase-konsolen 12 december: under `besok/dag/2026-12-12/adr` står bara
+`fastly`, varken `ip` eller `xff`. Funktionen får alltså besökarens egen
+nätadress, och antalet olika besökare går att lita på. Dagarna före
+(9–11 december) är inte öppnade.
 
 **Uppdelningen i två delar och den märkta länken `?fb` (11 december)
 ligger i `main`, med prov. Appen, spårkartan och funktionen `besok` med

@@ -146,8 +146,9 @@ Det som kommit sedan den publika sidan lades ut:
   sidorna utifrån (samma filer som i repot), och funktionen genom att
   Kristian öppnade `https://skidspar.pettersson.app/?fb` i telefonen och
   såg besöket under "Klubbens länk på Facebook" i vyn. Kontrollen av
-  `adr/fastly` efter den första utläggningen (steg 3 i dokumentet) är inte
-  antecknad; den görs i Firebase-konsolen.
+  `adr/fastly` (steg 3 i dokumentet) gjorde Kristian i Firebase-konsolen
+  12 december: under dagens `adr` står bara `fastly`, så funktionen får
+  besökarens egen nätadress.
 
 Kvar att göra:
 
