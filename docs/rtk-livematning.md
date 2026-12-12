@@ -733,7 +733,9 @@ den 5 gånger, en till två minuter efter vändningarna.
 
 Proven står i `test/app.test.mjs` ("panel: kartan följer fronten" och
 de sex efter). Varje regel ovan är provad baklänges: tas den bort fälls
-ett prov. Inte provat med den riktiga pucken i maskinen.
+ett prov. Utlagt 12 december runt 15:50 (bara appen; efter Kristians ja)
+och kontrollerat utifrån: samma fil som i repot på båda adresserna. Inte
+provat med den riktiga pucken i maskinen.
 
 ## Efterberäknat pass (byggt 30 november, utlagt 1 december)
 

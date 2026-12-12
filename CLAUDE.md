@@ -420,7 +420,8 @@ kodgranskningen" nedan.
   tryck säger varför. En knapp får aldrig lysa som vald när kartan visar
   något annat. Utlagt 9 december 08:27, kontrollerat utifrån; Kristian
   provade i `?demo` på telefonen samma förmiddag. **Kartans håll följer
-  maskinens front** (12 december, `fpHall`, inte utlagt): en backning
+  maskinens front** (12 december, `fpHall`; utlagt 15:50, kontrollerat
+  utifrån, inte provat i maskinen): en backning
   vänder inte kartan, en vändning gör det. Pucken sitter över höger band,
   och vändningar på stället känns igen på att pucken svänger ut åt
   vänster: flyttas pucken måste `FP_VAND_SIDLED_M` ses över. Se
