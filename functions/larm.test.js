@@ -85,6 +85,78 @@ test('larmet går över tyst när kanonen kör igen', () => {
   assert.deepStrictEqual(r.aktiva, {});
 });
 
+/* Startfasen (12 december). Kanon 4 stannade 12:01, väntade, startade 12:05
+   och körde 12:13: åtta minuters start, och larmet väntade bara tre.
+   Händelserna är styrsystemets egna, de tio nyaste, som bryggan skickar. */
+const hand = (t, text, namn) => ({ tid: lok(t), maskin: 'Autonomous Snowgun', namn: namn || '2 4 13', text });
+// Kanon 4 (SGC400-2) minut för minut: lage(i) ger lägestalet, hand(i) händelserna.
+function forlopp(minuter, lage, handelser, enhet) {
+  const steg = [];
+  for (let i = 0; i < minuter; i++) {
+    const nu = T0 + i * MIN;
+    steg.push([nu, live(nu, { 'SGC400-2': kanon(nu, lage(i), enhet ? enhet(i, nu) : {}) }, { handelser: handelser(i) })]);
+  }
+  return korning(steg);
+}
+
+test('startfasen: en kanon som startar om sig själv väcker ingen', () => {
+  // Slutar köra minut 5, startfasen börjar 5:48, kör igen minut 14.
+  const r = forlopp(20, i => (i < 5 || i >= 14) ? 6 : 11,
+    i => i < 5 ? [] : i < 6 ? [hand(T0 + 5 * MIN - 50000, 'waiting')] : [hand(T0 + 5 * MIN + 48000, 'starting phase'), hand(T0 + 5 * MIN - 50000, 'waiting')]
+      .concat(i >= 14 ? [hand(T0 + 13 * MIN + 29000, 'normal running')] : []));
+  assert.deepStrictEqual(r.alla, []);
+  assert.deepStrictEqual(r.aktiva, {});
+});
+
+test('startfasen: en start som inte blir klar på tjugo minuter larmar', () => {
+  const r = forlopp(40, i => i < 5 ? 6 : 11, i => i < 6 ? [] : [hand(T0 + 5 * MIN + 48000, 'starting phase')]);
+  assert.strictEqual(r.alla.length, 1);
+  assert.strictEqual(r.alla[0].titel, 'Kanon 4 har stannat');
+  // Startfasen började 5:48: tjugo minuter senare är 25:48, alltså minut 26.
+  assert.strictEqual(r.alla[0].nu, T0 + 26 * MIN);
+});
+
+test('startfasen: en kanon som försöker starta om och om igen larmar efter en halvtimme', () => {
+  // Ett nytt startförsök var åttonde minut, aldrig i drift.
+  const r = forlopp(50, i => i < 5 ? 6 : 11, i => i < 6 ? [] : [hand(T0 + (6 + 8 * Math.floor((i - 6) / 8)) * MIN - 12000, 'starting phase')]);
+  assert.strictEqual(r.alla.length, 1);
+  assert.strictEqual(r.alla[0].nu, T0 + 35 * MIN, 'en halvtimme efter att den slutade köra');
+});
+
+test('startfasen: stoppfas och väntan håller inte tillbaka larmet', () => {
+  for (const text of ['stopping phase', 'waiting', 'not equipped', 'normal running']) {
+    const r = forlopp(12, i => i < 5 ? 6 : 11, i => i < 5 ? [] : [hand(T0 + 5 * MIN - 10000, text)]);
+    assert.deepStrictEqual(r.alla.map(s => [s.titel, s.nu]), [['Kanon 4 har stannat', T0 + 8 * MIN]], text);
+  }
+});
+
+test('startfasen: loggboken 12 december, om lägestalet lämnar kör redan i stoppfasen', () => {
+  // Stoppfasen var 3 min 40 s, längre än larmets tre minuter. Då går larmet
+  // medan den stannar, före startfasen, och står kvar tills den kör.
+  const r = forlopp(20, i => (i < 2 || i >= 14) ? 6 : 11,
+    i => i < 2 ? [] : i < 5 ? [hand(T0 + 2 * MIN - 31000, 'stopping phase')] : i < 6 ? [hand(T0 + 5 * MIN + 9000, 'waiting')] : [hand(T0 + 5 * MIN + 49000, 'starting phase')]);
+  assert.deepStrictEqual(r.alla.map(s => [s.titel, s.nu, s.tyst]), [['Kanon 4 har stannat', T0 + 5 * MIN, false], ['Kanon 4 kör igen', T0 + 14 * MIN, true]]);
+});
+
+test('startfasen: bara enhetens egen start räknas, och bara medan den hörs', () => {
+  // En annan kanons start, och väderstationens rader, håller inget tillbaka.
+  const annan = forlopp(12, i => i < 5 ? 6 : 11, i => i < 5 ? [] : [hand(T0 + 5 * MIN, 'starting phase', '2 5 10'), { tid: lok(T0 + 5 * MIN), maskin: 'weather station', namn: '13', text: 'starting phase' }]);
+  assert.deepStrictEqual(annan.alla.map(s => [s.titel, s.nu]), [['Kanon 4 har stannat', T0 + 8 * MIN]]);
+  // Tystnar den mitt i starten kommer "hörs inte" som förut.
+  const tyst = lok(T0 + 5 * MIN);
+  const borta = forlopp(16, i => i < 5 ? 6 : 11, i => i < 5 ? [] : [hand(T0 + 5 * MIN, 'starting phase')], (i, nu) => i < 5 ? {} : { senastHord: tyst });
+  assert.strictEqual(borta.alla.length, 1);
+  assert.strictEqual(borta.alla[0].titel, 'Kanon 4 hörs inte');
+});
+
+test('startfasen: händelserna tål att vara ett objekt, tomma eller trasiga', () => {
+  const H = { a: hand(T0 + 5 * MIN + 48000, 'starting phase'), b: null, c: { tid: 'inte en tid', maskin: 'Autonomous Snowgun', namn: '2 4 13', text: 'normal running' }, d: { text: 'starting phase' } };
+  const r = forlopp(12, i => i < 5 ? 6 : 11, i => i < 6 ? [] : H);
+  assert.deepStrictEqual(r.alla, []);
+  for (const trasig of [null, undefined, 'x', 7, [null], [{}]])
+    assert.strictEqual(forlopp(12, i => i < 5 ? 6 : 11, () => trasig).alla.length, 1);
+});
+
 test('flera kanoner som stannar samtidigt blir en notis', () => {
   const steg = [];
   for (let i = 0; i < 10; i++) {

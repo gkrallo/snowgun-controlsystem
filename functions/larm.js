@@ -24,6 +24,13 @@ const GRANS = {
   // En kanon som stannar och går igen inom några minuter (styrsystemet
   // startar om den) ska inte väcka någon.
   stoppVanta: 3 * MIN,
+  // En kanon i startfas (styrsystemets händelse "starting phase") är på väg
+  // igång av sig själv, och starten tog åtta minuter 12 december. Larmet
+  // väntar så länge, men inte längre än startVanta efter att startfasen
+  // började och inte längre än startTak efter att den slutade köra: en
+  // kanon som försöker starta om och om igen ska till slut larma.
+  startVanta: 20 * MIN,
+  startTak: 30 * MIN,
   // Samma som "hörd" i appen är en kvart, men ett larm ska komma fortare.
   kontakt: 5 * MIN,
   sqlVanta: 3 * MIN,
@@ -48,11 +55,34 @@ const klockaNaiv = s => (s && String(s).length >= 16) ? String(s).slice(11, 16) 
 
 // Namnet snögruppen använder: Modbus-adressen. På SGC400 är den n° + 2,
 // på det äldre kortet n° (samma som appen).
-function enhetNamn(key, e) {
+function adress(key) {
   const m = /^(SGC\d+)-(\d+)$/.exec(key) || [];
   const gammal = m[1] === 'SGC300', nr = +(m[2] || 0);
-  const adr = gammal ? nr : nr + 2;
-  return (/TAURUS/i.test((e && e.typ) || '') ? 'Lans ' : 'Kanon ') + adr;
+  return gammal ? nr : nr + 2;
+}
+function enhetNamn(key, e) {
+  return (/TAURUS/i.test((e && e.typ) || '') ? 'Lans ' : 'Kanon ') + adress(key);
+}
+
+/* Är enheten i startfas, och hur länge har den varit det (ms)? Läses ur
+   styrsystemets händelser i /live/handelser, de tio nyaste i hela loggen:
+   "Autonomous Snowgun 2 4 13 starting phase", där namnet är server, adress
+   och brunn. Enhetens nyaste rad gäller. Samma läsning som appens fasAv.
+   Tiderna är styrsystemets egen klocka och jämförs bara med gssTid.
+   Svarar null när enheten inte startar eller det inte går att veta. */
+function startarSedan(handelser, adr, gss) {
+  if (gss === null) return null;
+  const lista = Array.isArray(handelser) ? handelser : Object.values(handelser || {});
+  let sist = null;
+  for (const h of lista) {
+    if (!h || !/snowgun|lance/i.test(String(h.maskin || ''))) continue;
+    const m = /^\s*\d+\s+(\d+)(\s+\d+)?\s*$/.exec(String(h.namn || ''));
+    if (!m || +m[1] !== adr) continue;
+    const t = naiv(h.tid);
+    if (t === null) continue;
+    if (!sist || t > sist.t) sist = { t, text: String(h.text || '').trim().toLowerCase() };
+  }
+  return sist && sist.text === 'starting phase' ? Math.max(0, gss - sist.t) : null;
 }
 
 // Kör = läget är 6 på SGC400. Det äldre kortet har inget läge, där räknas
@@ -156,6 +186,12 @@ function bedom(live, aktivaIn, minneIn, nu) {
         // får inget borta och larmar aldrig.
         if (!m.borta && m.kor && nu - m.kor <= GRANS.korFonster) m.borta = nu;
         if (!m.borta || nu - m.borta < GRANS.stoppVanta) continue;
+        // Startar den av sig själv väntar larmet (12 december). Bara ett
+        // larm som inte gått än hålls tillbaka, och bara medan den hörs.
+        if (!aktiva[id] && harKontakt && nu - m.borta < GRANS.startTak) {
+          const startat = startarSedan(live.handelser, adress(key), gss);
+          if (startat !== null && startat < GRANS.startVanta) continue;
+        }
         if (aktiva[id] && nu - aktiva[id].sedan >= GRANS.glom) { delete aktiva[id]; continue; }
         if (!aktiva[id] && nu - m.borta >= GRANS.glom) continue;
         const text = [Number.isFinite(e.brunn) ? 'Brunn ' + e.brunn + '.' : '',

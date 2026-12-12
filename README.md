@@ -29,7 +29,7 @@ publika sidan kan starta, stoppa eller ändra något i den.
     (SQL Server på             (PowerShell     (Realtime     (snow.pettersson.app,
      styrdatorn)                på styrdatorn)  Database)     går att installera)
 
-    pistmaskinen (puck och telefon)  ->  Snökoll, vyn Pist  ->  Firebase
+    pistmaskinen (puck och telefon)  ->  Snökoll, förarpanelen  ->  Firebase
                                                                    |
                                          den publika delen, /publikt
                                                                    |
@@ -110,8 +110,9 @@ Från repots rot, efter proven. Reglerna läggs ut före appen när båda ändra
 
 Hela kedjan från styrsystemet till Snökoll går sedan 16 november: appen på
 egen adress sedan 17 november, pushlarm sedan 26 november, körfönster ur
-riktig prognos sedan 28 november. Förarvyn för pistmaskinen (vyn Pist) finns
-sedan 28 november, och den publika sidan sedan 1 december. Detaljerna, och
+riktig prognos sedan 28 november. Förarvyn för pistmaskinen finns
+sedan 28 november (förarpanelen sedan 9 december; den första vyn, Pist,
+togs bort 12 december), och den publika sidan sedan 1 december. Detaljerna, och
 vad som är provat och inte provat, står i `CLAUDE.md`.
 
 Det som kommit sedan den publika sidan lades ut:

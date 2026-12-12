@@ -377,10 +377,13 @@ byggda:
   SparkFun listar inte den första Facet bland dem. **Kristian bestämde
   4 december att pucken stannar på v4.4** ("ok, vi kör med v4.4 då").
 
-**Så ställs telefonen i ordning, en gång:**
+**Så ställs telefonen i ordning, en gång** (stegen är skrivna om 12
+december, när gamla Pist togs bort och förarpanelen blev vyn man mäter i;
+punkterna ovan beskriver hur det såg ut då de skrevs):
 
 1. Ett eget Google-konto för telefonen, inte en persons. En administratör
-   lägger till det som medlem och under maskinens konton i vyn Pist.
+   lägger till det som medlem och under maskinens konton (Admin →
+   Pistmaskinen).
    Kontot kan då läsa allt i Snökoll, som alla medlemmar. Det är
    godkänt (Kristian, 4 december).
 2. Logga in i Chrome och öppna https://snow.pettersson.app. Installera
@@ -390,9 +393,11 @@ byggda:
 3. Tillåt Bluetooth: Androids inställningar → Appar → Chrome → Behörigheter
    → "Enheter i närheten" (på äldre Android: Plats). Platstjänsten ska vara
    på.
-4. Öppna Pist, tryck Starta och välj pucken (A772) en gång. Stoppa.
+4. Öppna förarpanelen (Pistmaskin), tryck på ett uppdrag och välj pucken
+   (A772) en gång. Stoppa med två tryck på samma uppdrag.
 5. Prova att pucken hittas av sig själv: stäng appen, starta pucken, öppna
-   appen och Pist. Blir lampan Pucken grön utan något tryck fungerar det.
+   appen och förarpanelen. Står det "GPS utan RTK" eller "RTK-fix" överst
+   utan något tryck fungerar det.
    Gör den inte det (så var det på Kristians telefon): öppna `chrome://flags`
    i Chrome, sök på "Web Bluetooth new permissions backend", sätt den till
    Enabled och starta om Chrome.
@@ -408,8 +413,9 @@ byggda:
    Fäst. Då kan föraren inte råka lämna appen.
 9. Puckens batteri: titta på puckens skärm före passet, och ladda den
    mellan dagarna.
-10. Längst ner i Pist, "Den här telefonen": välj Pist. Då öppnas appen
-    direkt i förarvyn.
+10. Pistmaskin → Inställningar, "Den här telefonen": välj Förarpanelen.
+    Då öppnas appen direkt i förarpanelen. En telefon som hade valt
+    gamla Pist gör det av sig själv.
 
 **Beslutat (Kristian, 4 december):** telefonens Google-konto blir medlem
 och får läsa hela Snökoll, som alla medlemmar ("ja det är OK"). Den som

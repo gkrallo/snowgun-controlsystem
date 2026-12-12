@@ -231,7 +231,22 @@ kodgranskningen" nedan.
   version 6 och placerar enheterna på kartan. Läget (kolumn 415: 6 kör,
   1 fel, 2 stoppad, 11 OK) visas bara när enheten hörs — en urkopplad enhet
   behåller sitt sista läge. Det äldre kortet saknar läget och räknas som
-  körande när vatten går. **Kanonen på adress 2
+  körande när vatten går. **Startar, Stannar och Väntar** (12 december)
+  läses ur enhetens senaste rad i loggboken (`/live/handelser`, bryggans
+  tio senaste; texterna "starting phase", "stopping phase" och "waiting"
+  i `FAS`, `fasAv`, `fasNu`). Starten tar 8–10 minuter, och förut såg
+  kanonen stoppad ut hela den tiden (Kristian, 12 december). Lägestalet
+  avgör fortfarande kör, stoppad och fel; fasen visas bara för en enhet
+  som hörs, mätt mot styrsystemets klocka, och en start eller ett stopp
+  äldre än 30 minuter (`FAS_MAX_MS`) räknas inte. En enhet som startar
+  eller stannar räknas inte som körande. Administratörer ser lägestalet
+  på enhetens sida. Pushlarmet "har stannat" väntar medan kanonen står i
+  startfas, högst 20 minuter och aldrig längre än 30 minuter efter att
+  den slutade köra (`startVanta`, `startTak` i `functions/larm.js`).
+  **Inte sett mot riktiga data:** om lägestalet lämnar 6 redan när
+  stoppfasen börjar larmar notisen fortfarande efter tre minuter under
+  stoppfasen. Läs av lägestalet vid nästa omstart innan regeln ändras.
+  Provat med påhittade händelser och i telefonbredderna. **Kanonen på adress 2
   finns inte längre** men står kvar i styrsystemets databas med flit; appen
   hoppar över den och dess gamla larm.
 - **Livemätning av snödjup (RTK) är påbörjad** (28 november), se
@@ -398,9 +413,32 @@ kodgranskningen" nedan.
   rensningen (går första gången 1 januari) och förarpanelen med den
   riktiga pucken. Planen står i `docs/plan-utbyggnad.md` och
   utläggningen i `docs/roller-och-atkomst.md`.
-- **Förarpanelen (prov)** är vyn `panel`, bredvid gamla Pist: förslag 6
+- **Gamla Pist är borta (12 december).** Förarpanelen är vyn man mäter
+  i ("väldigt uppskattad", Kristian 12 december), och vyn `pist` med
+  `vPist`, skissen "Var du är" (`pistKartaHTML`), remsan "Framför dig",
+  kortet "Det medlemmarna ser", `battHTML` och knappen på Översikt
+  (`pistGenvag`) finns inte längre. Det som står om dem längre upp är
+  historik. `go('pist')` och en sparad startvy `pist` leder till
+  panelen (`vyRatt`, `startVy`). Det som bara fanns i gamla Pist har
+  flyttat: "Släng dem" för ett annat kontos osända mätningar
+  (`pistKoHTML`) och "Ditt id" till Inställningar, kortet "Det
+  allmänheten ser" till Efter passet, och till panelen varningen när
+  det publika nekas (lampa och ett meddelande per pass), påminnelsen om
+  puckens batteri (rutan före start), "står som spårat för gästerna"
+  (passets rad bland lamporna), "Barmarken är framräknad här" (lampan
+  RTK-fix) och Avsluta passet för ett pausat pass (panelens meny; utan
+  den krävdes pucken för att bli av med passet). Att ansluta bara
+  pucken görs i Mätprov. Översikt har inte längre knapparna Pist,
+  Mätprov och Medlemmar, och kartans förklaring ligger bakom "?".
+  I liggande telefon ryms inte tre stycken i panelens ruta före start,
+  så förklaringen till knappen göms där. Provat med prov (varje ny sak
+  borttagen en i taget fäller minst ett) och mätt i 320–412 och
+  liggande; inte i maskinen.
+- **Förarpanelen** är vyn `panel` (till 12 december ett prov bredvid
+  gamla Pist): förslag 6
   ovanpå samma mätning (`pistStarta`, `pistStoppa`, kön och sändningarna
-  är desamma, och ett prov kräver att det som skickas är lika med Pists).
+  är desamma, och ett prov kräver att panelens knappar skickar detsamma
+  som mätmotorns egna funktioner).
   Den nås från rutan Pistmaskin. Uppdragsknapparna startar passet; stopp
   och byte kräver två tryck inom tre sekunder, och ett byte ger ett nytt
   pass med pucken kvar (`pistStoppa(true)`). Kartan hämtar `pist/yta` en
@@ -409,8 +447,8 @@ kodgranskningen" nedan.
   visar bara det pucken mäter med RTK-fix. **Telefonens GPS är reserv**
   när pucken varit tyst i tio sekunder under ett pass: den ligger bara i
   `fp.tel`, läses bara av `fpLage` och får aldrig skrivas till `puck.gga`
-  eller skickas. `puckTappad` letar vidare var 20:e sekund under ett pass
-  (också i gamla Pist). **Zoomknapparna räknas i brunnar** (Kristian,
+  eller skickas. `puckTappad` letar vidare var 20:e sekund under ett pass.
+  **Zoomknapparna räknas i brunnar** (Kristian,
   9 december: "1 prick ska ge motsvarande en brunn, 3 prickar tre
   brunnar"): "1" visar en brunn fram och "3" tre, räknat ur medianen av
   stegen mellan brunnarna längs varvet (`fpBrunnSteg`, 73 m, och
@@ -437,15 +475,16 @@ kodgranskningen" nedan.
   avdelningarna som rubriker. Vyerna står i `VY` och avdelningarna i
   `AVD`. **Vem som ser vad avgörs i `farSe()`, och vem som får skriva i
   `farSkriva()`, och ingen annanstans** — lägg aldrig en rollfråga i
-  `buildNav`, `vStart` eller en vy. Vyn Pist är delad i Pist (mätningen),
-  Efter passet (`efter`) och Inställningar (`pistinst`); mätmotorn är
-  orörd och går vilken vy man än står i (ett prov jämför sändningarna).
+  `buildNav`, `vStart` eller en vy. Pistmaskin har Förarpanelen
+  (`panel`), Efter passet (`efter`) och Inställningar (`pistinst`, med
+  Mätprov under); mätmotorn går vilken vy man än står i (ett prov
+  jämför sändningarna).
   Admin har Ansökningar (`ansok`), Åtkomst (`atkomst`), Medlemmar,
   Anslagstavlan (`anslag`), Pistmaskinen (`maskin`), Basstationen (`bas`)
   och Besök (`besok`). Snöplanering har
   Körfönster, Snödjup (`snodjup`) och 3D. Bemanning är en sida som säger
   att funktionen kommer. Startvyn per telefon: Startmenyn (förval),
-  Kartan, Förarpanelen, Pist.
+  Kartan, Förarpanelen.
 - **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
   `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
   Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.
