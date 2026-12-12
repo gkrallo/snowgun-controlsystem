@@ -12,9 +12,15 @@ visade riktiga siffror hos Kristian samma dag. När den lades ut, och om
 `adr/fastly` kontrollerades efteråt (steg 3 nedan), är inte antecknat
 här.
 
-**Uppdelningen i två delar och den märkta länken `?fb` (11 december) är
-inte utlagda.** Uppdelningen ligger i `main`, den märkta länken på grenen
-`claude/besok-tva-delar`, båda med prov. Se "Vyn: två delar" nedan.
+**Uppdelningen i två delar och den märkta länken `?fb` (11 december)
+ligger i `main`, med prov. Appen och spårkartan med dem är utlagda.**
+Kontrollerat utifrån 12 december: Snökoll på båda adresserna och
+spårkartan är samma filer som i repot. **Om funktionen `besok` är utlagd
+med uppdelningen och `?fb` går inte att se utifrån.** Så länge den är den
+äldre räknas tid, ingång och källa inte per sida, och ett besök genom
+`?fb` räknas inte alls. Det syns så här: öppna
+`https://skidspar.pettersson.app/?fb` i en telefon och se att besöket
+kommer under "Klubbens länk på Facebook" i vyn. Se "Vyn: två delar" nedan.
 
 ## Vad den är till för
 
@@ -372,8 +378,9 @@ under `besok/konton` en rad med antalet aktiva konton.
 
 ### Ändras texten om personuppgifter
 
-`app/integritet.html` säger "Senast ändrad 9 december 2026". Läggs det
-här ut en annan dag ska datumet vara den dagen.
+`app/integritet.html` säger "Senast ändrad 11 december 2026", dagen då
+meningen om den märkta länken kom till. Ändras texten igen ska datumet
+följa med i samma utgåva.
 
 ## När en ny adress kopplas in
 
