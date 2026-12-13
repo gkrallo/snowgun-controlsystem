@@ -509,6 +509,27 @@ kodgranskningen" nedan.
   förhandslänken 13 december 07:22 (Kristians ja), kontrollerat utifrån:
   samma filer som i repot, och Snökoll orört. Inte sett i en riktig
   telefon.
+- **Öppettider och stängningar är ett förslag, inte en funktion**
+  (13 december). Kristian: spåret skulle stänga 20:00 och öppna på tisdag
+  morgon för snöproduktion, och det behövs ett sätt att hantera avvikelser
+  från de ordinarie tiderna (snöbrist, snöproduktion, evenemang, pistning).
+  **I dag är öppettiden ett fast tal i Spårkartans kod** (`OPPET`, 06–22, i
+  `publik/rakna.js`), som styr raden om läget, rutan Öppet, skidvädret och
+  åkaren; Snökoll, reglerna och funktionerna vet ingenting om öppettider,
+  och en stängning går bara att skriva som ett meddelande på
+  anslagstavlan. Förslag 9, `forslag/oppettider.html`, är en klickbar skiss
+  i två delar (det en administratör gör på anslagstavlan, och raden en gäst
+  ser överst på Spårkartan; knappen överst växlar, och skissens klocka går
+  att flytta). Beskrivningen står i `docs/forslag-oppettider.md`, också vad
+  som behöver ändras i de riktiga delarna om förslaget antas, och går att
+  läsa i skissen bakom "Om förslaget": de två ändras tillsammans (ett prov
+  jämför rubrikerna, och ett annat kör skissens räkning). **Inte bestämt av
+  Kristian:** om en stängning gäller hela spåret eller en del, om spåret är
+  stängt för allmänheten vid ett evenemang, och om pistning är en stängning
+  eller en upplysning. Inget i `app/`, `publik/`, reglerna eller
+  funktionerna är ändrat. Provat 13 december i förhandsvisningen i
+  telefonbredderna; inte utlagt på förhandslänken och inte sett i en
+  riktig telefon.
 - **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
   `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
   Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.
@@ -954,7 +975,10 @@ main`).
   och sikta vid svackorna i snödjupet, med högen vid brunn 5 som mall för
   hur snön landar), `bemanning.html` (förslag 8, 12 december: passen för
   snöproduktionen, för medlem och admin; beskrivningen i
-  `docs/forslag-bemanning.md`), och startsidan `forslag.html`. Förslag 5 (spårkartan för gästerna) har
+  `docs/forslag-bemanning.md`), `oppettider.html` (förslag 9, 13 december:
+  ordinarie öppettider och stängningar, för administratör och gäst;
+  beskrivningen i `docs/forslag-oppettider.md`), och startsidan
+  `forslag.html`. Förslag 5 (spårkartan för gästerna) har
   blivit den publika sidan i `publik/` och ligger inte kvar här. **Ligger inte under `app/` och läggs aldrig på
   snow.pettersson.app** (Kristian, 28 november): bara på förhandslänken, med
   `firebase hosting:channel:deploy forslag --expires 30d --config

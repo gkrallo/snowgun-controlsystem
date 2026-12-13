@@ -292,7 +292,7 @@ test('S3: förslagen går inte att förväxla med Snökoll', () => {
     assert.match(j.name, /prototyp, påhittad data/, m);
     for (const i of j.icons) assert.ok(fs.existsSync(new URL('forslag/' + i.src.replace('./', ''), rot)), i.src);
   }
-  for (const sida of ['pist.html', 'pist-mobil.html', 'planering.html', 'forslag.html', 'bemanning.html']) {
+  for (const sida of ['pist.html', 'pist-mobil.html', 'planering.html', 'forslag.html', 'bemanning.html', 'oppettider.html']) {
     const html = las('forslag/' + sida);
     assert.doesNotMatch(html, /serviceWorker\.register/, sida);
     for (const l of html.matchAll(/href="\.\/([\w-]+\.(?:html|json|png))"/g)) assert.ok(fs.existsSync(new URL('forslag/' + l[1], rot)), sida + ' länkar till ' + l[1]);
@@ -366,6 +366,86 @@ test('förslag 8: beskrivningen i skissen har samma avsnitt som docs/forslag-bem
   // Beslutet om loggen står på båda ställena, och inga sökvägar utanför repot.
   for (const [var_, text] of [['skissen', html], ['dokumentet', md]]) {
     assert.match(text.replace(/\s+/g, ' '), /Loggen är en per arbetsperiod(<\/b>|\*\*), inte en per pass \(Kristian, 12 december 2026\)/, var_);
+    assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
+  }
+});
+
+/* ---------- förslag 9, öppettider och stängningar (13 december) ---------- */
+
+// Som förslag 8: en bild av en funktion, inte funktionen. Den får inte spara,
+// skicka eller hämta något, och den ligger öppet på förhandslänken.
+test('förslag 9: öppettiderna är en skiss som varken sparar, skickar eller hämtar något', () => {
+  const html = las('forslag/oppettider.html');
+  assert.match(las('forslag/forslag.html'), /href="\.\/oppettider\.html"/, 'startsidan länkar inte till förslaget');
+  assert.match(html, /id="provband">Prototyp · påhittad data</);
+  assert.doesNotMatch(html, /#provband\{[^}]*display:none/);
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.doesNotMatch(html, /https?:\/\//);
+  assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+stylesheet|@import/);
+  const skript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.doesNotMatch(skript, /fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|firebase|serviceWorker|document\.cookie/i);
+  // Inga inbyggda frågerutor: Öppna nu och Ta bort går med två tryck.
+  assert.doesNotMatch(skript, /\b(alert|confirm|prompt)\(/);
+  assert.match(skript, /function tvaTryck\(/);
+  // Båda delarna finns, och beskrivningen går att öppna från sidan och med #om.
+  assert.match(html, /data-roll="admin"[^>]*>Så ser admin det</);
+  assert.match(html, /data-roll="gast"[^>]*>Så ser en gäst det</);
+  assert.match(html, /data-a="om"[^>]*>.*Om förslaget</);
+  assert.match(skript, /location\.hash === '#om'/);
+  // Exemplet: stängt söndag 20:00 till tisdag 06:00 för snöproduktion, och 06–22 som ordinarie tider.
+  assert.match(skript, /orsak: 'sno',\s+fran: d\(13, 20\), till: d\(15, 6\)/);
+  assert.match(skript, /let ORD = \{ fran: 6 \* 60, till: 22 \* 60 \}/);
+  for (const o of ['Snöproduktion', 'Snöbrist', 'Evenemang', 'Pistning', 'Annat']) assert.match(skript, new RegExp("namn: '" + o + "'"), o);
+});
+
+// Räkningen i skissen, körd utan webbläsare: gästens rad i de lägen
+// beskrivningen lovar. Skriptet ritar sidan sist; här stoppas det före.
+test('förslag 9: raden på Spårkartan i exemplets lägen', () => {
+  const skript = las('forslag/oppettider.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const kod = skript.slice(0, skript.indexOf('/* ---------- Läge i skissen'));
+  assert.ok(kod.length > 2000 && kod.length < skript.length, 'provet hittar inte räkningen i skissen');
+  const s = vm.runInNewContext(kod + '\n;({ rad: (dag, tim, min) => { const st = status(d(dag, tim, min)); return [st.klass, st.rubrik, st.text]; },' +
+    ' stang: x => { STANG.push(x); }, ord: (a, b) => { ORD = { fran: a, till: b }; }, text: (i, dag, tim) => mening(STANG[i], d(dag, tim)), d })', {});
+  const lika = (a, b) => assert.deepEqual(Array.from(a), b);
+  lika(s.rad(13, 14), ['snart', 'Stänger 20 i kväll – snöproduktion', 'Öppnar igen tisdag 06:00.']);
+  lika(s.rad(13, 19, 15), ['snart', 'Stänger 20 i kväll – snöproduktion', '45 minuter kvar. Öppnar igen tisdag 06:00.']);
+  lika(s.rad(13, 21), ['stangt', 'Stängt – öppnar tisdag 06', 'Snöproduktion pågår.']);
+  lika(s.rad(14, 12), ['stangt', 'Stängt – öppnar i morgon 06', 'Snöproduktion pågår.']);
+  lika(s.rad(15, 5), ['stangt', 'Stängt – öppnar 06', 'Snöproduktion pågår.']);
+  lika(s.rad(15, 6, 30), ['oppet', 'Öppet till 22', '']);
+  lika(s.rad(15, 23), ['natt', 'Stängt för natten – öppnar 06', '']);
+  // Förvarningen dagarna innan är appens egen text.
+  lika(s.rad(12, 12), ['oppet', 'Öppet till 22', 'Stängt för snöproduktion från söndag 20:00. Öppnar tisdag 06:00.']);
+  assert.equal(s.text(1, 13, 21), 'Stängt för snöproduktion. Öppnar tisdag 06:00.');
+  // En stängning som slutar mitt i natten: spåret öppnar vid nästa ordinarie öppning.
+  s.stang({ id: 90, orsak: 'even', fran: s.d(17, 9), till: s.d(18, 3), rad: '', notis: true });
+  lika(s.rad(17, 12), ['stangt', 'Stängt – öppnar i morgon 06', 'Ett evenemang pågår.']);
+  // Utan öppningstid står det tills vidare, och raden lovar ingen tid.
+  s.stang({ id: 91, orsak: 'brist', fran: s.d(20, 8), till: null, rad: '', notis: true });
+  lika(s.rad(22, 12), ['stangt', 'Stängt tills vidare', 'Det är för lite snö i spåret. Vi säger till här när spåret öppnar igen.']);
+  lika(s.rad(20, 6, 30), ['snart', 'Stänger 08 i dag – snöbrist', 'Det är inte bestämt när spåret öppnar igen.']);
+  // Ändrade ordinarie tider slår igenom i raden.
+  s.ord(7 * 60, 21 * 60 + 30);
+  lika(s.rad(16, 12), ['oppet', 'Öppet till 21:30', 'Stängt för ett evenemang från torsdag 09:00. Öppnar fredag 07:00.']);
+});
+
+// Beskrivningen står på två ställen: i docs/ och bakom "Om förslaget" i
+// skissen. Rubrikerna ska vara desamma, i samma ordning. Sista avsnittet i
+// dokumentet är för den som ändrar skissen och står bara där.
+test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-oppettider.md', () => {
+  const html = las('forslag/oppettider.html'), md = las('docs/forslag-oppettider.md');
+  const iSkissen = [...html.matchAll(/<summary>([^<]+)<\/summary>/g)].map(m => m[1]);
+  const iDok = [...md.matchAll(/^## (.+?)\r?$/gm)].map(m => m[1]);
+  assert.equal(iDok.pop(), 'För den som ändrar skissen');
+  assert.deepEqual(iSkissen, iDok);
+  for (const r of ['Så fungerar det i dag', 'Begränsningar i skissen', 'Inte bestämt än', 'Om förslaget antas']) assert.ok(iSkissen.includes(r), r);
+  // De tre frågorna Kristian inte har svarat på står på båda ställena, som frågor.
+  for (const [var_, text] of [['skissen', html], ['dokumentet', md]]) {
+    const t = text.replace(/\s+/g, ' ');
+    assert.match(t, /Hela spåret eller en del\?/, var_);
+    assert.match(t, /Evenemang(<\/b>|\*\*): är spåret stängt för allmänheten, eller öppet med en varning\?/, var_);
+    assert.match(t, /Pistning(<\/b>|\*\*): är det en stängning, eller en upplysning om att pistmaskinen är i spåret\?/, var_);
+    assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
   }
 });

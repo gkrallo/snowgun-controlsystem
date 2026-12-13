@@ -697,6 +697,37 @@ förslaget", och adressen med `#om` på slutet öppnar den direkt. De två ska
   riktig telefon. Utlagt på förhandslänken 13 december 07:22, efter
   Kristians ja, se nedan.
 
+## Förslag 9, öppettider och stängningar (13 december)
+
+`forslag/oppettider.html`. Inte för förarvyn utan för den som sköter spåret
+och för gästerna. Kristian, 13 december: spåret skulle stänga 20:00 och
+öppna på tisdag morgon på grund av snöproduktion, och det behövs ett sätt
+att hantera avvikelser från de ordinarie öppettiderna (snöbrist,
+snöproduktion, evenemang, pistning). Han sa ja till en klickbar skiss, på
+samma sätt som bemanningen, och inget byggs in i den riktiga appen i det här
+steget.
+
+Beskrivningen står i [`forslag-oppettider.md`](forslag-oppettider.md): hur
+det fungerar i dag (öppettiden är ett fast tal i Spårkartans kod), vad
+administratören gör och gästen ser, finesserna, begränsningarna, det som
+inte är bestämt och vad som behöver ändras i de riktiga delarna om förslaget
+antas. Samma avsnitt går att läsa i skissen bakom "Om förslaget", och
+adressen med `#om` på slutet öppnar den direkt (`#gast` öppnar gästens del).
+De två ska ändras tillsammans; ett prov jämför rubrikerna.
+
+- Två delar: det en administratör gör på anslagstavlan (Snökolls utseende)
+  och det en gäst ser överst på Spårkartan (Spårkartans utseende). Skissens
+  klocka går att flytta, så att öppet, stänger snart, stängt och öppet igen
+  syns.
+- Skissen sparar, skickar och hämtar ingenting, och rör varken `app/`,
+  `publik/`, reglerna eller funktionerna. Inga personer nämns.
+- **Inte bestämt av Kristian**: om en stängning gäller hela spåret eller en
+  del, om spåret är stängt för allmänheten vid ett evenemang, och om
+  pistning är en stängning eller en upplysning. Skissen visar frågorna och
+  bestämmer dem inte.
+- Provat 13 december i förhandsvisningen på datorn, se sist i beskrivningen.
+  Inte provat i en riktig telefon, och inte utlagt på förhandslänken.
+
 ## Dela förslagen med förarna
 
 `forslag/forslag.html` är startsidan, med en knapp per förslag. Förslagen

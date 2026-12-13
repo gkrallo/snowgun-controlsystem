@@ -1,0 +1,287 @@
+# Öppettider och stängningar – beskrivning av förslaget (förslag 9)
+
+Förslag från 13 december 2026. Hör ihop med den klickbara skissen
+`forslag/oppettider.html`, som nås från förslagens startsida
+(`forslag/forslag.html`) och läggs ut på förhandslänken, aldrig under `app/`
+(se [`forslag-forarvy.md`](forslag-forarvy.md), "Dela förslagen med
+förarna"). Skissen visar hur det är tänkt att se ut och kännas; ingenting i
+den sparas eller skickas, och all data i den är påhittad.
+
+**Samma avsnitt står i skissen, bakom "Om förslaget"**, där utan filnamn och
+kodord. Ändras den ena ska den andra ändras; ett prov i `test/sw.test.mjs`
+jämför rubrikerna.
+
+Ingenting i `app/`, `publik/`, reglerna eller funktionerna är ändrat för
+förslaget.
+
+## Varför
+
+Spåret stängs ibland utanför de ordinarie tiderna: för snöproduktion,
+snöbrist, ett evenemang eller pistning. Exemplet i skissen är ett sådant
+fall: stängt från söndag 20:00 till tisdag 06:00 för snöproduktion.
+
+I dag går det bara att säga på Spårkartan genom att skriva ett meddelande på
+anslagstavlan. Då säger sidan emot sig själv: meddelandet säger stängt,
+medan raden under fortfarande säger "Öppettid nu · 06–22" och skidvädret
+föreslår bästa tiden att åka.
+
+## Så fungerar det i dag
+
+Kontrollerat i koden 13 december 2026.
+
+- **Öppettiden är ett fast tal i Spårkartans kod**, 06–22
+  (`OPPET={fran:6, till:22}` i `publik/rakna.js`). Den går bara att ändra
+  genom att ändra koden och lägga ut sidan igen.
+- **Talet styr fyra saker på Spårkartan**: raden om läget ("Öppettid nu ·
+  06–22" eller "Stängt för natten", `lageText`), rutan Öppet under kartan
+  (`ritaFakta` i `sida.js`), skidvädret (timmarna utanför märks som stängda,
+  dagens delar räknas från öppning till stängning och bästa tiden föreslås
+  aldrig då; `vader.js` och `prognos.js`) och åkaren på kartan.
+- **Snökoll vet ingenting om öppettider.** Det finns ingen inställning i
+  appen, i databasens regler eller i funktionerna som skickar notiser.
+  Planeringsförslaget (förslag 3) har egna, påhittade tider, 08–21.
+- **Anslagstavlan** (Admin → Anslagstavlan, och Efter passet för den som får
+  mäta) är korta meddelanden, högst 240 tecken, med en tid då de börjar
+  visas och en då de tas ned (`/publikt/anslag/{id}`: `text`, `fran`,
+  `till`, `t`). De står överst på Spårkartan under "Från snögruppen", högst
+  fem åt gången med det äldsta först, och försvinner av sig själva.
+  Administratörer och de som får mäta med pistmaskinen kan skriva (reglerna
+  sedan 9 december). Gäster som slagit på notiser får en notis när ett
+  meddelande börjar visas, en gång (`gastvakt`), och en administratör kan
+  dela det till Facebook.
+- **En stängning är alltså ett meddelande som någon skriver för hand**, och
+  inget annat på sidan känner till den.
+
+Två saker i bilden före kontrollen stämde inte: öppettiderna finns, men som
+ett fast tal i gästsidans kod och inte som en inställning, och gästsidan är
+`publik/index.html` (med `rakna.js` och `sida.js`), inte en fil under `app/`.
+
+## Grundtanken
+
+- **Ordinarie tider** ställs in en gång, till exempel 06–22 alla dagar.
+- **En stängning** är en avvikelse från dem: en anledning, när spåret
+  stänger och när det öppnar igen. Fallet i exemplet är en enda stängning,
+  söndag 20:00 till tisdag 06:00.
+- **Raden överst på Spårkartan räknas fram** ur de två. Ingen skriver
+  "stängt" för hand: appen skriver texten, och stängningen går ut av sig
+  själv när tiden är inne.
+
+Allt ligger på anslagstavlan, där meddelandena till gästerna redan skrivs,
+och inte i en ny flik.
+
+## Det administratören gör
+
+- **Spåret just nu** står överst på anslagstavlan: samma rad som gästerna
+  ser, ord för ord.
+- **Stäng spåret** är en ruta med tre val: *Anledning* (Snöproduktion,
+  Snöbrist, Evenemang, Pistning eller Annat), *Stänger* (nu, eller en dag
+  och ett klockslag) och *Öppnar igen* (en dag och ett klockslag, eller Vet
+  inte än).
+- **Appen skriver texten**: "Stängt för snöproduktion från söndag 20:00.
+  Öppnar tisdag 06:00." Administratören kan lägga till en egen rad, högst
+  120 tecken. Rutan visar hur raden på Spårkartan kommer att se ut, före och
+  under stängningen, innan något sparas.
+- **Öppna nu** avslutar en stängning i förtid, med två tryck. **Förläng**
+  flyttar öppningen, ett dygn i taget eller till en vald tid. En stängning
+  utan öppningstid har i stället Sätt öppningstid.
+- **Stängningar**: listan med den som pågår och de som kommer. En kommande
+  går att ändra eller ta bort. De som varit ligger kvar under "Tidigare".
+- **Ordinarie öppettider** är en rad med knappen Ändra.
+- **Meddelanden** fungerar som i dag, för sådant som inte är en stängning.
+
+## Det gästen ser
+
+En rad överst på Spårkartan, med en prick i färg:
+
+| Läge | Prick | Raden | Under raden |
+|---|---|---|---|
+| Öppet | grön | Öppet till 22 | – |
+| Stänger snart (samma dag som en stängning börjar) | gul | Stänger 20 i kväll – snöproduktion | Öppnar igen tisdag 06:00. Sista timmen också "45 minuter kvar." |
+| Stängt | röd | Stängt – öppnar tisdag 06 | Snöproduktion pågår. Sedan den egna raden. |
+| Stängt utan öppningstid | röd | Stängt tills vidare | Vi säger till här när spåret öppnar igen. |
+| Natt | grå | Stängt för natten – öppnar 06 | – |
+
+- **Förvarning**: en stängning som börjar inom sju dygn står under raden
+  redan dagarna innan, med appens text.
+- **De ordinarie tiderna** står alltid under raden.
+
+## Finesser
+
+- **Stängningen går ut av sig själv.** Ingen behöver komma ihåg att ta ned
+  något.
+- **Öppningen följer de ordinarie tiderna.** Slutar en stängning mitt i
+  natten öppnar spåret vid nästa ordinarie öppning, och det är den tiden
+  gästen får se.
+- **Förvalen passar det vanliga fallet**: öppnar igen nästa morgon, och vid
+  snöbrist "Vet inte än".
+- **Administratören ser gästens rad** innan stängningen sparas, och hela
+  tiden överst på anslagstavlan.
+- **Ångra** finns i kvittensen efter varje ändring, och Öppna nu och Ta bort
+  kräver två tryck.
+- **Flera stängningar** kan ligga inlagda samtidigt, men inte över varandra.
+- **Notis till gästerna** när en stängning läggs in och när tiden ändras,
+  för dem som slagit på notiser på Spårkartan. En kryssruta stänger av det.
+- **Dela till Facebook** med appens text, på samma sätt som meddelandena
+  delas i dag.
+- **Tidigare stängningar sparas**, så att det i efterhand går att se hur
+  många dagar spåret var stängt och varför.
+- **Förklaringarna ligger bakom frågetecken**, inte som text i vyn.
+
+## Beslutat
+
+- **Förslaget görs först som en klickbar skiss**, bland de andra förslagen,
+  och ingenting byggs in i den riktiga appen i det här steget (Kristian,
+  13 december 2026).
+
+## Begränsningar i skissen
+
+Det här är sådant som ser ut att fungera i skissen men inte gör det.
+
+- **Inget sparas.** Laddar man om sidan är allt tillbaka. Två personer ser
+  inte varandras ändringar.
+- **Ingen inloggning.** Knappen överst växlar mellan administratören och
+  gästen.
+- **Inga notiser skickas och inget delas.** Kvittenserna säger "(exempel)".
+- **Klockan är skissens egen.** Den börjar söndag 13 december 14:00, flyttas
+  med knapparna överst och går inte av sig själv.
+- **Spårkartan är en förenklad bild.** Kartan, vädret, spårningen och
+  snötemperaturen är påhittade rutor. Pistmaskinen och läget "Inget är
+  spårat just nu" visas inte.
+- **Meddelanden**: "+ Nytt meddelande" visar bara en text. Den delen finns
+  redan i Snökoll.
+- **Tiderna väljs i halvtimmar**, och dagarna två veckor framåt.
+- **Skissen är en egen sida**, inte en del av Snökoll. Knappen Meny leder
+  till de andra förslagen, och telefonens bakåtknapp lämnar sidan i stället
+  för att stänga rutan som är öppen.
+- **Exempeldatan är påhittad**: stängningen för snöproduktion, pistningen
+  torsdag 10 december och meddelandet om kaffe i värmestugan.
+
+## Begränsningar i själva förslaget
+
+Sådant som inte går, eller som förslaget medvetet låter bli.
+
+- **En stängning gäller hela spåret.** Är bara en del stängd får det stå i
+  den egna raden; kartan visar det inte.
+- **Samma ordinarie tider alla dagar.** Andra tider på helgen finns inte.
+- **Raden säger vad klubben har bestämt, inte om det går att åka.** Om
+  spåret är spårat visas för sig, som i dag.
+- **Sidan stoppar ingen.** Den som inte tittar på Spårkartan märker
+  ingenting, och notiser når bara dem som slagit på dem. En skylt vid spåret
+  behövs fortfarande.
+- **Någon måste lägga in stängningen.** Appen vet inte själv att kanonerna
+  ska gå.
+- **"Vet inte än" ligger kvar** tills någon öppnar spåret eller sätter en
+  tid.
+
+## Inte bestämt än
+
+Kristian har inte svarat på de tre första. Skissen visar dem som frågor och
+bestämmer dem inte.
+
+- **Hela spåret eller en del?** Förslaget: hela spåret i första versionen,
+  och delsträckor i den egna raden.
+- **Evenemang**: är spåret stängt för allmänheten, eller öppet med en
+  varning? Skissen behandlar det som en stängning. Blir svaret "öppet med
+  varning" ska raden i stället säga till exempel "Öppet – tävling pågår".
+- **Pistning**: är det en stängning, eller en upplysning om att pistmaskinen
+  är i spåret? Skissen behandlar det som en stängning. Spårkartan visar
+  redan var pistmaskinen är medan ett pass går.
+
+Mindre frågor som dyker upp om förslaget antas:
+
+- **Vem får stänga spåret?** Bara administratörer, eller också de som får
+  mäta med pistmaskinen, som för meddelandena i dag?
+- **När går notisen?** När stängningen läggs in, när den börjar, eller båda?
+- **Vad står överst när inget är spårat?** I dag går "Inget är spårat just
+  nu" före öppettiden. Förslaget: stängningen först, sedan det.
+- **Ska en stängning utan öppningstid påminna** administratören efter några
+  dygn?
+
+## Om förslaget antas
+
+Inget av det här är gjort. Det är vad som behöver ändras i de riktiga
+delarna, och i vilken ordning det hänger ihop.
+
+- **Data.** De ordinarie tiderna och stängningarna måste ligga i den öppna
+  delen av databasen, bredvid meddelandena, eftersom Spårkartan läser utan
+  inloggning. Ett tänkbart utseende:
+
+      /publikt/oppet/ord              { fran: 360, till: 1320, t }
+      /publikt/oppet/stangning/{id}   { orsak, fran, till, rad, t }
+
+  `ord` är minuter från midnatt i svensk tid. `fran` och `till` på en
+  stängning är ögonblick; saknas `till` betyder det "vet inte än". `orsak`
+  är ett av fem ord, och `rad` är den egna raden, högst 120 tecken. **Aldrig
+  vem som stängde, och inget annat om en person**: det som står här kan vem
+  som helst läsa. Det blir en femte sak under `/publikt`, så hård regel 6 i
+  `CLAUDE.md` och "Den publika delen" i `rtk-datamodell.md` ska skrivas om
+  samtidigt. Det handlar om några hundra byte.
+- **Regler** (`firebase/database.rules.json`): vem som får skriva (se "Inte
+  bestämt än"), nyckeln enligt samma mönster som för anslagen, vilka
+  anledningar som finns, att öppningen ligger efter stängningen, radens
+  längd och `$annat: false`. Prov i `test/regler.test.mjs`, också "det appen
+  själv skriver", och baklänges. Provet som kräver att `/publikt` är det
+  enda som går att läsa utan inloggning ska gå igenom oförändrat.
+- **Snökoll** (`app/index.html`): kortet Spåret just nu och rutan Stäng
+  spåret i vyn `anslag` (`anslagHTML`), `window.pubSkriv` måste släppa
+  igenom de nya adresserna, två tryck med `tvaTryck`, förklaringarna i
+  `HJALP`, rutan anmäld till historiken (`arkIn`, `arkUt`), data i
+  `onclick` genom `jsArg()`, exempel i `?demo` och allt mätt i telefonbredd.
+  Vem som ser och får skriva avgörs i `farSe()` och `farSkriva()`.
+- **Spårkartan** (`publik/`): det fasta talet `OPPET` byts mot det som står
+  i databasen, med 06–22 kvar som reserv tills något är inställt. Raden om
+  läget, rutan Öppet, skidvädret (stängda timmar och bästa tiden) och åkaren
+  ska alla följa stängningarna. Går databasen inte att läsa ska det stå
+  "Okänt", inte "Öppet": gamla eller saknade uppgifter får aldrig se färska
+  ut. Nya knappar i `?demo`, och prov i `test/sparkarta.test.mjs` och
+  `test/vader.test.mjs`.
+- **Räkningen på ett ställe.** Vad som gäller en viss tid (öppet, stänger
+  snart, stängt, när det öppnar) behövs på tre ställen: i appen, på
+  Spårkartan och i funktionen som skickar notiser. De tre måste räkna lika,
+  i svensk tid också över bytet till sommartid, och ett prov ska jämföra
+  dem.
+- **Notiser** (`functions/gast.js`, `gastvakt`): en ny sorts notis för
+  stängningar, med appens text (notiser rymmer 180 tecken i dag). Notisen om
+  nyspårat spår, som nämner vädret klockan 06 nästa morgon, ska inte bjuda
+  in till en morgon då spåret är stängt.
+- **Integritetssidan** (`app/integritet.html`) behöver inte ändras så länge
+  ingenting om en person sparas. Sparas vem som stängde ska texten ändras i
+  samma utgåva.
+- **Ordningen**: reglerna först, sedan funktionerna och appen, och
+  Spårkartan sist, så att den aldrig läser något som inte finns.
+- **Senare, inte nu**: en arbetsperiod för snöproduktion i Bemanning
+  (förslag 8) kan fråga "Ska spåret stängas under tiden?" och lägga in
+  stängningen.
+
+## För den som ändrar skissen
+
+Det här avsnittet står bara här, inte i skissen.
+
+- **Inga namn och inga texter ur gruppen i `forslag/oppettider.html`.**
+  Filen ligger öppet på förhandslänken. Skissen nämner inga personer alls,
+  och den egna raden och meddelandet om kaffe är påhittade.
+- **Exemplets dag.** Uppdraget beskrev fallet som söndag 20:00 till tisdag
+  06:00, och så står det i skissen (13–15 december 2026; 13 december är en
+  söndag). Var den verkliga stängningen en annan kväll är det två rader att
+  ändra: stängningen i `STANG` och knapparna i `STUNDER`.
+- **Utseendet**: administratörens del har Snökolls färger, kort och ruta
+  nerifrån, och gästens del Spårkartans, ljus eller mörk efter telefonens
+  inställning som den riktiga sidan. Stilarna är kopierade in i filen; den
+  har inga beroenden och delar ingenting med `app/index.html` eller
+  `publik/`.
+- **Räkningen** står i fyra funktioner: `nastaOppning`, `nastaStangning`,
+  `status` (raden) och `mening` (appens text). Förhandsvisningen i rutan
+  räknar med samma funktioner på en låtsad lista (`medLista`).
+- **Knappen i kortet Spåret just nu** beror på läget: Stäng spåret när inget
+  är inlagt i dag, Ändra stängningen när en börjar senare samma dag (annars
+  lägger man en ny ovanpå och får nej), och Öppna nu och Förläng när det är
+  stängt. På natten heter Öppna nu "Avsluta stängningen", eftersom spåret
+  ändå inte öppnar förrän på morgonen.
+- **Provat 13 december** i förhandsvisningen på datorn, i 320, 360, 375 och
+  412 punkters bredd: båda delarna klickade igenom (skissens klocka, ny
+  stängning med alla anledningar, nu och senare, vet inte än, en öppning på
+  natten, egen rad med 120 tecken utan mellanslag, ändra, ta bort och ångra,
+  dela, förläng, öppna nu och ångra, avsluta på natten, ordinarie tider,
+  alla frågetecken och Om förslaget). Inget sticker ut och konsolen är tom.
+  Gästens del sedd i ljust och mörkt. Inte provat i en riktig telefon.
+- **Inte utlagt** på förhandslänken när det här skrevs.
