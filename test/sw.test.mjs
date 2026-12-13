@@ -488,8 +488,14 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     assert.match(t, /(<b>|\*\*)Stängningen står först när inget är spårat(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)En stängning utan öppningstid påminner administratörerna efter några dygn(<\/b>|\*\*), men påminnelserna ska upphöra när säsongen är slut/, var_);
     assert.doesNotMatch(t, /Vad står överst när inget är spårat\?|Ska en stängning utan öppningstid påminna/, var_);
-    // Det svaren lämnar öppet står som frågor: hur appen vet att säsongen är slut.
-    assert.match(t, /(<b>|\*\*)Hur vet appen att säsongen är slut\?(<\/b>|\*\*)/, var_);
+    // Administratören säger när säsongen är slut, och påminnelsen kommer efter tre dygn.
+    assert.match(t, /(<b>|\*\*)Administratören säger när säsongen är slut(<\/b>|\*\*)/, var_);
+    assert.match(t, /(<b>|\*\*)Påminnelsen kommer efter tre dygn(<\/b>|\*\*)/, var_);
+    assert.doesNotMatch(t, /Hur vet appen att säsongen är slut\?|Efter hur många dygn kommer påminnelsen/, var_);
+    // Det svaren lämnar öppet, och förslagets egna läsningar, står som frågor.
+    assert.match(t, /(<b>|\*\*)Hur säger administratören att säsongen är slut\?(<\/b>|\*\*)/, var_);
+    assert.match(t, /(<b>|\*\*)Gäller "bara administratörer" också de ordinarie öppettiderna\?(<\/b>|\*\*)/, var_);
+    assert.match(t, /(<b>|\*\*)En notis eller två när spåret stängs nu\?(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
   }

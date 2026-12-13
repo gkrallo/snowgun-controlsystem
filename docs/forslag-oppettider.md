@@ -139,8 +139,8 @@ En rad överst på Spårkartan, med en prick i färg:
 - **Dela till Facebook** med appens text, på samma sätt som meddelandena
   delas i dag.
 - **Påminnelse till administratörerna** när en stängning utan öppningstid
-  har legat några dygn, så att "Stängt tills vidare" inte blir stående av
-  glömska. Den upphör när säsongen är slut.
+  har legat tre dygn, så att "Stängt tills vidare" inte blir stående av
+  glömska. Den upphör när administratören har sagt att säsongen är slut.
 - **Tidigare stängningar sparas**, så att det i efterhand går att se hur
   många dagar spåret var stängt och varför.
 - **Förklaringarna ligger bakom frågetecken**, inte som text i vyn.
@@ -181,6 +181,12 @@ En rad överst på Spårkartan, med en prick i färg:
   dygn**, men påminnelserna ska upphöra när säsongen är slut (Kristian,
   13 december 2026: "En påminnelse efter några dygn kan vara bra, dock
   behöver det ju upphöra när säsongen är slut").
+- **Administratören säger när säsongen är slut** (Kristian, 13 december
+  2026: "Administratören säger när säsongen är slut"). Appen gissar inte
+  efter datum eller väder.
+- **Påminnelsen kommer efter tre dygn** (Kristian, 13 december 2026: "tre
+  dygn är bra"). Frågan gällde också hur ofta den kommer igen; det svarade
+  han inte på särskilt.
 
 Kristians svar på de tre frågorna skissen först visade som öppna, i hans
 egna ord (skiljetecken tillagda och ett stavfel rättat): "Vid evenemang så
@@ -238,16 +244,19 @@ Sådant som inte går, eller som förslaget medvetet låter bli.
 
 ## Inte bestämt än
 
-Frågorna skissen först visade är besvarade och står under Beslutat. Två nya
-följer av svaren:
+Frågorna är besvarade och står under Beslutat. Kvar är hur ett av svaren
+ska se ut, och tre läsningar som förslaget har gjort utan att fråga:
 
-- **Hur vet appen att säsongen är slut?** Förslaget: administratören säger
-  det, med en egen knapp eller anledning, "Säsongen är slut". Då kan raden
-  på Spårkartan också säga "Stängt för säsongen" i stället för "Stängt tills
-  vidare". Ingenting i Snökoll vet i dag när säsongen slutar; bryggan räknar
-  bara säsongens vatten från 1 augusti.
-- **Efter hur många dygn kommer påminnelsen, och hur ofta sedan?**
-  Förslaget: efter tre dygn, och sedan var tredje.
+- **Hur säger administratören att säsongen är slut?** Förslaget: en egen
+  anledning i rutan Stäng spåret, "Säsongen är slut", utan öppningstid.
+  Raden på Spårkartan säger då "Stängt för säsongen", och säsongen börjar
+  igen när någon öppnar spåret. Ingenting i Snökoll vet i dag när säsongen
+  slutar; bryggan räknar bara säsongens vatten från 1 augusti.
+- **Kommer påminnelsen igen?** Förslaget: var tredje dygn, tills någon
+  sätter en tid, öppnar spåret eller säger att säsongen är slut.
+- **Gäller "bara administratörer" också de ordinarie öppettiderna?**
+  Förslaget läser det så.
+- **En notis eller två när spåret stängs nu?** Förslaget: en.
 
 ## Om förslaget antas
 
@@ -316,10 +325,12 @@ delarna, och i vilken ordning det hänger ihop.
   in till en morgon då spåret är stängt.
 - **Påminnelsen**: en notis till administratörerna, som den som går när
   någon söker behörighet (`ansokanvakt` i `functions/`), när en stängning
-  utan öppningstid har legat några dygn. Funktionen måste minnas när den
-  senast påminde, och den får inte fortsätta efter säsongen: appen måste
-  först få veta när säsongen är slut (se "Inte bestämt än"). Påminnelsen
-  går till administratörer, aldrig till gästerna.
+  utan öppningstid har legat tre dygn. Funktionen måste minnas när den
+  senast påminde. Den upphör när administratören har sagt att säsongen är
+  slut, så det måste gå att säga i appen och sparas bredvid stängningarna
+  (hur står under "Inte bestämt än"; blir det en egen anledning räcker ett
+  sjätte ord i `orsak`, och ingen ny gren behövs). Påminnelsen går till
+  administratörer, aldrig till gästerna.
 - **Integritetssidan** (`app/integritet.html`) behöver inte ändras så länge
   ingenting om en person sparas. Sparas vem som stängde ska texten ändras i
   samma utgåva.
