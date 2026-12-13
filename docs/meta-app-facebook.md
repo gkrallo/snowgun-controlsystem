@@ -67,14 +67,11 @@ vad det står, och gör inget mer hos Meta innan det är utrett.**
 
 ### Det som kan ta tid, sagt i förväg
 
-- **Verifiering av företag.** Metas sidor för Facebook-inloggning säger att
-  namn och e-post (`public_profile` och `email`) inte kräver granskning och
-  "ges automatiskt till alla appar". Ingen sida säger lika rakt att
-  verifiering av företag aldrig krävs för dem, och en allmän sida säger att
-  utökad åtkomst kräver det. Vad panelen säger för just den här appen syns
-  först i etapp 5. Krävs verifiering behöver klubben (inte Kristian som
-  person) ett företagskonto hos Meta och handlingar som visar att klubben
-  finns. Det tar dagar till veckor, och då stannar vi och bestämmer.
+- **Verifiering och granskning.** Att öppna appen för folk utan roll i den
+  kräver med stor sannolikhet att en registrerad organisation verifieras
+  hos Meta, och att appen skickas in för granskning. Se "Vad publiceringen
+  kräver" före etapp 5. Det tar veckor, inte dagar, och det är klubben som
+  verifieras, inte Kristian.
 - **Telefonnummer och e-post** bekräftas med en kod när man blir utvecklare.
 - **Kontaktadressen `info@pettersson.app`** måste gå att läsa: dit skriver
   Meta, också den årliga påminnelsen.
@@ -375,7 +372,85 @@ Prova, i den här ordningen:
 7. Städa: i Facebook-kontots Snökoll, Min profil → **Ta bort mina uppgifter
    och mitt konto**. Det provar samtidigt borttagningen.
 
+## Vad publiceringen kräver (läst 13 december, inte gjort)
+
+Metas sidor säger emot varandra, och ingen säger i en mening vad som gäller
+en app som bara har Facebook-inloggning med namn och e-post. Det här är
+läget, med det säkraste först:
+
+- **Opublicerad fungerar appen för dem som har en roll i den**
+  (administratörer, utvecklare, testare), och `email` fungerar för dem när
+  den är tillagd. Det räcker för etapp 4. Testare får vara högst 50, och
+  Meta tillåter bara testare som provar på ens vägnar: rollen är inte ett
+  sätt att släppa in snögruppen på riktigt.
+- **För alla andra krävs granskning och utökad åtkomst.** Metas sida om
+  publicering (maj 2025): en app som används av någon utan roll "must
+  undergo App Review". Sidan om användningsfallet (oktober 2025):
+  `public_profile` måste få utökad åtkomst för att appen ska kunna ta emot
+  folk utan roll. Sidorna om Facebook-inloggning säger fortfarande att namn
+  och e-post "do not require app review". Panelen går på den första linjen:
+  `public_profile` står under "New requests" i granskningen.
+- **Granskningen kräver en verifierad organisation.** Metas sida om vad
+  granskningen innehåller (juni 2025): "Meta verifies that the organization
+  associated with your app is a registered business", och är den inte
+  verifierad görs det i Business Suite. Behörighetslistan (9 december 2026):
+  "Business Verification is required for all apps making requests for
+  Advanced Access". Två utvecklare med samma sorts app skrev i september
+  2026 att panelen krävde verifiering av företag innan appen gick att
+  publicera (andrahandsuppgift).
+- **Verifiering som person finns inte beskriven någonstans i dag.** Den
+  fanns 2018 (legitimation och ett avtal) och drogs tillbaka 2023. Vad
+  panelens "or as a person" leder till syns bara på första skärmen efter
+  Start Verification.
+
+**Vad verifieringen av en förening kräver** (Metas hjälpsidor):
+
+- En företagsportfolio i Meta Business Suite, som den som verifierar har
+  full kontroll över. Verifieringen görs där, under Security Center, inte i
+  appens panel.
+- Föreningens juridiska namn, adress, telefonnummer och webbplats, exakt som
+  de står i registret. Webbplatsen ska svara på https.
+- Hittar Meta ingen post som stämmer begärs handlingar: registreringsbevis,
+  skattehandling från myndighet, kontoutdrag för föreningens konto, eller en
+  räkning för adress och telefon. **Svenska står inte bland språken Meta tar
+  emot:** då krävs en översättning till engelska med stämpel från en
+  översättningsbyrå. Om ett svenskt utdrag ändå godtas är inte känt.
+- Kopplingen bekräftas med e-post, telefon, sms, WhatsApp eller domän.
+- Beslut inom upp till 14 arbetsdagar. Ändras uppgifterna efteråt görs
+  verifieringen om.
+- Ingen sida nämner ideella föreningar för sig.
+
+**Vad granskningen kräver** (Metas genomgång, juni 2026), om den krävs fullt
+ut för namn och e-post, vilket inte är känt:
+
+- Minst ett lyckat anrop per behörighet de senaste 30 dagarna. En
+  inloggning i etapp 4 är ett sådant, och det syns under Review → Testar
+  efter upp till två dygn.
+- En beskrivning och en skärminspelning per behörighet, och en anvisning
+  för Metas granskare om hur de kommer in. Snökoll släpper inte in någon
+  utan godkännande, så granskaren ser bara sidan Sök behörighet; det får
+  anvisningen säga.
+- Ikon i 1024 × 1024, integritetsadress, kategori, kontaktadress och appens
+  syfte. En sida säger också att en adress för radering krävs som en
+  funktion Meta kan anropa ("Data Deletion Callback"), en annan att
+  instruktionssidan räcker.
+- Beslut brukar komma inom en vecka; hela vägen kan ta flera veckor.
+
+**Inte känt, och syns bara i panelen:** vad första skärmen efter Start
+Verification erbjuder; om Publicera får en knapp när `email` är tillagd och
+provanropen gjorda; vad Review → Testar kräver för de två behörigheterna;
+vad granskningsformuläret frågar efter för enbart `public_profile`.
+
+**Ett annat sätt att lösa det som Facebook-inloggningen var till för.**
+Skälet var att Google inte loggar in i Messengers inbyggda webbläsare. Det
+går också att möta med en knapp som öppnar sidan i telefonens vanliga
+webbläsare, där Google fungerar. Det hjälper både dagens medlemmar (som
+Facebook-knappen inte hjälper) och nya, och kräver ingenting av Meta. Det
+är inte byggt och inte provat; Kristian avgör.
+
 ## Etapp 5 — Administratörerna, och öppna för alla
+
+Preliminär. Ordningen bestäms när etapp 4 är provad och Kristian valt väg.
 
 1. Hos Meta, **App roles → Roles** → **Add People**: lägg till de två andra
    som **Administrator**. De måste först vara utvecklare hos Meta (etapp 1,
@@ -385,21 +460,15 @@ Prova, i den här ordningen:
 
    *Rätt när:* båda står under Administrators utan "Pending".
 
-2. **Testers** får bara den vara som provar på era vägnar. Det behövs inte
-   här.
-3. Öppna **Användningsfall** → Facebook Login → **Permissions** igen. Finns en
-   knapp **Increase access** vid `public_profile` (eller **Get advanced
-   access**): det är den som låter folk utan roll logga in. Läs vad som står
-   innan du trycker. **Står det "Verification required" vid `public_profile`
-   eller `email`, eller ber Meta om ett företagskonto: stanna.**
-4. **Publicera** i vänstermenyn (i Metas texter "Publish → Go live"). Där
-   står en lista över vad som
-   saknas. Allt i listan ska vara grönt. Saknas något som inte står i den
-   här guiden: skriv av det.
-5. Tryck **Go live** nere till höger. (På äldre sidor: reglaget **App Mode**
-   från *Development* till *Live*.)
+2. Läs första skärmen efter **Start Verification** under Publicera, utan att
+   skicka in något, och skriv av vad den erbjuder.
+3. Verifiera organisationen (se ovan), om det är den vägen som väljs.
+4. Skicka in granskningen under **Review → Apprecension**, om panelen kräver
+   det.
+5. **Publicera**: när kraven är uppfyllda ska det enligt Metas sida finnas en
+   knapp **Go live** nere till höger.
 
-   *Rätt när:* panelen visar att appen är publicerad (Live).
+   *Rätt när:* märket Opublicerat vid Publicera är borta.
 
 6. Prova med ett Facebook-konto **utan roll** i appen, till exempel någon
    annan i snögruppen: provlänken, Logga in med Facebook, och hen ska hamna
@@ -494,6 +563,15 @@ svara.
   https://developers.facebook.com/docs/graph-api/overview/access-levels
 - Meta om verifiering av företag:
   https://developers.facebook.com/docs/development/release/business-verification
+  och hjälpsidorna https://www.facebook.com/business/help/2058515294227817
+  (hur man gör) och https://www.facebook.com/business/help/159334372093366
+  (vilka handlingar)
+- Meta om publicering: https://developers.facebook.com/documentation/development/release
+- Meta om vad granskningen innehåller och hur den skickas in:
+  https://developers.facebook.com/documentation/resp-plat-initiatives/appreview/content
+  och https://developers.facebook.com/documentation/resp-plat-initiatives/individual-processes/app-review/submission-guide
+- Meta om användningsfallet Facebook Login:
+  https://developers.facebook.com/documentation/development/create-an-app/facebook-login-use-case
 - Meta om roller i appen:
   https://developers.facebook.com/docs/development/build-and-test/app-roles
 - Meta om integritetstexten:
