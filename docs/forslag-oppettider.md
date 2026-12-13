@@ -75,12 +75,16 @@ och inte i en ny flik.
 - **Spåret just nu** står överst på anslagstavlan: samma rad som gästerna
   ser, ord för ord.
 - **Stäng spåret** är en ruta med fyra val: *Anledning* (Snöproduktion,
-  Snöbrist, Evenemang, Pistning eller Annat), *Gäller* (hela spåret eller
+  Snöbrist, Evenemang, Pistning, Annat eller Säsongen är slut), *Gäller*
+  (hela spåret eller
   delar av spåret), *Stänger* (nu, eller en dag och ett klockslag) och
   *Öppnar igen* (en dag och ett klockslag, eller Vet inte än).
 - **Hela spåret eller delar av spåret.** Vilka delar behöver inte anges; den
   som vill säga det skriver det i den egna raden. Pistning gäller alltid
   hela spåret, och där finns inget val.
+- **Säsongen är slut** är en egen anledning: hela spåret och ingen
+  öppningstid. Spåret står som stängt för säsongen tills någon trycker Öppna
+  spåret igen.
 - **Appen skriver texten**: "Stängt för snöproduktion från lördag 20:00.
   Öppnar tisdag 06:00.", eller "Delar av spåret stängda för ett evenemang
   från lördag 10:00. Hela spåret öppet igen lördag 14:00." Administratören
@@ -108,6 +112,7 @@ En rad överst på Spårkartan, med en prick i färg:
 | Stängt utan öppningstid | röd | Stängt tills vidare | Vi säger till här när spåret öppnar igen. |
 | Delvis öppet (delar av spåret är stängda) | grön och gul | Delvis öppet till 22 | Delar av spåret stängda för ett evenemang. Hela spåret öppet igen lördag 14:00. Sedan den egna raden. |
 | Natt | grå | Stängt för natten – öppnar 06 | – |
+| Säsongen är slut | grå | Stängt för säsongen | Vi säger till här när spåret öppnar igen. Sedan den egna raden. De ordinarie tiderna visas inte. |
 
 - **Förvarning**: en stängning som börjar inom sju dygn står under raden
   redan dagarna innan, med appens text.
@@ -219,8 +224,7 @@ Det här är sådant som ser ut att fungera i skissen men inte gör det.
   för att stänga rutan som är öppen.
 - **Exempeldatan är påhittad**: stängningen för snöproduktion, evenemangen
   6 och 19 december och meddelandet om kaffe i värmestugan.
-- **Påminnelsen visas inte** i skissen, och inte heller hur en säsong
-  avslutas.
+- **Påminnelsen visas inte** i skissen.
 
 ## Begränsningar i själva förslaget
 
@@ -251,7 +255,9 @@ ska se ut, och tre läsningar som förslaget har gjort utan att fråga:
   anledning i rutan Stäng spåret, "Säsongen är slut", utan öppningstid.
   Raden på Spårkartan säger då "Stängt för säsongen", och säsongen börjar
   igen när någon öppnar spåret. Ingenting i Snökoll vet i dag när säsongen
-  slutar; bryggan räknar bara säsongens vatten från 1 augusti.
+  slutar; bryggan räknar bara säsongens vatten från 1 augusti. Skissen visar
+  det förslaget, så att det går att prova (Kristians ja 13 december till att
+  rita in det); det är inte beslutat.
 - **Kommer påminnelsen igen?** Förslaget: var tredje dygn, tills någon
   sätter en tid, öppnar spåret eller säger att säsongen är slut.
 - **Gäller "bara administratörer" också de ordinarie öppettiderna?**
@@ -367,6 +373,12 @@ Det här avsnittet står bara här, inte i skissen.
   `ORSAKER`, och `omfNu()` tvingar då `hela`. Exemplet har ett evenemang
   lördag 19 december 10–14 där delar är stängda, och skissens klocka en
   knapp dit ("lör 19/12").
+- **Säsongen är slut** (13 december, förslagets svar, inritat på Kristians
+  ja): anledningen `sasong` i `ORSAKER`, alltid hela spåret och utan
+  öppningstid. `sasongAv` går före alla andra stängningar i `status`, som då
+  ger läget `sasong` ("Stängt för säsongen", grå prick, utan raden om
+  ordinarie tider). Den krockar inte med stängningar som redan är inlagda,
+  och avslutas med Öppna spåret igen.
 - **Knappen i kortet Spåret just nu** beror på läget: Stäng spåret när inget
   är inlagt i dag, Ändra stängningen när en börjar senare samma dag (annars
   lägger man en ny ovanpå och får nej), och Öppna nu och Förläng när det är

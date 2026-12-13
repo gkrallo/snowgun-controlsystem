@@ -396,13 +396,14 @@ test('förslag 9: öppettiderna är en skiss som varken sparar, skickar eller h�
   assert.match(skript, /orsak: 'sno',\s+fran: d\(12, 20\), till: d\(15, 6\)/);
   assert.match(skript, /let ORD = \{ fran: 6 \* 60, till: 22 \* 60 \}/);
   // Hela spåret eller delar av det (Kristian, 13 december): exemplet har ett evenemang där delar är stängda,
-  // rutan har valet, och pistning, ensam, gäller alltid hela spåret.
+  // rutan har valet, och pistning och säsongens slut gäller alltid hela spåret.
   assert.match(skript, /orsak: 'even', fran: d\(19, 10\), till: d\(19, 14\), omf: 'delar'/);
   assert.match(skript, /data-a="omf" data-v="hela"[^>]*>Hela spåret<\/button><button data-a="omf" data-v="delar"[^>]*>Delar av spåret</);
-  assert.equal(skript.match(/baraHela: true/g).length, 1);
+  assert.equal(skript.match(/baraHela: true/g).length, 2);
+  assert.match(skript, /sasong: +\{[^}]*baraHela: true/);
   assert.match(skript, /pist: +\{[^}]*baraHela: true/);
   assert.match(skript, /ORSAKER\[f\.orsak\]\.baraHela \? 'hela' : f\.omf/);
-  for (const o of ['Snöproduktion', 'Snöbrist', 'Evenemang', 'Pistning', 'Annat']) assert.match(skript, new RegExp("namn: '" + o + "'"), o);
+  for (const o of ['Snöproduktion', 'Snöbrist', 'Evenemang', 'Pistning', 'Annat', 'Säsongen är slut']) assert.match(skript, new RegExp("namn: '" + o + "'"), o);
 });
 
 // Räkningen i skissen, körd utan webbläsare: gästens rad i de lägen
@@ -443,12 +444,21 @@ test('förslag 9: raden på Spårkartan i exemplets lägen', () => {
   // Förvarningen dagarna innan är appens egen text.
   lika(s.rad(11, 12), ['oppet', 'Öppet till 22', 'Stängt för snöproduktion från lördag 20:00. Öppnar tisdag 06:00.']);
   assert.equal(s.text(1, 12, 21), 'Stängt för snöproduktion. Öppnar tisdag 06:00.');
+  // Säsongen är slut (förslaget, inritat 13 december): ingen öppningstid, och raden lovar ingen.
+  s.stang({ id: 87, orsak: 'sasong', omf: 'hela', fran: s.d(24, 20), till: null, rad: '', notis: true });
+  lika(s.rad(23, 12), ['oppet', 'Öppet till 22', 'Säsongen slutar torsdag 20:00.']);
+  lika(s.rad(24, 19, 30), ['snart', 'Stänger 20 i kväll – säsongen är slut', '30 minuter kvar. Det är säsongens sista dag.']);
+  lika(s.rad(24, 21), ['sasong', 'Stängt för säsongen', 'Vi säger till här när spåret öppnar igen.']);
+  lika(s.rad(26, 3), ['sasong', 'Stängt för säsongen', 'Vi säger till här när spåret öppnar igen.']);
+  assert.equal(s.men({ orsak: 'sasong', fran: s.d(24, 20), till: null }, 25, 12), 'Säsongen är slut.');
   // En stängning som slutar mitt i natten: spåret öppnar vid nästa ordinarie öppning.
   s.stang({ id: 90, orsak: 'even', fran: s.d(17, 9), till: s.d(18, 3), rad: '', notis: true });
   lika(s.rad(17, 12), ['stangt', 'Stängt – öppnar i morgon 06', 'Ett evenemang pågår.']);
   // Utan öppningstid står det tills vidare, och raden lovar ingen tid.
   s.stang({ id: 91, orsak: 'brist', fran: s.d(20, 8), till: null, rad: '', notis: true });
   lika(s.rad(22, 12), ['stangt', 'Stängt tills vidare', 'Det är för lite snö i spåret. Vi säger till här när spåret öppnar igen.']);
+  // Säsongens slut går före en annan stängning som pågår.
+  lika(s.rad(25, 12), ['sasong', 'Stängt för säsongen', 'Vi säger till här när spåret öppnar igen.']);
   lika(s.rad(20, 6, 30), ['snart', 'Stänger 08 i dag – snöbrist', 'Det är inte bestämt när spåret öppnar igen.']);
   // Ändrade ordinarie tider slår igenom i raden.
   s.ord(7 * 60, 21 * 60 + 30);
@@ -494,6 +504,11 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     assert.doesNotMatch(t, /Hur vet appen att säsongen är slut\?|Efter hur många dygn kommer påminnelsen/, var_);
     // Det svaren lämnar öppet, och förslagets egna läsningar, står som frågor.
     assert.match(t, /(<b>|\*\*)Hur säger administratören att säsongen är slut\?(<\/b>|\*\*)/, var_);
+    // Förslagets svar är inritat i skissen: anledningen står bland de andra, och det sägs
+    // att den visas för att gå att prova, inte att den är beslutad.
+    assert.match(t, /Pistning, Annat eller Säsongen är slut\)/, var_);
+    assert.match(t, /(<b>|\*\*)Säsongen är slut(<\/b>|\*\*) är en egen anledning/, var_);
+    assert.match(t, /Skissen visar\s+det förslaget, så att det går att prova[^.]*; det är inte beslutat\./, var_);
     assert.match(t, /(<b>|\*\*)Gäller "bara administratörer" också de ordinarie öppettiderna\?(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)En notis eller två när spåret stängs nu\?(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
