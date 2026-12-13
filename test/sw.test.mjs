@@ -520,8 +520,12 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     // Att ingen notis går när stängningen läggs in i förväg är bekräftat och står inte kvar som fråga.
     assert.match(t, /(<b>|\*\*)Ingen notis går när en stängning läggs in i förväg(<\/b>|\*\*)\s+\(Kristian,/, var_);
     assert.doesNotMatch(t, /Går det ingen notis alls när en stängning läggs in i förväg\?|förslaget läser det nya svaret/, var_);
-    // Följderna av svaret om notisen, som förslaget har läst själv, står som frågor.
-    assert.match(t, /(<b>|\*\*)Förvarnar raden på Spårkartan fortfarande\?(<\/b>|\*\*)/, var_);
+    // Raden förvarnar fortfarande, och notisen går vid förlängning och öppning: beslutat, inga frågor kvar.
+    assert.match(t, /(<b>|\*\*)Raden på Spårkartan förvarnar fortfarande(<\/b>|\*\*)\s+\(Kristian,/, var_);
+    assert.match(t, /(<b>|\*\*)En notis går också när en pågående stängning förlängs och när spåret öppnas igen(<\/b>|\*\*)\s+\(Kristian,/, var_);
+    assert.doesNotMatch(t, /Förvarnar raden på Spårkartan fortfarande\?|Går det en notis när en pågående stängning förlängs/, var_);
+    // Under Inte bestämt än står att inget är obesvarat, i stället för en lista med frågor.
+    assert.match(t, /Ingenting just nu\. Alla frågor som skissen har ställt är besvarade och står\s+under Beslutat\./, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
   }

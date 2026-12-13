@@ -529,11 +529,20 @@ kodgranskningen" nedan.
   raden finns för det). Evenemang har båda fallen, och detsamma kan gälla
   snöproduktion. Pistning gäller alltid hela spåret och görs nästan alltid
   efter stängning. Är delar stängda står spåret som öppet ("Delvis öppet
-  till 22"); bara en stängning av hela spåret ger "Stängt". Inget i `app/`, `publik/`, reglerna eller
-  funktionerna är ändrat. Provat 13 december i förhandsvisningen i
-  telefonbredderna. Utlagt på förhandslänken 13 december 10:44 (Kristians
-  ja), kontrollerat utifrån: samma filer som i repot, och Snökoll orört.
-  Inte sett i en riktig telefon.
+  till 22"); bara en stängning av hela spåret ger "Stängt". Bara
+  administratörer stänger spåret och ändrar de ordinarie tiderna. En notis
+  går när stängningen börjar, inte när den läggs in (i förväg används ett
+  vanligt meddelande på anslagstavlan), och när en pågående stängning
+  förlängs eller spåret öppnas igen; raden på Spårkartan förvarnar ändå.
+  "Säsongen är slut" är en egen anledning. En stängning utan öppningstid
+  påminner administratörerna efter tre dygn och sedan var tredje, tills
+  säsongen är slut. Stängningen står först när inget är spårat. Alla
+  frågor skissen ställde är besvarade; besluten står med Kristians ord i
+  beskrivningen. Inget i `app/`, `publik/`, reglerna eller funktionerna är
+  ändrat. Provat 13 december i förhandsvisningen i telefonbredderna.
+  Utlagt på förhandslänken 13 december 10:44 (Kristians ja) och på nytt
+  efter varje senare beslut samma dag, kontrollerat utifrån: samma filer
+  som i repot, och Snökoll orört. Inte sett i en riktig telefon.
 - **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
   `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
   Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.

@@ -728,9 +728,11 @@ De två ska ändras tillsammans; ett prov jämför rubrikerna.
   alltid hela spåret och görs nästan alltid efter stängning. Är delar
   stängda står spåret som öppet på Spårkartan ("Delvis öppet till 22").
 - Provat 13 december i förhandsvisningen på datorn, se sist i beskrivningen.
-  Utlagt på förhandslänken 13 december 10:44 (Kristians ja), kontrollerat
-  utifrån: samma filer som i repot, och Snökoll orört. Inte provat i en
-  riktig telefon.
+  Utlagt på förhandslänken 13 december 10:44 (Kristians ja) och på nytt
+  efter varje senare beslut samma dag, kontrollerat utifrån: samma filer som
+  i repot, och Snökoll orört. Inte provat i en riktig telefon.
+- Kristian besvarade samma dag alla frågor skissen ställde; besluten står i
+  beskrivningen under "Beslutat".
 
 ## Dela förslagen med förarna
 

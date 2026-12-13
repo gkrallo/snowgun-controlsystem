@@ -188,6 +188,11 @@ En rad överst på Spårkartan, med en prick i färg:
   (Kristian, 13 december 2026: "Om man vill upplysa i förväg så kan en
   vanlig anteckning användas"). Gäster med notiser får en notis när
   meddelandet börjar visas, som i dag.
+- **Raden på Spårkartan förvarnar fortfarande** (Kristian, 13 december 2026:
+  "Raden förvarnar fortfarande"): den säger upp till sju dygn i förväg att
+  spåret stänger. Det är ingen notis.
+- **En notis går också när en pågående stängning förlängs och när spåret öppnas igen**
+  (Kristian, 13 december 2026: "notis vid förlängning och öppning är bra").
 - **Stängningen står först när inget är spårat**, före "Inget är spårat just
   nu" (Kristian, 13 december 2026: "Stängningen ska stå först när inget är
   spårat").
@@ -266,13 +271,9 @@ Sådant som inte går, eller som förslaget medvetet låter bli.
 
 ## Inte bestämt än
 
-Frågorna är besvarade och står under Beslutat. Kvar är två följder av
-svaret om notisen, som förslaget har läst utan att fråga:
-
-- **Förvarnar raden på Spårkartan fortfarande?** Förslaget: ja. Raden säger
-  upp till sju dygn i förväg att spåret stänger. Det är ingen notis.
-- **Går det en notis när en pågående stängning förlängs, och när spåret
-  öppnas igen?** Förslaget: ja, som skissen visar.
+Ingenting just nu. Alla frågor som skissen har ställt är besvarade och står
+under Beslutat. Det som behöver bestämmas när förslaget byggs står under Om
+förslaget antas.
 
 ## Om förslaget antas
 
@@ -415,3 +416,8 @@ Det här avsnittet står bara här, inte i skissen.
   förslagslistan, och Snökoll är orört (samma fil före och efter, och
   skissen svarar 404 på Snökolls och Spårkartans adresser). Inte sett i en
   riktig telefon.
+- **Utlagt på nytt efter varje senare beslut 13 december** (Kristians ja
+  varje gång), från huvudmappen så att det utlagda är samma filer som i
+  main, och kontrollerat utifrån på samma sätt. Anledningen "Säsongen är
+  slut" och kvittensen om notisen är klickade igenom i telefonbredderna
+  och provade baklänges; påminnelsen visas inte i skissen.
