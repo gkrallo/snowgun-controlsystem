@@ -199,9 +199,20 @@ i vänstermenyn, som har tre rader: **Testar**, **Bekräftelse** och
   namn och e-post, eller om raden bara står där för att behörigheten finns i
   användningsfallet.
 
-**Tryck inte på + Business portfolio, Next eller papperskorgen.** Vad som
-faktiskt krävs står i listan under **Publicera**, som läses av innan något
-skickas in (etapp 5).
+- **Publicera** har rubriken "Publish" och två kort. Det första heter
+  "Business verification", med texten "Complete your business verification
+  to help us verify your identity as a business entity, organization or as
+  a person" och knappen **Start Verification**. Det andra listar
+  användningsfallet. **Någon knapp för att publicera finns inte på sidan.**
+  Det ser alltså ut som att verifiering krävs innan appen kan öppnas för
+  alla, och att den går att göra som person och inte bara som företag eller
+  förening. Det är inte bekräftat av någon sida hos Meta än, och inte
+  utrett vad en verifiering som person kräver.
+
+**Tryck inte på Start Verification, + Business portfolio, Next eller
+papperskorgen förrän det är bestämt vem som ska verifieras** (Kristian som
+person, eller klubben). Det hindrar inte etapp 2–4: medan appen är
+opublicerad kan de som har en roll i den logga in och prova.
 
 **A. Grunduppgifterna**, under **App settings → Basic**. Fälten heter som
 i Kristians panel 13 december, med Metas engelska namn inom parentes:
@@ -229,14 +240,21 @@ Längst ner på samma sida: **Add platform → Website**, Site URL
 den i ett privat fönster och se att den syns.
 
 **B. Vad inloggningen ber om.** Öppna **Användningsfall** i vänstermenyn
-(eller första raden på Översikt) och **Customize** (eller pennan) vid
-Facebook Login. Under **Permissions** ska två saker vara med, och inga fler:
+(eller första raden på Översikt) och pennan vid Facebook Login. Sidan heter
+"Anpassa användningsfall" och har till vänster **Permissions and features**,
+**Settings**, **Quickstart** och **Webhooks**. Under Permissions and
+features står en lång lista. Två saker ska vara med, och inga fler:
 
-- `public_profile` (namnet): finns från början.
-- `email`: tryck **Add** om den inte redan är tillagd.
+- `public_profile` (namnet): finns från början, med status **Beredd att
+  testa** (Ready for testing). Menyn **Åtgärder** vid den har "Gå till
+  appgranskning" och ett grått "Krävs för användningsfall" (den går inte att
+  ta bort). Rör den inte.
+- `email`: tryck **+ Lägg till**. Den ska då också få status Beredd att
+  testa.
 
-Skriv upp vad som står som status vid var och en (till exempel "Ready for
-testing"). Tryck inte på **Increase access** än; det hör till etapp 5.
+Lägg inte till något annat i listan (`user_birthday`, `user_friends` och
+så vidare): allt utom de två kräver Metas granskning, och integritetstexten
+säger att Snökoll bara får namn och e-post.
 
 **C. Inställningarna för inloggningen.** På samma ställe, **Settings** för
 Facebook Login:
