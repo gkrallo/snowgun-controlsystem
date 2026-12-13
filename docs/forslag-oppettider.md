@@ -192,6 +192,13 @@ En rad överst på Spårkartan, med en prick i färg:
 - **Påminnelsen kommer efter tre dygn** (Kristian, 13 december 2026: "tre
   dygn är bra"). Frågan gällde också hur ofta den kommer igen; det svarade
   han inte på särskilt.
+- **"Säsongen är slut" är en egen anledning i rutan Stäng spåret**
+  (Kristian, 13 december 2026, efter att ha fått den inritad i skissen:
+  "Säsongen är slut som egen anledning är bra"). Så säger administratören
+  det. Skissen visar den utan öppningstid och med raden "Stängt för
+  säsongen", och säsongen börjar igen när någon öppnar spåret; de delarna
+  nämnde han inte särskilt. Ingenting i Snökoll vet i dag när säsongen
+  slutar; bryggan räknar bara säsongens vatten från 1 augusti.
 
 Kristians svar på de tre frågorna skissen först visade som öppna, i hans
 egna ord (skiljetecken tillagda och ett stavfel rättat): "Vid evenemang så
@@ -248,16 +255,9 @@ Sådant som inte går, eller som förslaget medvetet låter bli.
 
 ## Inte bestämt än
 
-Frågorna är besvarade och står under Beslutat. Kvar är hur ett av svaren
-ska se ut, och tre läsningar som förslaget har gjort utan att fråga:
+Frågorna är besvarade och står under Beslutat. Kvar är en följdfråga och
+två läsningar som förslaget har gjort utan att fråga:
 
-- **Hur säger administratören att säsongen är slut?** Förslaget: en egen
-  anledning i rutan Stäng spåret, "Säsongen är slut", utan öppningstid.
-  Raden på Spårkartan säger då "Stängt för säsongen", och säsongen börjar
-  igen när någon öppnar spåret. Ingenting i Snökoll vet i dag när säsongen
-  slutar; bryggan räknar bara säsongens vatten från 1 augusti. Skissen visar
-  det förslaget, så att det går att prova (Kristians ja 13 december till att
-  rita in det); det är inte beslutat.
 - **Kommer påminnelsen igen?** Förslaget: var tredje dygn, tills någon
   sätter en tid, öppnar spåret eller säger att säsongen är slut.
 - **Gäller "bara administratörer" också de ordinarie öppettiderna?**
@@ -333,9 +333,9 @@ delarna, och i vilken ordning det hänger ihop.
   någon söker behörighet (`ansokanvakt` i `functions/`), när en stängning
   utan öppningstid har legat tre dygn. Funktionen måste minnas när den
   senast påminde. Den upphör när administratören har sagt att säsongen är
-  slut, så det måste gå att säga i appen och sparas bredvid stängningarna
-  (hur står under "Inte bestämt än"; blir det en egen anledning räcker ett
-  sjätte ord i `orsak`, och ingen ny gren behövs). Påminnelsen går till
+  slut. Det sägs med anledningen "Säsongen är slut", som sparas som en
+  stängning bland de andra: ett sjätte ord i `orsak`, och ingen ny gren
+  behövs. Påminnelsen går till
   administratörer, aldrig till gästerna.
 - **Integritetssidan** (`app/integritet.html`) behöver inte ändras så länge
   ingenting om en person sparas. Sparas vem som stängde ska texten ändras i
@@ -373,8 +373,8 @@ Det här avsnittet står bara här, inte i skissen.
   `ORSAKER`, och `omfNu()` tvingar då `hela`. Exemplet har ett evenemang
   lördag 19 december 10–14 där delar är stängda, och skissens klocka en
   knapp dit ("lör 19/12").
-- **Säsongen är slut** (13 december, förslagets svar, inritat på Kristians
-  ja): anledningen `sasong` i `ORSAKER`, alltid hela spåret och utan
+- **Säsongen är slut** (13 december, beslutat av Kristian som egen
+  anledning): anledningen `sasong` i `ORSAKER`, alltid hela spåret och utan
   öppningstid. `sasongAv` går före alla andra stängningar i `status`, som då
   ger läget `sasong` ("Stängt för säsongen", grå prick, utan raden om
   ordinarie tider). Den krockar inte med stängningar som redan är inlagda,

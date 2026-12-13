@@ -503,12 +503,12 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     assert.match(t, /(<b>|\*\*)Påminnelsen kommer efter tre dygn(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(t, /Hur vet appen att säsongen är slut\?|Efter hur många dygn kommer påminnelsen/, var_);
     // Det svaren lämnar öppet, och förslagets egna läsningar, står som frågor.
-    assert.match(t, /(<b>|\*\*)Hur säger administratören att säsongen är slut\?(<\/b>|\*\*)/, var_);
-    // Förslagets svar är inritat i skissen: anledningen står bland de andra, och det sägs
-    // att den visas för att gå att prova, inte att den är beslutad.
+    // "Säsongen är slut" som egen anledning är beslutat (Kristian, 13 december) och står
+    // inte kvar som fråga; anledningen står bland de andra.
+    assert.match(t, /(<b>|\*\*)"Säsongen är slut" är en egen anledning i rutan Stäng spåret(<\/b>|\*\*)\s+\(Kristian, 13 december 2026/, var_);
+    assert.doesNotMatch(t, /Hur säger administratören att säsongen är slut\?|det är inte beslutat/, var_);
     assert.match(t, /Pistning, Annat eller Säsongen är slut\)/, var_);
     assert.match(t, /(<b>|\*\*)Säsongen är slut(<\/b>|\*\*) är en egen anledning/, var_);
-    assert.match(t, /Skissen visar\s+det förslaget, så att det går att prova[^.]*; det är inte beslutat\./, var_);
     assert.match(t, /(<b>|\*\*)Gäller "bara administratörer" också de ordinarie öppettiderna\?(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)En notis eller två när spåret stängs nu\?(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);

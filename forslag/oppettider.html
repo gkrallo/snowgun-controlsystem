@@ -358,6 +358,7 @@ select.falt{appearance:auto}
       <li><b>En stängning utan öppningstid påminner administratörerna efter några dygn</b>, men påminnelserna ska upphöra när säsongen är slut (Kristian, 13 december 2026).</li>
       <li><b>Administratören säger när säsongen är slut</b> (Kristian, 13 december 2026). Appen gissar inte efter datum eller väder.</li>
       <li><b>Påminnelsen kommer efter tre dygn</b> (Kristian, 13 december 2026).</li>
+      <li><b>"Säsongen är slut" är en egen anledning i rutan Stäng spåret</b> (Kristian, 13 december 2026). Så säger administratören det. Skissen visar den utan öppningstid och med raden "Stängt för säsongen", och säsongen börjar igen när någon öppnar spåret.</li>
     </ul>
   </details>
 
@@ -394,9 +395,8 @@ select.falt{appearance:auto}
 
   <details>
     <summary>Inte bestämt än</summary>
-    <p>Frågorna är besvarade och står under Beslutat. Kvar är hur ett av svaren ska se ut, och tre läsningar som förslaget har gjort utan att fråga:</p>
+    <p>Frågorna är besvarade och står under Beslutat. Kvar är en följdfråga och två läsningar som förslaget har gjort utan att fråga:</p>
     <ul>
-      <li><b>Hur säger administratören att säsongen är slut?</b> Förslaget: en egen anledning i rutan Stäng spåret, "Säsongen är slut", utan öppningstid. Raden på Spårkartan säger då "Stängt för säsongen", och säsongen börjar igen när någon öppnar spåret. Skissen visar det förslaget, så att det går att prova; det är inte beslutat.</li>
       <li><b>Kommer påminnelsen igen?</b> Förslaget: var tredje dygn, tills någon sätter en tid, öppnar spåret eller säger att säsongen är slut.</li>
       <li><b>Gäller "bara administratörer" också de ordinarie öppettiderna?</b> Förslaget läser det så.</li>
       <li><b>En notis eller två när spåret stängs nu?</b> Förslaget: en.</li>
@@ -413,7 +413,7 @@ select.falt{appearance:auto}
       <li><b>Spårkartan</b>: det fasta talet 06–22 byts mot det som står i databasen, med 06–22 kvar som reserv. Raden om läget, rutan Öppet, skidvädret och åkaren ska alla följa stängningarna av hela spåret. Är bara delar stängda ändras raden, och resten står kvar som öppet. Går databasen inte att läsa ska det stå "Okänt", inte "Öppet".</li>
       <li><b>Notiser</b>: en ny sorts notis för stängningar, som går både när stängningen läggs in och när den börjar. Notisen om nyspårat spår ska inte bjuda in till en morgon då spåret är stängt.</li>
       <li><b>Överst på Spårkartan</b>: i dag går "Inget är spårat just nu" före öppettiden. Stängningen ska stå före det.</li>
-      <li><b>Påminnelsen</b>: en notis till administratörerna, som den som går när någon söker behörighet, när en stängning utan öppningstid har legat tre dygn. Den upphör när administratören har sagt att säsongen är slut, så det måste gå att säga i appen och sparas bredvid stängningarna.</li>
+      <li><b>Påminnelsen</b>: en notis till administratörerna, som den som går när någon söker behörighet, när en stängning utan öppningstid har legat tre dygn. Den upphör när administratören har stängt med anledningen "Säsongen är slut", som sparas som en stängning bland de andra.</li>
       <li><b>Senare, inte nu</b>: en arbetsperiod för snöproduktion i Bemanning (förslag 8) kan fråga "Ska spåret stängas under tiden?".</li>
     </ul>
   </details>
@@ -461,8 +461,8 @@ const ORSAKER = {
   // Pistning gäller alltid hela spåret (Kristian, 13 december 2026).
   pist:  { ikon: 'spar',   namn: 'Pistning',      for: 'för pistning',         pagar: 'Pistmaskinen arbetar i spåret.', baraHela: true },
   annat: { ikon: 'annat',  namn: 'Annat',         for: '',                     pagar: '' },
-  // Säsongen är slut: hela spåret och ingen öppningstid. Det är förslagets svar på hur
-  // administratören säger det (Kristian, 13 december 2026: administratören säger när).
+  // Säsongen är slut: hela spåret och ingen öppningstid. Så säger administratören att
+  // säsongen är slut (Kristian, 13 december 2026: en egen anledning).
   sasong: { ikon: 'las',   namn: 'Säsongen är slut', for: '',                  pagar: '', baraHela: true },
 };
 const RAD_MAX = 120;
