@@ -12,7 +12,7 @@ const T0 = Date.UTC(2026, 11, 9, 5, 0, 0);
 const utc = ms => new Date(ms).toUTCString();
 
 /* ---------- atrapperna ---------- */
-let trad = {}, konton = {}, skickat = [], logg = [], nu = T0;
+let trad = {}, konton = {}, skickat = [], gastSkickat = [], logg = [], nu = T0;
 const delar = p => String(p || '').split('/').filter(Boolean);
 // Tomma listor och objekt finns inte i Realtime Database.
 function somDatabasen(v) {
@@ -55,14 +55,15 @@ Module._load = function (namn, ...resten) {
   if (namn === 'firebase-functions/v2/https') return { onRequest: (opt, f) => Object.assign(f, { opt }) };
   if (namn === 'firebase-functions/logger') return { info: (...a) => logg.push(a), warn: (...a) => logg.push(a), error: (...a) => logg.push(a) };
   if (namn === 'firebase-functions/params') return { defineSecret: () => ({ value: () => 'hemlig' }) };
-  if (namn === 'web-push') return {};
+  // Gästernas notiser går med vanlig webbnotis, inte FCM.
+  if (namn === 'web-push') return { sendNotification: async (till, data) => { gastSkickat.push({ till: till.endpoint, data: JSON.parse(data) }); } };
   return riktig.call(this, namn, ...resten);
 };
 const idx = require('./index.js');
 Module._load = riktig;
 
 const riktigNu = Date.now, riktigLogg = console.log;
-test.beforeEach(() => { trad = {}; konton = {}; skickat = []; logg = []; nu = T0; Date.now = () => nu; console.log = (...a) => logg.push(a); });
+test.beforeEach(() => { trad = {}; konton = {}; skickat = []; gastSkickat = []; logg = []; nu = T0; Date.now = () => nu; console.log = (...a) => logg.push(a); });
 test.afterEach(() => { Date.now = riktigNu; console.log = riktigLogg; });
 
 const konto = (email, vagar, x = {}) => Object.assign({ email, emailVerified: !!email && vagar.includes('google.com'), providerData: vagar.map(providerId => ({ providerId })),
@@ -101,7 +102,9 @@ test('funktionerna går på klocka, en körning åt gången och utan omkörning'
   assert.strictEqual(idx.ansokanvakt.opt.schedule, 'every 5 minutes');
   assert.strictEqual(idx.rensning.opt.schedule, '0 4 1 * *');
   assert.strictEqual(idx.besoksnatt.opt.schedule, '15 3 * * *');
-  for (const f of [idx.vakt, idx.ansokanvakt, idx.rensning, idx.gastvakt, idx.besoksnatt]) {
+  assert.strictEqual(idx.gastvakt.opt.schedule, 'every 5 minutes');
+  assert.strictEqual(idx.oppetvakt.opt.schedule, 'every 30 minutes');
+  for (const f of [idx.vakt, idx.ansokanvakt, idx.rensning, idx.gastvakt, idx.besoksnatt, idx.oppetvakt]) {
     assert.strictEqual(f.opt.region, 'europe-west1');
     assert.strictEqual(f.opt.timeZone, 'Europe/Stockholm');
     assert.strictEqual(f.opt.maxInstances, 1);
@@ -166,6 +169,68 @@ test('en ansökan ger en notis till administratörernas telefoner, och bara dem'
   assert.strictEqual(las('ansokanlage/ko'), null);
   // Larmvakten och ansökningarna stör inte varandra.
   assert.strictEqual(las('larmlage'), null);
+});
+
+test('en stängning som börjar ger en notis till gästerna med Spårkartans text, och ingenting till snögruppen', async () => {
+  snogruppen();
+  const fran = Date.UTC(2026, 11, 13, 19, 0), till = Date.UTC(2026, 11, 15, 5, 0);   // söndag 20:00 till tisdag 06:00, svensk tid
+  const oppet = { stangning: { s1: { orsak: 'sno', omf: 'hela', fran, till, rad: 'Parkeringen är öppen som vanligt.', t: 1 } } };
+  trad.publikt = { oppet: JSON.parse(JSON.stringify(oppet)) };
+  trad.publikNotis = { g1: { e: 'https://fcm.googleapis.com/fcm/send/abc', k: 'k', a: 'a' }, g2: { e: 'https://exempel.se/x', k: 'k', a: 'a' } };
+  // Inlagd i förväg: ingen notis.
+  nu = fran - 3600e3;
+  await idx.gastvakt();
+  assert.deepStrictEqual(gastSkickat, []);
+  // När den börjar: en notis, bara till adressen hos en känd notistjänst.
+  nu = fran + 2 * MIN;
+  await idx.gastvakt();
+  assert.deepStrictEqual(gastSkickat, [{ till: 'https://fcm.googleapis.com/fcm/send/abc',
+    data: { titel: 'Sparbanksspåret är stängt', text: 'Stängt för snöproduktion. Öppnar tisdag 06:00. Parkeringen är öppen som vanligt.', tag: 'oppet' } }]);
+  assert.deepStrictEqual(skickat, [], 'ingenting går till Snökolls telefoner');
+  assert.deepStrictEqual(las('gastlage/stang'), { s1: { till, sagt: true } });
+  assert.strictEqual(las('gastlage/ko'), null);
+  // Nästa körning: ingenting mer. Vakten ändrar aldrig stängningen.
+  nu += 5 * MIN;
+  await idx.gastvakt();
+  assert.strictEqual(gastSkickat.length, 1);
+  assert.deepStrictEqual(las('publikt/oppet'), oppet);
+  // Öppnas spåret i förtid går en notis till.
+  nu = fran + 16 * 3600e3;
+  trad.publikt.oppet.stangning.s1.till = nu - MIN;
+  await idx.gastvakt();
+  assert.deepStrictEqual(gastSkickat[1].data, { titel: 'Sparbanksspåret är öppet igen', text: 'Öppet till 22.', tag: 'oppet' });
+  assert.strictEqual(las('gastlage/stang'), null);
+});
+
+test('en stängning utan öppningstid påminner administratörerna efter tre dygn, och notisen öppnar anslagstavlan', async () => {
+  snogruppen();
+  nu = Date.UTC(2026, 11, 13, 9, 0);   // 10:00 svensk tid
+  const oppet = { stangning: { s1: { orsak: 'brist', omf: 'hela', fran: nu - 3 * DYGN + 30 * MIN, rad: 'Exempelrad som inte ska med.', t: 1 } } };
+  trad.publikt = { oppet: JSON.parse(JSON.stringify(oppet)) };
+  trad.publikNotis = { g1: { e: 'https://fcm.googleapis.com/fcm/send/abc', k: 'k', a: 'a' } };
+  // En halvtimme för tidigt: ingenting, och ingenting skrivs.
+  await idx.oppetvakt();
+  assert.deepStrictEqual(skickat, []); assert.strictEqual(las('oppetlage'), null);
+  // Tre dygn: administratörernas telefoner, också de där systemlarmen är avstängda. Aldrig gästerna.
+  nu += 30 * MIN;
+  await idx.oppetvakt();
+  assert.deepStrictEqual(till(), ['fredrik', 'kristian', 'kristianplatta']);
+  for (const m of skickat) {
+    assert.strictEqual(m.data.titel, 'Spåret står som stängt tills vidare');
+    assert.strictEqual(m.data.text, 'Snöbrist sedan tors 10/12 10:30. Sätt en öppningstid, öppna spåret eller säg att säsongen är slut.');
+    assert.strictEqual(m.data.vy, 'anslag');
+    assert.strictEqual(m.data.url, 'https://snow.pettersson.app/#anslag');
+    assert.strictEqual(m.data.tag, 'oppet-paminn');
+  }
+  assert.deepStrictEqual(gastSkickat, []);
+  assert.deepStrictEqual(las('oppetlage'), { pamind: { s1: nu } });
+  // Påminnelsen ändrar ingenting i stängningen, och rör inte de andra vakternas minne.
+  assert.deepStrictEqual(las('publikt/oppet'), oppet);
+  assert.strictEqual(las('gastlage'), null); assert.strictEqual(las('ansokanlage'), null); assert.strictEqual(las('larmlage'), null);
+  // En halvtimme senare: ingenting.
+  skickat = []; nu += 30 * MIN;
+  await idx.oppetvakt();
+  assert.deepStrictEqual(skickat, []);
 });
 
 test('rensningen tar bort det gamla och rör inte medlemslistan', async () => {

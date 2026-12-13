@@ -1757,7 +1757,7 @@ function startHTML(){const V=Object.entries(START_VYER).filter(([k])=>farSe(k)),
 let current=location.hash==='#larm'?'alarms':startVy(), charts={};
 // En notis om en ansökan öppnar appen på #admin. Vem som är administratör är
 // inte känt förrän inloggningen svarat, så vyn väntar här till dess (rollSatt).
-let onskad=location.hash==='#admin'?'ansok':null;
+let onskad=location.hash==='#admin'?'ansok':location.hash==='#anslag'?'anslag':null;
 // go() tar emot alla vyer som funnits (också de gamla namnen i sparade
 // länkar och notiser); vyRatt gör om en okänd eller otillåten till startmenyn.
 function go(id){id=vyRatt(id);
@@ -5541,7 +5541,10 @@ const Oppettid = (() => {
      att ta bort; ett misstag tas tillbaka med Ångra den närmaste minuten.
    - I ?demo ändras bara det som står på skärmen.
    Inget här kan styra anläggningen. */
-const OP_NOTIS_PA=false;   // notisen när en stängning börjar är inte byggd än; till dess syns inte valet
+const OP_NOTIS_PA=true;   // notisen skickas av gastvakt (functions/gast.js); false gömmer valet och texterna om den
+// Märks stängningen för gästerna? Bara om den täcker någon tid då spåret annars är öppet: pistning 22–24 ger ingen notis.
+// Samma fråga som marks() i functions/gast.js, som avgör om notisen går (ett prov jämför dem).
+const opMarks=(L,s)=>s.till==null||(Oppettid.ordOppet(L,s.fran)?s.fran:Oppettid.nastaOrdOppning(L,s.fran))<s.till;
 const OP_ID=/^[A-Za-z0-9_-]{1,40}$/, OP_ANGRA_MS=60e3, OP_LANGST_MS=365*864e5;
 const farStanga=()=>farSkriva()&&isAdmin;
 const opTom=()=>({blad:'',f:null,ord:null,msg:'',err:false,angra:null,tidigare:false,sparar:false});
@@ -5786,7 +5789,9 @@ async function opSpara(){
   // Ändras en stängning behåller den sin plats. En ny får ett eget id.
   k.id=gammal?gammal.id:'s'+nu.toString(36)+Math.random().toString(36).slice(2,6);
   // En notis när spåret stängs, inte när stängningen läggs in (Kristian, 13 december 2026).
-  const not=!OP_NOTIS_PA||!k.notis||!real?'':k.fran>nu?' Notisen till gästerna går när stängningen börjar.':' En notis går ut till gästerna.';
+  // Ändras en stängning som pågår går en ny notis bara om öppningstiden ändrats.
+  const pagar=!!gammal&&gammal.fran<=nu;
+  const not=!OP_NOTIS_PA||!k.notis||!real||!opMarks(L,k)?'':k.fran>nu?' Notisen till gästerna går när stängningen börjar.':pagar&&gammal.till===k.till?'':' En notis går ut till gästerna.';
   op.sparar=true;
   try{
     await opSkriv('stangning/'+k.id,opData(k));
@@ -5820,8 +5825,9 @@ async function opOppnaNu(){
   try{
     await opSkriv('stangning/'+s.id,opData(ny));
     const opp=O.nastaOppning(L2,nu);
-    opSag((O.oppetVid(L2,nu)?(O.hel(s)?'Spåret är öppet igen.':'Hela spåret är öppet igen.')+opSer('Gästerna ser det direkt.')+(OP_NOTIS_PA&&s.notis&&real?' En notis går ut till gästerna.':'')
-      :opp!=null&&!O.stangdAv(L2,nu)?'Stängningen är avslutad. Spåret öppnar '+O.oppnarOrd(opp,nu)+' som vanligt.':'Stängningen är avslutad.')+opDemoText(),
+    const not=OP_NOTIS_PA&&s.notis&&real&&opMarks(L,s)&&!O.stangdAv(L2,nu)?' En notis går ut till gästerna.':'';
+    opSag((O.oppetVid(L2,nu)?(O.hel(s)?'Spåret är öppet igen.':'Hela spåret är öppet igen.')+opSer('Gästerna ser det direkt.')+not
+      :opp!=null&&!O.stangdAv(L2,nu)?'Stängningen är avslutad. Spåret öppnar '+O.oppnarOrd(opp,nu)+' som vanligt.'+not:'Stängningen är avslutad.')+opDemoText(),
       false,{adress:'stangning/'+s.id,data:opData(s)});
   }catch(e){opSag('Kunde inte öppna: '+felText(e),true);}
   finally{op.sparar=false;}
@@ -7122,9 +7128,10 @@ const HJALP={
     'Pistning gäller alltid hela spåret.',
     'Den görs nästan alltid efter stängning och behöver då inte läggas in. Det här är för de gånger pistmaskinen måste ut medan spåret annars skulle vara öppet.']},
   opsasong:{t:'Säsongen är slut',p:[
-    'Spåret står som "Stängt för säsongen" tills någon öppnar det igen. Ingen öppningstid behövs.']},
+    'Spåret står som "Stängt för säsongen" tills någon öppnar det igen. Ingen öppningstid behövs.',
+    'En stängning utan öppningstid av något annat skäl påminner administratörerna efter tre dygn, och sedan var tredje. Säsongens slut påminner aldrig.']},
   opoppnar:{t:'Öppnar igen',p:[
-    'Välj dag och klockslag, eller <b>Vet inte än</b>. Då står det "Stängt tills vidare" tills någon öppnar spåret eller sätter en tid.',
+    'Välj dag och klockslag, eller <b>Vet inte än</b>. Då står det "Stängt tills vidare" tills någon öppnar spåret eller sätter en tid. Efter tre dygn får administratörerna en påminnelse, och sedan var tredje.',
     'Ligger tiden på natten öppnar spåret vid nästa ordinarie öppning, och det är den tiden gästerna ser.',
     'Är bara delar stängda är det tiden då hela spåret är öppet igen.']},
   oprad:{t:'Egen rad',p:[
@@ -7132,6 +7139,7 @@ const HJALP={
     'Till exempel vilken del som ändå går att åka, eller var man kan parkera. Högst 120 tecken. Den kan läsas av vem som helst.']},
   opnotis:{t:'Notis till gästerna',p:[
     'Gäster som slagit på notiser på Spårkartan får appens text som en notis när spåret stängs, alltså när stängningen börjar, och igen om öppningstiden ändras medan det är stängt eller spåret öppnas i förtid.',
+    'Notisen går inom fem minuter. En stängning som bara ligger utanför de ordinarie öppettiderna, som pistning på kvällen, ger ingen notis.',
     'Vill du upplysa i förväg skriver du ett vanligt meddelande på anslagstavlan.']},
   bas:{t:'Basstationen',p:[
     'Basen står vid brunn 7 och sänder korrektioner till pucken och pistmaskinen. Den sänder från ett <b>låst läge</b>, en uppställning: latitud, longitud och höjd i en bestämd ram och epok.',
@@ -9203,7 +9211,7 @@ function clearApp(){
   // Ett tryck på en larmnotis när appen redan är öppen (sw.js).
   // Ett tryck på en notis när appen redan är öppen (sw.js): larmen, eller
   // ansökningarna för en administratör (go gör om den till startmenyn för andra).
-  navigator.serviceWorker.addEventListener('message',e=>{const vy=e.data&&e.data.vy; if(vy==='alarms')go('alarms'); else if(vy==='admin')go('ansok');});
+  navigator.serviceWorker.addEventListener('message',e=>{const vy=e.data&&e.data.vy; if(vy==='alarms')go('alarms'); else if(vy==='admin')go('ansok'); else if(vy==='anslag')go('anslag');});
   let etag=null, last=0;
   async function check(){
     if(document.hidden||Date.now()-last<10*60000)return;

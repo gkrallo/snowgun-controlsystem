@@ -3,7 +3,8 @@
    Den sparar ingenting och tar inte hand om sidans hämtningar (ingen
    fetch-händelse), så sidan kan aldrig visa gamla uppgifter ur en cache.
    Notiserna kommer från molnfunktionen gastvakt (functions/index.js) när
-   spåret är nyspårat eller snögruppen skriver på anslagstavlan. */
+   spåret är nyspårat, när det stängs eller när snögruppen skriver på
+   anslagstavlan. */
 'use strict';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

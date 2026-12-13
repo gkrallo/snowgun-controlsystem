@@ -53,7 +53,7 @@ test('notiser: ett tryck slår på, med anonym inloggning och adressen sparad un
   const s = sida();
   await vanta();
   assert.equal(s.el.hidden, false);
-  assert.match(s.text(), /^Notiser \| Få en notis när spåret är nyspårat, med vädret till morgonen, och när snögruppen skriver något här\. \| Få notiser$/);
+  assert.match(s.text(), /^Notiser \| Få en notis när spåret är nyspårat, med vädret till morgonen, när spåret stängs och när snögruppen skriver något här\. \| Få notiser$/);
   await s.tryck();
   assert.deepEqual(s.reg, ['./sw.js']);
   // Den publika nyckeln går till webbläsaren som 65 byte.

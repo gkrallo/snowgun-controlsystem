@@ -67,7 +67,7 @@
       await navigator.serviceWorker.ready;
       const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: nyckelBytes(VAPID) });
       await spara(sub);
-      lage = 'pa'; medd = 'Klart. Du får en notis när spåret är nyspårat och när snögruppen skriver något här.';
+      lage = 'pa'; medd = 'Klart. Du får en notis när spåret är nyspårat, när det stängs och när snögruppen skriver något här.';
     } catch (e) {
       lage = 'av'; medd = 'Det gick inte att slå på notiserna. Försök igen om en stund.';
     }
@@ -114,9 +114,9 @@
     if (!stod && iphone && !hemskarm) delar.push(stycke('På iPhone går notiser bara när sidan ligger på hemskärmen: tryck på Dela, välj Lägg till på hemskärmen och öppna sidan därifrån.'));
     else if (!stod) delar.push(stycke('Den här webbläsaren kan inte ta emot notiser från sidan.'));
     else if (lage === 'nekad') delar.push(stycke('Notiser från sidan är avstängda i telefonens inställningar. Slå på dem där för den här sidan om du vill ha dem.'));
-    else if (lage === 'pa') delar.push(stycke('Notiserna är på för den här telefonen: när spåret är nyspårat, med vädret till morgonen, och när snögruppen skriver något här.'), knapp('Stäng av notiserna', slaAv));
+    else if (lage === 'pa') delar.push(stycke('Notiserna är på för den här telefonen: när spåret är nyspårat, med vädret till morgonen, när spåret stängs och när snögruppen skriver något här.'), knapp('Stäng av notiserna', slaAv));
     else if (lage === 'arbetar') delar.push(stycke('Ett ögonblick …'));
-    else delar.push(stycke('Få en notis när spåret är nyspårat, med vädret till morgonen, och när snögruppen skriver något här.'), knapp('Få notiser', slaPa));
+    else delar.push(stycke('Få en notis när spåret är nyspårat, med vädret till morgonen, när spåret stängs och när snögruppen skriver något här.'), knapp('Få notiser', slaPa));
     if (medd) delar.push(stycke(medd, 'medd'));
     el.replaceChildren(...delar);
     el.hidden = false;

@@ -4833,6 +4833,10 @@ test('roller: bara administratören når ansökningarna, och #admin öppnar dem'
   const adm = somAdmin({ hash: '#admin' });
   assert.equal(adm.kor('current'), 'ansok');
   assert.match(adm.main(), /<h1>Ansökningar<\/h1>|Ansökningar/);
+  // En påminnelse om en stängning utan öppningstid öppnar appen på #anslag: anslagstavlan, med stängningarna.
+  assert.equal(somAdmin({ hash: '#anslag' }).kor('current'), 'anslag');
+  assert.equal(inloggad({ mem: MEDL }, { hash: '#anslag' }).kor('current'), 'start');
+  assert.equal(somVolontar({ hash: '#anslag' }).kor('current'), 'start');
   // Den som inte är administratör hamnar på startmenyn, och blir inte flyttad om rollen ändras senare.
   const med = inloggad({ mem: MEDL }, { hash: '#admin' });
   assert.equal(med.kor('current'), 'start');
@@ -6359,7 +6363,7 @@ test('öppettider: administratören ser läget, stänger spåret nu, ångrar och
   assert.deepEqual(data, { orsak: 'sno', omf: 'hela', fran: T, till: svKl(15, 6), t: SERVERTID });
   assert.equal(app.kor('op.blad'), '', 'rutan stängs');
   let kort = app.kort();
-  assert.match(kort, /<p class="mt-msg " role="status">Spåret är stängt\. Gästerna ser det direkt\. <button class="linkbtn"[^>]*onclick="opAngra\(\)">Ångra<\/button><\/p>/);
+  assert.match(kort, /<p class="mt-msg " role="status">Spåret är stängt\. Gästerna ser det direkt\. En notis går ut till gästerna\. <button class="linkbtn"[^>]*onclick="opAngra\(\)">Ångra<\/button><\/p>/);
   assert.deepEqual(app.st(kort), ['stangt', 'Stängt – öppnar tisdag 06', 'Snöproduktion pågår.', '']);
   assert.match(kort, new RegExp(`onclick="opOppnaNu\\(\\)">Öppna nu</button><button class="linkbtn fram" onclick="opOppna\\('forlang',&quot;${id}&quot;\\)">Förläng</button>`));
   assert.match(kort, /<b>Snöproduktion<\/b><span class="op-marke pagar">Pågår<\/span><\/div>\s*<div class="op-tid">Hela spåret · lör 12\/12 14:00 – tis 15\/12 06:00<\/div>/);
@@ -6387,7 +6391,7 @@ test('öppettider: administratören ser läget, stänger spåret nu, ångrar och
   assert.match(app.kort(), /onclick="opOppnaNu\(\)">Tryck igen<\/button>/);
   await app.kor('opOppnaNu()');
   assert.deepEqual(app.sist(), [adr2, { orsak: 'sno', omf: 'hela', fran: T, till: T + 3600e3, t: SERVERTID }]);
-  assert.match(app.kort(), /role="status">Spåret är öppet igen\. Gästerna ser det direkt\. <button/);
+  assert.match(app.kort(), /role="status">Spåret är öppet igen\. Gästerna ser det direkt\. En notis går ut till gästerna\. <button/);
   assert.deepEqual(app.st(app.kort()), ['oppet', 'Öppet till 22', '', '']);
   assert.match(app.kort(), /onclick="opTidigare\(\)">Visa tidigare \(1\)<\/button>/);
   assert.doesNotMatch(app.kort(), /op-post/);
@@ -6419,7 +6423,7 @@ test('öppettider: en stängning senare på delar av spåret, med egen rad, änd
   const [adr, d] = app.sist(), id = adr.split('/')[2];
   const even = { orsak: 'even', omf: 'delar', fran: svKl(19, 10), till: svKl(19, 14), rad: 'Följ <b>skyltarna</b> vid starten.', t: SERVERTID };
   assert.deepEqual(d, even);
-  assert.match(app.besked(), /^Stängningen är inlagd\. Gästerna ser det direkt\.$/);
+  assert.equal(app.besked(), 'Stängningen är inlagd. Gästerna ser det direkt. Notisen till gästerna går när stängningen börjar.');
   // Raden förvarnar (det är mindre än sju dygn dit), och texten ur databasen visas som text.
   let kort = app.kort();
   assert.equal(app.st(kort)[1], 'Öppet till 22');
@@ -6440,7 +6444,7 @@ test('öppettider: en stängning senare på delar av spåret, med egen rad, änd
   await app.kor('opSpara()');
   const pist = Object.assign({}, even, { orsak: 'pist', omf: 'hela' });
   assert.deepEqual(app.sist(), [adr, pist]);
-  assert.equal(app.besked(), 'Sparat. Gästerna ser ändringen direkt.');
+  assert.equal(app.besked(), 'Sparat. Gästerna ser ändringen direkt. Notisen till gästerna går när stängningen börjar.');
   // Ta bort går med två tryck.
   app.kor(`opOppna('andra',${JSON.stringify(id)})`);
   await app.kor('opTaBort()');
@@ -6518,7 +6522,7 @@ test('öppettider: utan öppningstid, sätt en tid, förläng, och säsongens sl
   assert.match(app.kort(), />Avsluta stängningen<\/button>/);
   await app.kor('opOppnaNu()'); await app.kor('opOppnaNu()');
   assert.equal(app.sist()[1].till, svKl(12, 23));
-  assert.equal(app.besked(), 'Stängningen är avslutad. Spåret öppnar i morgon 06 som vanligt.');
+  assert.equal(app.besked(), 'Stängningen är avslutad. Spåret öppnar i morgon 06 som vanligt. En notis går ut till gästerna.');
   assert.deepEqual(app.st(app.kort()).slice(0, 2), ['natt', 'Stängt för natten – öppnar 06']);
 
   // Säsongen är slut: hela spåret, ingen öppningstid att välja.
@@ -6531,7 +6535,7 @@ test('öppettider: utan öppningstid, sätt en tid, förläng, och säsongens sl
   assert.match(blad, />Avsluta säsongen nu<\/button>/);
   await app.kor('opSpara()');
   assert.deepEqual(app.sist()[1], { orsak: 'sasong', omf: 'hela', fran: svKl(13, 12), t: SERVERTID });
-  assert.equal(app.besked(), 'Säsongen är avslutad. Gästerna ser det direkt.');
+  assert.equal(app.besked(), 'Säsongen är avslutad. Gästerna ser det direkt. En notis går ut till gästerna.');
   kort = app.kort();
   assert.deepEqual(app.st(kort), ['sasong', 'Stängt för säsongen', 'Vi säger till här när spåret öppnar igen.', '']);
   assert.match(kort, /onclick="opOppnaNu\(\)">Öppna spåret igen<\/button><\/div>/);
@@ -6728,15 +6732,17 @@ test('öppettider: rutan har en egen post i historiken, så att bakåt stänger 
   assert.deepEqual(utanNat(app.fel), []);
 });
 
-test('öppettider: valet om notis syns först när notiserna är byggda', async () => {
-  const app = medOppet(); app.visa('anslag');
+test('öppettider: valet om notis, och kvittensen lovar bara de notiser vakten skickar', async () => {
+  // Utan notiserna (OP_NOTIS_PA av) syns varken valet eller något om dem.
+  const app = medOppet({ val: { byt: [['const OP_NOTIS_PA=true;', 'const OP_NOTIS_PA=false;']] } }); app.visa('anslag');
   app.kor("opOppna('ny')"); app.kor("opSatt('orsak','sno')");
   assert.doesNotMatch(app.blad(), /notis/i);
   await app.kor('opSpara()');
   assert.doesNotMatch(app.kort(), /notis/i);
   assert.equal('notis' in app.sist()[1], false);
-  // Med notiserna på: en ruta att bocka ur. Bara det avbockade sparas, så att förvalet är att notisen går.
-  const med = medOppet({ val: { byt: [['const OP_NOTIS_PA=false;', 'const OP_NOTIS_PA=true;']] } }); med.visa('anslag');
+  // Med notiserna på, som appen är: en ruta att bocka ur. Bara det avbockade sparas, så att förvalet är att notisen går.
+  assert.match(appKod, /\nconst OP_NOTIS_PA=true;/);
+  const med = medOppet(); med.visa('anslag');
   med.kor("opOppna('ny')"); med.kor("opSatt('orsak','sno')");
   assert.match(med.blad(), /<input type="checkbox" checked onchange="opSatt\('notis',this\.checked\)"><span>Skicka notis till gästerna<\/span><\/label><button class="hj-knapp" onclick="hjalp\('opnotis'\)"/);
   await med.kor('opSpara()');
@@ -6757,5 +6763,37 @@ test('öppettider: valet om notis syns först när notiserna är byggda', async 
   med.kor(`opOppna('forlang',${JSON.stringify(med.sist()[0].split('/')[2])})`); med.kor("opSatt('plus',1)");
   await med.kor('opSpara()');
   assert.equal(med.sist()[1].notis, false);
+  assert.equal(med.besked(), 'Sparat. Gästerna ser ändringen direkt.');
+  // Och ingen notis utlovas när en sådan stängning öppnas i förtid.
+  const tyst = medOppet(); tyst.visa('anslag');
+  tyst.kor("opOppna('ny')"); tyst.kor("opSatt('orsak','sno')"); tyst.kor("opSatt('notis',false)"); await tyst.kor('opSpara()');
+  tyst.stall(svKl(12, 15));
+  await tyst.kor('opOppnaNu()'); await tyst.kor('opOppnaNu()');
+  assert.equal(tyst.besked(), 'Spåret är öppet igen. Gästerna ser det direkt.');
+
+  // En stängning som pågår: en ny notis går bara om öppningstiden ändras.
+  const pag = medOppet(); pag.visa('anslag');
+  pag.kor("opOppna('ny')"); pag.kor("opSatt('orsak','sno')"); await pag.kor('opSpara()');
+  const pid = JSON.stringify(pag.sist()[0].split('/')[2]);
+  pag.kor(`opOppna('andra',${pid})`); pag.kor("opSatt('rad','Parkeringen är öppen.')"); await pag.kor('opSpara()');
+  assert.equal(pag.besked(), 'Sparat. Gästerna ser ändringen direkt.');
+  pag.kor(`opOppna('forlang',${pid})`); pag.kor("opSatt('plus',1)"); await pag.kor('opSpara()');
+  assert.equal(pag.besked(), 'Sparat. Gästerna ser ändringen direkt. En notis går ut till gästerna.');
+
+  // Pistning på kvällen, efter stängning: den märks inte för gästerna, och ingen notis utlovas.
+  const pist = medOppet(); pist.visa('anslag'); pist.stall(svKl(12, 22, 10));
+  pist.kor("opOppna('ny')"); pist.kor("opSatt('orsak','pist')");
+  await pist.kor('opSpara()');
+  assert.deepEqual([pist.sist()[1].orsak, pist.sist()[1].till], ['pist', svKl(13, 6)], 'förvalet: till nästa ordinarie öppning');
+  assert.equal(pist.besked(), 'Spåret är stängt. Gästerna ser det direkt.');
+  // Samma fråga som i funktionen som skickar notisen (functions/gast.js): de två får aldrig svara olika.
+  const G = besokRequire('../functions/gast.js'), Oo = besokRequire('../functions/oppet.js');
+  for (const ord of [null, { fran: 360, till: 1380, t: 1 }, { fran: 0, till: 1440, t: 1 }])
+    for (const [fran, till] of [[svKl(12, 22), svKl(13, 0)], [svKl(12, 22), svKl(13, 6)], [svKl(12, 22), svKl(13, 6, 1)], [svKl(12, 21, 59), svKl(12, 23)], [svKl(12, 3), svKl(12, 5)], [svKl(12, 23), null], [svKl(12, 10), svKl(12, 11)]]) {
+      const o = { ord, stangning: { s1: Object.assign({ orsak: 'pist', omf: 'hela', fran, t: 1 }, till == null ? {} : { till }) } };
+      const L = Oo.ur(o);
+      assert.equal(pist.kor(`(()=>{const L=Oppettid.ur(${JSON.stringify(o)}); return opMarks(L,L.stang[0]);})()`), G.marks(L, L.stang[0]), JSON.stringify(o));
+    }
+  assert.deepEqual(utanNat(pag.fel.concat(pist.fel)), []);
   assert.deepEqual(utanNat(app.fel.concat(med.fel)), []);
 });

@@ -552,8 +552,9 @@ kodgranskningen" nedan.
   filerna är samma som i repot på alla fyra adresserna, och Spårkartan
   visade "Öppet till 22" utan fel i konsolen. Grenen `/publikt/oppet`
   var tom då. **Inte sett: en riktig stängning, inloggad, eller något
-  på en telefon.** Kvar är (5) notiserna och påminnelsen; ingen
-  funktion är ändrad. **Etapp 3 och 4 hör ihop** (reglerna först, sedan
+  på en telefon.** **Etapp 5, notiserna och påminnelsen, finns i repot
+  med prov men är inte utlagd** (13 december): se nedan. **Etapp 3 och 4
+  hör ihop** (reglerna först, sedan
   appen, Spårkartan sist): appen säger "Gästerna ser det direkt", och
   det stämmer bara när Spårkartan läser stängningarna. I Snökoll står tre kort överst i Admin → Anslagstavlan
   (Spåret just nu, Stängningar, Ordinarie öppettider; `opKortHTML`), och
@@ -563,7 +564,8 @@ kodgranskningen" nedan.
   som inte har börjat går att ta bort, och Ångra skriver tillbaka det
   som stod förut den närmaste minuten. Går den publika delen inte att
   läsa är läget okänt och inget går att ändra. Valet om notis ligger
-  bakom `OP_NOTIS_PA`, som är `false` tills etapp 5 är byggd. Räkningen
+  bakom `OP_NOTIS_PA` (`true` sedan etapp 5; den utlagda appen har
+  `false` tills etapp 5 läggs ut). Räkningen
   står i appen mellan `RAKNINGEN-BORJAR` och `RAKNINGEN-SLUTAR`,
   kopierad ur `functions/oppet.js`: ändra där och kopiera hit (ett prov
   jämför). `?demo=admin` har ett påhittat exempel (`opDemo`) som bara
@@ -584,6 +586,33 @@ kodgranskningen" nedan.
   läst utan inloggning och räknad av Spårkartans kod till samma rubrik.
   Skissens text under "Om förslaget antas" säger sedan 13 december att
   bygget har börjat; den ändringen är inte utlagd på förhandslänken.
+  **Etapp 5: notisen till gästerna och påminnelsen** (i repot, inte
+  utlagt). `gastvakt` (`functions/gast.js`, `bedomStang`) skickar en
+  notis när en stängning BÖRJAR, aldrig när den läggs in, igen när
+  öppningstiden ändras medan den pågår, och när spåret öppnas i förtid.
+  En stängning som slutar när den skulle ger ingen notis. Minnet ligger
+  i `/gastlage/stang`, och bara stängningar som pågår står där: en som
+  tas bort eller flyttas före starten ger därför ingenting vid den gamla
+  tiden. **En stängning som bara ligger utanför de ordinarie
+  öppettiderna ger ingen notis** (`marks`; pistning 22–06 skulle annars
+  plinga varje kväll), och inte heller en där valet är avbockat. Appen
+  har samma fråga i `opMarks`, så att kvittensen bara lovar de notiser
+  vakten skickar: ändras den ena ska den andra ändras (ett prov jämför).
+  Notisen om nyspårat säger stängningen i stället för vädret när hela
+  spåret är stängt nu eller kl 06 den morgon vädret gäller. Påminnelsen
+  är en egen funktion, `oppetvakt` (`functions/paminn.js`, var 30:e
+  minut): en stängning utan öppningstid ger administratörerna en notis
+  efter tre dygn och sedan var tredje, bara 08–20 svensk tid, räknat
+  från det senaste av början, senaste ändringen och förra påminnelsen.
+  "Säsongen är slut" påminner aldrig och tystar allt annat. Minnet
+  ligger i `/oppetlage`, som ingen regel öppnar. Notisen har `vy:
+  "anslag"` och öppnar `./#anslag` (`app/sw.js`, version 9; en telefon
+  med den äldre service workern öppnar larmen i stället). Ingen regel
+  är ändrad. Provat med prov, baklänges och i emulatorn; **ingen notis
+  har gått ut på riktigt**. Utläggning: funktionerna först
+  (`oppetvakt` är ny), sedan appen, och Spårkartan, där rutan Notiser nu
+  säger att notiserna också gäller stängningar (`publik/notis.js`; den
+  texten är inte sedd i förhandsvisningen, där notiser är avstängda).
   Spårkartans spärrlista tillåter inte att sidan visas i en ram (`child-src
   blob:`): mät den i telefonbredd med förhandsvisningens egen bredd
   (`resize_window`), inte i en `iframe`. Räkningen ska stå lika,
@@ -613,7 +642,8 @@ kodgranskningen" nedan.
   administratörerna, var femte minut) och `rensning` (den 1:a varje
   månad, tolv månader utan användning) ligger bredvid `vakt` och
   `gastvakt`. En notis med `vy: "admin"` öppnar `./#admin`
-  (`app/sw.js`, version 8). `?demo` visar exemplet som en vald roll
+  (`app/sw.js`, version 8; version 9 lägger till `vy: "anslag"`, se
+  öppettiderna). `?demo` visar exemplet som en vald roll
   (Min profil, eller `?demo=volontar`, `?demo=admin`, `?demo=sok`).
   Provat med prov, i emulatorn och i telefonbredderna, och efter
   utläggningen 9 december av Kristian (ansökan, notisen, godkännandet);
@@ -874,7 +904,7 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   första trycket (`bak.rort`) byts posten därför bara ut, och ett hopp
   bakåt följs av `replaceState`, inte `pushState`. Ett prov räknar
   ställena där en ny post läggs.
-- `npm test` i `functions/` kör sju filer, också `index.test.js`, som
+- `npm test` i `functions/` kör åtta filer, också `index.test.js`, som
   provar kopplingen med en låtsas-Firebase.
 - **Prov före varje incheckning**, från repots rot:
 
@@ -1106,7 +1136,9 @@ main`).
   som står överst på Spårkartan), utan Firebase; prov i
   `test/oppet.test.mjs`. Originalet: appen och Spårkartan
   (`publik/oppet.js`) har var sin kopia, och ett prov håller dem lika.
-  Ingen funktion använder den än.
+  `gast.js` och `paminn.js` använder den.
+- `functions/paminn.js` — påminnelsen till administratörerna om en
+  stängning utan öppningstid (`oppetvakt`), utan Firebase, med prov.
 - `functions/atkomst.js` — roller och vilka telefoner som får larmen;
   `functions/ansokan.js` — notisen om en ansökan;
   `functions/rensning.js` — rensningen. Utan Firebase, med prov, som

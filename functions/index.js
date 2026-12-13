@@ -22,12 +22,15 @@ const { korning } = require('./vakt.js');
 const { telefoner, hamtaKonton } = require('./atkomst.js');
 const { korningAnsokan } = require('./ansokan.js');
 const { korningRensning } = require('./rensning.js');
+const { korningPaminn } = require('./paminn.js');
 
 admin.initializeApp({ databaseURL: 'https://snoprognos-default-rtdb.europe-west1.firebasedatabase.app' });
 
-// Appens adress. Notisen öppnar larmsidan, eller ansökningarna (vy 'admin').
+// Appens adress. Notisen öppnar larmsidan, ansökningarna (vy 'admin') eller
+// anslagstavlan med stängningarna (vy 'anslag').
 const APP = 'https://snow.pettersson.app/#larm';
 const APP_ADMIN = 'https://snow.pettersson.app/#admin';
+const APP_ANSLAG = 'https://snow.pettersson.app/#anslag';
 
 // Alla telefoner som hör till någon med åtkomst: den som slagit på notiser i
 // appen OCH fortfarande står under /members med bekräftad adress, eller har
@@ -45,13 +48,14 @@ async function telefonerNu(db, notis) {
 // Bara data, ingen färdig notis: service workern (app/sw.js) visar den
 // själv. Då kan den byta ut en notis med samma tagg och öppna rätt sida, och
 // det behövs inget Firebase-bibliotek i service workern. vy säger vilken vy
-// trycket ska öppna ('larm' eller 'admin'); service workern väljer själv
-// adressen efter den.
+// trycket ska öppna ('larm', 'admin' eller 'anslag'); service workern väljer
+// själv adressen efter den.
 function meddelande(token, s) {
-  const url = s.vy === 'admin' ? APP_ADMIN : APP;
+  const vy = s.vy === 'admin' || s.vy === 'anslag' ? s.vy : 'larm';
+  const url = vy === 'admin' ? APP_ADMIN : vy === 'anslag' ? APP_ANSLAG : APP;
   return {
     token,
-    data: { titel: s.titel, text: s.text || '', tag: s.tag, tyst: s.tyst ? '1' : '0', vy: s.vy === 'admin' ? 'admin' : 'larm', url },
+    data: { titel: s.titel, text: s.text || '', tag: s.tag, tyst: s.tyst ? '1' : '0', vy, url },
     webpush: {
       // Hög prioritet väcker en telefon som sparar ström. En tyst notis om
       // att något gått över behöver inte det.
@@ -168,6 +172,36 @@ exports.ansokanvakt = onSchedule({
   else if (k.ko.length) logger.info('Notis om ansökan skickad', { nya: k.r.nya.length, telefoner: k.till.length, omforsok: k.omforsok });
 });
 
+/* ---------- påminnelse om en stängning utan öppningstid ----------
+   Står spåret som "Stängt tills vidare" i tre dygn får administratörerna
+   en notis, och sedan var tredje dygn (paminn.js). En egen funktion, som
+   ansökningarnas: går något fel här ska larmen inte påverkas. Den läser
+   bara stängningarna under /publikt/oppet och sitt eget minne, och ändrar
+   aldrig en stängning. */
+exports.oppetvakt = onSchedule({
+  schedule: 'every 30 minutes',
+  timeZone: 'Europe/Stockholm',
+  region: 'europe-west1',
+  maxInstances: 1,
+  retryCount: 0,
+  memory: '256MiB',
+  timeoutSeconds: 120
+}, async () => {
+  const db = admin.database();
+  const k = await korningPaminn({
+    las: async () => {
+      const [oppetS, lageS] = await Promise.all([db.ref('publikt/oppet').get(), db.ref('oppetlage').get()]);
+      return { oppet: oppetS.val(), lage: lageS.val() };
+    },
+    skriv: upd => db.ref().update(upd),
+    // Administratörernas telefoner, oavsett valet för systemlarm, som för ansökningarna.
+    adminer: async () => (await telefonerNu(db, (await db.ref('notis').get()).val())).filter(t => t.roll === 'admin'),
+    skicka: (till, notiser) => skicka(db, till, notiser, s => s.tag)
+  }, Date.now());
+  if (!k.framme) logger.warn('Påminnelsen om stängningen gick inte fram och provas igen om en halvtimme');
+  else if (k.ko.length) logger.info('Påminnelse om stängning skickad', { stangningar: k.r.nya.length, telefoner: k.till.length, omforsok: k.omforsok });
+});
+
 /* ---------- rensningen: tolv månader utan användning ----------
    Klockan 04 den första i varje månad. Vad som tas bort, och när rensningen
    avstår, står i rensning.js. Loggen och /rensningslage får bara antal. */
@@ -197,7 +231,8 @@ exports.rensning = onSchedule({
    En egen funktion, skild från larmvakten: går något fel här ska larmen
    till snögruppen inte påverkas. Logiken står i gast.js. Gästernas
    telefoner nås med vanlig webbnotis (Web Push) och inte FCM, så att den
-   publika sidan inte behöver något Firebase-bibliotek. Nyckelparets
+   publika sidan inte behöver något Firebase-bibliotek. Samma vakt säger
+   till när spåret stängs (/publikt/oppet, räknat av oppet.js). Nyckelparets
    hemliga del är en hemlighet i Firebase (GAST_VAPID_PRIVAT) och står
    aldrig i repot. */
 const { defineSecret } = require('firebase-functions/params');
