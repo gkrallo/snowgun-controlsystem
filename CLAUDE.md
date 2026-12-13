@@ -587,7 +587,9 @@ kodgranskningen" nedan.
   i emulatorn tar appens stängning hela vägen: skriven som administratör,
   läst utan inloggning och räknad av Spårkartans kod till samma rubrik.
   Skissens text under "Om förslaget antas" säger sedan 13 december att
-  bygget har börjat; den ändringen är inte utlagd på förhandslänken.
+  allt är byggt och utlagt; den texten lades ut på förhandslänken
+  13 december 15:05 (Kristians ja), kontrollerat utifrån: alla 15 filerna
+  är samma som i repot, och Snökoll och Spårkartan är orörda.
   **Etapp 5: notisen till gästerna och påminnelsen** (utlagt
   13 december: funktionerna 13:48, sedan Snökoll och Spårkartan 13:49).
   Kontrollerat utifrån: de utlagda filerna är samma som i repot på alla
