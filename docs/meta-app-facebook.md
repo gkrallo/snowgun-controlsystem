@@ -6,9 +6,24 @@ Hör ihop med [`plan-utbyggnad.md`](plan-utbyggnad.md), avsnitt 4, och
 [`roller-och-atkomst.md`](roller-och-atkomst.md).
 
 **Läget 13 december 2026:** guiden är skriven och avstämd mot Firebases och
-Metas sidor samma dag. Inget är gjort hos Meta eller i Firebase-konsolen.
-Provlänken i etapp 4 är inte byggd än. Etapperna bockas av sist i dokumentet,
-och det som visar sig se annorlunda ut hos Meta rättas här efter hand.
+Metas sidor samma dag. **Etapp 1 är gjord av Kristian samma kväll:** appen
+`Snökoll` finns hos Meta och står som Opublicerat. Inget är gjort i
+Firebase-konsolen. Provlänken i etapp 4 är inte byggd än. Etapperna bockas
+av sist i dokumentet, och det som visar sig se annorlunda ut hos Meta rättas
+här efter hand.
+
+### Så ser Metas panel ut (Kristians skärmbild 13 december)
+
+Panelen är delvis på svenska. Vänstermenyn: **Översikt**, **Required
+actions**, **Användningsfall** (i Metas texter "Use cases"), **Review**,
+**Publicera** (med märket **Opublicerat**), **App settings**, **App roles**
+och **Aviseringsinkorg**. På Översikt står rutan "Appanpassning och krav"
+med fem rader: *Customize the Authenticate and request data from users with
+Facebook Login use case*, *Review and complete testing requirements*,
+*Business verification*, *App Review* och *Check that all requirements are
+met, then publish your app*. Raderna Business verification och App Review
+finns alltså i panelen också för en app som bara ber om namn och e-post; vad
+de kräver står när man öppnar dem (etapp 2, först).
 
 ## Vilka som gör vad
 
@@ -161,6 +176,11 @@ Före den här etappen ska båda adresserna i tabellen gå att öppna i ett
 privat fönster utan inloggning (kontrollerat utifrån 13 december: båda
 svarar, och sidan är samma fil som i repot).
 
+**Först, bara läsa:** öppna raderna **Business verification** och **App
+Review** på Översikt och läs vad som står. Ändra och skicka inget där. Det
+som står avgör om något måste ordnas med klubben innan appen kan öppnas, så
+det är bra att veta tidigt.
+
 **A. Grunduppgifterna**, under **App settings → Basic**:
 
 | Fält | Värde |
@@ -181,9 +201,9 @@ Längst ner på samma sida: **Add platform → Website**, Site URL
 *Rätt när:* sidan sparas utan röda rutor. Klagar Meta på en adress: öppna
 den i ett privat fönster och se att den syns.
 
-**B. Vad inloggningen ber om.** Öppna **Use cases** i vänstermenyn och
-**Customize** (eller pennan) vid Facebook Login. Under **Permissions** ska
-två saker vara med, och inga fler:
+**B. Vad inloggningen ber om.** Öppna **Användningsfall** i vänstermenyn
+(eller första raden på Översikt) och **Customize** (eller pennan) vid
+Facebook Login. Under **Permissions** ska två saker vara med, och inga fler:
 
 - `public_profile` (namnet): finns från början.
 - `email`: tryck **Add** om den inte redan är tillagd.
@@ -309,12 +329,13 @@ Prova, i den här ordningen:
 
 2. **Testers** får bara den vara som provar på era vägnar. Det behövs inte
    här.
-3. Öppna **Use cases** → Facebook Login → **Permissions** igen. Finns en
+3. Öppna **Användningsfall** → Facebook Login → **Permissions** igen. Finns en
    knapp **Increase access** vid `public_profile` (eller **Get advanced
    access**): det är den som låter folk utan roll logga in. Läs vad som står
    innan du trycker. **Står det "Verification required" vid `public_profile`
    eller `email`, eller ber Meta om ett företagskonto: stanna.**
-4. **Publish** i vänstermenyn → **Go live**. Där står en lista över vad som
+4. **Publicera** i vänstermenyn (i Metas texter "Publish → Go live"). Där
+   står en lista över vad som
    saknas. Allt i listan ska vara grönt. Saknas något som inte står i den
    här guiden: skriv av det.
 5. Tryck **Go live** nere till höger. (På äldre sidor: reglaget **App Mode**
@@ -373,8 +394,9 @@ vara administratör hos Meta ger ingen åtkomst i Snökoll, och tvärtom.
 
 ## Avprickning
 
-- [ ] Etapp 1: Kristian är utvecklare hos Meta; appen `Snökoll` skapad,
-      opublicerad
+- [x] Etapp 1: Kristian är utvecklare hos Meta; appen `Snökoll` skapad,
+      opublicerad (13 december). De två andra är inte utvecklare än, vad
+      som är känt.
 - [ ] Etapp 2: grunduppgifterna; bara `public_profile` och `email`;
       inställningarna; två återvändsadresser
 - [ ] Etapp 3: App ID och hemlighet inklistrade i Firebase, ingen
