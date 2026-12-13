@@ -712,9 +712,22 @@ kodgranskningen" nedan.
   adress och fel lösenord ger samma besked. Inloggning med bara en länk
   i mejlet (passwordless) används inte: länken loggar in i Safari, medan
   appen på hemskärmen på en iPhone har eget minne och förblir utloggad.
-  Byggt 13 december i grenen `claude/facebook-inloggning-3062d1`, provat
-  med prov (också baklänges), i emulatorn och i telefonbredderna.
-  **Inte utlagt, och ingen riktig inloggning med e-post är gjord.**
+  Byggt 13 december, provat med prov (också baklänges), i emulatorn och
+  i telefonbredderna. **Utlagt 13 december kväll** (Kristians ja):
+  reglerna runt 20:35, funktionerna 20:38 och appen 20:46. Kontrollerat
+  utifrån: de utlagda reglerna är samma som filen i repot, utan
+  inloggning ger allt utom `/publikt` 401, bryggan skrev vidare, `vakt`
+  gick varje minut utan fel efteråt, de utlagda filerna (också
+  `villkor.html` och `integritet.html`) är samma som i repot på
+  `snow.pettersson.app` och `snoprognos.web.app`, och inloggningssidan
+  visar knappen och formuläret. `snoprognos.firebaseapp.com` gick inte
+  att nå från datorn den kvällen (Windows kunde inte kontrollera
+  certifikatet mot spärrlistan), så den adressen är inte sedd. I
+  Firebase-konsolen såg Kristian samma kväll att Enable create (sign-up)
+  är ibockad, och bland kontona fanns tre med lösenord: bryggans, basens
+  (`.invalid`-adress, kan aldrig bekräftas) och ett från 16 november som
+  aldrig loggat in. **Ingen riktig inloggning med e-post är gjord, och
+  inget mejl har gått ut.**
   Facebook-knappen ligger kvar bakom `FACEBOOK_PA`, som är `false`:
   Metas krav för att öppna appen för alla (verifiering av klubben och
   granskning) var för tunga, se `docs/meta-app-facebook.md`. Meta-appen

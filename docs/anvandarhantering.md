@@ -218,8 +218,8 @@ mot medlemslistan.
 - **Hela listan går inte att ta bort eller byta ut i ett svep**, inte ens för
   en administratör. En rad i taget.
 - En rad hjälper bara ett konto som loggat in med Google eller Facebook,
-  eller med lösenord och bekräftad adress (sedan 13 december 2026, inte
-  utlagt; se `roller-och-atkomst.md`, "E-post och lösenord"). Anonyma
+  eller med lösenord och bekräftad adress (sedan 13 december 2026,
+  utlagt samma kväll; se `roller-och-atkomst.md`, "E-post och lösenord"). Anonyma
   konton (gästernas notiser) och lösenordskonton utan bekräftad adress
   (bryggan, maskinen) kommer inte in på en rad här.
 
@@ -247,7 +247,8 @@ tappat kopplingen till sidan. Efter bytet kom personen in.
 Öppnas länken inifrån Messenger, Facebook eller Instagram hamnar man i den
 appens inbyggda webbläsare, och där loggar Google inte in. Appen säger det.
 Rådet till den som fastnar: öppna Safari eller Chrome och skriv in adressen,
-eller (när e-postinloggningen är utlagd) logga in med e-post och lösenord.
+eller logga in med e-post och lösenord (sedan 13 december; inte provat
+inifrån en sådan app).
 
 ## Installera appen på telefonen
 

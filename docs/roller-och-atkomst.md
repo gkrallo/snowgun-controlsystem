@@ -143,8 +143,16 @@ viktigaste är att de som saknar google konto kan ha ett annat sätt att
 verifiera sig", och "bygg för epost och lösenord, vi skippar facebook och
 apple". Det är främst iPhone-användare som saknar Google-konto.
 
-**Byggt i grenen `claude/facebook-inloggning-3062d1`. Inte utlagt, och
-ingen riktig inloggning med e-post är gjord.**
+**Utlagt 13 december 2026 på kvällen**, av Kristian: reglerna runt 20:35,
+funktionerna 20:38 och appen 20:46. Kontrollerat utifrån efter varje steg:
+de utlagda reglerna är samma som filen i repot, utan inloggning ger allt
+utom `/publikt` 401 (och `/publikt` går inte att skriva), bryggans
+hjärtslag gick framåt, `vakt` gick varje minut utan fel efter
+funktionerna, och de utlagda filerna är samma som i repot på
+`snow.pettersson.app` och `snoprognos.web.app`. Inloggningssidan visar
+knappen och formuläret. `snoprognos.firebaseapp.com` gick inte att nå från
+datorn den kvällen och är inte sedd. **Ingen riktig inloggning med e-post
+är gjord, och inget mejl har gått ut**; se "Inte provat" nedan.
 
 ### Så går det till för den som loggar in
 
