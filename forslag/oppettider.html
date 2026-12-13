@@ -348,6 +348,7 @@ select.falt{appearance:auto}
       <li><b>Pistning gäller hela spåret</b> när den läggs in. Den görs i stort sett alltid efter stängning, så den behövs sällan (Kristian, 13 december 2026).</li>
       <li><b>Är delar stängda står det "Delvis öppet till 22"</b> på Spårkartan (Kristian, 13 december 2026).</li>
       <li><b>Valet "Delar av spåret" finns för alla anledningar utom pistning</b>, alltså också för snöbrist och annat (Kristian, 13 december 2026).</li>
+      <li><b>Bara administratörer får stänga spåret</b> (Kristian, 13 december 2026). De som får mäta med pistmaskinen skriver meddelanden på anslagstavlan som i dag, men lägger inte in stängningar.</li>
     </ul>
   </details>
 
@@ -385,7 +386,6 @@ select.falt{appearance:auto}
     <summary>Inte bestämt än</summary>
     <p>De tre stora frågorna är besvarade och står under Beslutat. Kvar är mindre frågor, som dyker upp om förslaget antas:</p>
     <ul>
-      <li><b>Vem får stänga spåret?</b> Bara administratörer, eller också de som får mäta med pistmaskinen, som för meddelandena i dag?</li>
       <li><b>När går notisen?</b> När stängningen läggs in, när den börjar, eller båda?</li>
       <li><b>Vad står överst när inget är spårat?</b> Förslaget: stängningen först, sedan "Inget är spårat just nu".</li>
       <li><b>Ska en stängning utan öppningstid påminna</b> administratören efter några dygn?</li>
@@ -397,8 +397,8 @@ select.falt{appearance:auto}
     <p>Inget av det här är gjort. Det är vad som behöver ändras i de riktiga delarna.</p>
     <ul>
       <li><b>Data</b>: de ordinarie tiderna och stängningarna sparas i den öppna delen av databasen, bredvid meddelandena, eftersom Spårkartan läser utan inloggning. Där står bara anledning, om det gäller hela spåret eller delar, tider och den egna raden, aldrig vem som stängde.</li>
-      <li><b>Regler</b>: vem som får skriva, vilka anledningar som finns, att öppningen ligger efter stängningen och hur lång den egna raden får vara. Med prov, också av det appen själv skriver.</li>
-      <li><b>Snökoll</b>: kortet Spåret just nu och rutan Stäng spåret på anslagstavlan, mätta i telefonbredd, med exempel i ?demo.</li>
+      <li><b>Regler</b>: att bara administratörer får skriva, vilka anledningar som finns, att öppningen ligger efter stängningen och hur lång den egna raden får vara. Med prov, också av det appen själv skriver.</li>
+      <li><b>Snökoll</b>: kortet Spåret just nu och rutan Stäng spåret på anslagstavlan, bara för administratörer, mätta i telefonbredd, med exempel i ?demo.</li>
       <li><b>Spårkartan</b>: det fasta talet 06–22 byts mot det som står i databasen, med 06–22 kvar som reserv. Raden om läget, rutan Öppet, skidvädret och åkaren ska alla följa stängningarna av hela spåret. Är bara delar stängda ändras raden, och resten står kvar som öppet. Går databasen inte att läsa ska det stå "Okänt", inte "Öppet".</li>
       <li><b>Notiser</b>: en ny sorts notis för stängningar. Notisen om nyspårat spår ska inte bjuda in till en morgon då spåret är stängt.</li>
       <li><b>Senare, inte nu</b>: en arbetsperiod för snöproduktion i Bemanning (förslag 8) kan fråga "Ska spåret stängas under tiden?".</li>

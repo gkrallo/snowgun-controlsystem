@@ -478,6 +478,9 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     // Likaså att valet finns för alla anledningar utom pistning.
     assert.match(t, /(<b>|\*\*)Valet "Delar av spåret" finns för alla anledningar utom pistning(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(t, /Ska valet "delar av spåret" finnas för alla anledningar\?/, var_);
+    // Och att bara administratörer får stänga spåret.
+    assert.match(t, /(<b>|\*\*)Bara administratörer får stänga spåret(<\/b>|\*\*)/, var_);
+    assert.doesNotMatch(t, /Vem får stänga spåret\?/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
   }

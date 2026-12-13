@@ -159,6 +159,11 @@ En rad överst på Spårkartan, med en prick i färg:
 - **Valet "Delar av spåret" finns för alla anledningar utom pistning**,
   alltså också för snöbrist och annat (Kristian, 13 december 2026: "Valet
   delar av spåret för alla utom pistning är bra").
+- **Bara administratörer får stänga spåret** (Kristian, 13 december 2026:
+  "Bara administratörer ska få stänga spåret"). De som får mäta med
+  pistmaskinen skriver meddelanden på anslagstavlan som i dag, men lägger
+  inte in stängningar. Förslaget läser det som att detsamma gäller de
+  ordinarie öppettiderna; det sa han inte uttryckligen.
 
 Kristians svar på de tre frågorna skissen först visade som öppna, i hans
 egna ord (skiljetecken tillagda och ett stavfel rättat): "Vid evenemang så
@@ -217,8 +222,6 @@ Sådant som inte går, eller som förslaget medvetet låter bli.
 De tre stora frågorna är besvarade och står under Beslutat. Kvar är mindre
 frågor, som dyker upp om förslaget antas:
 
-- **Vem får stänga spåret?** Bara administratörer, eller också de som får
-  mäta med pistmaskinen, som för meddelandena i dag?
 - **När går notisen?** När stängningen läggs in, när den börjar, eller båda?
 - **Vad står överst när inget är spårat?** I dag går "Inget är spårat just
   nu" före öppettiden. Förslaget: stängningen först, sedan det.
@@ -246,8 +249,10 @@ delarna, och i vilken ordning det hänger ihop.
   som helst läsa. Det blir en femte sak under `/publikt`, så hård regel 6 i
   `CLAUDE.md` och "Den publika delen" i `rtk-datamodell.md` ska skrivas om
   samtidigt. Det handlar om några hundra byte.
-- **Regler** (`firebase/database.rules.json`): vem som får skriva (se "Inte
-  bestämt än"), nyckeln enligt samma mönster som för anslagen, vilka
+- **Regler** (`firebase/database.rules.json`): bara administratörer skriver
+  (se "Beslutat"; anslagen bredvid skrivs också av dem som får mäta, så
+  regeln kan inte kopieras därifrån), nyckeln enligt samma mönster som för
+  anslagen, vilka
   anledningar som finns, att `omf` är ett av två ord och `hela` för
   pistning, att öppningen ligger efter stängningen, radens
   längd och `$annat: false`. Prov i `test/regler.test.mjs`, också "det appen
@@ -258,7 +263,9 @@ delarna, och i vilken ordning det hänger ihop.
   igenom de nya adresserna, två tryck med `tvaTryck`, förklaringarna i
   `HJALP`, rutan anmäld till historiken (`arkIn`, `arkUt`), data i
   `onclick` genom `jsArg()`, exempel i `?demo` och allt mätt i telefonbredd.
-  Vem som ser och får skriva avgörs i `farSe()` och `farSkriva()`.
+  Vem som ser och får skriva avgörs i `farSe()` och `farSkriva()`: bara
+  administratörer. I Efter passet, där de som får mäta skriver meddelanden
+  (`farAnsla`), ska rutan Stäng spåret inte finnas.
 - **Spårkartan** (`publik/`): det fasta talet `OPPET` byts mot det som står
   i databasen, med 06–22 kvar som reserv tills något är inställt. Raden om
   läget, rutan Öppet, skidvädret (stängda timmar och bästa tiden) och åkaren
