@@ -681,30 +681,45 @@ kodgranskningen" nedan.
 - **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
   `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
   Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.
-  Volontärer och medlemmar loggar in med Google eller Facebook och står
-  under `/atkomst/{uid}`; **administratörer loggar bara in med Google och
-  står bara i `/members`**. Medlemslistan gäller först, och dess regler
-  är oförändrade. Den som saknar åtkomst får sidan Sök behörighet
-  (`/ansokan/{uid}`), och en administratör godkänner under Admin →
-  Ansökningar. Mobilnummer (frivilligt, bara det egna) ligger under
-  `/kontakt/{uid}`: numret läses bara av personen själv och
+  Volontärer och medlemmar loggar in med Google, eller med e-post och
+  lösenord, och står under `/atkomst/{uid}`; **administratörer loggar
+  bara in med Google och står bara i `/members`**. Medlemslistan gäller
+  först, och dess regler är oförändrade. Den som saknar åtkomst får sidan
+  Sök behörighet (`/ansokan/{uid}`), och en administratör godkänner
+  under Admin → Ansökningar. Mobilnummer (frivilligt, bara det egna)
+  ligger under `/kontakt/{uid}`: numret läses bara av personen själv och
   administratörerna och får aldrig stå under `/publikt`, i en notistext,
   i en logg eller i `app/index.html`. Larmen är ett val per telefon
   (`larm` under `/notis`): saknas valet får medlemmar larmen och
   volontärer inte, så **appen får aldrig skriva `larm: false` som
-  förval**. Facebook-knappen ligger bakom `FACEBOOK_PA`, som är `false`
-  tills Meta-appen finns (`docs/meta-app-facebook.md`). **Provlänken
-  `?prova=facebook`** (13 december, `FACEBOOK_PROV`) visar knappen fast
-  den är avstängd, så att inloggningen går att prova innan den slås på
-  för alla; knappen och funktionen frågar båda `facebookPa()`, aldrig
-  konstanten. Beskedet när adressen redan finns hos den andra
-  inloggningen pekar på den som redan gäller, efter knappen man tryckte
-  på (`krockVag`, `krockText`), och rådet inifrån Messenger är en
-  upplysning, inte ett fel, när Facebook-knappen visas (`inappRad`,
-  `outFel`). Kontona slås aldrig ihop: en Google-medlem med samma adress
-  på Facebook kommer inte in med Facebook. Meta-appen skapades
-  13 december och är opublicerad; provlänken är inte utlagd och ingen
-  riktig Facebook-inloggning är gjord. Kontot går bara
+  förval**. **E-post och lösenord** (Kristian, 13 december: "de som
+  saknar google konto", främst på iPhone; Facebook och Apple valdes
+  bort) ligger under Google-knappen på inloggningssidan (`epHTML`,
+  `epSkicka`, `window.epostGor`): logga in, skapa konto, glömt
+  lösenordet. Ett nytt konto får ett mejl med en länk, och sidan
+  Bekräfta din e-postadress (`bekraftaHTML`, läget `bekrafta`) släpper
+  ingen vidare förrän adressen är bekräftad: `borja()` stannar där innan
+  något frågas i databasen, och intyget tvingas fram på nytt efter
+  bekräftelsen (`getIdToken(true)`), eftersom reglerna läser
+  `email_verified` ur det. **I reglerna är ett lösenordskonto med
+  bekräftad adress en person, som bara kommer in via `/atkomst`, och ett
+  utan bekräftad adress en fast enhet** (maskinen via `pist/konton`,
+  basen via `bas/konton`; bryggan känns igen på sitt uid). Ett
+  lösenordskonto kommer aldrig in via `/members`, vilken adress det än
+  har. `functions/atkomst.js` (`harVag`) har samma fråga: ändras den
+  ena ska den andra ändras. Lösenordet sparas aldrig i appens läge och
+  ritas aldrig i sidan (`epSag` rör bara beskedet och knappen), och fel
+  adress och fel lösenord ger samma besked. Inloggning med bara en länk
+  i mejlet (passwordless) används inte: länken loggar in i Safari, medan
+  appen på hemskärmen på en iPhone har eget minne och förblir utloggad.
+  Byggt 13 december i grenen `claude/facebook-inloggning-3062d1`, provat
+  med prov (också baklänges), i emulatorn och i telefonbredderna.
+  **Inte utlagt, och ingen riktig inloggning med e-post är gjord.**
+  Facebook-knappen ligger kvar bakom `FACEBOOK_PA`, som är `false`:
+  Metas krav för att öppna appen för alla (verifiering av klubben och
+  granskning) var för tunga, se `docs/meta-app-facebook.md`. Meta-appen
+  skapades 13 december och är opublicerad, Facebook är inte påslaget i
+  Firebase, och provlänken `?prova=facebook` är borttagen. Kontot går bara
   att ta bort strax efter en inloggning; appen kontrollerar det innan
   något tas bort. Funktionerna `ansokanvakt` (notis till
   administratörerna, var femte minut) och `rensning` (den 1:a varje
@@ -922,8 +937,11 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   bort eller skriva över äldre (`/hist/$slot`, `newData.exists()`), och inte
   ta bort timvatten. Samma mönster för maskinernas grenar: ett konto per
   maskin, bara sin egen gren, bara nya rader.
-- **Medlemmar loggar in med Google** (`sign_in_provider` i reglerna).
-  Bryggans konto känns igen på sitt uid, inte som medlem.
+- **Medlemmar i medlemslistan loggar in med Google**
+  (`sign_in_provider` i reglerna). Bryggans konto känns igen på sitt
+  uid, inte som medlem. Ett lösenordskonto är en person först när
+  adressen är bekräftad (`email_verified`), och får då bara det
+  `/atkomst` ger; utan bekräftad adress är det en fast enhet.
 - **Inga inbyggda frågerutor** (`alert`, `confirm`, `prompt`): de visas
   inte i installerade appar. Använd två tryck (`tvaTryck`, `memAsk`).
 - **`?demo` rör aldrig riktig data** och säger EXEMPELDATA.
@@ -1125,7 +1143,7 @@ main`).
 - `app/villkor.html` — Snökolls användarvillkor (13 december), öppen och
   utan skript som integritetssidan, och länkad från den och från
   inloggningssidan. Adressen `https://snow.pettersson.app/villkor.html`
-  ska stå hos Meta (fältet för användarvillkor): byter filen namn måste
+  står hos Meta (fältet för användarvillkor): byter filen namn måste
   det ändras där samma dag. Texten talar för klubben och säger bara det
   som gäller; det om personuppgifter står i `integritet.html`. Inga namn
   på personer i filen.

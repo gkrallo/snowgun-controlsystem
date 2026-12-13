@@ -414,9 +414,11 @@ test('aktiva konton: bara antal, var och en en gång, och bara konton med åtkom
   // Ett konto utan rad (en gäst, bryggan, maskinens konto) räknas aldrig.
   const r2 = b.aktivaKonton(s, Object.assign({ 'u-gast': konto(null, [], T0), 'u-brygga': konto('brygga@example.com', ['password'], T0) }, s.perUid), kontonEpost, T0);
   assert.deepStrictEqual(r2, r);
-  // En volontär som loggar in med lösenord (inte Google eller Facebook) har ingen åtkomst.
-  const r3 = b.aktivaKonton(s, Object.assign({}, s.perUid, { 'u-vera': konto('vera@example.com', ['password'], T0) }), kontonEpost, T0);
+  // En volontär som loggar in med lösenord har åtkomst först när adressen är bekräftad (13 december).
+  const r3 = b.aktivaKonton(s, Object.assign({}, s.perUid, { 'u-vera': konto('vera@example.com', ['password'], T0, { emailVerified: false }) }), kontonEpost, T0);
   assert.strictEqual(r3.alla, 5);
+  const r4 = b.aktivaKonton(s, Object.assign({}, s.perUid, { 'u-vera': konto('vera@example.com', ['password'], T0) }), kontonEpost, T0);
+  assert.strictEqual(r4.alla, 6);
   assert.deepStrictEqual(b.aktivaKonton(null, null, null, T0), { alla: 0, d1: 0, d7: 0, d30: 0 });
 });
 

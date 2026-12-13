@@ -277,7 +277,10 @@ test('villkoren säger det som gäller, och adressen som står hos Meta finns', 
   assert.match(html, /Appen kan inte starta, stoppa eller ställa in något i anläggningen\./);
   assert.match(html, /En administratör i snögruppen avgör vem som släpps in/);
   assert.match(html, /kan vara gamla eller fel/);
-  assert.match(html, /Google- eller Facebook-konto/);
+  // Inloggningen (Kristian, 13 december): Google, eller e-post och lösenord. Facebook är inte påslaget och ska inte utlovas.
+  assert.match(html, /Du loggar in med ditt Google-konto, eller med e-post och lösenord, och söker behörighet\./);
+  assert.match(html, /välj ett lösenord som du inte använder någon annanstans/);
+  assert.doesNotMatch(html.replace(/<!--[\s\S]*?-->/g, ''), /Facebook/);
   // Personuppgifterna står på integritetssidan, och borttagningen på ankaret som står hos Meta.
   assert.match(html, /href="\.\/integritet\.html#radera"/);
   assert.match(html, /href="\.\/integritet\.html"/);
@@ -306,7 +309,15 @@ test('integritetssidan har de två delarna, och adresserna som står hos Meta', 
   assert.match(html, /href="mailto:info@pettersson\.app"/);
   assert.match(html, /Integritetsskyddsmyndigheten/);
   // Det som är bestämt (Kristian, 8 december): numret är frivilligt och bara det egna, och tolv månader.
-  for (const ord of [/Frivilligt/, /bara ditt eget nummer/, /tolv månader/, /Belgien/, /Facebook/]) assert.match(html, ord);
+  for (const ord of [/Frivilligt/, /bara ditt eget nummer/, /tolv månader/, /Belgien/]) assert.match(html, ord);
+  // E-post och lösenord (Kristian, 13 december): texten säger vad som sparas, var lösenordet ligger och vilka mejl som skickas.
+  assert.match(html, /Skapar du ett konto med e-post och lösenord är det namnet och adressen du själv skriver\./);
+  assert.match(html, /Ditt lösenord får Snökoll aldrig: det ligger hos Google, som sköter inloggningen, och ingen i snögruppen kan se det\./);
+  assert.match(html, /om din e-postadress är bekräftad/);
+  assert.match(html, /ett mejl för att bekräfta adressen, och ett när du ber om nytt lösenord\. Inga andra mejl skickas\./);
+  assert.match(html, /aldrig bekräftat adressen finns <b>Ta bort mitt konto<\/b> på sidan som ber dig bekräfta den/);
+  // Facebook-inloggningen är inte påslagen: texten får inte säga att man loggar in med Facebook.
+  assert.doesNotMatch(html.replace(/<!--[\s\S]*?-->/g, ''), /logga[rt]? (du )?in med Facebook|Google eller Facebook|Meta/);
   // Inga andra adresser än klubbens kontaktadress: sidan går att läsa utan inloggning.
   assert.deepEqual([...new Set(html.match(/[\w.+-]+@[\w-]+\.[\w.]+/g))], ['info@pettersson.app']);
   // Säg "mätning", inte "kalibrering", i det som syns (CLAUDE.md).
@@ -705,5 +716,5 @@ test('besök: integritetssidan säger det som görs, med meningen Kristian godk�
   assert.match(sida, /if\(besokForsta&&besokMark\)o\.k=besokMark;/);
   // Inget annat ur adressen följer med: det som skickas är de fem fälten, och k är bara ordet.
   assert.match(sida, /o=\{y:'karta',d:'karta',r,a\};/);
-  assert.match(html, /Senast ändrad 11 december 2026/);
+  assert.match(html, /Senast ändrad 13 december 2026/);
 });

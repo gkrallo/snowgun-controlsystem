@@ -5,7 +5,29 @@ För dem som ska skapa och sköta appen hos Meta. Ingen programmering behövs.
 Hör ihop med [`plan-utbyggnad.md`](plan-utbyggnad.md), avsnitt 4, och
 [`roller-och-atkomst.md`](roller-och-atkomst.md).
 
-**Läget 13 december 2026:** guiden är skriven och avstämd mot Firebases och
+**Facebook-inloggningen är lagd åt sidan (Kristians beslut 13 december
+2026, sent):** "bygg för epost och lösenord, vi skippar facebook och apple".
+Skälet står under "Vad publiceringen kräver": för att öppna appen för andra
+än dem som har en roll i den kräver Meta mycket sannolikt verifiering av
+klubben som organisation och en granskning av appen, och det Kristian ville
+lösa var att den som saknar Google-konto ska kunna logga in. Det löses med
+e-post och lösenord, se [`roller-och-atkomst.md`](roller-och-atkomst.md),
+"E-post och lösenord". Så här står det nu:
+
+- Meta-appen `Snökoll` finns kvar, **opublicerad**, med etapp 1 och 2
+  gjorda. Den gör ingenting så länge Facebook inte är påslaget i Firebase.
+  Om den ska ligga kvar eller tas bort är Kristians sak.
+- Etapp 3–6 är **inte gjorda och ska inte göras** utan ett nytt beslut.
+  Facebook är inte påslaget i Firebase-konsolen.
+- Provlänken `?prova=facebook` är borttagen ur appen. `FACEBOOK_PA` är
+  `false`, och knappen syns inte för någon.
+- Sidorna `integritet.html` och `villkor.html` gäller ändå, och deras
+  adresser står kvar hos Meta.
+
+Resten av dokumentet är guiden som den skrevs, kvar som underlag om frågan
+kommer tillbaka.
+
+**Läget tidigare 13 december 2026:** guiden är skriven och avstämd mot Firebases och
 Metas sidor samma dag. **Etapp 1 är gjord av Kristian samma kväll:** appen
 `Snökoll` finns hos Meta och står som Opublicerat. **Etapp 2 är också
 gjord.** Inget är gjort i Firebase-konsolen. Provlänken i etapp 4 är byggd i grenen

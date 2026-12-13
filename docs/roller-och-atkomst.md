@@ -22,11 +22,17 @@ utan användning.
 | Roll | Loggar in med | Står i | Ser | Får göra |
 |---|---|---|---|---|
 | Gäst | ingenting | — | den publika sidan, skidspar.pettersson.app | — |
-| Sökande | Google eller Facebook | `/ansokan` | bara sin egen ansökan | skicka, ändra och ta tillbaka sin ansökan |
-| **Volontär** | Google eller Facebook | `/atkomst`, roll `volontar` | driftdatan, larmlistan, körfönstret, dammen, snödjupet | **ingenting som ändrar**: bara sitt eget nummer, sina egna notiser, och lämna |
-| Medlem (snögruppen) | Google eller Facebook | `/members` (som i dag) eller `/atkomst`, roll `medlem` | som volontären | dammens avläsningar och mätningar, kvittera larm, kontrollpunkter med pucken |
+| Sökande | Google, eller e-post och lösenord | `/ansokan` | bara sin egen ansökan | skicka, ändra och ta tillbaka sin ansökan |
+| **Volontär** | Google, eller e-post och lösenord | `/atkomst`, roll `volontar` | driftdatan, larmlistan, körfönstret, dammen, snödjupet | **ingenting som ändrar**: bara sitt eget nummer, sina egna notiser, och lämna |
+| Medlem (snögruppen) | Google, eller e-post och lösenord | `/members` (som i dag, bara Google) eller `/atkomst`, roll `medlem` | som volontären | dammens avläsningar och mätningar, kvittera larm, kontrollpunkter med pucken |
 | Förare | som medlem | dessutom `/pist/konton` | som medlem | mäta med pistmaskinen, snötemperatur, spårning, **anslagstavlan** |
 | Administratör | **bara Google** | `/members`, roll `admin` | allt, också ansökningar och mobilnummer | släppa in och ta bort folk, maskinen och förarna, rätta andras rader |
+
+**E-post och lösenord i stället för Facebook (Kristian, 13 december
+2026).** Tabellen ovan säger det som är byggt den dagen. Facebook står kvar
+i reglerna och i texten nedan som det bestämdes 8 december, men är inte
+påslaget någonstans; se "E-post och lösenord" längre ner och
+[`meta-app-facebook.md`](meta-app-facebook.md).
 
 Det som är nytt mot förut:
 
@@ -64,11 +70,13 @@ lösenord och når ingenting av det nya.
 
 ## Så går en ansökan till
 
-1. Någon öppnar snow.pettersson.app och loggar in med Google eller Facebook.
-   Den som inte har åtkomst ser knappen **Sök behörighet**.
+1. Någon öppnar snow.pettersson.app och loggar in med Google, eller med
+   e-post och lösenord (då ska adressen först bekräftas med länken i
+   mejlet). Den som inte har åtkomst ser knappen **Sök behörighet**.
 2. Hen fyller i namn, en rad om vem hen är, och om det gäller volontär eller
    snögruppen. Ansökan sparas under `/ansokan/{kontots id}`. Var och en kan
-   bara skriva sin egen, och bara med Google eller Facebook (aldrig anonymt).
+   bara skriva sin egen, och bara med Google, Facebook eller lösenord med
+   bekräftad adress (aldrig anonymt).
 3. Inom fem minuter får administratörerna en notis: **"Anna Andersson söker
    behörighet"**. Ett tryck öppnar appen på ansökningarna. Notisen går till de
    administratörer som har notiser påslagna, också om de stängt av
@@ -125,7 +133,104 @@ Stegen för hand i Firebase-konsolen, om appen inte går att nå: Realtime
 Database → Data → `atkomst` → ta bort raden med kontots id. Kontots id står
 under Authentication → Users, kolumnen User UID. Att lägga till för hand går
 också: `roll` (`volontar` eller `medlem`), `namn`, `sedan` (tid i
-millisekunder), `via` (`google.com` eller `facebook.com`) och `av`.
+millisekunder), `via` (`google.com`, `facebook.com` eller `password`) och
+`av`.
+
+## E-post och lösenord (13 december 2026)
+
+Kristians beslut 13 december: "Problemet jag hade velat lösa som är det
+viktigaste är att de som saknar google konto kan ha ett annat sätt att
+verifiera sig", och "bygg för epost och lösenord, vi skippar facebook och
+apple". Det är främst iPhone-användare som saknar Google-konto.
+
+**Byggt i grenen `claude/facebook-inloggning-3062d1`. Inte utlagt, och
+ingen riktig inloggning med e-post är gjord.**
+
+### Så går det till för den som loggar in
+
+1. På inloggningssidan, under Google-knappen: **Logga in med e-post**. Där
+   finns Logga in, **Skapa konto** och **Glömt lösenordet**.
+2. Skapa konto: namn, e-postadress och ett lösenord på minst åtta tecken.
+   Ett mejl med en länk går till adressen (från Firebase, avsändaren
+   `noreply@snoprognos.firebaseapp.com`; det kan hamna i skräpposten).
+3. Sidan **Bekräfta din e-postadress** visas tills länken är tryckt. Länken
+   öppnas i telefonens webbläsare; när man kommer tillbaka till Snökoll ser
+   sidan efter själv, och knappen **Jag har tryckt på länken** gör detsamma.
+   Där finns också Skicka mejlet igen, Logga ut och Ta bort mitt konto.
+4. Sedan är det som för alla andra: Sök behörighet, och en administratör
+   godkänner. I ansökan står vägen som "E-post och lösenord" och adressen
+   som "Bekräftad adress".
+5. Glömt lösenordet skickar en länk där man väljer ett nytt. Beskedet är
+   detsamma vare sig adressen har ett konto eller inte.
+
+### Det som gäller i reglerna
+
+- **Ett lösenordskonto med bekräftad adress är en person.** Det kommer in
+  bara via en rad i `/atkomst`, som volontär eller medlem, och får då
+  precis det som Google ger där.
+- **Ett lösenordskonto utan bekräftad adress får ingenting**: inte läsa,
+  inte ansöka. Det kan bara ta bort sig självt. Annars kunde vem som helst
+  skapa ett konto i någon annans adress och söka behörighet i dens namn.
+- **Ett lösenordskonto kommer aldrig in via medlemslistan**, vilken adress
+  det än har. Medlemslistan och administratörerna är bara Google, som förut.
+- **Fasta enheter** (pistmaskinens eget konto under `pist/konton`, basens
+  under `bas/konton`) är lösenordskonton *utan* bekräftad adress, och
+  reglerna för dem kräver nu just det. Bryggan känns igen på sitt uid och
+  berörs inte. **Bekräfta aldrig adressen på ett sådant konto**: då räknas
+  det som en person och tappar maskinens rätt.
+- Molnfunktionerna har samma fråga (`harVag` i `functions/atkomst.js`):
+  larm och rensning räknar ett lösenordskonto bara med bekräftad adress.
+
+### Samma adress hos Google och hos lösenordet
+
+Firebase tillåter ett konto per adress.
+
+- Den som har ett Google-konto och försöker **skapa** ett lösenordskonto med
+  samma adress får "Den adressen har redan ett konto", med rådet att
+  använda Google-knappen.
+- Den som har ett Google-konto och använder **Glömt lösenordet** får ett
+  lösenord till *samma* konto. Står hen i medlemslistan och loggar in med
+  lösenordet kommer hen ändå inte in den vägen (medlemslistan är bara
+  Google), utan hamnar på Sök behörighet. Rådet är detsamma som står bakom
+  frågetecknet: logga in på samma sätt varje gång.
+- Den som har ett lösenordskonto och sedan trycker på Google med samma
+  adress: är adressen en @gmail.com tar Google över kontot (samma id, så
+  raden i `/atkomst` gäller fortfarande). Annars säger appen att adressen
+  redan har ett konto med e-post och lösenord. Det här är Firebases
+  beteende som det är beskrivet, inte provat här.
+
+### Varför inte en länk i mejlet i stället för lösenord
+
+Firebase kan logga in med bara en länk i mejlet ("passwordless"). Det
+valdes bort: länken öppnas i Safari och loggar in *där*, medan Snökoll på
+hemskärmen på en iPhone har sitt eget minne och förblir utloggad. Med
+lösenord sker inloggningen i appen själv. Reglaget **Email link
+(passwordless sign-in)** i Firebase-konsolen ska stå av.
+
+### Det Kristian gör i Firebase-konsolen
+
+Inget av det görs i repot, och inget lösenord skrivs någon annanstans än i
+appen.
+
+1. Authentication → Sign-in method → **Email/Password**: på (det är det
+   redan, bryggan loggar in så). **Email link** av.
+2. Authentication → Settings → User account linking: **Link accounts that
+   use the same email address** (förvalet). User actions: **Enable create
+   (sign-up)** på, annars går inga konton att skapa i appen.
+3. Authentication → Settings → Authorized domains: `snow.pettersson.app`
+   ska stå där (den gör det för Google-inloggningen), annars skickas mejlet
+   utan vägen tillbaka till appen.
+4. Authentication → Templates: avsändarnamn och text för mejlen, om de ska
+   ändras. Appen ber om svenska mejl (`languageCode`).
+5. Authentication → Users: se efter om något lösenordskonto för
+   pistmaskinen finns, och om dess adress står som bekräftad (se ovan).
+
+### Inte provat
+
+En riktig inloggning med e-post, mejlen (att de kommer, på svenska, och att
+länken leder tillbaka), installerad app på en iPhone, inifrån Messenger,
+och att databasen tar det nya intyget direkt efter bekräftelsen (appen
+tvingar fram det; går det ändå snett hjälper Logga ut och in igen).
 
 ## Mobilnumren
 
@@ -219,7 +324,8 @@ Inga funktioner styr något, och ingen av dem har en väg till anläggningen.
 Det som beskrivs ovan har en skärm i appen. Allt ligger på grenen
 `claude/utb-panel-b79141`.
 
-- **Inloggningssidan** har Google som förut. Facebook-knappen finns i koden
+- **Inloggningssidan** har Google som förut, och sedan 13 december Logga
+  in med e-post under den. Facebook-knappen finns i koden
   men visas först när `FACEBOOK_PA` är `true` (överst i skriptet i
   `app/index.html`). Längst ner finns en länk till integritetssidan och till
   spårkartan för gäster.

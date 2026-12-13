@@ -71,6 +71,16 @@ test('rollen: medlemslistan först, sedan /atkomst, annars ingen', () => {
   // Administratör bara med Google: samma adress med en annan inloggningsväg är medlem, inte administratör.
   assert.strictEqual(roll('u-fb', { email: 'kristian@example.com', emailVerified: true, providers: ['facebook.com'] }, members, atkomst), 'medlem');
   assert.strictEqual(roll('u-l', { email: 'kristian@example.com', emailVerified: true, providers: ['google.com', 'facebook.com'] }, members, atkomst), 'admin');
+  // E-post och lösenord (13 december): bara med bekräftad adress, och bara genom /atkomst.
+  const losen = (email, bekr) => ({ email, emailVerified: bekr, providers: ['password'] });
+  const atk2 = Object.assign({}, atkomst, { 'u-voll': { roll: 'volontar', namn: 'Vide', via: 'password' }, 'u-medl': { roll: 'medlem', namn: 'Mio', via: 'password' } });
+  assert.strictEqual(roll('u-voll', losen('vide@example.com', true), members, atk2), 'volontar');
+  assert.strictEqual(roll('u-medl', losen('mio@example.com', true), members, atk2), 'medlem');
+  assert.strictEqual(roll('u-voll', losen('vide@example.com', false), members, atk2), null, 'lösenord utan bekräftad adress: raden hjälper inte');
+  assert.strictEqual(roll('u-medl', losen('mio@example.com', false), members, atk2), null, 'lösenord utan bekräftad adress: raden hjälper inte');
+  assert.strictEqual(roll('u-medl', { email: 'mio@example.com', emailVerified: 'true', providers: ['password'] }, members, atk2), null, 'bekräftad ska vara sant, inte något som liknar det');
+  assert.strictEqual(roll('u-ingen', losen('ingen@example.com', true), members, atk2), null, 'bekräftad adress utan rad');
+  assert.strictEqual(roll('u-brygga', losen('brygga@example.com', false), members, Object.assign({ 'u-brygga': { roll: 'medlem' } }, atk2)), null, 'en fast enhets konto med en rad av misstag');
   // En medlem som också har en gammal volontärrad är medlem.
   assert.strictEqual(roll('u-anna', konton['u-anna'], members, atkomst), 'medlem');
   // Tas raden i medlemslistan bort gäller volontärraden.

@@ -514,6 +514,10 @@ canvas{max-width:100%}
 .sok-klar span{color:var(--muted);font-size:.86rem;line-height:1.5}
 .sok-lank{display:block;margin:14px auto 0;background:none;border:0;color:var(--muted2);font:inherit;font-size:.78rem;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:6px 8px}
 .sok-lank.arm{color:var(--alarm)}
+/* E-post och lösenord: formuläret på inloggningssidan, och raden med val under det. */
+.ep-val{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px}
+.ep-val .sok-lank{margin:10px 0 0}
+.sok-klar span b{font-size:inherit;color:var(--text);overflow-wrap:anywhere}
 .sok-ex{display:inline-block;margin:0 0 4px;padding:4px 11px;border-radius:999px;border:1px solid #8a6a1a;background:#2a2208;color:#fcd34d;font-size:.76rem}
 /* Admin: en rad per person, knapparna under texten så att de ryms i en telefon. */
 .adm-rad{flex-wrap:wrap}
@@ -912,15 +916,11 @@ html.fp-las,html.fp-las body{overflow:hidden}
 </div>
 
 <script>
-/* Facebook-knappen på inloggningssidan. Ska stå på false tills Meta-appen
-   finns och Facebook är påslaget som inloggning i Firebase
-   (docs/meta-app-facebook.md). Allt annat kan läggas ut utan att vänta på det. */
+/* Facebook-knappen på inloggningssidan. Står på false: Kristian valde
+   13 december e-post och lösenord i stället, eftersom Meta kräver att
+   klubben verifieras innan andra än appens ägare kan logga in
+   (docs/meta-app-facebook.md). Facebook är inte påslaget i Firebase. */
 const FACEBOOK_PA=false;
-/* Provlänken: med ?prova=facebook i adressen visas knappen fast den är
-   avstängd, så att inloggningen går att prova innan den slås på för alla.
-   Den visar bara knappen och släpper inte in någon: det gör reglerna. Hela
-   parametern ska stämma; inget annat värde slår på något. */
-const FACEBOOK_PROV=/[?&]prova=facebook(&|$)/.test(location.search);
 
 /* ============================================================
    SIMULERAD DATA  (exempelvärden — ersätts av Firebase senare)
@@ -1596,6 +1596,7 @@ function avdGa(k){if(Object.hasOwn(AVD,k)&&farSe(k))go(AVD[k].rad.filter(farSe)[
 function icon(name,c='currentColor',s=20){
   const p={
     user:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/>',
+    brev:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7.5l8.5 6 8.5-6"/>',
     cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     kub:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
     grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -7220,7 +7221,14 @@ const HJALP={
     '<b>Volontär:</b> du ser läget, larmlistan och körfönstret, men ändrar ingenting.',
     '<b>Medlem i snögruppen:</b> du för också in avläsningar och mätningar och tar hand om larm.',
     'Ansökan visas för administratörerna med ditt namn, det du skriver och adressen till kontot du loggat in med. Du kan ta tillbaka den när du vill.',
+    'Logga in på samma sätt varje gång. Har du fått behörighet med Google ska du fortsätta med Google.',
     'Vill du bara se spåren behövs ingen inloggning: spårkartan finns på skidspar.pettersson.app.']},
+  epost:{t:'Logga in med e-post',p:[
+    'För dig som inte har ett Google-konto. Har du ett är <b>Logga in med Google</b> enklast: då behövs inget lösenord till.',
+    'Första gången väljer du <b>Skapa konto</b>. Du får ett mejl med en länk, och när du tryckt på den vet vi att adressen är din. Sedan söker du behörighet som alla andra. Kommer inget mejl: titta i skräpposten.',
+    'Lösenordet sparas hos Google, som sköter inloggningen åt Snökoll. Ingen i snögruppen kan se det. Välj ett som du inte använder någon annanstans.',
+    'Har du glömt lösenordet väljer du <b>Glömt lösenordet</b> och får en länk för att välja ett nytt.',
+    'Logga in på samma sätt varje gång. Har du fått behörighet med Google ska du fortsätta med Google.']},
   mobil:{t:'Mobilnummer',p:[
     'Numret är frivilligt, och du fyller bara i ditt eget. Appen fungerar lika bra utan.',
     'Bara du och administratörerna ser det. Det används för att kunna nå dig när det gäller anläggningen.',
@@ -8547,11 +8555,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tidGar();}
    ============================================================ */
 const SERVERTID={'.sv':'timestamp'};
 const TEL_OK=/^\+?[0-9 ()-]{6,20}$/;
-const VIA_NAMN={'google.com':'Google','facebook.com':'Facebook'};
+const VIA_NAMN={'google.com':'Google','facebook.com':'Facebook','password':'E-post och lösenord'};
 const atkTom=()=>({uid:'',namn:'',epost:'',via:'',key:'',mem:undefined,rad:undefined,ans:undefined,inne:false,
   form:{namn:'',vill:'volontar',text:''},msg:'',err:false,arbetar:false,arm:'',armT:0,demo:false});
 let atk=atkTom();
-// Sidan före appen: 'vanta', 'ut' (inte inloggad), 'sok' (ingen behörighet) eller 'skickad' (ansökan väntar).
+// Sidan före appen: 'vanta', 'ut' (inte inloggad), 'bekrafta' (lösenordskonto som inte bekräftat sin adress),
+// 'sok' (ingen behörighet) eller 'skickad' (ansökan väntar).
 let grind={lage:'vanta',html:'Kontrollerar inloggningen …',err:false};
 const rollAv=(mem,rad)=>mem?(mem.role==='admin'?'admin':'medlem'):rad&&(rad.roll==='volontar'||rad.roll==='medlem')?rad.roll:null;
 function atkomstLage(){
@@ -8594,9 +8603,9 @@ function atkomstVerkstall(){
   if(l==='vanta')grindSatt('vanta','Kontrollerar åtkomst …'); else grindSatt(l,'');
 }
 function atkomstSlut(){clearTimeout(atk.armT);atk=atkTom();}
-// Inloggningsskriptet frågar: Facebook-knappen och dess funktion gäller bara när den är påslagen,
-// eller när sidan öppnats med provlänken. Knappen och funktionen frågar båda här.
-function facebookPa(){return FACEBOOK_PA===true||FACEBOOK_PROV;}
+// Inloggningsskriptet frågar: Facebook-knappen och dess funktion gäller bara när den är påslagen.
+// Knappen och funktionen frågar båda här.
+function facebookPa(){return FACEBOOK_PA===true;}
 
 /* ---------- sidan före appen: logga in, sök behörighet, vänta ---------- */
 const G_GOOGLE='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24c0-1.6-.1-3.1-.4-4.6H24v9.3h11.8c-.5 2.7-2 5-4.3 6.6v5.5h7C42.6 37 45 31 45 24z"/><path fill="#34A853" d="M24 46c5.8 0 10.7-1.9 14.3-5.2l-7-5.5c-1.9 1.3-4.4 2.1-7.3 2.1-5.6 0-10.4-3.8-12.1-8.9H4.7v5.6C8.3 41.6 15.6 46 24 46z"/><path fill="#FBBC05" d="M11.9 28.5c-.4-1.3-.7-2.7-.7-4.5s.3-3.2.7-4.5v-5.6H4.7C3.6 16.6 3 20.2 3 24s.6 7.4 1.7 10.6l7.2-6.1z"/><path fill="#EA4335" d="M24 10.8c3.1 0 5.9 1.1 8.1 3.2l6.1-6.1C34.7 4.3 29.8 2 24 2 15.6 2 8.3 6.4 4.7 13.4l7.2 5.6C13.6 14.6 18.4 10.8 24 10.8z"/></svg>';
@@ -8607,7 +8616,8 @@ function grindRita(){const el=document.getElementById('grind');if(el)el.innerHTM
 function grindHTML(){
   const g=grind, m=g.html?`<div class="login-msg${g.err?' err':''}" role="status">${g.html}</div>`:'';
   if(g.lage==='ut')return `<button class="btn btn-g" onclick="fbLogin()">${G_GOOGLE} Logga in med Google</button>`+
-    (facebookPa()?`<button class="btn btn-fb" onclick="fbLoginFacebook()">${G_FB} Logga in med Facebook</button>`:'')+m;
+    (facebookPa()?`<button class="btn btn-fb" onclick="fbLoginFacebook()">${G_FB} Logga in med Facebook</button>`:'')+m+epHTML();
+  if(g.lage==='bekrafta')return bekraftaHTML();
   if(g.lage==='sok'||g.lage==='skickad')return sokHTML();
   return m||'<div class="login-msg" role="status">Kontrollerar inloggningen …</div>';
 }
@@ -8636,6 +8646,131 @@ function sokHTML(){
     </div>${sagt}${ut}${bort}`;
 }
 function sokVill(k){atk.form.vill=k==='medlem'?'medlem':'volontar';grindRita();}
+
+/* ---------- e-post och lösenord (13 december) ----------
+   För den som saknar Google-konto. Kontot och lösenordet ligger hos Firebase
+   (Google): Snökoll ser aldrig lösenordet och sparar det ingenstans, och det
+   läggs aldrig i något som ritas om (fältet läses när formuläret skickas).
+   Ett konto som inte bekräftat sin adress släpps inte in någonstans av
+   reglerna, och kan inte ens söka behörighet: annars kunde vem som helst
+   skapa ett konto i någon annans adress. Kopplingen till Firebase är
+   window.epostGor i inloggningsskriptet; allt som avgörs och sägs står här. */
+const EP_LOSEN_MIN=8;
+const EPOST_OK=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EP_LAGEN=['','in','ny','glomt'];
+const epTom=()=>({lage:'',epost:'',namn:'',msg:'',err:false,arbetar:false});
+let ep=epTom();
+function epHTML(){
+  if(!ep.lage)return `<button class="btn btn-ghost" onclick="epVisa('in')">Logga in med e-post</button>`;
+  const ny=ep.lage==='ny', glomt=ep.lage==='glomt';
+  const rub=ny?'Skapa konto':glomt?'Nytt lösenord':'Logga in med e-post';
+  const knapp=ny?'Skapa konto':glomt?'Skicka länken':'Logga in';
+  const lank=(l,txt)=>`<button type="button" class="sok-lank" onclick="epVisa('${l}')">${txt}</button>`;
+  return `<form class="sok" id="ep_form" onsubmit="return epSkicka(event)" novalidate>
+      <div class="sok-rub"><b>${rub}</b>${hjalpKnapp('epost')}</div>
+      ${ny?`<label for="ep_namn">Namn</label>
+      <input id="ep_namn" type="text" maxlength="80" autocomplete="name" value="${esc(ep.namn)}" oninput="ep.namn=this.value">`:''}
+      <label for="ep_epost">E-postadress</label>
+      <input id="ep_epost" type="email" inputmode="email" maxlength="120" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(ep.epost)}" oninput="ep.epost=this.value">
+      ${glomt?'':`<label for="ep_losen">Lösenord${ny?` <span>(minst ${EP_LOSEN_MIN} tecken)</span>`:''}</label>
+      <input id="ep_losen" type="password" maxlength="200" autocomplete="${ny?'new-password':'current-password'}">`}
+      <button class="btn btn-g" type="submit" id="ep_knapp"${ep.arbetar?' disabled':''}>${knapp}</button>
+      <div id="ep_msg" class="login-msg${ep.err?' err':''}" role="status">${esc(ep.msg)}</div>
+      <div class="ep-val">${ny||glomt?lank('in','Jag har ett konto'):lank('ny','Skapa konto')+lank('glomt','Glömt lösenordet')}${lank('','Stäng')}</div>
+    </form>`;
+}
+function epVisa(l){
+  if(ep.arbetar)return;
+  ep.lage=EP_LAGEN.includes(l)?l:'';ep.msg='';ep.err=false;
+  grindRita();
+  const el=document.getElementById(ep.lage==='ny'?'ep_namn':'ep_epost');
+  if(el&&el.focus)el.focus();
+}
+// Beskedet sätts utan att formuläret ritas om, så att det man skrivit står kvar.
+function epSag(t,err,arbetar){
+  ep.msg=String(t||'');ep.err=!!err;ep.arbetar=!!arbetar;
+  const m=document.getElementById('ep_msg'), k=document.getElementById('ep_knapp');
+  if(m){m.textContent=ep.msg;m.className='login-msg'+(ep.err?' err':'');}
+  if(k)k.disabled=ep.arbetar;
+  return false;
+}
+// Felen från inloggningen med e-post. Fel adress och fel lösenord får samma besked: ingen ska kunna
+// prova sig fram till vilka adresser som har ett konto.
+function epFel(c){
+  c=String(c||'');
+  if(['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found'].includes(c))
+    return 'Adressen eller lösenordet stämmer inte. Har du loggat in med Google förut ska du använda knappen Logga in med Google.';
+  if(c==='auth/email-already-in-use')return 'Den adressen har redan ett konto. Har du loggat in med Google förut ska du använda knappen Logga in med Google. Annars: logga in här, eller välj Glömt lösenordet.';
+  if(c==='auth/invalid-email'||c==='auth/missing-email')return 'Adressen ser inte ut som en e-postadress.';
+  if(c==='auth/weak-password'||c==='auth/password-does-not-meet-requirements')return 'Lösenordet är för enkelt. Välj ett längre.';
+  if(c==='auth/missing-password')return 'Skriv lösenordet.';
+  if(c==='auth/too-many-requests')return 'För många försök. Vänta en stund och försök igen.';
+  if(c==='auth/user-disabled')return 'Kontot är avstängt. Säg till en administratör.';
+  if(c==='auth/network-request-failed')return 'Inget nät. Försök igen.';
+  if(c==='auth/operation-not-allowed')return 'Inloggning med e-post är inte påslagen. Säg till en administratör.';
+  if(c==='auth/admin-restricted-operation')return 'Projektet tillåter just nu inga nya konton. Säg till en administratör.';
+  return 'Det gick inte'+(c?' ('+c+')':'')+'. Försök igen om en stund.';
+}
+async function epSkicka(ev){
+  if(ev&&ev.preventDefault)ev.preventDefault();
+  if(ep.arbetar)return false;
+  const v=id=>{const el=document.getElementById(id);return el?String(el.value||''):'';};
+  const l=ep.lage, epost=v('ep_epost').trim(), losen=v('ep_losen'), namn=v('ep_namn').trim().slice(0,80);
+  if(!['in','ny','glomt'].includes(l))return false;
+  ep.epost=epost; if(l==='ny')ep.namn=namn;
+  if(l==='ny'&&!namn)return epSag('Skriv ditt namn, så att administratören ser vem du är.',true);
+  if(!EPOST_OK.test(epost)||epost.length>120)return epSag('Skriv din e-postadress.',true);
+  if(l!=='glomt'&&!losen)return epSag('Skriv lösenordet.',true);
+  if(l==='ny'&&losen.length<EP_LOSEN_MIN)return epSag('Lösenordet ska ha minst '+EP_LOSEN_MIN+' tecken.',true);
+  if(!window.epostGor)return epSag('Inloggningen är inte nådd. Kontrollera nätet och ladda om sidan.',true);
+  epSag(l==='glomt'?'Skickar …':l==='ny'?'Skapar kontot …':'Loggar in …',false,true);
+  try{
+    const svar=await window.epostGor(l,l==='glomt'?{epost}:l==='ny'?{epost,losen,namn}:{epost,losen});
+    if(l==='glomt'){
+      // Samma besked vare sig adressen har ett konto eller inte.
+      ep=Object.assign(epTom(),{lage:'in',epost,msg:'Finns det ett konto med den adressen har vi skickat ett mejl med en länk för att välja nytt lösenord. Titta i skräpposten om det inte kommer.'});
+      grindRita();
+      return false;
+    }
+    // Inloggad: sidan byts av inloggningen själv (Bekräfta din adress, Sök behörighet eller appen).
+    ep=epTom();
+    if(l==='ny'&&svar&&svar.mejl===false&&grind.lage==='bekrafta'){atk.msg='Kontot är skapat, men mejlet gick inte att skicka. Tryck på Skicka mejlet igen.';atk.err=true;grindRita();}
+  }catch(e){epSag(epFel(e&&e.code),true,false);}
+  return false;
+}
+/* Sidan "Bekräfta din e-postadress": lösenordskontot finns och är inloggat, men
+   reglerna släpper inte in det förrän adressen är bekräftad. Inloggningsskriptet
+   ser också efter av sig självt när man kommer tillbaka till sidan. */
+function bekraftaHTML(){
+  const sagt=atk.msg?`<div class="login-msg${atk.err?' err':''}" role="status">${esc(atk.msg)}</div>`:'';
+  const av=atk.arbetar?' disabled':'';
+  return `<div class="sok-klar">${icon('brev','#7dd3fc',26)}<b>Bekräfta din e-postadress</b>
+      <span>Vi har skickat ett mejl med en länk till <b>${esc(atk.epost||'din adress')}</b></span>
+      <span>Tryck på länken i mejlet och kom sedan tillbaka hit.</span></div>
+    ${sagt}
+    <button class="btn btn-g" style="margin-top:16px" onclick="bekraftaKolla()"${av}>Jag har tryckt på länken</button>
+    <button class="btn btn-ghost" onclick="bekraftaSkicka()"${av}>Skicka mejlet igen</button>
+    <button class="btn btn-ghost" onclick="logout()">Logga ut</button>
+    <div class="ep-val"><button class="sok-lank${atk.arm==='konto'?' arm':''}" onclick="kontoBort()">${atk.arm==='konto'?'Tryck igen: kontot tas bort och går inte att ångra':'Ta bort mitt konto'}</button>${hjalpKnapp('epost')}</div>`;
+}
+async function bekraftaGor(vad,klart,ejKlart){
+  if(atk.arbetar||grind.lage!=='bekrafta')return;
+  if(!window.epostGor){atk.msg='Inloggningen är inte nådd. Ladda om sidan.';atk.err=true;return grindRita();}
+  atk.arbetar=true;atk.msg='';grindRita();
+  try{
+    const s=await window.epostGor(vad);
+    // Är adressen bekräftad har inloggningen redan bytt sida, och då rörs ingenting här.
+    if(grind.lage!=='bekrafta')return;
+    atk.arbetar=false;
+    if(s&&s.klar===false){atk.msg=ejKlart;atk.err=true;}else{atk.msg=klart;atk.err=false;}
+  }catch(e){
+    if(grind.lage!=='bekrafta')return;
+    atk.arbetar=false;atk.msg=epFel(e&&e.code);atk.err=true;
+  }
+  grindRita();
+}
+const bekraftaKolla=()=>bekraftaGor('kolla','','Adressen är inte bekräftad än. Tryck på länken i mejlet först. Hittar du inte mejlet: titta i skräpposten.');
+const bekraftaSkicka=()=>bekraftaGor('skicka','Mejlet är skickat igen. Titta i skräpposten om det inte kommer.','');
 // Två tryck för det som inte går att ångra (inga inbyggda frågerutor).
 function atkArm(tag){
   clearTimeout(atk.armT);
@@ -8647,7 +8782,9 @@ function atkArm(tag){
 }
 /* Ansökan (/ansokan/{uid}), precis de fält reglerna tar emot: namn, vill, via
    och serverns klocka, och text och adress om de finns. Adressen är kontots
-   egen och inte bekräftad; administratören ser den som "uppgiven adress". */
+   egen och inte bekräftad; administratören ser den som "uppgiven adress".
+   Undantaget är ett konto med e-post och lösenord: det kan inte söka förrän
+   adressen är bekräftad (reglerna), och då står det "bekräftad adress". */
 async function ansokSkicka(){
   if(atk.arbetar)return;
   const f=atk.form, namn=String(f.namn||'').trim().slice(0,80), text=String(f.text||'').trim().slice(0,240);
@@ -8797,7 +8934,7 @@ function vAnsok(){
       <div class="a-body"><div class="a-title">${esc(a.namn||'(inget namn)')}</div>
         <div class="a-meta">Vill vara med som <b>${vol?'volontär':'medlem'}</b> · ${esc(VIA_NAMN[a.via]||'okänd inloggning')} · ${fmtDT(a.ts)}</div>
         ${a.text?`<div class="adm-text">${esc(a.text)}</div>`:''}
-        ${a.epost?`<div class="a-meta">Uppgiven adress: ${esc(a.epost)}</div>`:''}</div>
+        ${a.epost?`<div class="a-meta">${a.via==='password'?'Bekräftad adress':'Uppgiven adress'}: ${esc(a.epost)}</div>`:''}</div>
       <div class="adm-kn">${admKnapp('','ansGodkann('+id+",'volontar')",'Godkänn som volontär','',vol)}${admKnapp('','ansGodkann('+id+",'medlem')",'Godkänn som medlem','',!vol)}${admKnapp('avsla:'+u,'ansAvsla('+id+')','Avslå','Tryck igen för att avslå')}</div>
     </div>`;}))}</div>
   </div>`;
@@ -8941,7 +9078,7 @@ let besokSist=0, besokForsta=true;
 function besokDel(){
   if(iAppen())return avdAv(current)||'start';
   // Medan inloggningen kontrolleras väntar anmälan, så att den som är inloggad inte räknas på inloggningssidan.
-  return ['ut','sok','skickad'].includes(grind.lage)?'login':'';
+  return ['ut','bekrafta','sok','skickad'].includes(grind.lage)?'login':'';
 }
 function besokAnmal(){
   try{
@@ -9287,7 +9424,8 @@ function clearApp(){
 /* ============================================================
    INLOGGNING
    Att logga in är inte att få åtkomst: vem som helst med ett konto hos
-   Google (eller Facebook) kan logga in i projektet. Det som släpper in är
+   Google, eller med en e-postadress och ett lösenord, kan logga in i
+   projektet. Det som släpper in är
    att adressen står under /members i databasen, eller att kontot har en rad
    under /atkomst, och den kontrollen gör databasens regler - koden här
    visar bara rätt sida. Vem som ser vad avgörs i det vanliga skriptet
@@ -9326,6 +9464,8 @@ try {
     appId: '1:726097160825:web:ce47e8aeb011d958b082a8'
   });
   fb = { app: a, auth: auth.getAuth(a), db: dbm.getDatabase(a), authm: auth, dbm };
+  // Mejlen om bekräftelse och nytt lösenord, och Firebases sida som länken öppnar, skrivs på svenska.
+  fb.auth.languageCode = 'sv';
 } catch (e) {
   gate('wait', 'Kunde inte nå inloggningen. Kontrollera nätet och ladda om sidan.', true);
 }
@@ -9604,6 +9744,7 @@ function stopListening() {
   stopData();
 }
 
+const fbVisas = () => !!(window.facebookPa && window.facebookPa());
 /* Samma adress hos två inloggningar: beskedet ska peka på den som redan
    gäller, alltså den ANDRA än knappen man tryckte på. Felet bär intyget från
    den inloggning som försöktes, och det säger vilken det var. Kan det inte
@@ -9624,14 +9765,18 @@ function forsokVag(v) { forsokt = v; try { sessionStorage.setItem(VAG_NYCKEL, v)
 function forsoktVag() {
   let v = forsokt;
   if (!v) try { v = sessionStorage.getItem(VAG_NYCKEL) || ''; } catch (x) { }
-  return v === 'google.com' || v === 'facebook.com' ? v : '';
+  return v === 'google.com' || v === 'facebook.com' || v === 'password' ? v : '';
 }
 function krockText(vag) {
   if (vag === 'facebook.com') return 'Du har redan loggat in med Google med den adressen. Logga in med Google.' +
     // Inifrån Messenger och liknande går rådet inte att följa där man står.
     (INAPP ? ' Google loggar inte in inifrån den här appen: öppna <b>snow.pettersson.app</b> i Safari eller Chrome.' : '');
-  if (vag === 'google.com') return 'Den adressen har redan ett konto som loggar in med Facebook. Logga in med Facebook.';
-  return 'Den adressen har redan ett konto med den andra inloggningen. Logga in med den i stället.';
+  // Google nekas bara när adressen redan har ett konto som Google inte går i god för:
+  // e-post och lösenord, eller Facebook om den är påslagen.
+  if (vag === 'google.com') return fbVisas()
+    ? 'Den adressen har redan ett konto med en annan inloggning. Logga in med e-post och lösenord, eller med Facebook.'
+    : 'Den adressen har redan ett konto med e-post och lösenord. Logga in med e-post i stället.';
+  return 'Den adressen har redan ett konto med en annan inloggning. Logga in med den i stället.';
 }
 // Felen från inloggningen, lika för Google och Facebook.
 function loginFel(e) {
@@ -9722,15 +9867,76 @@ if (fb) fb.authm.getRedirectResult(fb.auth).catch(e => {
   if (!fb.auth.currentUser) msg(redirectErr, true);
 });
 /* Inifrån en annan app (Messenger, Instagram, Facebook) loggar Google inte
-   in. Finns Facebook-knappen går det att logga in där man står, och då är
-   rådet en upplysning, inte ett fel. */
-const fbVisas = () => !!(window.facebookPa && window.facebookPa());
-const inappRad = () => fbVisas()
-  ? 'Du har öppnat sidan inifrån en annan app. Google loggar inte in här. Logga in med Facebook, eller öppna <b>snow.pettersson.app</b> i Safari eller Chrome.'
-  : 'Du har öppnat sidan inifrån en annan app. Google loggar inte in där — öppna <b>snow.pettersson.app</b> i Safari eller Chrome i stället.';
+   in. E-post och lösenord fungerar där man står, så rådet är en upplysning,
+   inte ett fel. Den som fått sin behörighet med Google behöver ändå öppna
+   sidan i den vanliga webbläsaren. */
+const inappRad = () => 'Du har öppnat sidan inifrån en annan app. Google loggar inte in här. Logga in med e-post' + (fbVisas() ? ' eller Facebook' : '') +
+  ', eller öppna <b>snow.pettersson.app</b> i Safari eller Chrome.';
 const outHint = () => bortKlart ? 'Dina uppgifter och ditt konto är borttagna.' : redirectErr || (INAPP ? inappRad() : '');
-// Rött för ett fel från inloggningen, och för rådet när det inte finns någon väg in där man står.
-const outFel = () => !bortKlart && !!(redirectErr || (INAPP && !fbVisas()));
+// Rött bara för ett fel från inloggningen.
+const outFel = () => !bortKlart && !!redirectErr;
+
+/* E-post och lösenord (13 december), för den som saknar Google-konto. Firebase
+   skapar kontot och sparar lösenordet; här finns bara anropen. Vad som sägs
+   och när står i det vanliga skriptet (epSkicka, bekraftaGor). Fel kastas
+   vidare med Firebases kod. */
+const obekraftad = u => !!u && !u.emailVerified && (u.providerData || []).some(p => p && p.providerId === 'password');
+// Mejlets länk leder till Firebases egen sida, som sedan erbjuder vägen tillbaka hit.
+// Godtas inte adressen tillbaka (en adress som inte är godkänd för inloggning) skickas mejlet utan den.
+async function medAdress(skicka) {
+  try { await skicka({ url: location.origin + '/' }); }
+  catch (e) {
+    if (!e || (e.code !== 'auth/unauthorized-continue-uri' && e.code !== 'auth/invalid-continue-uri')) throw e;
+    await skicka(undefined);
+  }
+}
+window.epostGor = async (vad, d) => {
+  if (!fb) throw Object.assign(new Error('Ingen inloggning'), { code: 'auth/network-request-failed' });
+  d = d || {};
+  if (vad === 'in') {
+    forsokVag('password');
+    await fb.authm.signInWithEmailAndPassword(fb.auth, String(d.epost || ''), String(d.losen || ''));
+    return {};
+  }
+  if (vad === 'ny') {
+    forsokVag('password');
+    const c = await fb.authm.createUserWithEmailAndPassword(fb.auth, String(d.epost || ''), String(d.losen || ''));
+    // Kontot finns nu. Går namnet eller mejlet snett ska det sägas, inte se ut som att kontot inte blev till.
+    try { if (d.namn) await fb.authm.updateProfile(c.user, { displayName: String(d.namn).slice(0, 80) }); } catch (e) { }
+    let mejl = true;
+    try { await medAdress(s => fb.authm.sendEmailVerification(c.user, s)); } catch (e) { mejl = false; }
+    return { mejl };
+  }
+  if (vad === 'glomt') {
+    try { await medAdress(s => fb.authm.sendPasswordResetEmail(fb.auth, String(d.epost || ''), s)); }
+    // Finns inget konto ska det inte synas: samma svar som när mejlet gick.
+    catch (e) { if (!e || e.code !== 'auth/user-not-found') throw e; }
+    return {};
+  }
+  const u = fb.auth.currentUser;
+  if (!u) throw Object.assign(new Error('Inte inloggad'), { code: 'auth/user-token-expired' });
+  if (vad === 'skicka') { await medAdress(s => fb.authm.sendEmailVerification(u, s)); return {}; }
+  if (vad === 'kolla') {
+    await u.reload();
+    if (fb.auth.currentUser !== u || !u.emailVerified) return { klar: false };
+    // Reglerna läser bekräftelsen ur inloggningens intyg, och det gamla intyget säger fortfarande nej.
+    await u.getIdToken(true);
+    if (fb.auth.currentUser === u) borja(u);
+    return { klar: true };
+  }
+  throw new Error('Okänt: ' + vad);
+};
+/* Länken i mejlet öppnas i ett annat fönster, eller i en annan app på
+   telefonen. När man kommer tillbaka hit ser sidan efter själv, högst var
+   tredje sekund. */
+let bekrKollad = 0;
+function bekrSjalv() {
+  if (!fb || document.visibilityState !== 'visible' || !obekraftad(fb.auth.currentUser) || Date.now() - bekrKollad < 3000) return;
+  bekrKollad = Date.now();
+  window.epostGor('kolla').catch(() => { });
+}
+document.addEventListener('visibilitychange', bekrSjalv);
+window.addEventListener('focus', bekrSjalv);
 
 /* Någon är inloggad: fråga de tre ställena som avgör åtkomsten, och mata in
    svaren i det vanliga skriptet (atkomstIn). Ordningen där är /members
@@ -9745,6 +9951,8 @@ function borja(user) {
   const forsta = (user.providerData && user.providerData[0] || {}).providerId || '';
   viaNu = '';
   window.atkomstBorja({ uid: user.uid, namn: user.displayName || '', epost: email, via: user.providerData.length === 1 ? forsta : '' });
+  // Lösenordskonto utan bekräftad adress: reglerna släpper inte in det någonstans, så inget frågas.
+  if (obekraftad(user)) { lage = 'bekrafta'; window.grindSatt('bekrafta', ''); return; }
   // Vägen som reglerna ser den: den som kontot loggade in med den här gången.
   user.getIdTokenResult().then(t => {
     if (fb.auth.currentUser !== user) return;

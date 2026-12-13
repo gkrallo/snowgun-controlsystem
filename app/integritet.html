@@ -10,9 +10,9 @@
 <link rel="icon" href="./kanon-192.png">
 <!--
   Snökolls text om personuppgifter. Öppen sida, utan inloggning och utan
-  skript: Meta kräver att den går att läsa för vem som helst innan
-  Facebook-inloggningen får slås på, och kontrollerar adressen då och då.
-  Adresserna som står hos Meta:
+  skript. Facebook-inloggningen är inte påslagen (Kristian valde 13 december
+  e-post och lösenord i stället), men Meta-appen finns kvar, opublicerad,
+  och där står de här adresserna:
     https://snow.pettersson.app/integritet.html          (integritetstexten)
     https://snow.pettersson.app/integritet.html#radera   (ta bort uppgifter)
   Byter filen namn eller ankaret id måste det ändras hos Meta samma dag
@@ -153,10 +153,10 @@ dd{margin:2px 0 0;color:var(--muted)}
     <h3>Det här sparas om dig</h3>
     <dl>
       <dt>Namn och e-postadress</dt>
-      <dd>Kommer från kontot du loggar in med, Google eller Facebook. Med dem följer kontots id och adressen till din profilbild; bilden visas inte i Snökoll. Ditt lösenord får Snökoll aldrig. Det stannar hos Google eller Facebook.</dd>
+      <dd>Loggar du in med Google kommer de från ditt Google-konto, tillsammans med kontots id och adressen till din profilbild; bilden visas inte i Snökoll. Skapar du ett konto med e-post och lösenord är det namnet och adressen du själv skriver. Ditt lösenord får Snökoll aldrig: det ligger hos Google, som sköter inloggningen, och ingen i snögruppen kan se det.</dd>
 
       <dt>Hur och när du loggat in</dt>
-      <dd>Om du använder Google eller Facebook, när kontot skapades och när du senast använde appen.</dd>
+      <dd>Om du loggar in med Google eller med e-post och lösenord, om din e-postadress är bekräftad, när kontot skapades och när du senast använde appen.</dd>
 
       <dt>Din ansökan och din behörighet</dt>
       <dd>Det du skriver när du söker behörighet: ditt namn, en rad om vem du är och vad du söker. När du släppts in sparas vilken behörighet du har (volontär, medlem eller administratör), sedan när, och vilken administratör som godkände dig.</dd>
@@ -217,9 +217,9 @@ dd{margin:2px 0 0;color:var(--muted)}
     <p>Hos Google, i tjänsten Firebase.</p>
     <ul>
       <li><b>Databasen</b> med behörigheter, mobilnummer, avläsningar och notisadresser ligger i Belgien.</li>
-      <li><b>Inloggningstjänsten</b>, med namn och e-postadress, går inte att välja land för. Google behandlar de uppgifterna i USA.</li>
+      <li><b>Inloggningstjänsten</b>, med namn och e-postadress, går inte att välja land för. Google behandlar de uppgifterna i USA. Har du ett konto med e-post och lösenord skickar den ett mejl för att bekräfta adressen, och ett när du ber om nytt lösenord. Inga andra mejl skickas.</li>
       <li><b>Notiserna</b> skickas genom Googles notistjänst, och på en iPhone vidare genom Apples.</li>
-      <li><b>Den du loggar in med</b> får veta att du använt Snökoll. Loggar du in med Facebook är det Meta, med Google är det Google. Snökoll får bara namn, e-postadress och profilbildens adress därifrån, och lägger aldrig ut något i ditt namn.</li>
+      <li><b>Google</b> sköter inloggningen, vare sig du loggar in med ditt Google-konto eller med e-post och lösenord, och vet därmed att du använt Snökoll. Från ett Google-konto får Snökoll bara namn, e-postadress och profilbildens adress, och lägger aldrig ut något i ditt namn.</li>
     </ul>
     <p class="tyst">Kartbilder, väderprognos och delar av programmet hämtas från andra tjänster (Esri, Open-Meteo, Cloudflare och Google). De får inga uppgifter om dig från Snökoll, men ser telefonens IP-adress, som alla webbplatser gör.</p>
 
@@ -256,7 +256,7 @@ dd{margin:2px 0 0;color:var(--muted)}
       <li>Har du sökt behörighet men inte släppts in än når du inte Min profil. Då finns <b>Ta bort mitt konto</b> på sidan där du väntar, och den gör samma sak.</li>
       <li>Står du på snögruppens medlemslista är det en administratör som tar bort dig därifrån. Skriv till oss, så görs det.</li>
       <li>Avläsningar och mätningar du fört in finns kvar, eftersom de behövs för driften. Vill du att ditt namn tas bort från dem: skriv det i mejlet, så tar vi bort namnet.</li>
-      <li>Har du loggat in med Facebook kan du också ta bort Snökoll i Facebooks inställningar, under Appar och webbplatser. Då kan Snökoll inte längre logga in dig, men uppgifterna hos Snökoll tas bort först när du gjort något av det ovan.</li>
+      <li>Har du skapat ett konto med e-post och lösenord men aldrig bekräftat adressen finns <b>Ta bort mitt konto</b> på sidan som ber dig bekräfta den.</li>
     </ul>
   </section>
 
@@ -264,7 +264,7 @@ dd{margin:2px 0 0;color:var(--muted)}
 
   <footer class="fot">
     Lidköpings Vintersportklubb, snögruppen · <a href="mailto:info@pettersson.app">info@pettersson.app</a><br>
-    Senast ändrad 11 december 2026 · <a href="./villkor.html">Villkor</a> · <a href="./">Till Snökoll</a>
+    Senast ändrad 13 december 2026 · <a href="./villkor.html">Villkor</a> · <a href="./">Till Snökoll</a>
   </footer>
 
 </div>

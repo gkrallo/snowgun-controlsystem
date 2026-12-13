@@ -6,7 +6,10 @@
      och är bekräftad. Precis som före 8 december, så att ingen som fick larm
      då tappar dem.
    - medlem eller volontär via /atkomst: kontots id står där, och kontot
-     loggar in med Google eller Facebook.
+     loggar in med Google eller Facebook, eller med e-post och lösenord och
+     har bekräftat sin adress (13 december). Ett lösenordskonto utan bekräftad
+     adress är en fast enhets konto (bryggan, maskinen, basen) eller någon som
+     inte tryckt på länken i mejlet, och får ingenting här.
    - ingen roll: får ingenting.
 
    Systemlarmen är ett val per telefon (fältet larm under /notis): på för
@@ -21,6 +24,9 @@
 // Medlemslistans nyckel: adressen med gemener och komma i stället för punkt.
 const nyckel = epost => String(epost).toLowerCase().split('.').join(',');
 const VAGAR = ['google.com', 'facebook.com'];
+// Som i reglerna: lösenord räknas bara med bekräftad adress.
+const harVag = konto => Array.isArray(konto.providers) &&
+  (konto.providers.some(p => VAGAR.includes(p)) || (konto.providers.includes('password') && konto.emailVerified === true));
 const tid = s => { const t = s ? Date.parse(s) : NaN; return Number.isFinite(t) ? t : null; };
 
 // Det vi behöver ur ett konto hos Firebase Auth (UserRecord), och inget mer.
@@ -59,7 +65,7 @@ function roll(uid, konto, members, atkomst) {
   // till administratörerna gör det inte.
   if (m) return m.role === 'admin' && Array.isArray(konto.providers) && konto.providers.includes('google.com') ? 'admin' : 'medlem';
   const a = (atkomst || {})[uid];
-  if (a && Array.isArray(konto.providers) && konto.providers.some(p => VAGAR.includes(p))) {
+  if (a && harVag(konto)) {
     if (a.roll === 'medlem') return 'medlem';
     if (a.roll === 'volontar') return 'volontar';
   }
@@ -87,4 +93,4 @@ function telefoner(notis, konton, members, atkomst) {
   return ut;
 }
 
-module.exports = { roll, farLarm, telefoner, hamtaKonton, kontoUr, nyckel, VAGAR };
+module.exports = { roll, farLarm, telefoner, hamtaKonton, kontoUr, nyckel, VAGAR, harVag };

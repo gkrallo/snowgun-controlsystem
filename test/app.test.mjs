@@ -4747,28 +4747,18 @@ test('roller: inloggningssidan har Google, och Facebook först när FACEBOOK_PA 
   assert.doesNotMatch(appHtml, /id="btnLogin"|id="btnSwitch"|id="loginMsg"/);
 });
 
-test('facebook: provlänken ?prova=facebook visar knappen fast den är avstängd, och inget annat värde gör det', () => {
-  const sida = search => { const a = medKlocka(undefined, { search }); a.kor("grindSatt('ut','')"); return a; };
-  const knapp = /<button class="btn btn-fb" onclick="fbLoginFacebook\(\)">[\s\S]*Logga in med Facebook<\/button>/;
-  for (const s of ['?prova=facebook', '?x=1&prova=facebook', '?prova=facebook&x=1']) {
-    const a = sida(s);
-    assert.match(a.grind(), knapp, s);
-    assert.match(a.grind(), /fbLogin\(\)[\s\S]*fbLoginFacebook\(\)/, 'Google står först: ' + s);
-    assert.equal(a.kor('facebookPa()'), true, s);
-  }
-  // Hela parametern ska stämma. Varken ett annat värde, ett längre, ett annat namn eller ankaret slår på något.
-  for (const s of ['', '?prova', '?prova=', '?prova=facebook2', '?prova=face', '?prova=Facebook', '?xprova=facebook', '?demo', '?fb', '?prova=google']) {
-    const a = sida(s);
+test('facebook: knappen är avstängd, och ingen länk slår på den', () => {
+  // Kristian valde 13 december e-post och lösenord i stället för Facebook. Provlänken ?prova=facebook är borta:
+  // Facebook är inte påslaget i Firebase, så knappen skulle inte leda någonstans.
+  for (const s of ['', '?prova=facebook', '?x=1&prova=facebook', '?demo', '?fb']) {
+    const a = medKlocka(undefined, { search: s }); a.kor("grindSatt('ut','')");
     assert.doesNotMatch(a.grind(), /Facebook|fbLoginFacebook/, s);
     assert.equal(a.kor('facebookPa()'), false, s);
   }
-  const ankare = medKlocka(undefined, { hash: '#prova=facebook' });
-  assert.equal(ankare.kor('facebookPa()'), false);
+  assert.doesNotMatch(appHtml, /FACEBOOK_PROV|prova=facebook/);
   // Knappen och funktionen frågar samma ställe, så att de inte kan gå isär.
   assert.match(appKod, /\(facebookPa\(\)\?`<button class="btn btn-fb"/);
   assert.doesNotMatch(appKod, /FACEBOOK_PA\?/);
-  // Provlänken släpper inte in någon: sidan är fortfarande inloggningssidan, och appen är gömd.
-  assert.doesNotMatch(sida('?prova=facebook').grind(), /Sök behörighet|Kontrollerar åtkomst/);
 });
 
 /* Inloggningsskriptet är en modul som hämtar Firebase från nätet och körs
@@ -4782,13 +4772,14 @@ const inloggBit = (fran, till) => {
 
 test('facebook: samma adress hos två inloggningar pekar på den som redan gäller, efter knappen man tryckte på', () => {
   const kod = inloggBit('function krockText(vag) {', '// Felen från inloggningen');
-  const text = (vag, inapp) => new Function('INAPP', kod + '\nreturn krockText;')(inapp)(vag);
+  const text = (vag, inapp, fbKnapp = false) => new Function('INAPP', 'fbVisas', kod + '\nreturn krockText;')(inapp, () => fbKnapp)(vag);
   // Tryckte på Facebook: kontot finns redan hos Google.
   assert.equal(text('facebook.com', false), 'Du har redan loggat in med Google med den adressen. Logga in med Google.');
   // Inifrån Messenger går rådet inte att följa där man står: säg var Google går.
   assert.equal(text('facebook.com', true), 'Du har redan loggat in med Google med den adressen. Logga in med Google. Google loggar inte in inifrån den här appen: öppna <b>snow.pettersson.app</b> i Safari eller Chrome.');
-  // Tryckte på Google: kontot finns redan hos Facebook. Där går det att logga in också inifrån en annan app.
-  for (const inapp of [false, true]) assert.equal(text('google.com', inapp), 'Den adressen har redan ett konto som loggar in med Facebook. Logga in med Facebook.');
+  // Tryckte på Google: adressen har redan ett konto som Google inte går i god för. Utan Facebook-knapp är det e-post och lösenord.
+  for (const inapp of [false, true]) assert.equal(text('google.com', inapp), 'Den adressen har redan ett konto med e-post och lösenord. Logga in med e-post i stället.');
+  assert.equal(text('google.com', false, true), 'Den adressen har redan ett konto med en annan inloggning. Logga in med e-post och lösenord, eller med Facebook.');
   // Går det inte att avgöra pekar beskedet inte ut någon av dem.
   for (const v of ['', 'password', undefined]) assert.doesNotMatch(text(v, false), /Google|Facebook/, String(v));
 
@@ -4815,35 +4806,330 @@ test('facebook: samma adress hos två inloggningar pekar på den som redan gäll
   // Ingenting känt, eller skräp i minnet: ingen väg, och då det neutrala beskedet.
   assert.equal(vagar(() => null).krockVag({}), '');
   assert.equal(vagar(() => null, { snokollInloggVag: '<b>x</b>' }).krockVag({}), '');
+  // E-post och lösenord är också en väg som minns.
+  v = vagar(() => null); v.forsokVag('password');
+  assert.equal(v.krockVag({}), 'password');
   // Båda knapparna säger till vilken de är, innan inloggningen öppnas.
   assert.match(inloggBit('window.fbLoginFacebook = ', 'window.fbLogin = '), /forsokVag\('facebook\.com'\);/);
   assert.match(inloggBit('window.fbLogin = ', 'window.logout = '), /forsokVag\('google\.com'\);/);
   // Felet från en inloggning i samma flik går samma väg som det från ett fönster.
-  assert.match(inloggBit('fb.authm.getRedirectResult(fb.auth)', 'const fbVisas'), /: loginFel\(e\);/);
+  assert.match(inloggBit('fb.authm.getRedirectResult(fb.auth)', 'const inappRad'), /: loginFel\(e\);/);
 });
 
-test('facebook: inifrån en annan app är rådet rött utan Facebook-knapp, och en upplysning med den', () => {
-  const kod = inloggBit('const fbVisas = ', '\n/* Någon är inloggad');
+test('e-post: inifrån en annan app är rådet en upplysning, eftersom e-post och lösenord fungerar där', () => {
+  const kod = inloggBit('const inappRad = ', '\n/* E-post och lösenord (13 december), för den som saknar');
   const lage = ({ inapp = false, knapp = false, bort = false, fel = '' }) =>
-    new Function('window', 'INAPP', 'bortKlart', 'redirectErr', kod + '\nreturn { text: outHint(), rott: outFel() };')(
-      { facebookPa: () => knapp }, inapp, bort, fel);
+    new Function('fbVisas', 'INAPP', 'bortKlart', 'redirectErr', kod + '\nreturn { text: outHint(), rott: outFel() };')(() => knapp, inapp, bort, fel);
   // Vanlig webbläsare: inget råd alls.
   assert.deepEqual(lage({}), { text: '', rott: false });
-  assert.deepEqual(lage({ knapp: true }), { text: '', rott: false });
-  // Inifrån Messenger utan Facebook-knapp: som förut, i rött. Det finns ingen väg in där man står.
-  assert.deepEqual(lage({ inapp: true }), { rott: true,
-    text: 'Du har öppnat sidan inifrån en annan app. Google loggar inte in där — öppna <b>snow.pettersson.app</b> i Safari eller Chrome i stället.' });
-  // Med knappen: Facebook går där man står, och Google går i den vanliga webbläsaren. Inget fel.
+  // Inifrån Messenger: Google går inte där, men e-post gör det. Inget fel.
+  assert.deepEqual(lage({ inapp: true }), { rott: false,
+    text: 'Du har öppnat sidan inifrån en annan app. Google loggar inte in här. Logga in med e-post, eller öppna <b>snow.pettersson.app</b> i Safari eller Chrome.' });
   assert.deepEqual(lage({ inapp: true, knapp: true }), { rott: false,
-    text: 'Du har öppnat sidan inifrån en annan app. Google loggar inte in här. Logga in med Facebook, eller öppna <b>snow.pettersson.app</b> i Safari eller Chrome.' });
-  // Ett fel från inloggningen går före rådet och är rött, med eller utan knapp.
-  for (const knapp of [false, true]) assert.deepEqual(lage({ inapp: true, knapp, fel: 'Inget nät. Försök igen.' }), { text: 'Inget nät. Försök igen.', rott: true });
+    text: 'Du har öppnat sidan inifrån en annan app. Google loggar inte in här. Logga in med e-post eller Facebook, eller öppna <b>snow.pettersson.app</b> i Safari eller Chrome.' });
+  // Ett fel från inloggningen går före rådet och är rött.
+  for (const inapp of [false, true]) assert.deepEqual(lage({ inapp, fel: 'Inget nät. Försök igen.' }), { text: 'Inget nät. Försök igen.', rott: true });
   // Beskedet efter att kontot tagits bort är aldrig rött.
-  assert.deepEqual(lage({ inapp: true, bort: true }), { text: 'Dina uppgifter och ditt konto är borttagna.', rott: false });
-  // Saknas frågan (det vanliga skriptet har inte laddats) räknas knappen som borta.
-  assert.equal(new Function('window', 'INAPP', 'bortKlart', 'redirectErr', kod + '\nreturn outFel();')({}, true, false, ''), true);
+  assert.deepEqual(lage({ inapp: true, bort: true, fel: 'x' }), { text: 'Dina uppgifter och ditt konto är borttagna.', rott: false });
   // Inloggningssidan ritas med just de två.
   assert.match(appHtml, /if \(!user\) \{ gate\('ut', outHint\(\), outFel\(\)\); bortKlart = false; return; \}/);
+});
+
+/* ---------- e-post och lösenord (13 december) ----------
+   Fälten i formuläret finns inte i provens låtsassida (den har bara sidans
+   fasta delar), så de läggs dit här. */
+function medFalt(app, varden = {}) {
+  const el = {}, forr = app.ctx.document.getElementById;
+  for (const id of ['ep_namn', 'ep_epost', 'ep_losen', 'ep_msg', 'ep_knapp']) el[id] = { value: varden[id] || '', textContent: '', className: '', disabled: false, focus() { } };
+  app.ctx.document.getElementById = id => (Object.hasOwn(el, id) ? el[id] : forr(id));
+  return el;
+}
+
+test('e-post: inloggningssidan har knappen under Google, och formulären har rätt fält', () => {
+  const app = medKlocka();
+  app.kor("grindSatt('ut','')");
+  assert.match(app.grind(), /fbLogin\(\)[\s\S]*<button class="btn btn-ghost" onclick="epVisa\('in'\)">Logga in med e-post<\/button>/);
+  assert.doesNotMatch(app.grind(), /type="password"|ep_form/, 'formuläret är hopfällt från början');
+  app.kor("epVisa('in')");
+  let h = app.grind();
+  assert.match(h, /fbLogin\(\)[\s\S]*<form class="sok" id="ep_form" onsubmit="return epSkicka\(event\)" novalidate>/, 'Google står kvar överst');
+  assert.match(h, /<b>Logga in med e-post<\/b>[\s\S]*hjalp\('epost'\)/);
+  assert.match(h, /<input id="ep_epost" type="email"[^>]*maxlength="120" autocomplete="username"/);
+  assert.match(h, /<input id="ep_losen" type="password" maxlength="200" autocomplete="current-password">/);
+  assert.doesNotMatch(h, /ep_namn/);
+  assert.match(h, /<button class="btn btn-g" type="submit" id="ep_knapp">Logga in<\/button>/);
+  assert.match(h, /epVisa\('ny'\)">Skapa konto<[\s\S]*epVisa\('glomt'\)">Glömt lösenordet<[\s\S]*epVisa\(''\)">Stäng</);
+  app.kor("epVisa('ny')"); h = app.grind();
+  assert.match(h, /<b>Skapa konto<\/b>[\s\S]*id="ep_namn"[\s\S]*id="ep_epost"[\s\S]*<span>\(minst 8 tecken\)<\/span>[\s\S]*<input id="ep_losen" type="password" maxlength="200" autocomplete="new-password">/);
+  assert.match(h, /id="ep_knapp">Skapa konto<\/button>[\s\S]*epVisa\('in'\)">Jag har ett konto</);
+  app.kor("epVisa('glomt')"); h = app.grind();
+  assert.match(h, /<b>Nytt lösenord<\/b>[\s\S]*id="ep_epost"[\s\S]*id="ep_knapp">Skicka länken<\/button>/);
+  assert.doesNotMatch(h, /ep_losen|ep_namn/);
+  // Ett okänt läge fäller ihop formuläret, och Stäng gör detsamma.
+  for (const l of ['skräp', '']) { app.kor("epVisa('in')"); app.kor('epVisa')(l); assert.doesNotMatch(app.grind(), /ep_form/, l); assert.equal(app.kor('ep.lage'), ''); }
+  // Förklaringen ligger bakom frågetecknet, inte som text i sidan.
+  const hj = app.varde('HJALP.epost');
+  assert.equal(hj.t, 'Logga in med e-post');
+  assert.match(hj.p.join(' '), /inte har ett Google-konto/);
+  assert.match(hj.p.join(' '), /Lösenordet sparas hos Google[\s\S]*Ingen i snögruppen kan se det/);
+  assert.match(hj.p.join(' '), /skräpposten/);
+  // Lösenordsfältet får aldrig ett värde inskrivet i sidan, och lösenordet har ingen plats i det som sparas mellan ritningarna.
+  assert.doesNotMatch(appKod, /id="ep_losen"[^>]*value=/);
+  assert.deepEqual(Object.keys(app.varde('epTom()')).sort(), ['arbetar', 'epost', 'err', 'lage', 'msg', 'namn']);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('e-post: det som skickas till inloggningen, och lösenordet hamnar aldrig i sidan', async () => {
+  const HEMLIGT = 'Rätt-häst-batteri-7';
+  const sida = (lage, varden, svar = () => Promise.resolve({})) => {
+    const app = medKlocka(), anrop = [];
+    app.kor("grindSatt('ut','')"); app.kor('epVisa')(lage);
+    const el = medFalt(app, varden);
+    app.ctx.epostGor = (vad, d) => { anrop.push([vad, kopia(d)]); return svar(app); };
+    return Object.assign(app, { anrop, el });
+  };
+  // Logga in: adressen putsas, lösenordet går orört.
+  let app = sida('in', { ep_epost: '  Anna@Example.com ', ep_losen: ' ' + HEMLIGT + ' ' });
+  await app.kor('epSkicka()');
+  assert.deepEqual(app.anrop, [['in', { epost: 'Anna@Example.com', losen: ' ' + HEMLIGT + ' ' }]]);
+  assert.deepEqual(app.varde('ep'), { lage: '', epost: '', namn: '', msg: '', err: false, arbetar: false }, 'efter inloggningen är formuläret tomt och hopfällt');
+  // Inget skickas utan adress, med något som inte är en adress, eller utan lösenord.
+  for (const [varden, sagt] of [[{ ep_losen: HEMLIGT }, /Skriv din e-postadress/], [{ ep_epost: 'anna', ep_losen: HEMLIGT }, /Skriv din e-postadress/],
+    [{ ep_epost: 'anna@example', ep_losen: HEMLIGT }, /Skriv din e-postadress/], [{ ep_epost: 'anna @example.com', ep_losen: HEMLIGT }, /Skriv din e-postadress/],
+    [{ ep_epost: 'a'.repeat(115) + '@example.com', ep_losen: HEMLIGT }, /Skriv din e-postadress/], [{ ep_epost: 'anna@example.com' }, /Skriv lösenordet/]]) {
+    app = sida('in', varden);
+    await app.kor('epSkicka()');
+    assert.deepEqual(app.anrop, [], JSON.stringify(varden));
+    assert.match(app.el.ep_msg.textContent, sagt);
+    assert.equal(app.el.ep_msg.className, 'login-msg err');
+    assert.equal(app.el.ep_knapp.disabled, false);
+  }
+  // Skapa konto: namn krävs, och lösenordet ska ha minst åtta tecken.
+  app = sida('ny', { ep_epost: 'anna@example.com', ep_losen: HEMLIGT });
+  await app.kor('epSkicka()');
+  assert.deepEqual(app.anrop, []); assert.match(app.el.ep_msg.textContent, /Skriv ditt namn/);
+  app = sida('ny', { ep_namn: 'Anna Andersson', ep_epost: 'anna@example.com', ep_losen: '1234567' });
+  await app.kor('epSkicka()');
+  assert.deepEqual(app.anrop, []); assert.match(app.el.ep_msg.textContent, /Lösenordet ska ha minst 8 tecken/);
+  app = sida('ny', { ep_namn: '  ' + 'n'.repeat(120), ep_epost: 'anna@example.com', ep_losen: '12345678' });
+  await app.kor('epSkicka()');
+  assert.deepEqual(app.anrop, [['ny', { epost: 'anna@example.com', losen: '12345678', namn: 'n'.repeat(80) }]]);
+  // Gick mejlet inte att skicka sägs det på sidan Bekräfta, som inloggningen då har bytt till.
+  app = sida('ny', { ep_namn: 'Anna', ep_epost: 'anna@example.com', ep_losen: HEMLIGT }, a => { a.kor('atkomstBorja')({ uid: 'uid-ny', namn: '', epost: 'anna@example.com', via: 'password' }); a.kor("grindSatt('bekrafta','')"); return Promise.resolve({ mejl: false }); });
+  await app.kor('epSkicka()');
+  assert.match(app.grind(), /class="login-msg err" role="status">Kontot är skapat, men mejlet gick inte att skicka\. Tryck på Skicka mejlet igen\./);
+  // Glömt lösenordet: bara adressen skickas, och beskedet är detsamma vare sig kontot finns eller inte.
+  app = sida('glomt', { ep_epost: 'anna@example.com', ep_losen: HEMLIGT });
+  await app.kor('epSkicka()');
+  assert.deepEqual(app.anrop, [['glomt', { epost: 'anna@example.com' }]]);
+  assert.equal(app.kor('ep.lage'), 'in');
+  assert.match(app.grind(), /id="ep_epost"[^>]*value="anna@example\.com"[\s\S]*class="login-msg" role="status">Finns det ett konto med den adressen har vi skickat ett mejl/);
+  // Felen. Fel adress och fel lösenord får samma besked, ord för ord.
+  const fel = kod => () => Promise.reject(Object.assign(new Error('nej'), { code: kod }));
+  const besked = [];
+  for (const kod of ['auth/invalid-credential', 'auth/invalid-login-credentials', 'auth/wrong-password', 'auth/user-not-found']) {
+    app = sida('in', { ep_epost: 'anna@example.com', ep_losen: HEMLIGT }, fel(kod));
+    await app.kor('epSkicka()');
+    besked.push(app.el.ep_msg.textContent);
+    assert.equal(app.el.ep_msg.className, 'login-msg err');
+    assert.equal(app.el.ep_knapp.disabled, false, 'knappen går att trycka på igen');
+    assert.equal(app.kor('ep.lage'), 'in', 'formuläret står kvar');
+    // Lösenordet står ingenstans: inte i det som sparas mellan ritningarna, och inte i sidan när den ritas om.
+    app.kor('grindRita()');
+    assert.ok(!JSON.stringify(app.varde('ep')).includes(HEMLIGT) && !app.grind().includes(HEMLIGT), kod);
+    assert.match(app.grind(), /id="ep_epost"[^>]*value="anna@example\.com"/, 'adressen står kvar');
+  }
+  assert.equal(new Set(besked).size, 1);
+  assert.match(besked[0], /^Adressen eller lösenordet stämmer inte\. Har du loggat in med Google förut ska du använda knappen Logga in med Google\.$/);
+  for (const [kod, sagt] of [['auth/email-already-in-use', /Den adressen har redan ett konto\. Har du loggat in med Google förut[\s\S]*Glömt lösenordet/], ['auth/weak-password', /för enkelt/],
+    ['auth/too-many-requests', /För många försök/], ['auth/network-request-failed', /Inget nät/], ['auth/operation-not-allowed', /inte påslagen/],
+    ['auth/admin-restricted-operation', /inga nya konton/], ['auth/invalid-email', /ser inte ut som en e-postadress/], ['auth/nagot-nytt', /Det gick inte \(auth\/nagot-nytt\)/], [undefined, /^Det gick inte\. Försök igen om en stund\.$/]]) {
+    app = sida('ny', { ep_namn: 'Anna', ep_epost: 'anna@example.com', ep_losen: HEMLIGT }, fel(kod));
+    await app.kor('epSkicka()');
+    assert.match(app.el.ep_msg.textContent, sagt, String(kod));
+  }
+  // Medan ett försök pågår skickas inget andra, och knappen är låst.
+  // (Anropet görs innan funktionen väntar på något, så det syns direkt: provet väntar aldrig på ett försök som inte släppts.)
+  const slapp = [];
+  app = sida('in', { ep_epost: 'anna@example.com', ep_losen: HEMLIGT }, () => new Promise(r => { slapp.push(r); }));
+  const forsta = app.kor('epSkicka()');
+  assert.equal(app.el.ep_knapp.disabled, true); assert.equal(app.el.ep_msg.textContent, 'Loggar in …');
+  const andra = app.kor('epSkicka()'); app.kor("epVisa('ny')");
+  assert.equal(app.anrop.length, 1, 'ett tryck till skickar ingenting'); assert.equal(app.kor('ep.lage'), 'in', 'läget går inte att byta mitt i ett försök');
+  slapp.forEach(r => r({})); await forsta; await andra;
+  // Når sidan inte inloggningen (skriptet laddades inte) sägs det, utan fel i konsolen.
+  app = sida('in', { ep_epost: 'anna@example.com', ep_losen: HEMLIGT }); delete app.ctx.epostGor;
+  await app.kor('epSkicka()');
+  assert.match(app.el.ep_msg.textContent, /Inloggningen är inte nådd/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('e-post: sidan Bekräfta din e-postadress släpper inte vidare, och säger vad som hänt', async () => {
+  const sida = (epost = 'ny@example.com') => {
+    const app = medKlocka(), anrop = [];
+    app.kor('atkomstBorja')({ uid: 'uid-ny', namn: 'Prov Person', epost, via: 'password' });
+    app.kor("grindSatt('bekrafta','')");
+    return Object.assign(app, { anrop, svara: f => { app.ctx.epostGor = vad => { anrop.push(vad); return f(app); }; } });
+  };
+  let app = sida();
+  let h = app.grind();
+  assert.match(h, /<b>Bekräfta din e-postadress<\/b>\s*<span>Vi har skickat ett mejl med en länk till <b>ny@example\.com<\/b><\/span>\s*<span>Tryck på länken i mejlet och kom sedan tillbaka hit\.<\/span>/);
+  assert.match(h, /onclick="bekraftaKolla\(\)">Jag har tryckt på länken<[\s\S]*onclick="bekraftaSkicka\(\)">Skicka mejlet igen<[\s\S]*onclick="logout\(\)">Logga ut<[\s\S]*onclick="kontoBort\(\)">Ta bort mitt konto<[\s\S]*hjalp\('epost'\)/);
+  // Ingen väg förbi: varken ansökan eller appen.
+  assert.doesNotMatch(h, /sok_namn|ansokSkicka|Sök behörighet|fbLogin/);
+  assert.equal(app.synlig(), false);
+  assert.equal(app.kor('atkomstLage()'), 'vanta', 'inget av de tre ställena är frågat');
+  // Adressen är kontots egen text: alltid genom esc().
+  assert.match(sida('<b>x</b>@example.com').grind(), /länk till <b>&lt;b&gt;x&lt;\/b&gt;@example\.com<\/b>/);
+  // Inte bekräftad än.
+  app.svara(() => Promise.resolve({ klar: false }));
+  await app.kor('bekraftaKolla()');
+  assert.match(app.grind(), /class="login-msg err" role="status">Adressen är inte bekräftad än\. Tryck på länken i mejlet först\./);
+  assert.doesNotMatch(app.grind(), / disabled/);
+  // Skicka igen.
+  app.svara(() => Promise.resolve({}));
+  await app.kor('bekraftaSkicka()');
+  assert.match(app.grind(), /class="login-msg" role="status">Mejlet är skickat igen\./);
+  app.svara(() => Promise.reject(Object.assign(new Error('nej'), { code: 'auth/too-many-requests' })));
+  await app.kor('bekraftaSkicka()');
+  assert.match(app.grind(), /class="login-msg err" role="status">För många försök\./);
+  assert.deepEqual(app.anrop, ['kolla', 'skicka', 'skicka']);
+  // Medan frågan pågår är knapparna låsta, och ett tryck till gör ingenting.
+  const slapp = [];
+  app.svara(() => new Promise(r => { slapp.push(r); }));
+  const forsta = app.kor('bekraftaKolla()');
+  assert.equal((app.grind().match(/ disabled/g) || []).length, 2);
+  const andra = app.kor('bekraftaSkicka()');
+  assert.equal(app.anrop.length, 4, 'ett tryck till frågar ingenting');
+  slapp.forEach(r => r({ klar: false })); await forsta; await andra;
+  // Bekräftad: inloggningen byter sida själv, och då rörs ingenting här efteråt.
+  app = sida();
+  app.svara(a => { a.kor('atkomstBorja')({ uid: 'uid-ny', namn: 'Prov Person', epost: 'ny@example.com', via: 'password' }); return Promise.resolve({ klar: true }); });
+  await app.kor('bekraftaKolla()');
+  assert.equal(app.kor('grind.lage'), 'vanta'); assert.equal(app.kor('atk.msg'), ''); assert.equal(app.kor('atk.arbetar'), false);
+  // Därifrån går det som för alla andra: ingen rad, ingen ansökan = Sök behörighet, och ansökan bär vägen "password".
+  const skrivet = [];
+  app.ctx.ansokanWrite = d => { skrivet.push(kopia(d)); return Promise.resolve(); };
+  app.kor('atkomstVia')('password');
+  for (const k of ['mem', 'rad', 'ans']) app.kor('atkomstIn')(k, null, 'ny@example,com');
+  assert.equal(app.kor('grind.lage'), 'sok');
+  await app.kor('ansokSkicka()');
+  assert.deepEqual(skrivet, [{ namn: 'Prov Person', vill: 'volontar', via: 'password', ts: SV, epost: 'ny@example.com' }]);
+  // Sidan hör till inloggningen i besöksräkningen, och knapparna fungerar bara på den.
+  assert.match(appKod, /\['ut','bekrafta','sok','skickad'\]\.includes\(grind\.lage\)\?'login':''/);
+  app = sida(); app.svara(() => Promise.resolve({})); app.kor("grindSatt('ut','')");
+  await app.kor('bekraftaSkicka()');
+  assert.deepEqual(app.anrop, []);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('e-post: administratören ser vägen, och att adressen är bekräftad', () => {
+  const app = somAdmin();
+  app.kor('applyLive')(liveVid(app.nu()));
+  app.kor('applyAdm')('ans', { 'uid-l': { namn: 'Prov Lösen', vill: 'volontar', via: 'password', epost: 'prov.losen@example.com', ts: 1796700000000 },
+    'uid-g': { namn: 'Prov Google', vill: 'volontar', via: 'google.com', epost: 'prov.google@example.com', ts: 1796700000001 } });
+  app.kor('applyAdm')('atk', { 'uid-m': radAtk('medlem', { namn: 'Prov Medlem', via: 'password' }) });
+  app.kor('applyAdm')('kon', {});
+  const h = ren(app.visa('ansok'));
+  assert.match(h, /Prov Lösen[\s\S]*?· E-post och lösenord ·[\s\S]*?Bekräftad adress: prov\.losen@example\.com/);
+  assert.match(h, /Prov Google[\s\S]*?· Google ·[\s\S]*?Uppgiven adress: prov\.google@example\.com/);
+  assert.match(ren(app.visa('atkomst')), /Prov Medlem[\s\S]*?E-post och lösenord · sedan/);
+});
+
+test('e-post: kopplingen till Firebase skapar kontot, skickar mejlet och förnyar intyget i rätt ordning', async () => {
+  const kod = inloggBit('const obekraftad = ', '/* Länken i mejlet öppnas');
+  const medKod = code => Object.assign(new Error(code), { code });
+  function koppling({ user = null, fel = {} } = {}) {
+    const gjort = [], window = {};
+    const authm = {
+      signInWithEmailAndPassword: async (a, e, l) => { gjort.push(['in', e, l]); if (fel.in) throw fel.in; },
+      createUserWithEmailAndPassword: async (a, e, l) => { gjort.push(['ny', e, l]); if (fel.ny) throw fel.ny; return { user: { uid: 'uid-ny' } }; },
+      updateProfile: async (u, d) => { gjort.push(['namn', u.uid, d]); if (fel.namn) throw fel.namn; },
+      sendEmailVerification: async (u, s) => { gjort.push(['mejl', u.uid, s]); if (fel.mejl && (s || !fel.baraMedAdress)) throw fel.mejl; },
+      sendPasswordResetEmail: async (a, e, s) => { gjort.push(['glomt', e, s]); if (fel.glomt && (s || !fel.baraMedAdress)) throw fel.glomt; }
+    };
+    const fb = { auth: { currentUser: user }, authm };
+    const obekraftad = new Function('fb', 'window', 'location', 'forsokVag', 'borja', kod + '\nreturn obekraftad;')(
+      fb, window, { origin: 'https://snow.pettersson.app' }, v => gjort.push(['vag', v]), u => gjort.push(['borja', u.uid]));
+    return { gor: window.epostGor, gjort, fb, obekraftad };
+  }
+  const TILLBAKA = { url: 'https://snow.pettersson.app/' };
+  // Vem som ska bekräfta: bara ett lösenordskonto vars adress inte är bekräftad.
+  const { obekraftad } = koppling();
+  const konto = (vagar, bekr) => ({ emailVerified: bekr, providerData: vagar.map(providerId => providerId && { providerId }) });
+  assert.equal(obekraftad(konto(['password'], false)), true);
+  assert.equal(obekraftad(konto(['password'], true)), false);
+  assert.equal(obekraftad(konto(['google.com'], false)), false);
+  assert.equal(obekraftad(konto(['facebook.com'], false)), false, 'Facebook lämnar aldrig en bekräftad adress, och ska inte fastna här');
+  assert.equal(obekraftad(konto([null, 'password'], false)), true);
+  assert.equal(obekraftad(konto(['google.com', 'password'], true)), false);
+  assert.equal(obekraftad(null), false); assert.equal(obekraftad({}), false);
+  // Logga in.
+  let k = koppling();
+  assert.deepEqual(await k.gor('in', { epost: 'a@example.com', losen: 'hemligt12' }), {});
+  assert.deepEqual(k.gjort, [['vag', 'password'], ['in', 'a@example.com', 'hemligt12']]);
+  k = koppling({ fel: { in: medKod('auth/invalid-credential') } });
+  await assert.rejects(k.gor('in', { epost: 'a@example.com', losen: 'x' }), { code: 'auth/invalid-credential' });
+  // Skapa konto: kontot, namnet, och mejlet med vägen tillbaka till sidan man står på.
+  k = koppling();
+  assert.deepEqual(await k.gor('ny', { epost: 'a@example.com', losen: 'hemligt12', namn: 'Anna Andersson' }), { mejl: true });
+  assert.deepEqual(k.gjort, [['vag', 'password'], ['ny', 'a@example.com', 'hemligt12'], ['namn', 'uid-ny', { displayName: 'Anna Andersson' }], ['mejl', 'uid-ny', TILLBAKA]]);
+  // Finns adressen redan skapas inget, och inget mejl går.
+  k = koppling({ fel: { ny: medKod('auth/email-already-in-use') } });
+  await assert.rejects(k.gor('ny', { epost: 'a@example.com', losen: 'hemligt12', namn: 'A' }), { code: 'auth/email-already-in-use' });
+  assert.deepEqual(k.gjort.map(g => g[0]), ['vag', 'ny']);
+  // Kontot finns: går namnet eller mejlet snett kastas inget, men det sägs att mejlet inte gick.
+  k = koppling({ fel: { namn: medKod('auth/network-request-failed'), mejl: medKod('auth/too-many-requests') } });
+  assert.deepEqual(await k.gor('ny', { epost: 'a@example.com', losen: 'hemligt12', namn: 'A' }), { mejl: false });
+  // Godtas inte adressen tillbaka skickas mejlet utan den.
+  k = koppling({ fel: { mejl: medKod('auth/unauthorized-continue-uri'), baraMedAdress: true } });
+  assert.deepEqual(await k.gor('ny', { epost: 'a@example.com', losen: 'hemligt12', namn: 'A' }), { mejl: true });
+  assert.deepEqual(k.gjort.filter(g => g[0] === 'mejl'), [['mejl', 'uid-ny', TILLBAKA], ['mejl', 'uid-ny', undefined]]);
+  // Glömt lösenordet: ett okänt konto ger samma svar som ett känt. Andra fel kastas.
+  k = koppling();
+  assert.deepEqual(await k.gor('glomt', { epost: 'a@example.com' }), {});
+  assert.deepEqual(k.gjort, [['glomt', 'a@example.com', TILLBAKA]]);
+  assert.deepEqual(await koppling({ fel: { glomt: medKod('auth/user-not-found') } }).gor('glomt', { epost: 'a@example.com' }), {});
+  await assert.rejects(koppling({ fel: { glomt: medKod('auth/too-many-requests') } }).gor('glomt', { epost: 'a@example.com' }), { code: 'auth/too-many-requests' });
+  // Har jag tryckt på länken? Kontot läses om, och först när adressen är bekräftad förnyas intyget och åtkomsten frågas.
+  const anv = bekraftasVidOmlasning => {
+    const g = [], u = { uid: 'uid-ny', emailVerified: false, providerData: [{ providerId: 'password' }],
+      reload: async () => { g.push('omlast'); u.emailVerified = bekraftasVidOmlasning; }, getIdToken: async tvinga => { g.push(['intyg', tvinga]); } };
+    return { u, g };
+  };
+  let a = anv(false); k = koppling({ user: a.u });
+  assert.deepEqual(await k.gor('kolla'), { klar: false });
+  assert.deepEqual([a.g, k.gjort], [['omlast'], []], 'inte bekräftad: inget intyg, ingen fråga om åtkomst');
+  a = anv(true); k = koppling({ user: a.u });
+  { const g = a.g, gjort = k.gjort; a.u.getIdToken = async tvinga => { g.push(['intyg', tvinga]); gjort.push(['intyg']); }; }
+  assert.deepEqual(await k.gor('kolla'), { klar: true });
+  assert.deepEqual(a.g, ['omlast', ['intyg', true]], 'intyget tvingas fram på nytt: det gamla säger fortfarande nej');
+  assert.deepEqual(k.gjort, [['intyg'], ['borja', 'uid-ny']], 'åtkomsten frågas först efter det nya intyget');
+  // Skicka igen, och det som kräver att någon är inloggad.
+  a = anv(false); k = koppling({ user: a.u });
+  assert.deepEqual(await k.gor('skicka'), {});
+  assert.deepEqual(k.gjort, [['mejl', 'uid-ny', TILLBAKA]]);
+  for (const vad of ['skicka', 'kolla']) await assert.rejects(koppling().gor(vad));
+  await assert.rejects(koppling({ user: anv(false).u }).gor('annat'), /Okänt/);
+
+  // Den obekräftade stannar på sidan Bekräfta innan något av de tre ställena frågas.
+  const b = inloggBit('function borja(user) {', 'if (fb) fb.authm.onAuthStateChanged');
+  assert.match(b, /if \(obekraftad\(user\)\) \{ lage = 'bekrafta'; window\.grindSatt\('bekrafta', ''\); return; \}/);
+  assert.ok(b.indexOf('if (obekraftad(user))') > b.indexOf('window.atkomstBorja(') && b.indexOf('if (obekraftad(user))') < b.indexOf('onValue'));
+  // Mejlen skrivs på svenska, och ingen inloggning med bara en länk i mejlet används.
+  assert.match(appHtml, /fb\.auth\.languageCode = 'sv';/);
+  assert.doesNotMatch(appHtml, /sendSignInLinkToEmail|signInWithEmailLink|isSignInWithEmailLink/);
+
+  // När man kommer tillbaka till sidan ser den efter själv, men bara på sidan Bekräfta och högst var tredje sekund.
+  const sjalvKod = inloggBit('let bekrKollad = 0;', "document.addEventListener('visibilitychange', bekrSjalv);");
+  let nu = 1e6, antal = 0, synlig = 'visible', obekr = true;
+  const sjalv = new Function('fb', 'document', 'obekraftad', 'window', 'Date', sjalvKod + '\nreturn bekrSjalv;')(
+    { auth: { currentUser: {} } }, { get visibilityState() { return synlig; } }, () => obekr, { epostGor: vad => { antal++; assert.equal(vad, 'kolla'); return Promise.resolve({}); } }, { now: () => nu });
+  sjalv(); sjalv(); assert.equal(antal, 1, 'två gånger i rad frågar en gång');
+  nu += 3001; sjalv(); assert.equal(antal, 2);
+  nu += 3001; synlig = 'hidden'; sjalv(); assert.equal(antal, 2, 'inte när sidan är gömd');
+  synlig = 'visible'; obekr = false; sjalv(); assert.equal(antal, 2, 'inte för den som redan är bekräftad eller inte inloggad');
+  assert.match(appHtml, /document\.addEventListener\('visibilitychange', bekrSjalv\);\s*window\.addEventListener\('focus', bekrSjalv\);/);
 });
 
 test('roller: ansökan har precis kontraktets fält, och går att ta tillbaka', async () => {
@@ -4881,7 +5167,7 @@ test('roller: ansökan har precis kontraktets fält, och går att ta tillbaka', 
   assert.deepEqual(app.skrivet, []);
   assert.match(app.grind(), /class="login-msg err" role="status">Skriv ditt namn/);
   // "via" ska vara vägen kontot loggat in med. Går den inte att se skickas inget (reglerna hade sagt nej).
-  for (const via of ['', 'password', 'anonymous']) {
+  for (const via of ['', 'anonymous', 'apple.com']) {
     app = sokande({ via });
     await app.kor('ansokSkicka()');
     assert.deepEqual(app.skrivet, [], via);
@@ -4982,7 +5268,7 @@ test('roller: Admin godkänner, avslår, byter roll och tar bort, med de skrivni
   for (const kod of ["ansGodkann('uid-tva','admin')", "ansGodkann('uid-tva')", "ansGodkann('finns-inte','medlem')", "ansGodkann('__proto__','medlem')", "atkRoll('uid-tre','admin')"]) await app.kor(kod);
   assert.deepEqual(app.skrivet, []);
   // En ansökan utan namn eller med okänd inloggningsväg går inte att godkänna (reglerna hade sagt nej).
-  app.kor('applyAdm')('ans', { 'uid-fem': { namn: '  ', vill: 'volontar', via: 'google.com', ts: 1 }, 'uid-sex': { namn: 'Prov Sex', vill: 'volontar', via: 'password', ts: 1 } });
+  app.kor('applyAdm')('ans', { 'uid-fem': { namn: '  ', vill: 'volontar', via: 'google.com', ts: 1 }, 'uid-sex': { namn: 'Prov Sex', vill: 'volontar', via: 'anonymous', ts: 1 } });
   await app.kor("ansGodkann('uid-fem','volontar')"); await app.kor("ansGodkann('uid-sex','volontar')");
   assert.deepEqual(app.skrivet, []);
   assert.match(ren(app.main()), /class="adm-sagt fel"[^>]*>Ansökan går inte att godkänna/);
