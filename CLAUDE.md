@@ -280,7 +280,10 @@ kodgranskningen" nedan.
   "Larm i styrsystemet" om en rad som inte syns i appen. Ingen knapp för
   att dölja larm är byggd; det är ett möjligt senare steg. Provat med
   prov (också baklänges) och i förhandsvisningen i telefonbredderna med
-  de två riktiga raderna inmatade; inte utlagt, och inte sett inloggad.
+  de två riktiga raderna inmatade. Appen utlagd 13 december 16:58
+  (Kristians ja; bara appen), kontrollerad utifrån: samma fil som i
+  repot på båda adresserna, och inloggningssidan öppnas. Inte sett
+  inloggad eller på en telefon.
 - **Livemätning av snödjup (RTK) är påbörjad** (28 november), se
   `docs/rtk-livematning.md`. Kristians beslut: all RTK-hantering hör hemma
   här, Snöprognos förblir öppen och ska inte hänvisa till RTK, och barmarken
