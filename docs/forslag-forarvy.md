@@ -717,14 +717,16 @@ De två ska ändras tillsammans; ett prov jämför rubrikerna.
 
 - Två delar: det en administratör gör på anslagstavlan (Snökolls utseende)
   och det en gäst ser överst på Spårkartan (Spårkartans utseende). Skissens
-  klocka går att flytta, så att öppet, stänger snart, stängt och öppet igen
-  syns.
+  klocka går att flytta, så att öppet, stänger snart, stängt, öppet igen
+  och delvis öppet syns.
 - Skissen sparar, skickar och hämtar ingenting, och rör varken `app/`,
   `publik/`, reglerna eller funktionerna. Inga personer nämns.
-- **Inte bestämt av Kristian**: om en stängning gäller hela spåret eller en
-  del, om spåret är stängt för allmänheten vid ett evenemang, och om
-  pistning är en stängning eller en upplysning. Skissen visar frågorna och
-  bestämmer dem inte.
+- **Beslutat av Kristian 13 december 2026** (skissen visade det först som
+  tre öppna frågor): en stängning gäller hela spåret eller delar av det, som
+  ett val när den läggs in, och vilka delar behöver inte anges. Evenemang
+  har båda fallen, och detsamma kan gälla snöproduktion. Pistning gäller
+  alltid hela spåret och görs nästan alltid efter stängning. Är delar
+  stängda står spåret som öppet på Spårkartan ("Delvis öppet till 22").
 - Provat 13 december i förhandsvisningen på datorn, se sist i beskrivningen.
   Inte provat i en riktig telefon, och inte utlagt på förhandslänken.
 

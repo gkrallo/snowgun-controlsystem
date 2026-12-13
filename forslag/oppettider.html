@@ -34,10 +34,12 @@
   "Om förslaget". Ändras den ena ska den andra ändras: ett prov i
   test/sw.test.mjs jämför rubrikerna.
 
-  INTE BESTÄMT (Kristian har inte svarat): om en stängning gäller hela spåret
-  eller en del, om spåret är stängt för allmänheten vid ett evenemang, och om
-  pistning är en stängning eller en upplysning. Skissen visar frågorna och
-  bestämmer dem inte.
+  BESLUTAT AV KRISTIAN 13 DECEMBER 2026: en stängning gäller hela spåret
+  eller delar av det, och det är ett val i rutan. Vilka delar behöver inte
+  anges. Det gäller evenemang, och också snöproduktion. Pistning gäller
+  alltid hela spåret, och görs nästan alltid efter stängning. Är delar
+  stängda står spåret som öppet ("Delvis öppet"): se hel(), delvisAv() och
+  status().
 -->
 <style>
 :root{
@@ -114,6 +116,8 @@ button{cursor:pointer}
 .st .prick{width:12px;height:12px;border-radius:50%;margin-top:6px;background:#8493a8}
 .st.oppet .prick{background:#22c55e;box-shadow:0 0 0 5px #22c55e2e}
 .st.snart .prick{background:#f59e0b;box-shadow:0 0 0 5px #f59e0b2e}
+/* Delar av spåret stängda: halva pricken grön, halva gul. */
+.st.delvis .prick{background:linear-gradient(90deg,#22c55e 50%,#f59e0b 50%);box-shadow:0 0 0 5px #f59e0b2e}
 .st.stangt .prick{background:#ef4444;box-shadow:0 0 0 5px #ef44442e}
 .st b{display:block;font-size:1.12rem;line-height:1.25;overflow-wrap:anywhere}
 .st span{display:block;color:var(--muted);font-size:.94rem;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
@@ -197,8 +201,6 @@ select.falt{appearance:auto}
 .chip{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;border:1px solid var(--border-hi);background:#0c1626;color:var(--muted);border-radius:999px;padding:8px 13px;font-size:.88rem;font-weight:600}
 .chip.on{background:#13304d;color:var(--text);border-color:var(--ice)}
 .fast{display:flex;align-items:center;gap:8px;padding:10px 11px;border:1px solid var(--border);border-radius:9px;background:#0c162688}
-.obs{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 11px;border-radius:9px;background:#2b241066;border:1px solid #fbbf2433;color:#ffe0a3;font-size:.84rem;line-height:1.4}
-.obs span{flex:1;min-width:0}
 .fh{border:1px solid var(--border);border-radius:12px;background:#0c1626;padding:12px}
 .fh q{display:block;quotes:none;font-size:.98rem;line-height:1.45;overflow-wrap:anywhere}
 .fh small{display:block;color:var(--muted);font-size:.74rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin:12px 0 6px}
@@ -286,7 +288,7 @@ select.falt{appearance:auto}
     <summary>Grundtanken</summary>
     <ul>
       <li><b>Ordinarie tider</b> ställs in en gång, till exempel 06–22 alla dagar.</li>
-      <li><b>En stängning</b> är en avvikelse från dem: en anledning, när spåret stänger och när det öppnar igen. Fallet i exemplet är en enda stängning, lördag 20:00 till tisdag 06:00.</li>
+      <li><b>En stängning</b> är en avvikelse från dem: en anledning, om den gäller hela spåret eller delar av det, när den börjar och när spåret öppnar igen. Fallet i exemplet är en enda stängning av hela spåret, lördag 20:00 till tisdag 06:00.</li>
       <li><b>Raden överst på Spårkartan räknas fram</b> ur de två. Ingen skriver "stängt" för hand: appen skriver texten, och stängningen går ut av sig själv när tiden är inne.</li>
     </ul>
     <p>Allt ligger på anslagstavlan, där meddelandena till gästerna redan skrivs, och inte i en ny flik.</p>
@@ -296,9 +298,10 @@ select.falt{appearance:auto}
     <summary>Det administratören gör</summary>
     <ul>
       <li><b>Spåret just nu</b> står överst på anslagstavlan: samma rad som gästerna ser, ord för ord.</li>
-      <li><b>Stäng spåret</b> är en ruta med tre val: <i>Anledning</i> (Snöproduktion, Snöbrist, Evenemang, Pistning eller Annat), <i>Stänger</i> (nu, eller en dag och ett klockslag) och <i>Öppnar igen</i> (en dag och ett klockslag, eller Vet inte än).</li>
-      <li><b>Appen skriver texten</b>: "Stängt för snöproduktion från lördag 20:00. Öppnar tisdag 06:00." Administratören kan lägga till en egen rad, högst 120 tecken. Rutan visar hur raden på Spårkartan kommer att se ut, före och under stängningen, innan något sparas.</li>
-      <li><b>Öppna nu</b> avslutar en stängning i förtid, med två tryck. <b>Förläng</b> flyttar öppningen, ett dygn i taget eller till en vald tid. En stängning utan öppningstid har i stället Sätt öppningstid.</li>
+      <li><b>Stäng spåret</b> är en ruta med fyra val: <i>Anledning</i> (Snöproduktion, Snöbrist, Evenemang, Pistning eller Annat), <i>Gäller</i> (hela spåret eller delar av spåret), <i>Stänger</i> (nu, eller en dag och ett klockslag) och <i>Öppnar igen</i> (en dag och ett klockslag, eller Vet inte än).</li>
+      <li><b>Hela spåret eller delar av spåret.</b> Vilka delar behöver inte anges; den som vill säga det skriver det i den egna raden. Pistning gäller alltid hela spåret, och där finns inget val.</li>
+      <li><b>Appen skriver texten</b>: "Stängt för snöproduktion från lördag 20:00. Öppnar tisdag 06:00.", eller "Delar av spåret stängda för ett evenemang från lördag 10:00. Hela spåret öppet igen lördag 14:00." Administratören kan lägga till en egen rad, högst 120 tecken. Rutan visar hur raden på Spårkartan kommer att se ut, före och under stängningen, innan något sparas.</li>
+      <li><b>Öppna nu</b> avslutar en stängning i förtid, med två tryck (Öppna hela nu när delar är stängda). <b>Förläng</b> flyttar öppningen, ett dygn i taget eller till en vald tid. En stängning utan öppningstid har i stället Sätt öppningstid.</li>
       <li><b>Stängningar</b>: listan med den som pågår och de som kommer. En kommande går att ändra eller ta bort. De som varit ligger kvar under "Tidigare".</li>
       <li><b>Ordinarie öppettider</b> är en rad med knappen Ändra.</li>
       <li><b>Meddelanden</b> fungerar som i dag, för sådant som inte är en stängning.</li>
@@ -312,6 +315,7 @@ select.falt{appearance:auto}
       <li><b>Öppet</b> (grön): "Öppet till 22".</li>
       <li><b>Stänger snart</b> (gul), samma dag som en stängning börjar: "Stänger 20 i kväll – snöproduktion" och "Öppnar igen tisdag 06:00". Sista timmen står det hur många minuter som är kvar.</li>
       <li><b>Stängt</b> (röd): "Stängt – öppnar tisdag 06", med anledningen och den egna raden under. Saknas öppningstid står det "Stängt tills vidare".</li>
+      <li><b>Delvis öppet</b> (grön och gul), när delar av spåret är stängda: "Delvis öppet till 22", med "Delar av spåret stängda för ett evenemang. Hela spåret öppet igen lördag 14:00." och den egna raden under. Spåret räknas som öppet.</li>
       <li><b>Natt</b> (grå): "Stängt för natten – öppnar 06".</li>
       <li><b>Förvarning</b>: en stängning som börjar inom sju dygn står under raden redan dagarna innan.</li>
       <li><b>De ordinarie tiderna</b> står alltid under raden.</li>
@@ -326,6 +330,7 @@ select.falt{appearance:auto}
       <li><b>Förvalen passar det vanliga fallet</b>: öppnar igen nästa morgon, och vid snöbrist "Vet inte än".</li>
       <li><b>Administratören ser gästens rad</b> innan stängningen sparas, och hela tiden överst på anslagstavlan.</li>
       <li><b>Ångra</b> finns i kvittensen efter varje ändring, och Öppna nu och Ta bort kräver två tryck.</li>
+      <li><b>Delar av spåret kan stängas utan att säga vilka.</b> Raden säger att delar är stängda, och spåret står kvar som öppet.</li>
       <li><b>Flera stängningar</b> kan ligga inlagda samtidigt, men inte över varandra.</li>
       <li><b>Notis till gästerna</b> när en stängning läggs in och när tiden ändras, för dem som slagit på notiser på Spårkartan. En kryssruta stänger av det.</li>
       <li><b>Dela till Facebook</b> med appens text, på samma sätt som meddelandena delas i dag.</li>
@@ -338,6 +343,9 @@ select.falt{appearance:auto}
     <summary>Beslutat</summary>
     <ul>
       <li><b>Förslaget görs först som en klickbar skiss</b>, bland de andra förslagen, och ingenting byggs in i den riktiga appen i det här steget (Kristian, 13 december 2026).</li>
+      <li><b>En stängning gäller hela spåret eller delar av det</b>, och det är ett val när stängningen läggs in. Vilka delar som är stängda, och hur mycket, varierar och behöver inte anges: det räcker som upplysning (Kristian, 13 december 2026).</li>
+      <li><b>Evenemang har båda fallen</b>: ibland är delar av spåret öppna, ibland stängs hela. Detsamma kan gälla snöproduktion (Kristian, 13 december 2026).</li>
+      <li><b>Pistning gäller hela spåret</b> när den läggs in. Den görs i stort sett alltid efter stängning, så den behövs sällan (Kristian, 13 december 2026).</li>
     </ul>
   </details>
 
@@ -353,7 +361,7 @@ select.falt{appearance:auto}
       <li><b>Meddelanden</b>: "+ Nytt meddelande" visar bara en text. Den delen finns redan i Snökoll.</li>
       <li><b>Tiderna väljs i halvtimmar</b>, och dagarna två veckor framåt.</li>
       <li><b>Skissen är en egen sida</b>, inte en del av Snökoll. Knappen Meny leder till de andra förslagen, och telefonens bakåtknapp lämnar sidan i stället för att stänga rutan som är öppen.</li>
-      <li><b>Exempeldatan är påhittad</b>: stängningen för snöproduktion, pistningen torsdag 10 december och meddelandet om kaffe i värmestugan.</li>
+      <li><b>Exempeldatan är påhittad</b>: stängningen för snöproduktion, evenemangen 6 och 19 december och meddelandet om kaffe i värmestugan.</li>
     </ul>
   </details>
 
@@ -361,7 +369,8 @@ select.falt{appearance:auto}
     <summary>Begränsningar i själva förslaget</summary>
     <p>Sådant som inte går, eller som förslaget medvetet låter bli.</p>
     <ul>
-      <li><b>En stängning gäller hela spåret.</b> Är bara en del stängd får det stå i den egna raden; kartan visar det inte.</li>
+      <li><b>Vilka delar som är stängda visas inte.</b> Raden säger bara att delar är stängda. Kartan visar det inte, och det som står i den egna raden är det enda gästen får veta.</li>
+      <li><b>Är delar stängda räknas spåret som öppet</b> i allt annat på sidan: öppettiden, skidvädret och bästa tiden att åka.</li>
       <li><b>Samma ordinarie tider alla dagar.</b> Andra tider på helgen finns inte.</li>
       <li><b>Raden säger vad klubben har bestämt, inte om det går att åka.</b> Om spåret är spårat visas för sig, som i dag.</li>
       <li><b>Sidan stoppar ingen.</b> Den som inte tittar på Spårkartan märker ingenting, och notiser når bara dem som slagit på dem. En skylt vid spåret behövs fortfarande.</li>
@@ -372,13 +381,10 @@ select.falt{appearance:auto}
 
   <details>
     <summary>Inte bestämt än</summary>
+    <p>De tre stora frågorna är besvarade och står under Beslutat. Kvar är mindre frågor, som dyker upp om förslaget antas:</p>
     <ul>
-      <li><b>Hela spåret eller en del?</b> Förslaget: hela spåret i första versionen, och delsträckor i den egna raden.</li>
-      <li><b>Evenemang</b>: är spåret stängt för allmänheten, eller öppet med en varning?</li>
-      <li><b>Pistning</b>: är det en stängning, eller en upplysning om att pistmaskinen är i spåret?</li>
-    </ul>
-    <p>Mindre frågor som dyker upp om förslaget antas:</p>
-    <ul>
+      <li><b>Ska valet "delar av spåret" finnas för alla anledningar?</b> Svaret gällde evenemang och snöproduktion. Skissen har valet också för snöbrist och annat, och bara pistning saknar det.</li>
+      <li><b>Hur ska delvis stängt se ut?</b> Skissen skriver "Delvis öppet till 22" med en prick i grönt och gult. Det är skissens val, inte ett beslut.</li>
       <li><b>Vem får stänga spåret?</b> Bara administratörer, eller också de som får mäta med pistmaskinen, som för meddelandena i dag?</li>
       <li><b>När går notisen?</b> När stängningen läggs in, när den börjar, eller båda?</li>
       <li><b>Vad står överst när inget är spårat?</b> Förslaget: stängningen först, sedan "Inget är spårat just nu".</li>
@@ -390,10 +396,10 @@ select.falt{appearance:auto}
     <summary>Om förslaget antas</summary>
     <p>Inget av det här är gjort. Det är vad som behöver ändras i de riktiga delarna.</p>
     <ul>
-      <li><b>Data</b>: de ordinarie tiderna och stängningarna sparas i den öppna delen av databasen, bredvid meddelandena, eftersom Spårkartan läser utan inloggning. Där står bara anledning, tider och den egna raden, aldrig vem som stängde.</li>
+      <li><b>Data</b>: de ordinarie tiderna och stängningarna sparas i den öppna delen av databasen, bredvid meddelandena, eftersom Spårkartan läser utan inloggning. Där står bara anledning, om det gäller hela spåret eller delar, tider och den egna raden, aldrig vem som stängde.</li>
       <li><b>Regler</b>: vem som får skriva, vilka anledningar som finns, att öppningen ligger efter stängningen och hur lång den egna raden får vara. Med prov, också av det appen själv skriver.</li>
       <li><b>Snökoll</b>: kortet Spåret just nu och rutan Stäng spåret på anslagstavlan, mätta i telefonbredd, med exempel i ?demo.</li>
-      <li><b>Spårkartan</b>: det fasta talet 06–22 byts mot det som står i databasen, med 06–22 kvar som reserv. Raden om läget, rutan Öppet, skidvädret och åkaren ska alla följa stängningarna. Går databasen inte att läsa ska det stå "Okänt", inte "Öppet".</li>
+      <li><b>Spårkartan</b>: det fasta talet 06–22 byts mot det som står i databasen, med 06–22 kvar som reserv. Raden om läget, rutan Öppet, skidvädret och åkaren ska alla följa stängningarna av hela spåret. Är bara delar stängda ändras raden, och resten står kvar som öppet. Går databasen inte att läsa ska det stå "Okänt", inte "Öppet".</li>
       <li><b>Notiser</b>: en ny sorts notis för stängningar. Notisen om nyspårat spår ska inte bjuda in till en morgon då spåret är stängt.</li>
       <li><b>Senare, inte nu</b>: en arbetsperiod för snöproduktion i Bemanning (förslag 8) kan fråga "Ska spåret stängas under tiden?".</li>
     </ul>
@@ -429,7 +435,7 @@ function d(dag, tim, min) { return new Date(2026, 11, dag, tim, min || 0).getTim
 // Skissens klocka. Den står på lördag 12 december 14:00 från början och
 // flyttas med knapparna överst; den går inte av sig själv.
 const START = d(12, 14);
-const STUNDER = [[d(12, 14), 'lör 14:00'], [d(12, 19, 15), 'lör 19:15'], [d(12, 21), 'lör 21:00'], [d(14, 12), 'mån 12:00'], [d(15, 6, 30), 'tis 06:30']];
+const STUNDER = [[d(12, 14), 'lör 14:00'], [d(12, 19, 15), 'lör 19:15'], [d(12, 21), 'lör 21:00'], [d(14, 12), 'mån 12:00'], [d(15, 6, 30), 'tis 06:30'], [d(19, 11), 'lör 19/12']];
 let nu = START;
 
 // Ordinarie tider, i minuter från midnatt: 06–22 alla dagar.
@@ -439,16 +445,21 @@ const ORSAKER = {
   sno:   { ikon: 'sno',    namn: 'Snöproduktion', for: 'för snöproduktion',    pagar: 'Snöproduktion pågår.' },
   brist: { ikon: 'sol',    namn: 'Snöbrist',      for: 'på grund av snöbrist', pagar: 'Det är för lite snö i spåret.' },
   even:  { ikon: 'flagga', namn: 'Evenemang',     for: 'för ett evenemang',    pagar: 'Ett evenemang pågår.' },
-  pist:  { ikon: 'spar',   namn: 'Pistning',      for: 'för pistning',         pagar: 'Pistmaskinen arbetar i spåret.' },
+  // Pistning gäller alltid hela spåret (Kristian, 13 december 2026).
+  pist:  { ikon: 'spar',   namn: 'Pistning',      for: 'för pistning',         pagar: 'Pistmaskinen arbetar i spåret.', baraHela: true },
   annat: { ikon: 'annat',  namn: 'Annat',         for: '',                     pagar: '' },
 };
 const RAD_MAX = 120;
 let lopnr = 1;
-// Stängningarna. till = null betyder "vet inte än". Exemplet: stängt lördag
-// 20:00 till tisdag 06:00 för snöproduktion, och en pistning som redan varit.
+// Stängningarna. till = null betyder "vet inte än". omf säger om stängningen
+// gäller hela spåret ('hela') eller delar av det ('delar'); vilka delar står
+// ingenstans, annat än i den egna raden om någon skriver det där.
+// Exemplet: stängt lördag 20:00 till tisdag 06:00 för snöproduktion, ett
+// evenemang som redan varit, och ett som kommer där delar av spåret är stängda.
 let STANG = [
-  { id: lopnr++, orsak: 'pist', fran: d(10, 19), till: d(10, 22), rad: '', notis: true },
-  { id: lopnr++, orsak: 'sno',  fran: d(12, 20), till: d(15, 6),  rad: '', notis: true },
+  { id: lopnr++, orsak: 'even', fran: d(6, 9),   till: d(6, 13),  omf: 'hela',  rad: '', notis: true },
+  { id: lopnr++, orsak: 'sno',  fran: d(12, 20), till: d(15, 6),  omf: 'hela',  rad: '', notis: true },
+  { id: lopnr++, orsak: 'even', fran: d(19, 10), till: d(19, 14), omf: 'delar', rad: 'Följ skyltarna vid starten.', notis: true },
 ];
 // Anslagstavlans vanliga meddelanden, som i dag.
 const MEDD = [{ text: 'Kaffe och bullar i värmestugan lördag 19 december 10–14.', fran: d(11, 8), till: d(19, 14) }];
@@ -464,7 +475,12 @@ function minPaDygnet(t) { const x = new Date(t); return x.getHours() * 60 + x.ge
 function dagarEmellan(t, ref) { return Math.round((dygnStart(t) - dygnStart(ref)) / DYGN); }
 
 function ordOppet(t) { const m = minPaDygnet(t); return m >= ORD.fran && m < ORD.till; }
-function stangdAv(t) { return STANG.find(s => s.fran <= t && (s.till == null || t < s.till)) || null; }
+// Hela spåret eller delar av det. Bara en stängning av hela spåret gör att
+// spåret står som stängt; är delar stängda är spåret öppet, med en rad om det.
+function hel(s) { return s.omf !== 'delar'; }
+function galler(s, t) { return s.fran <= t && (s.till == null || t < s.till); }
+function stangdAv(t) { return STANG.find(s => hel(s) && galler(s, t)) || null; }
+function delvisAv(t) { return STANG.find(s => !hel(s) && galler(s, t)) || null; }
 // Första ordinarie öppningen efter t, när t ligger utanför de ordinarie tiderna
 // (eller, inom dem, nästa dags öppning).
 function nastaOrdOppning(t) { const d0 = dygnStart(t); return minPaDygnet(t) < ORD.fran ? satt(d0, ORD.fran) : satt(laggDygn(d0, 1), ORD.fran); }
@@ -484,10 +500,11 @@ function nastaOppning(t) {
 // stängning, eller en stängning som börjar före den.
 function nastaStangning(t) {
   const ord = satt(dygnStart(t), ORD.till);
-  const s = STANG.filter(x => x.fran > t && x.fran < ord).sort((a, b) => a.fran - b.fran)[0];
+  const s = STANG.filter(x => hel(x) && x.fran > t && x.fran < ord).sort((a, b) => a.fran - b.fran)[0];
   return s ? { t: s.fran, s } : { t: ord, s: null };
 }
-function kommande(t) { return STANG.filter(x => x.fran > t).sort((a, b) => a.fran - b.fran)[0] || null; }
+// Nästa stängning som inte har börjat; med baraHela bara de som gäller hela spåret.
+function kommande(t, baraHela) { return STANG.filter(x => x.fran > t && (!baraHela || hel(x))).sort((a, b) => a.fran - b.fran)[0] || null; }
 
 /* ---------- Tider som text ---------- */
 function mm(m) { return tva(Math.floor(m / 60)) + (m % 60 ? ':' + tva(m % 60) : ''); }      // 06, 22, 06:30
@@ -515,10 +532,11 @@ function spann(s) {
    står som förvarning på Spårkartan dagarna innan. Öppningen är den riktiga:
    slutar stängningen på natten öppnar spåret vid nästa ordinarie öppning. */
 function mening(s, t) {
-  const o = ORSAKER[s.orsak], f = o.for ? ' ' + o.for : '';
+  const o = ORSAKER[s.orsak], f = o.for ? ' ' + o.for : '', del = !hel(s);
   const opp = s.till == null ? null : nastaOppning(s.till);
-  const slut = opp == null ? 'Vi säger till här när spåret öppnar igen.' : 'Öppnar ' + narAbs(opp) + '.';
-  return 'Stängt' + f + (t < s.fran ? ' från ' + narAbs(s.fran) : '') + '. ' + slut;
+  const slut = opp == null ? (del ? 'Vi säger till här när hela spåret är öppet igen.' : 'Vi säger till här när spåret öppnar igen.')
+    : (del ? 'Hela spåret öppet igen ' : 'Öppnar ') + narAbs(opp) + '.';
+  return (del ? 'Delar av spåret stängda' : 'Stängt') + f + (t < s.fran ? ' från ' + narAbs(s.fran) : '') + '. ' + slut;
 }
 
 /* Läget vid tiden t: det som står överst på Spårkartan. */
@@ -529,12 +547,15 @@ function status(t) {
     return { klass: 'stangt', rubrik: opp == null ? 'Stängt tills vidare' : 'Stängt – öppnar ' + oppnarOrd(opp, t),
       text: [o.pagar, opp == null ? 'Vi säger till här när spåret öppnar igen.' : ''].filter(Boolean).join(' '), rad: s.rad };
   }
-  const k = kommande(t), forvarna = k && k.fran - t <= 7 * DYGN;
+  const dl = delvisAv(t), k = kommande(t), forvarna = k && k.fran - t <= 7 * DYGN;
+  // Under raden: delar som är stängda nu, annars förvarningen om nästa stängning.
+  const u = dl || (forvarna ? k : null), under = u ? mening(u, t) : '', urad = u ? u.rad : '';
   if (!ordOppet(t)) {
     const opp = nastaOppning(t);
-    // Natt som vanligt, om inte en stängning tar vid innan spåret hinner öppna.
-    if (opp === nastaOrdOppning(t)) return { klass: 'natt', rubrik: 'Stängt för natten – öppnar ' + klKort(opp), text: forvarna ? mening(k, t) : '', rad: forvarna ? k.rad : '' };
-    return { klass: 'stangt', rubrik: opp == null ? 'Stängt tills vidare' : 'Stängt – öppnar ' + oppnarOrd(opp, t), text: mening(k, t), rad: k.rad };
+    // Natt som vanligt, om inte en stängning av hela spåret tar vid innan det hinner öppna.
+    if (opp === nastaOrdOppning(t)) return { klass: 'natt', rubrik: 'Stängt för natten – öppnar ' + klKort(opp), text: under, rad: urad };
+    const kh = kommande(t, true);
+    return { klass: 'stangt', rubrik: opp == null ? 'Stängt tills vidare' : 'Stängt – öppnar ' + oppnarOrd(opp, t), text: mening(kh, t), rad: kh.rad };
   }
   const n = nastaStangning(t);
   if (n.s) {   // en stängning börjar i dag, före den ordinarie stängningen
@@ -542,7 +563,9 @@ function status(t) {
     return { klass: 'snart', rubrik: 'Stänger ' + klKort(n.t) + ' ' + idagOrd(n.t) + (n.s.orsak === 'annat' ? '' : ' – ' + o.namn.toLowerCase()),
       text: (kvar <= 60 ? kvar + (kvar === 1 ? ' minut kvar. ' : ' minuter kvar. ') : '') + (opp == null ? 'Det är inte bestämt när spåret öppnar igen.' : 'Öppnar igen ' + narAbs(opp) + '.'), rad: n.s.rad };
   }
-  return { klass: 'oppet', rubrik: 'Öppet till ' + klKort(n.t), text: forvarna ? mening(k, t) : '', rad: forvarna ? k.rad : '' };
+  // Delar av spåret är stängda: spåret är öppet, och raden säger att det inte är hela.
+  if (dl) return { klass: 'delvis', rubrik: 'Delvis öppet till ' + klKort(n.t), text: under, rad: urad };
+  return { klass: 'oppet', rubrik: 'Öppet till ' + klKort(n.t), text: under, rad: urad };
 }
 function statusHTML(st) {
   return '<div class="st ' + st.klass + '"><i class="prick"></i><div><b>' + esc(st.rubrik) + '</b>' +
@@ -567,13 +590,12 @@ const HJALP = {
   stangningar: ['Stängningar', 'En stängning är en avvikelse från de ordinarie tiderna: en anledning, när spåret stänger och när det öppnar igen.', 'Den går ut av sig själv när tiden är inne. Ändras planen finns Öppna nu och Förläng. De som varit ligger kvar under Tidigare.'],
   ordinarie: ['Ordinarie öppettider', 'Ställs in en gång och gäller alla dagar tills någon ändrar dem.', 'I dag står 06–22 som ett fast tal i Spårkartans kod och går inte att ändra härifrån.'],
   medd: ['Meddelanden', 'Anslagstavlan som den är i dag: korta meddelanden till gästerna, med en tid då de börjar visas och en då de tas ned.', 'Med förslaget behöver en stängning inte längre skrivas som ett meddelande.'],
-  hela: ['Gäller hela spåret', 'I förslaget gäller en stängning alltid hela spåret. Är bara en del stängd skriver du det i den egna raden.', 'Inte bestämt än: om det ska gå att stänga en del av spåret, så att kartan visar den.'],
-  even: ['Evenemang', 'Inte bestämt än: är spåret stängt för allmänheten under ett evenemang, eller öppet med en varning?', 'Skissen behandlar det som en stängning. Blir svaret "öppet med varning" ska raden i stället säga "Öppet – tävling pågår".'],
-  pist: ['Pistning', 'Inte bestämt än: är pistning en stängning, eller en upplysning om att pistmaskinen är i spåret?', 'Skissen behandlar det som en stängning. Spårkartan visar redan var pistmaskinen är medan ett pass går.'],
-  oppnar: ['Öppnar igen', 'Välj dag och klockslag, eller Vet inte än. Då står det "Stängt tills vidare" tills någon öppnar spåret eller sätter en tid.', 'Ligger tiden på natten öppnar spåret vid nästa ordinarie öppning, och det är den tiden gästerna ser.'],
+  hela: ['Hela eller delar av spåret', 'Hela spåret: spåret står som stängt på Spårkartan.', 'Delar av spåret: spåret står som öppet, med en rad om att delar är stängda. Vilka delar behöver du inte ange. Vill du säga det skriver du det i den egna raden.'],
+  pist: ['Pistning', 'Pistning gäller alltid hela spåret.', 'Den görs nästan alltid efter stängning och behöver då inte läggas in. Det här är för de gånger pistmaskinen måste ut medan spåret annars skulle vara öppet.'],
+  oppnar: ['Öppnar igen', 'Välj dag och klockslag, eller Vet inte än. Då står det "Stängt tills vidare" tills någon öppnar spåret eller sätter en tid.', 'Ligger tiden på natten öppnar spåret vid nästa ordinarie öppning, och det är den tiden gästerna ser.', 'Är bara delar stängda är det tiden då hela spåret är öppet igen.'],
   rad: ['Egen rad', 'Appen skriver själv att spåret är stängt, varför och när det öppnar. Den egna raden läggs efter, för sådant bara du vet.', 'Till exempel vilken del som ändå går att åka, eller var man kan parkera. Högst ' + RAD_MAX + ' tecken. Den kan läsas av vem som helst.'],
   notis: ['Notis till gästerna', 'Gäster som slagit på notiser på Spårkartan får appens text som en notis när stängningen läggs in, och igen om tiden ändras.', 'I skissen skickas ingenting.'],
-  klocka: ['Skissens klocka', 'Läget beror på vad klockan är. Här flyttar du skissens klocka för att se de olika lägena: öppet, stänger snart, stängt och öppet igen.', 'I den riktiga appen finns ingen sådan knapp.'],
+  klocka: ['Skissens klocka', 'Läget beror på vad klockan är. Här flyttar du skissens klocka för att se de olika lägena: öppet, stänger snart, stängt, öppet igen och, lördag 19/12, delvis öppet.', 'I den riktiga appen finns ingen sådan knapp.'],
 };
 
 /* ---------- Skissens klocka ---------- */
@@ -589,11 +611,12 @@ function postHTML(s) {
   const o = ORSAKER[s.orsak], slut = s.till != null && s.till <= nu, pagar = !slut && s.fran <= nu;
   return '<div class="post' + (slut ? ' forbi' : '') + '"><div class="post-topp">' + ik(o.ikon) + '<b>' + esc(o.namn) + '</b>' +
     (slut ? '' : '<span class="marke ' + (pagar ? 'pagar' : 'kommer') + '">' + (pagar ? 'Pågår' : 'Kommer') + '</span>') + '</div>' +
-    '<div class="tid">' + spann(s) + '</div>' + (s.rad ? '<div class="txt">' + esc(s.rad) + '</div>' : '') +
+    '<div class="tid">' + (hel(s) ? 'Hela spåret' : 'Delar av spåret') + ' · ' + spann(s) + '</div>' + (s.rad ? '<div class="txt">' + esc(s.rad) + '</div>' : '') +
     (slut ? '' : '<div class="kn"><button class="lank" data-a="andra" data-id="' + s.id + '">Ändra</button><button class="lank" data-a="dela" data-id="' + s.id + '">Dela</button></div>') + '</div>';
 }
 function ritaAdmin() {
-  const st = status(nu), akt = stangdAv(nu);
+  // Stängningen som gäller nu, av hela spåret eller av delar: den har Öppna nu och Förläng.
+  const st = status(nu), akt = stangdAv(nu) || delvisAv(nu);
   // En stängning som börjar senare i dag: då är det den man vill ändra, inte lägga in en ny ovanpå.
   const idag = akt ? null : STANG.filter(s => s.fran > nu && dygnStart(s.fran) === dygnStart(nu)).sort((a, b) => a.fran - b.fran)[0] || null;
   // Topplisten som i Snökoll. Meny leder här till de andra förslagen.
@@ -602,7 +625,7 @@ function ritaAdmin() {
 
   h += '<div class="card"><h3>Spåret just nu ' + hj('status') + '</h3>' + statusHTML(st);
   if (akt) {
-    const oppnaNu = ordOppet(nu) ? 'Öppna nu' : 'Avsluta stängningen';
+    const oppnaNu = !ordOppet(nu) ? 'Avsluta stängningen' : hel(akt) ? 'Öppna nu' : 'Öppna hela nu';
     h += '<div class="rad2"><button class="knapp' + (armad === 'oppna' ? ' armad' : ' tva') + '" data-a="oppnanu">' + (armad === 'oppna' ? 'Tryck igen' : oppnaNu) + '</button>' +
       '<button class="knapp" data-a="forlang" data-id="' + akt.id + '">' + (akt.till == null ? 'Sätt öppningstid' : 'Förläng') + '</button></div>';
   } else if (idag) h += '<button class="knapp tva" data-a="andra" data-id="' + idag.id + '">Ändra stängningen</button>';
@@ -647,8 +670,8 @@ function rita() {
   ritaKlocka();
   if (roll === 'admin') ritaAdmin(); else ritaGast();
   $('tips').textContent = roll === 'admin'
-    ? 'Prova: flytta skissens klocka till lördag 21:00 och tryck Förläng eller Öppna nu. Tisdag 06:30 är spåret öppet igen: lägg då in en egen stängning.'
-    : 'Flytta skissens klocka här ovanför och se hur raden överst ändras: öppet, stänger snart, stängt.';
+    ? 'Prova: flytta skissens klocka till lördag 21:00 och tryck Förläng eller Öppna nu. Tisdag 06:30 är spåret öppet igen: lägg då in en egen stängning, av hela spåret eller delar av det.'
+    : 'Flytta skissens klocka här ovanför och se hur raden överst ändras: öppet, stänger snart, stängt, och lördag 19/12 delvis öppet.';
 }
 function ritaAllt() { rita(); if (blad === 'stang') ritaBlad(); }
 
@@ -667,19 +690,21 @@ function franTid() { return f.startad ? f.fran : (f.start === 'nu' ? nu : f.fran
 function forvalTill() { return nastaOrdOppning(Math.max(franTid(), nu)); }
 function oppnaForm(lage, id) {
   const s = id ? STANG.find(x => x.id === +id) : null;
-  if (s) f = { lage, id: s.id, orsak: s.orsak, startad: s.fran <= nu, start: 'tid', fran: s.fran, slut: s.till == null ? 'vetinte' : 'tid', till: s.till, rad: s.rad, notis: s.notis, rortSlut: true, fel: '' };
-  else f = { lage: 'ny', id: 0, orsak: null, startad: false, start: 'nu', fran: rundaUpp(nu), slut: 'tid', till: null, rad: '', notis: true, rortSlut: false, fel: '' };
+  if (s) f = { lage, id: s.id, orsak: s.orsak, omf: hel(s) ? 'hela' : 'delar', startad: s.fran <= nu, start: 'tid', fran: s.fran, slut: s.till == null ? 'vetinte' : 'tid', till: s.till, rad: s.rad, notis: s.notis, rortSlut: true, fel: '' };
+  else f = { lage: 'ny', id: 0, orsak: null, omf: 'hela', startad: false, start: 'nu', fran: rundaUpp(nu), slut: 'tid', till: null, rad: '', notis: true, rortSlut: false, fel: '' };
   if (f.till == null) f.till = forvalTill();
   // Den som trycker Sätt öppningstid vill sätta en tid.
   if (lage === 'forlang') f.slut = 'tid';
   blad = 'stang'; ritaBlad(false);
 }
+// Pistning gäller alltid hela spåret, vad som än stod valt innan.
+function omfNu() { return f.orsak && ORSAKER[f.orsak].baraHela ? 'hela' : f.omf; }
 function kandidat() {
-  return { id: f.id, orsak: f.orsak, fran: franTid(), till: f.slut === 'vetinte' ? null : f.till, rad: f.rad.trim().slice(0, RAD_MAX), notis: f.notis };
+  return { id: f.id, orsak: f.orsak, omf: omfNu(), fran: franTid(), till: f.slut === 'vetinte' ? null : f.till, rad: f.rad.trim().slice(0, RAD_MAX), notis: f.notis };
 }
 function validera(k) {
   if (!k.orsak) return 'Välj en anledning.';
-  if (!f.startad && f.start === 'tid' && k.fran < nu) return 'Tiden då spåret stänger har redan varit. Välj Nu.';
+  if (!f.startad && f.start === 'tid' && k.fran < nu) return 'Tiden då stängningen börjar har redan varit. Välj Nu.';
   if (k.till != null && k.till <= k.fran) return 'Spåret måste öppna efter att det har stängt.';
   if (k.till != null && k.till <= nu) return 'Tiden då spåret öppnar har redan varit.';
   const slut = x => x.till == null ? Infinity : x.till;
@@ -709,26 +734,27 @@ function forhandsHTML() {
   if (k.till != null && k.till <= k.fran) return '<span class="svag">Välj en tid för öppningen som ligger efter stängningen.</span>';
   return medLista(STANG.filter(s => s.id !== k.id).concat([k]), () => {
     let h = '<q>' + esc(mening(k, nu)) + (k.rad ? ' ' + esc(k.rad) : '') + '</q>';
-    if (k.fran > nu) h += '<small>På Spårkartan fram till ' + esc(narAbs(k.fran)) + '</small>' + statusHTML(status(nu)) + '<small>Medan det är stängt</small>' + statusHTML(status(k.fran));
+    if (k.fran > nu) h += '<small>På Spårkartan fram till ' + esc(narAbs(k.fran)) + '</small>' + statusHTML(status(nu)) + '<small>' + (hel(k) ? 'Medan det är stängt' : 'Medan delar är stängda') + '</small>' + statusHTML(status(k.fran));
     else h += '<small>På Spårkartan, direkt</small>' + statusHTML(status(nu));
     return h;
   });
 }
 function ritaBlad(behall) {
-  const ny = f.lage === 'ny', forl = f.lage === 'forlang', k = kandidat();
+  const ny = f.lage === 'ny', forl = f.lage === 'forlang', k = kandidat(), del = k.omf === 'delar';
   let h = '<h3>' + (ny ? 'Stäng spåret' : forl ? (STANG.find(s => s.id === f.id).till == null ? 'Sätt öppningstid' : 'Förläng stängningen') : 'Ändra stängningen') + '</h3>';
-  if (forl) h += '<div class="svag">' + esc(ORSAKER[f.orsak].namn) + ' · stängt sedan ' + esc(narAbs(f.fran)) + '</div>';
+  if (forl) h += '<div class="svag">' + esc(ORSAKER[f.orsak].namn) + ' · ' + (del ? 'delar stängda' : 'stängt') + ' sedan ' + esc(narAbs(f.fran)) + '</div>';
   else {
     h += '<div class="etik">Anledning</div><div class="chips">' + Object.keys(ORSAKER).map(o => '<button class="chip' + (f.orsak === o ? ' on' : '') + '" data-a="orsak" data-o="' + o + '">' +
       ik(ORSAKER[o].ikon) + ORSAKER[o].namn + '</button>').join('') + '</div>';
-    if (f.orsak === 'even' || f.orsak === 'pist') h += '<div class="obs"><span>Inte bestämt än hur ' + (f.orsak === 'even' ? 'evenemang' : 'pistning') + ' ska visas.</span>' + hj(f.orsak) + '</div>';
-    h += '<div class="etik">Gäller</div><div class="fast"><span style="flex:1">Hela spåret</span>' + hj('hela') + '</div>';
+    // Hela spåret eller delar av det. Pistning gäller alltid hela.
+    if (f.orsak && ORSAKER[f.orsak].baraHela) h += '<div class="etik">Gäller</div><div class="fast"><span style="flex:1">Hela spåret</span>' + hj('pist') + '</div>';
+    else h += '<div class="etik">Gäller ' + hj('hela') + '</div><div class="seg bred"><button data-a="omf" data-v="hela" class="' + (!del ? 'on' : '') + '">Hela spåret</button><button data-a="omf" data-v="delar" class="' + (del ? 'on' : '') + '">Delar av spåret</button></div>';
     h += '<div class="etik">Stänger</div>';
-    if (f.startad) h += '<div class="fast">Stängde ' + esc(narAbs(f.fran)) + '</div>';
+    if (f.startad) h += '<div class="fast">' + (del ? 'Delar stängda sedan ' : 'Stängde ') + esc(narAbs(f.fran)) + '</div>';
     else h += '<div class="seg bred"><button data-a="start" data-v="nu" class="' + (f.start === 'nu' ? 'on' : '') + '">Nu</button><button data-a="start" data-v="tid" class="' + (f.start === 'tid' ? 'on' : '') + '">Senare</button></div>' +
       (f.start === 'tid' ? '<div class="rad2" style="margin-top:8px">' + dagVal('fdag', f.fran) + tidVal('ftid', minPaDygnet(f.fran)) + '</div>' : '');
   }
-  h += '<div class="etik">Öppnar igen ' + hj('oppnar') + '</div>' +
+  h += '<div class="etik">' + (del ? 'Hela spåret öppet igen ' : 'Öppnar igen ') + hj('oppnar') + '</div>' +
     '<div class="seg bred"><button data-a="slut" data-v="tid" class="' + (f.slut === 'tid' ? 'on' : '') + '">Dag och tid</button><button data-a="slut" data-v="vetinte" class="' + (f.slut === 'vetinte' ? 'on' : '') + '">Vet inte än</button></div>';
   if (f.slut === 'tid') {
     h += '<div class="rad2" style="margin-top:8px">' + dagVal('tdag', f.till) + tidVal('ttid', minPaDygnet(f.till)) + '</div>';
@@ -740,7 +766,7 @@ function ritaBlad(behall) {
     '<div class="etik">Det här ser gästerna</div><div class="fh" id="fh">' + forhandsHTML() + '</div>' +
     '<div class="val"><label><input type="checkbox" id="fnotis"' + (f.notis ? ' checked' : '') + '><span>Skicka notis till gästerna</span></label>' + hj('notis') + '</div>' +
     (f.fel ? '<p class="fel" role="alert">' + esc(f.fel) + '</p>' : '') +
-    '<button class="knapp" data-a="spara">' + (ny ? (f.start === 'nu' ? 'Stäng spåret nu' : 'Lägg in stängningen') : 'Spara') + '</button>';
+    '<button class="knapp" data-a="spara">' + (ny ? (f.start === 'nu' ? (del ? 'Stäng delar av spåret nu' : 'Stäng spåret nu') : 'Lägg in stängningen') : 'Spara') + '</button>';
   if (f.lage === 'andra' && !f.startad) h += '<button class="knapp ' + (armad === 'tabort' ? 'armad' : 'rod') + '" data-a="tabort">' + (armad === 'tabort' ? 'Tryck igen för att ta bort' : 'Ta bort stängningen') + '</button>';
   visaBlad(h, behall !== false);
 }
@@ -765,7 +791,7 @@ function spara() {
     toast('Sparat. Gästerna ser ändringen direkt.' + not, () => { Object.assign(gammal, kopia); rita(); });
   } else {
     k.id = lopnr++; STANG.push(k); stang(); rita();
-    toast((k.fran <= nu ? 'Spåret är stängt.' : 'Stängningen är inlagd.') + ' Gästerna ser det direkt.' + not, () => { STANG = STANG.filter(s => s !== k); rita(); });
+    toast((k.fran > nu ? 'Stängningen är inlagd.' : hel(k) ? 'Spåret är stängt.' : 'Delar av spåret är stängda.') + ' Gästerna ser det direkt.' + not, () => { STANG = STANG.filter(s => s !== k); rita(); });
   }
 }
 
@@ -832,6 +858,7 @@ document.addEventListener('click', e => {
     if (!f.rortSlut) f.slut = f.orsak === 'brist' ? 'vetinte' : 'tid';
     ritaBlad();
   }
+  else if (a === 'omf') { lasForm(); f.omf = k.dataset.v; f.fel = ''; ritaBlad(); }
   else if (a === 'start') { lasForm(); f.start = k.dataset.v; f.fel = ''; foljMed(); ritaBlad(); }
   else if (a === 'slut') { lasForm(); f.slut = k.dataset.v; f.rortSlut = true; f.fel = ''; if (f.till <= franTid()) f.till = forvalTill(); ritaBlad(); }
   else if (a === 'plusdygn') { lasForm(); f.till = laggDygn(f.till, +k.dataset.n); f.rortSlut = true; f.fel = ''; ritaBlad(); }
@@ -843,8 +870,8 @@ document.addEventListener('click', e => {
   }
   else if (a === 'oppnanu') {
     if (!tvaTryck('oppna')) { rita(); return; }
-    const s = stangdAv(nu), forr = s.till; s.till = nu; rita();
-    toast(ordOppet(nu) ? 'Spåret är öppet igen. Gästerna ser det direkt.' + (s.notis ? ' En notis går ut (exempel).' : '')
+    const s = stangdAv(nu) || delvisAv(nu), forr = s.till; s.till = nu; rita();
+    toast(ordOppet(nu) ? (hel(s) ? 'Spåret är öppet igen.' : 'Hela spåret är öppet igen.') + ' Gästerna ser det direkt.' + (s.notis ? ' En notis går ut (exempel).' : '')
       : 'Stängningen är avslutad. Spåret öppnar ' + oppnarOrd(nastaOppning(nu), nu) + ' som vanligt.', () => { s.till = forr; rita(); });
   }
   else if (a === 'dela') { const s = STANG.find(x => x.id === +k.dataset.id); toast('Texten kopieras och Facebooks delningsruta öppnas, som för meddelandena i dag (exempel): "' + mening(s, nu) + (s.rad ? ' ' + s.rad : '') + '"'); }

@@ -59,9 +59,10 @@ ett fast tal i gästsidans kod och inte som en inställning, och gästsidan är
 ## Grundtanken
 
 - **Ordinarie tider** ställs in en gång, till exempel 06–22 alla dagar.
-- **En stängning** är en avvikelse från dem: en anledning, när spåret
-  stänger och när det öppnar igen. Fallet i exemplet är en enda stängning,
-  lördag 20:00 till tisdag 06:00.
+- **En stängning** är en avvikelse från dem: en anledning, om den gäller
+  hela spåret eller delar av det, när den börjar och när spåret öppnar igen.
+  Fallet i exemplet är en enda stängning av hela spåret, lördag 20:00 till
+  tisdag 06:00.
 - **Raden överst på Spårkartan räknas fram** ur de två. Ingen skriver
   "stängt" för hand: appen skriver texten, och stängningen går ut av sig
   själv när tiden är inne.
@@ -73,15 +74,21 @@ och inte i en ny flik.
 
 - **Spåret just nu** står överst på anslagstavlan: samma rad som gästerna
   ser, ord för ord.
-- **Stäng spåret** är en ruta med tre val: *Anledning* (Snöproduktion,
-  Snöbrist, Evenemang, Pistning eller Annat), *Stänger* (nu, eller en dag
-  och ett klockslag) och *Öppnar igen* (en dag och ett klockslag, eller Vet
-  inte än).
+- **Stäng spåret** är en ruta med fyra val: *Anledning* (Snöproduktion,
+  Snöbrist, Evenemang, Pistning eller Annat), *Gäller* (hela spåret eller
+  delar av spåret), *Stänger* (nu, eller en dag och ett klockslag) och
+  *Öppnar igen* (en dag och ett klockslag, eller Vet inte än).
+- **Hela spåret eller delar av spåret.** Vilka delar behöver inte anges; den
+  som vill säga det skriver det i den egna raden. Pistning gäller alltid
+  hela spåret, och där finns inget val.
 - **Appen skriver texten**: "Stängt för snöproduktion från lördag 20:00.
-  Öppnar tisdag 06:00." Administratören kan lägga till en egen rad, högst
+  Öppnar tisdag 06:00.", eller "Delar av spåret stängda för ett evenemang
+  från lördag 10:00. Hela spåret öppet igen lördag 14:00." Administratören
+  kan lägga till en egen rad, högst
   120 tecken. Rutan visar hur raden på Spårkartan kommer att se ut, före och
   under stängningen, innan något sparas.
-- **Öppna nu** avslutar en stängning i förtid, med två tryck. **Förläng**
+- **Öppna nu** avslutar en stängning i förtid, med två tryck (Öppna hela
+  nu när delar är stängda). **Förläng**
   flyttar öppningen, ett dygn i taget eller till en vald tid. En stängning
   utan öppningstid har i stället Sätt öppningstid.
 - **Stängningar**: listan med den som pågår och de som kommer. En kommande
@@ -99,11 +106,14 @@ En rad överst på Spårkartan, med en prick i färg:
 | Stänger snart (samma dag som en stängning börjar) | gul | Stänger 20 i kväll – snöproduktion | Öppnar igen tisdag 06:00. Sista timmen också "45 minuter kvar." |
 | Stängt | röd | Stängt – öppnar tisdag 06 | Snöproduktion pågår. Sedan den egna raden. |
 | Stängt utan öppningstid | röd | Stängt tills vidare | Vi säger till här när spåret öppnar igen. |
+| Delvis öppet (delar av spåret är stängda) | grön och gul | Delvis öppet till 22 | Delar av spåret stängda för ett evenemang. Hela spåret öppet igen lördag 14:00. Sedan den egna raden. |
 | Natt | grå | Stängt för natten – öppnar 06 | – |
 
 - **Förvarning**: en stängning som börjar inom sju dygn står under raden
   redan dagarna innan, med appens text.
 - **De ordinarie tiderna** står alltid under raden.
+- **Är delar stängda räknas spåret som öppet.** Bara en stängning av hela
+  spåret ger "Stängt".
 
 ## Finesser
 
@@ -118,6 +128,8 @@ En rad överst på Spårkartan, med en prick i färg:
   tiden överst på anslagstavlan.
 - **Ångra** finns i kvittensen efter varje ändring, och Öppna nu och Ta bort
   kräver två tryck.
+- **Delar av spåret kan stängas utan att säga vilka.** Raden säger att
+  delar är stängda, och spåret står kvar som öppet.
 - **Flera stängningar** kan ligga inlagda samtidigt, men inte över varandra.
 - **Notis till gästerna** när en stängning läggs in och när tiden ändras,
   för dem som slagit på notiser på Spårkartan. En kryssruta stänger av det.
@@ -132,6 +144,24 @@ En rad överst på Spårkartan, med en prick i färg:
 - **Förslaget görs först som en klickbar skiss**, bland de andra förslagen,
   och ingenting byggs in i den riktiga appen i det här steget (Kristian,
   13 december 2026).
+- **En stängning gäller hela spåret eller delar av det**, och det är ett val
+  när stängningen läggs in. Vilka delar som är stängda, och hur mycket,
+  varierar och behöver inte anges: det räcker som upplysning (Kristian,
+  13 december 2026).
+- **Evenemang har båda fallen**: ibland är delar av spåret öppna, ibland
+  stängs hela. Detsamma kan gälla snöproduktion (Kristian, 13 december
+  2026).
+- **Pistning gäller hela spåret** när den läggs in. Den görs i stort sett
+  alltid efter stängning, så den behövs sällan (Kristian, 13 december 2026).
+
+Kristians svar på de tre frågorna skissen först visade som öppna, i hans
+egna ord (skiljetecken tillagda och ett stavfel rättat): "Vid evenemang så
+har vi faktiskt båda fallen, ibland är delar av
+spåret öppet, vilket kan variera hur mycket så det behöver inte specas bara
+som info. Ibland stänger vi dock hela så kanske ett val hela eller delar.
+Det samma kanske kan gälla även snöproduktion där vi kanske stänger vissa
+delar (utan att vilja precisera). Pistning gäller hela spåret om det
+inträffar, det görs dock i stort sett alltid efter stängning."
 
 ## Begränsningar i skissen
 
@@ -153,15 +183,18 @@ Det här är sådant som ser ut att fungera i skissen men inte gör det.
 - **Skissen är en egen sida**, inte en del av Snökoll. Knappen Meny leder
   till de andra förslagen, och telefonens bakåtknapp lämnar sidan i stället
   för att stänga rutan som är öppen.
-- **Exempeldatan är påhittad**: stängningen för snöproduktion, pistningen
-  torsdag 10 december och meddelandet om kaffe i värmestugan.
+- **Exempeldatan är påhittad**: stängningen för snöproduktion, evenemangen
+  6 och 19 december och meddelandet om kaffe i värmestugan.
 
 ## Begränsningar i själva förslaget
 
 Sådant som inte går, eller som förslaget medvetet låter bli.
 
-- **En stängning gäller hela spåret.** Är bara en del stängd får det stå i
-  den egna raden; kartan visar det inte.
+- **Vilka delar som är stängda visas inte.** Raden säger bara att delar är
+  stängda. Kartan visar det inte, och det som står i den egna raden är det
+  enda gästen får veta.
+- **Är delar stängda räknas spåret som öppet** i allt annat på sidan:
+  öppettiden, skidvädret och bästa tiden att åka.
 - **Samma ordinarie tider alla dagar.** Andra tider på helgen finns inte.
 - **Raden säger vad klubben har bestämt, inte om det går att åka.** Om
   spåret är spårat visas för sig, som i dag.
@@ -175,20 +208,14 @@ Sådant som inte går, eller som förslaget medvetet låter bli.
 
 ## Inte bestämt än
 
-Kristian har inte svarat på de tre första. Skissen visar dem som frågor och
-bestämmer dem inte.
+De tre stora frågorna är besvarade och står under Beslutat. Kvar är mindre
+frågor, som dyker upp om förslaget antas:
 
-- **Hela spåret eller en del?** Förslaget: hela spåret i första versionen,
-  och delsträckor i den egna raden.
-- **Evenemang**: är spåret stängt för allmänheten, eller öppet med en
-  varning? Skissen behandlar det som en stängning. Blir svaret "öppet med
-  varning" ska raden i stället säga till exempel "Öppet – tävling pågår".
-- **Pistning**: är det en stängning, eller en upplysning om att pistmaskinen
-  är i spåret? Skissen behandlar det som en stängning. Spårkartan visar
-  redan var pistmaskinen är medan ett pass går.
-
-Mindre frågor som dyker upp om förslaget antas:
-
+- **Ska valet "delar av spåret" finnas för alla anledningar?** Svaret gällde
+  evenemang och snöproduktion. Skissen har valet också för snöbrist och
+  annat, och bara pistning saknar det.
+- **Hur ska delvis stängt se ut?** Skissen skriver "Delvis öppet till 22"
+  med en prick i grönt och gult. Det är skissens val, inte ett beslut.
 - **Vem får stänga spåret?** Bara administratörer, eller också de som får
   mäta med pistmaskinen, som för meddelandena i dag?
 - **När går notisen?** När stängningen läggs in, när den börjar, eller båda?
@@ -207,18 +234,21 @@ delarna, och i vilken ordning det hänger ihop.
   inloggning. Ett tänkbart utseende:
 
       /publikt/oppet/ord              { fran: 360, till: 1320, t }
-      /publikt/oppet/stangning/{id}   { orsak, fran, till, rad, t }
+      /publikt/oppet/stangning/{id}   { orsak, omf, fran, till, rad, t }
 
   `ord` är minuter från midnatt i svensk tid. `fran` och `till` på en
   stängning är ögonblick; saknas `till` betyder det "vet inte än". `orsak`
-  är ett av fem ord, och `rad` är den egna raden, högst 120 tecken. **Aldrig
+  är ett av fem ord, `omf` är `hela` eller `delar` (pistning bara `hela`),
+  och `rad` är den egna raden, högst 120 tecken. Vilka delar som är stängda
+  sparas inte. **Aldrig
   vem som stängde, och inget annat om en person**: det som står här kan vem
   som helst läsa. Det blir en femte sak under `/publikt`, så hård regel 6 i
   `CLAUDE.md` och "Den publika delen" i `rtk-datamodell.md` ska skrivas om
   samtidigt. Det handlar om några hundra byte.
 - **Regler** (`firebase/database.rules.json`): vem som får skriva (se "Inte
   bestämt än"), nyckeln enligt samma mönster som för anslagen, vilka
-  anledningar som finns, att öppningen ligger efter stängningen, radens
+  anledningar som finns, att `omf` är ett av två ord och `hela` för
+  pistning, att öppningen ligger efter stängningen, radens
   längd och `$annat: false`. Prov i `test/regler.test.mjs`, också "det appen
   själv skriver", och baklänges. Provet som kräver att `/publikt` är det
   enda som går att läsa utan inloggning ska gå igenom oförändrat.
@@ -231,7 +261,9 @@ delarna, och i vilken ordning det hänger ihop.
 - **Spårkartan** (`publik/`): det fasta talet `OPPET` byts mot det som står
   i databasen, med 06–22 kvar som reserv tills något är inställt. Raden om
   läget, rutan Öppet, skidvädret (stängda timmar och bästa tiden) och åkaren
-  ska alla följa stängningarna. Går databasen inte att läsa ska det stå
+  ska alla följa stängningarna av hela spåret. Är bara delar stängda ändras
+  raden om läget, och resten står kvar som öppet. Går databasen inte att
+  läsa ska det stå
   "Okänt", inte "Öppet": gamla eller saknade uppgifter får aldrig se färska
   ut. Nya knappar i `?demo`, och prov i `test/sparkarta.test.mjs` och
   `test/vader.test.mjs`.
@@ -273,6 +305,13 @@ Det här avsnittet står bara här, inte i skissen.
 - **Räkningen** står i fyra funktioner: `nastaOppning`, `nastaStangning`,
   `status` (raden) och `mening` (appens text). Förhandsvisningen i rutan
   räknar med samma funktioner på en låtsad lista (`medLista`).
+- **Hela eller delar** (13 december, efter Kristians svar): varje stängning
+  har `omf`, och `hel()` avgör. Bara en stängning av hela spåret räknas i
+  `stangdAv`, `nastaOppning` och `nastaStangning`; en som gäller delar
+  hittas av `delvisAv` och ger läget `delvis`. Pistning har `baraHela` i
+  `ORSAKER`, och `omfNu()` tvingar då `hela`. Exemplet har ett evenemang
+  lördag 19 december 10–14 där delar är stängda, och skissens klocka en
+  knapp dit ("lör 19/12").
 - **Knappen i kortet Spåret just nu** beror på läget: Stäng spåret när inget
   är inlagt i dag, Ändra stängningen när en börjar senare samma dag (annars
   lägger man en ny ovanpå och får nej), och Öppna nu och Förläng när det är
@@ -285,4 +324,12 @@ Det här avsnittet står bara här, inte i skissen.
   dela, förläng, öppna nu och ångra, avsluta på natten, ordinarie tider,
   alla frågetecken och Om förslaget). Inget sticker ut och konsolen är tom.
   Gästens del sedd i ljust och mörkt. Inte provat i en riktig telefon.
+- **Provat igen 13 december**, efter valet hela eller delar, i samma fyra
+  bredder: skissens klocka på lördag 19/12 (delvis öppet, hos
+  administratören och gästen), en ny stängning med Evenemang och Delar av
+  spåret, Pistning (inget val), Snöproduktion med delar sparad, Öppna hela
+  nu, de två frågetecknen och Om förslaget med alla avsnitt öppna. Inget
+  sticker ut och konsolen är tom. De nya proven är provade baklänges (åtta
+  försämringar, alla fälls). Resten av klickgenomgången från första varvet
+  gjordes inte om.
 - **Inte utlagt** på förhandslänken när det här skrevs.

@@ -395,6 +395,13 @@ test('förslag 9: öppettiderna är en skiss som varken sparar, skickar eller h�
   // Exemplet: stängt lördag 20:00 till tisdag 06:00 för snöproduktion, och 06–22 som ordinarie tider.
   assert.match(skript, /orsak: 'sno',\s+fran: d\(12, 20\), till: d\(15, 6\)/);
   assert.match(skript, /let ORD = \{ fran: 6 \* 60, till: 22 \* 60 \}/);
+  // Hela spåret eller delar av det (Kristian, 13 december): exemplet har ett evenemang där delar är stängda,
+  // rutan har valet, och pistning, ensam, gäller alltid hela spåret.
+  assert.match(skript, /orsak: 'even', fran: d\(19, 10\), till: d\(19, 14\), omf: 'delar'/);
+  assert.match(skript, /data-a="omf" data-v="hela"[^>]*>Hela spåret<\/button><button data-a="omf" data-v="delar"[^>]*>Delar av spåret</);
+  assert.equal(skript.match(/baraHela: true/g).length, 1);
+  assert.match(skript, /pist: +\{[^}]*baraHela: true/);
+  assert.match(skript, /ORSAKER\[f\.orsak\]\.baraHela \? 'hela' : f\.omf/);
   for (const o of ['Snöproduktion', 'Snöbrist', 'Evenemang', 'Pistning', 'Annat']) assert.match(skript, new RegExp("namn: '" + o + "'"), o);
 });
 
@@ -404,8 +411,10 @@ test('förslag 9: raden på Spårkartan i exemplets lägen', () => {
   const skript = las('forslag/oppettider.html').match(/<script>([\s\S]*?)<\/script>/)[1];
   const kod = skript.slice(0, skript.indexOf('/* ---------- Läge i skissen'));
   assert.ok(kod.length > 2000 && kod.length < skript.length, 'provet hittar inte räkningen i skissen');
-  const s = vm.runInNewContext(kod + '\n;({ rad: (dag, tim, min) => { const st = status(d(dag, tim, min)); return [st.klass, st.rubrik, st.text]; },' +
-    ' stang: x => { STANG.push(x); }, ord: (a, b) => { ORD = { fran: a, till: b }; }, text: (i, dag, tim) => mening(STANG[i], d(dag, tim)), d })', {});
+  // Skissens klocka ställs till tiden som provas, som när man trycker på knapparna överst.
+  const s = vm.runInNewContext(kod + '\n;({ rad: (dag, tim, min) => { nu = d(dag, tim, min); const st = status(nu); return [st.klass, st.rubrik, st.text]; },' +
+    ' egen: (dag, tim) => { nu = d(dag, tim); return status(nu).rad; }, men: (x, dag, tim) => { nu = d(dag, tim); return mening(x, nu); },' +
+    ' stang: x => { STANG.push(x); }, ord: (a, b) => { ORD = { fran: a, till: b }; }, text: (i, dag, tim) => { nu = d(dag, tim); return mening(STANG[i], nu); }, d })', {});
   const lika = (a, b) => assert.deepEqual(Array.from(a), b);
   lika(s.rad(12, 14), ['snart', 'Stänger 20 i kväll – snöproduktion', 'Öppnar igen tisdag 06:00.']);
   lika(s.rad(12, 19, 15), ['snart', 'Stänger 20 i kväll – snöproduktion', '45 minuter kvar. Öppnar igen tisdag 06:00.']);
@@ -413,8 +422,24 @@ test('förslag 9: raden på Spårkartan i exemplets lägen', () => {
   lika(s.rad(13, 12), ['stangt', 'Stängt – öppnar tisdag 06', 'Snöproduktion pågår.']);
   lika(s.rad(14, 12), ['stangt', 'Stängt – öppnar i morgon 06', 'Snöproduktion pågår.']);
   lika(s.rad(15, 5), ['stangt', 'Stängt – öppnar 06', 'Snöproduktion pågår.']);
-  lika(s.rad(15, 6, 30), ['oppet', 'Öppet till 22', '']);
-  lika(s.rad(15, 23), ['natt', 'Stängt för natten – öppnar 06', '']);
+  // Öppet igen, med förvarningen om lördagens evenemang, där delar av spåret är stängda.
+  const forvarning = 'Delar av spåret stängda för ett evenemang från lördag 10:00. Hela spåret öppet igen lördag 14:00.';
+  lika(s.rad(15, 6, 30), ['oppet', 'Öppet till 22', forvarning]);
+  lika(s.rad(15, 23), ['natt', 'Stängt för natten – öppnar 06', forvarning]);
+  // Delar av spåret stängda: spåret står som öppet, aldrig som stängt eller "stänger snart",
+  // och raden säger inte vilka delar. Den egna raden följer med.
+  lika(s.rad(19, 9), ['oppet', 'Öppet till 22', forvarning]);
+  lika(s.rad(19, 11), ['delvis', 'Delvis öppet till 22', 'Delar av spåret stängda för ett evenemang. Hela spåret öppet igen lördag 14:00.']);
+  assert.equal(s.egen(19, 11), 'Följ skyltarna vid starten.');
+  lika(s.rad(19, 14), ['oppet', 'Öppet till 22', '']);
+  // Också över natten, och för snöproduktion: natten är stängd som vanligt, med raden om delarna under.
+  s.stang({ id: 89, orsak: 'sno', omf: 'delar', fran: s.d(15, 12), till: s.d(16, 12), rad: '', notis: true });
+  const delar = 'Delar av spåret stängda för snöproduktion. Hela spåret öppet igen onsdag 12:00.';
+  lika(s.rad(15, 13), ['delvis', 'Delvis öppet till 22', delar]);
+  lika(s.rad(15, 23), ['natt', 'Stängt för natten – öppnar 06', delar]);
+  lika(s.rad(16, 5), ['natt', 'Stängt för natten – öppnar 06', delar]);
+  // Utan sluttid lovar texten ingen tid.
+  assert.equal(s.men({ orsak: 'brist', omf: 'delar', fran: s.d(16, 13), till: null }, 16, 14), 'Delar av spåret stängda på grund av snöbrist. Vi säger till här när hela spåret är öppet igen.');
   // Förvarningen dagarna innan är appens egen text.
   lika(s.rad(11, 12), ['oppet', 'Öppet till 22', 'Stängt för snöproduktion från lördag 20:00. Öppnar tisdag 06:00.']);
   assert.equal(s.text(1, 12, 21), 'Stängt för snöproduktion. Öppnar tisdag 06:00.');
@@ -440,12 +465,13 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
   assert.equal(iDok.pop(), 'För den som ändrar skissen');
   assert.deepEqual(iSkissen, iDok);
   for (const r of ['Så fungerar det i dag', 'Begränsningar i skissen', 'Inte bestämt än', 'Om förslaget antas']) assert.ok(iSkissen.includes(r), r);
-  // De tre frågorna Kristian inte har svarat på står på båda ställena, som frågor.
+  // Kristians svar 13 december står som beslut på båda ställena, och inte längre som frågor.
   for (const [var_, text] of [['skissen', html], ['dokumentet', md]]) {
     const t = text.replace(/\s+/g, ' ');
-    assert.match(t, /Hela spåret eller en del\?/, var_);
-    assert.match(t, /Evenemang(<\/b>|\*\*): är spåret stängt för allmänheten, eller öppet med en varning\?/, var_);
-    assert.match(t, /Pistning(<\/b>|\*\*): är det en stängning, eller en upplysning om att pistmaskinen är i spåret\?/, var_);
+    assert.match(t, /(<b>|\*\*)En stängning gäller hela spåret eller delar av det(<\/b>|\*\*)/, var_);
+    assert.match(t, /(<b>|\*\*)Evenemang har båda fallen(<\/b>|\*\*)/, var_);
+    assert.match(t, /(<b>|\*\*)Pistning gäller hela spåret(<\/b>|\*\*)/, var_);
+    assert.doesNotMatch(t, /Hela spåret eller en del\?|öppet med en varning\?|en upplysning om att pistmaskinen är i spåret\?/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
   }

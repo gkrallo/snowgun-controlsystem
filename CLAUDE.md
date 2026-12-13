@@ -523,10 +523,13 @@ kodgranskningen" nedan.
   att flytta). Beskrivningen står i `docs/forslag-oppettider.md`, också vad
   som behöver ändras i de riktiga delarna om förslaget antas, och går att
   läsa i skissen bakom "Om förslaget": de två ändras tillsammans (ett prov
-  jämför rubrikerna, och ett annat kör skissens räkning). **Inte bestämt av
-  Kristian:** om en stängning gäller hela spåret eller en del, om spåret är
-  stängt för allmänheten vid ett evenemang, och om pistning är en stängning
-  eller en upplysning. Inget i `app/`, `publik/`, reglerna eller
+  jämför rubrikerna, och ett annat kör skissens räkning). **Beslutat av
+  Kristian 13 december 2026:** en stängning gäller hela spåret eller delar
+  av det, som ett val när den läggs in; vilka delar anges inte (den egna
+  raden finns för det). Evenemang har båda fallen, och detsamma kan gälla
+  snöproduktion. Pistning gäller alltid hela spåret och görs nästan alltid
+  efter stängning. Är delar stängda står spåret som öppet ("Delvis öppet
+  till 22"); bara en stängning av hela spåret ger "Stängt". Inget i `app/`, `publik/`, reglerna eller
   funktionerna är ändrat. Provat 13 december i förhandsvisningen i
   telefonbredderna; inte utlagt på förhandslänken och inte sett i en
   riktig telefon.
