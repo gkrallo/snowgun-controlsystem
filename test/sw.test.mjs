@@ -484,6 +484,12 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     // Och att notisen går vid två tillfällen.
     assert.match(t, /(<b>|\*\*)Notisen går både när stängningen läggs in och när den börjar(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(t, /När går notisen\?/, var_);
+    // Och att stängningen står först när inget är spårat, och att påminnelsen upphör när säsongen är slut.
+    assert.match(t, /(<b>|\*\*)Stängningen står först när inget är spårat(<\/b>|\*\*)/, var_);
+    assert.match(t, /(<b>|\*\*)En stängning utan öppningstid påminner administratörerna efter några dygn(<\/b>|\*\*), men påminnelserna ska upphöra när säsongen är slut/, var_);
+    assert.doesNotMatch(t, /Vad står överst när inget är spårat\?|Ska en stängning utan öppningstid påminna/, var_);
+    // Det svaren lämnar öppet står som frågor: hur appen vet att säsongen är slut.
+    assert.match(t, /(<b>|\*\*)Hur vet appen att säsongen är slut\?(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
   }

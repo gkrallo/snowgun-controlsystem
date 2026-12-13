@@ -319,6 +319,7 @@ select.falt{appearance:auto}
       <li><b>Natt</b> (grå): "Stängt för natten – öppnar 06".</li>
       <li><b>Förvarning</b>: en stängning som börjar inom sju dygn står under raden redan dagarna innan.</li>
       <li><b>De ordinarie tiderna</b> står alltid under raden.</li>
+      <li><b>När inget är spårat</b> står stängningen först, och "Inget är spårat just nu" efter den.</li>
     </ul>
   </details>
 
@@ -334,6 +335,7 @@ select.falt{appearance:auto}
       <li><b>Flera stängningar</b> kan ligga inlagda samtidigt, men inte över varandra.</li>
       <li><b>Notis till gästerna</b> både när en stängning läggs in och när den börjar, och igen om tiden ändras, för dem som slagit på notiser på Spårkartan. En kryssruta stänger av det.</li>
       <li><b>Dela till Facebook</b> med appens text, på samma sätt som meddelandena delas i dag.</li>
+      <li><b>Påminnelse till administratörerna</b> när en stängning utan öppningstid har legat några dygn, så att "Stängt tills vidare" inte blir stående av glömska. Den upphör när säsongen är slut.</li>
       <li><b>Tidigare stängningar sparas</b>, så att det i efterhand går att se hur många dagar spåret var stängt och varför.</li>
       <li><b>Förklaringarna ligger bakom frågetecken</b>, inte som text i vyn.</li>
     </ul>
@@ -350,6 +352,8 @@ select.falt{appearance:auto}
       <li><b>Valet "Delar av spåret" finns för alla anledningar utom pistning</b>, alltså också för snöbrist och annat (Kristian, 13 december 2026).</li>
       <li><b>Bara administratörer får stänga spåret</b> (Kristian, 13 december 2026). De som får mäta med pistmaskinen skriver meddelanden på anslagstavlan som i dag, men lägger inte in stängningar.</li>
       <li><b>Notisen går både när stängningen läggs in och när den börjar</b> (Kristian, 13 december 2026). Stängs spåret nu blir det en notis, inte två.</li>
+      <li><b>Stängningen står först när inget är spårat</b>, före "Inget är spårat just nu" (Kristian, 13 december 2026).</li>
+      <li><b>En stängning utan öppningstid påminner administratörerna efter några dygn</b>, men påminnelserna ska upphöra när säsongen är slut (Kristian, 13 december 2026).</li>
     </ul>
   </details>
 
@@ -366,6 +370,7 @@ select.falt{appearance:auto}
       <li><b>Tiderna väljs i halvtimmar</b>, och dagarna två veckor framåt.</li>
       <li><b>Skissen är en egen sida</b>, inte en del av Snökoll. Knappen Meny leder till de andra förslagen, och telefonens bakåtknapp lämnar sidan i stället för att stänga rutan som är öppen.</li>
       <li><b>Exempeldatan är påhittad</b>: stängningen för snöproduktion, evenemangen 6 och 19 december och meddelandet om kaffe i värmestugan.</li>
+      <li><b>Påminnelsen visas inte</b> i skissen, och inte heller hur en säsong avslutas.</li>
     </ul>
   </details>
 
@@ -379,16 +384,16 @@ select.falt{appearance:auto}
       <li><b>Raden säger vad klubben har bestämt, inte om det går att åka.</b> Om spåret är spårat visas för sig, som i dag.</li>
       <li><b>Sidan stoppar ingen.</b> Den som inte tittar på Spårkartan märker ingenting, och notiser når bara dem som slagit på dem. En skylt vid spåret behövs fortfarande.</li>
       <li><b>Någon måste lägga in stängningen.</b> Appen vet inte själv att kanonerna ska gå.</li>
-      <li><b>"Vet inte än" ligger kvar</b> tills någon öppnar spåret eller sätter en tid.</li>
+      <li><b>"Vet inte än" ligger kvar</b> tills någon öppnar spåret eller sätter en tid. Påminnelsen hjälper minnet, men öppnar ingenting själv.</li>
     </ul>
   </details>
 
   <details>
     <summary>Inte bestämt än</summary>
-    <p>De tre stora frågorna är besvarade och står under Beslutat. Kvar är mindre frågor, som dyker upp om förslaget antas:</p>
+    <p>Frågorna skissen först visade är besvarade och står under Beslutat. Två nya följer av svaren:</p>
     <ul>
-      <li><b>Vad står överst när inget är spårat?</b> Förslaget: stängningen först, sedan "Inget är spårat just nu".</li>
-      <li><b>Ska en stängning utan öppningstid påminna</b> administratören efter några dygn?</li>
+      <li><b>Hur vet appen att säsongen är slut?</b> Förslaget: administratören säger det, med en egen knapp eller anledning, "Säsongen är slut". Då kan raden på Spårkartan också säga "Stängt för säsongen" i stället för "Stängt tills vidare".</li>
+      <li><b>Efter hur många dygn kommer påminnelsen, och hur ofta sedan?</b> Förslaget: efter tre dygn, och sedan var tredje.</li>
     </ul>
   </details>
 
@@ -401,6 +406,8 @@ select.falt{appearance:auto}
       <li><b>Snökoll</b>: kortet Spåret just nu och rutan Stäng spåret på anslagstavlan, bara för administratörer, mätta i telefonbredd, med exempel i ?demo.</li>
       <li><b>Spårkartan</b>: det fasta talet 06–22 byts mot det som står i databasen, med 06–22 kvar som reserv. Raden om läget, rutan Öppet, skidvädret och åkaren ska alla följa stängningarna av hela spåret. Är bara delar stängda ändras raden, och resten står kvar som öppet. Går databasen inte att läsa ska det stå "Okänt", inte "Öppet".</li>
       <li><b>Notiser</b>: en ny sorts notis för stängningar, som går både när stängningen läggs in och när den börjar. Notisen om nyspårat spår ska inte bjuda in till en morgon då spåret är stängt.</li>
+      <li><b>Överst på Spårkartan</b>: i dag går "Inget är spårat just nu" före öppettiden. Stängningen ska stå före det.</li>
+      <li><b>Påminnelsen</b>: en notis till administratörerna, som den som går när någon söker behörighet, när en stängning utan öppningstid har legat några dygn. Den får inte fortsätta efter säsongen, så appen måste först få veta när säsongen är slut.</li>
       <li><b>Senare, inte nu</b>: en arbetsperiod för snöproduktion i Bemanning (förslag 8) kan fråga "Ska spåret stängas under tiden?".</li>
     </ul>
   </details>

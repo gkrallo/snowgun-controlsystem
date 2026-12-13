@@ -112,6 +112,8 @@ En rad överst på Spårkartan, med en prick i färg:
 - **Förvarning**: en stängning som börjar inom sju dygn står under raden
   redan dagarna innan, med appens text.
 - **De ordinarie tiderna** står alltid under raden.
+- **När inget är spårat** står stängningen först, och "Inget är spårat just
+  nu" efter den.
 - **Är delar stängda räknas spåret som öppet.** Bara en stängning av hela
   spåret ger "Stängt".
 
@@ -136,6 +138,9 @@ En rad överst på Spårkartan, med en prick i färg:
   Spårkartan. En kryssruta stänger av det.
 - **Dela till Facebook** med appens text, på samma sätt som meddelandena
   delas i dag.
+- **Påminnelse till administratörerna** när en stängning utan öppningstid
+  har legat några dygn, så att "Stängt tills vidare" inte blir stående av
+  glömska. Den upphör när säsongen är slut.
 - **Tidigare stängningar sparas**, så att det i efterhand går att se hur
   många dagar spåret var stängt och varför.
 - **Förklaringarna ligger bakom frågetecken**, inte som text i vyn.
@@ -169,6 +174,13 @@ En rad överst på Spårkartan, med en prick i färg:
   (Kristian, 13 december 2026: "Notisen ska gå både när stängningen läggs in
   och när den börjar"). Stängs spåret nu blir det en notis, inte två; det
   är förslagets läsning.
+- **Stängningen står först när inget är spårat**, före "Inget är spårat just
+  nu" (Kristian, 13 december 2026: "Stängningen ska stå först när inget är
+  spårat").
+- **En stängning utan öppningstid påminner administratörerna efter några
+  dygn**, men påminnelserna ska upphöra när säsongen är slut (Kristian,
+  13 december 2026: "En påminnelse efter några dygn kan vara bra, dock
+  behöver det ju upphöra när säsongen är slut").
 
 Kristians svar på de tre frågorna skissen först visade som öppna, i hans
 egna ord (skiljetecken tillagda och ett stavfel rättat): "Vid evenemang så
@@ -201,6 +213,8 @@ Det här är sådant som ser ut att fungera i skissen men inte gör det.
   för att stänga rutan som är öppen.
 - **Exempeldatan är påhittad**: stängningen för snöproduktion, evenemangen
   6 och 19 december och meddelandet om kaffe i värmestugan.
+- **Påminnelsen visas inte** i skissen, och inte heller hur en säsong
+  avslutas.
 
 ## Begränsningar i själva förslaget
 
@@ -220,17 +234,20 @@ Sådant som inte går, eller som förslaget medvetet låter bli.
 - **Någon måste lägga in stängningen.** Appen vet inte själv att kanonerna
   ska gå.
 - **"Vet inte än" ligger kvar** tills någon öppnar spåret eller sätter en
-  tid.
+  tid. Påminnelsen hjälper minnet, men öppnar ingenting själv.
 
 ## Inte bestämt än
 
-De tre stora frågorna är besvarade och står under Beslutat. Kvar är mindre
-frågor, som dyker upp om förslaget antas:
+Frågorna skissen först visade är besvarade och står under Beslutat. Två nya
+följer av svaren:
 
-- **Vad står överst när inget är spårat?** I dag går "Inget är spårat just
-  nu" före öppettiden. Förslaget: stängningen först, sedan det.
-- **Ska en stängning utan öppningstid påminna** administratören efter några
-  dygn?
+- **Hur vet appen att säsongen är slut?** Förslaget: administratören säger
+  det, med en egen knapp eller anledning, "Säsongen är slut". Då kan raden
+  på Spårkartan också säga "Stängt för säsongen" i stället för "Stängt tills
+  vidare". Ingenting i Snökoll vet i dag när säsongen slutar; bryggan räknar
+  bara säsongens vatten från 1 augusti.
+- **Efter hur många dygn kommer påminnelsen, och hur ofta sedan?**
+  Förslaget: efter tre dygn, och sedan var tredje.
 
 ## Om förslaget antas
 
@@ -279,6 +296,9 @@ delarna, och i vilken ordning det hänger ihop.
   "Okänt", inte "Öppet": gamla eller saknade uppgifter får aldrig se färska
   ut. Nya knappar i `?demo`, och prov i `test/sparkarta.test.mjs` och
   `test/vader.test.mjs`.
+- **Överst på Spårkartan.** I dag går "Inget är spårat just nu" före
+  öppettiden i raden om läget (`lageText` i `publik/rakna.js`). Stängningen
+  ska stå före det.
 - **Räkningen på ett ställe.** Vad som gäller en viss tid (öppet, stänger
   snart, stängt, när det öppnar) behövs på tre ställen: i appen, på
   Spårkartan och i funktionen som skickar notiser. De tre måste räkna lika,
@@ -294,6 +314,12 @@ delarna, och i vilken ordning det hänger ihop.
   notis om start vid den gamla tiden. Notisen om
   nyspårat spår, som nämner vädret klockan 06 nästa morgon, ska inte bjuda
   in till en morgon då spåret är stängt.
+- **Påminnelsen**: en notis till administratörerna, som den som går när
+  någon söker behörighet (`ansokanvakt` i `functions/`), när en stängning
+  utan öppningstid har legat några dygn. Funktionen måste minnas när den
+  senast påminde, och den får inte fortsätta efter säsongen: appen måste
+  först få veta när säsongen är slut (se "Inte bestämt än"). Påminnelsen
+  går till administratörer, aldrig till gästerna.
 - **Integritetssidan** (`app/integritet.html`) behöver inte ändras så länge
   ingenting om en person sparas. Sparas vem som stängde ska texten ändras i
   samma utgåva.
