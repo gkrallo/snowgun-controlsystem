@@ -131,8 +131,9 @@ En rad överst på Spårkartan, med en prick i färg:
 - **Delar av spåret kan stängas utan att säga vilka.** Raden säger att
   delar är stängda, och spåret står kvar som öppet.
 - **Flera stängningar** kan ligga inlagda samtidigt, men inte över varandra.
-- **Notis till gästerna** när en stängning läggs in och när tiden ändras,
-  för dem som slagit på notiser på Spårkartan. En kryssruta stänger av det.
+- **Notis till gästerna** både när en stängning läggs in och när den
+  börjar, och igen om tiden ändras, för dem som slagit på notiser på
+  Spårkartan. En kryssruta stänger av det.
 - **Dela till Facebook** med appens text, på samma sätt som meddelandena
   delas i dag.
 - **Tidigare stängningar sparas**, så att det i efterhand går att se hur
@@ -164,6 +165,10 @@ En rad överst på Spårkartan, med en prick i färg:
   pistmaskinen skriver meddelanden på anslagstavlan som i dag, men lägger
   inte in stängningar. Förslaget läser det som att detsamma gäller de
   ordinarie öppettiderna; det sa han inte uttryckligen.
+- **Notisen går både när stängningen läggs in och när den börjar**
+  (Kristian, 13 december 2026: "Notisen ska gå både när stängningen läggs in
+  och när den börjar"). Stängs spåret nu blir det en notis, inte två; det
+  är förslagets läsning.
 
 Kristians svar på de tre frågorna skissen först visade som öppna, i hans
 egna ord (skiljetecken tillagda och ett stavfel rättat): "Vid evenemang så
@@ -222,7 +227,6 @@ Sådant som inte går, eller som förslaget medvetet låter bli.
 De tre stora frågorna är besvarade och står under Beslutat. Kvar är mindre
 frågor, som dyker upp om förslaget antas:
 
-- **När går notisen?** När stängningen läggs in, när den börjar, eller båda?
 - **Vad står överst när inget är spårat?** I dag går "Inget är spårat just
   nu" före öppettiden. Förslaget: stängningen först, sedan det.
 - **Ska en stängning utan öppningstid påminna** administratören efter några
@@ -281,7 +285,13 @@ delarna, och i vilken ordning det hänger ihop.
   i svensk tid också över bytet till sommartid, och ett prov ska jämföra
   dem.
 - **Notiser** (`functions/gast.js`, `gastvakt`): en ny sorts notis för
-  stängningar, med appens text (notiser rymmer 180 tecken i dag). Notisen om
+  stängningar, med appens text (notiser rymmer 180 tecken i dag). Den går
+  vid två tillfällen: när stängningen läggs in och när den börjar. Vakten
+  går var femte minut och måste minnas vilka av de två den har skickat för
+  varje stängning, som den minns anslagen i dag, så att ingen notis går två
+  gånger. Läggs stängningen in med start nu ska det bli en notis. En
+  stängning som tas bort eller flyttas innan den börjat får inte ge en
+  notis om start vid den gamla tiden. Notisen om
   nyspårat spår, som nämner vädret klockan 06 nästa morgon, ska inte bjuda
   in till en morgon då spåret är stängt.
 - **Integritetssidan** (`app/integritet.html`) behöver inte ändras så länge

@@ -481,6 +481,9 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     // Och att bara administratörer får stänga spåret.
     assert.match(t, /(<b>|\*\*)Bara administratörer får stänga spåret(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(t, /Vem får stänga spåret\?/, var_);
+    // Och att notisen går vid två tillfällen.
+    assert.match(t, /(<b>|\*\*)Notisen går både när stängningen läggs in och när den börjar(<\/b>|\*\*)/, var_);
+    assert.doesNotMatch(t, /När går notisen\?/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
   }
