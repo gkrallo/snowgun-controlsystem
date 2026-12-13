@@ -7,8 +7,8 @@ Hör ihop med [`plan-utbyggnad.md`](plan-utbyggnad.md), avsnitt 4, och
 
 **Läget 13 december 2026:** guiden är skriven och avstämd mot Firebases och
 Metas sidor samma dag. **Etapp 1 är gjord av Kristian samma kväll:** appen
-`Snökoll` finns hos Meta och står som Opublicerat. Inget är gjort i
-Firebase-konsolen. Provlänken i etapp 4 är byggd i grenen
+`Snökoll` finns hos Meta och står som Opublicerat. **Etapp 2 är också
+gjord.** Inget är gjort i Firebase-konsolen. Provlänken i etapp 4 är byggd i grenen
 `claude/facebook-inloggning-3062d1` men inte utlagd. Etapperna bockas
 av sist i dokumentet, och det som visar sig se annorlunda ut hos Meta rättas
 här efter hand.
@@ -455,8 +455,11 @@ vara administratör hos Meta ger ingen åtkomst i Snökoll, och tvärtom.
 - [x] Etapp 1: Kristian är utvecklare hos Meta; appen `Snökoll` skapad,
       opublicerad (13 december). De två andra är inte utvecklare än, vad
       som är känt.
-- [ ] Etapp 2: grunduppgifterna; bara `public_profile` och `email`;
-      inställningarna; två återvändsadresser
+- [x] Etapp 2: grunduppgifterna; bara `public_profile` och `email`;
+      inställningarna; två återvändsadresser (13 december, enligt Kristian.
+      Grunduppgifterna och listan med behörigheter är sedda på skärmbild,
+      reglagen och adresserna inte. Adressen till användarvillkoren är
+      inte ifylld än.)
 - [ ] Etapp 3: App ID och hemlighet inklistrade i Firebase, ingen
       annanstans; de tre kontrollerna avlästa
 - [ ] Etapp 4: provlänken utlagd; provat på dator, telefon och inifrån
