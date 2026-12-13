@@ -551,8 +551,11 @@ kodgranskningen" nedan.
   annat ger 401, bryggans hjärtslag gick framåt efteråt, de utlagda
   filerna är samma som i repot på alla fyra adresserna, och Spårkartan
   visade "Öppet till 22" utan fel i konsolen. Grenen `/publikt/oppet`
-  var tom då. **Inte sett: en riktig stängning, inloggad, eller något
-  på en telefon.** **Etapp 5, notiserna och påminnelsen, finns i repot
+  var tom då. En stängning lades in på riktigt samma dag 13:29
+  (snöproduktion, hela spåret, till onsdag 06:00), och Spårkartan visade
+  den utifrån 13:45: "Stängt – öppnar onsdag 06", "Snöproduktion pågår."
+  och rutan Öppet "Stängt". **Inte sett av mig: Snökoll inloggad, eller
+  något på en telefon.** **Etapp 5, notiserna och påminnelsen, finns i repot
   med prov men är inte utlagd** (13 december): se nedan. **Etapp 3 och 4
   hör ihop** (reglerna först, sedan
   appen, Spårkartan sist): appen säger "Gästerna ser det direkt", och
