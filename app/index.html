@@ -916,6 +916,11 @@ html.fp-las,html.fp-las body{overflow:hidden}
    finns och Facebook är påslaget som inloggning i Firebase
    (docs/meta-app-facebook.md). Allt annat kan läggas ut utan att vänta på det. */
 const FACEBOOK_PA=false;
+/* Provlänken: med ?prova=facebook i adressen visas knappen fast den är
+   avstängd, så att inloggningen går att prova innan den slås på för alla.
+   Den visar bara knappen och släpper inte in någon: det gör reglerna. Hela
+   parametern ska stämma; inget annat värde slår på något. */
+const FACEBOOK_PROV=/[?&]prova=facebook(&|$)/.test(location.search);
 
 /* ============================================================
    SIMULERAD DATA  (exempelvärden — ersätts av Firebase senare)
@@ -8589,8 +8594,9 @@ function atkomstVerkstall(){
   if(l==='vanta')grindSatt('vanta','Kontrollerar åtkomst …'); else grindSatt(l,'');
 }
 function atkomstSlut(){clearTimeout(atk.armT);atk=atkTom();}
-// Inloggningsskriptet frågar: Facebook-knappen och dess funktion gäller bara när den är påslagen.
-function facebookPa(){return FACEBOOK_PA===true;}
+// Inloggningsskriptet frågar: Facebook-knappen och dess funktion gäller bara när den är påslagen,
+// eller när sidan öppnats med provlänken. Knappen och funktionen frågar båda här.
+function facebookPa(){return FACEBOOK_PA===true||FACEBOOK_PROV;}
 
 /* ---------- sidan före appen: logga in, sök behörighet, vänta ---------- */
 const G_GOOGLE='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24c0-1.6-.1-3.1-.4-4.6H24v9.3h11.8c-.5 2.7-2 5-4.3 6.6v5.5h7C42.6 37 45 31 45 24z"/><path fill="#34A853" d="M24 46c5.8 0 10.7-1.9 14.3-5.2l-7-5.5c-1.9 1.3-4.4 2.1-7.3 2.1-5.6 0-10.4-3.8-12.1-8.9H4.7v5.6C8.3 41.6 15.6 46 24 46z"/><path fill="#FBBC05" d="M11.9 28.5c-.4-1.3-.7-2.7-.7-4.5s.3-3.2.7-4.5v-5.6H4.7C3.6 16.6 3 20.2 3 24s.6 7.4 1.7 10.6l7.2-6.1z"/><path fill="#EA4335" d="M24 10.8c3.1 0 5.9 1.1 8.1 3.2l6.1-6.1C34.7 4.3 29.8 2 24 2 15.6 2 8.3 6.4 4.7 13.4l7.2 5.6C13.6 14.6 18.4 10.8 24 10.8z"/></svg>';
@@ -8601,7 +8607,7 @@ function grindRita(){const el=document.getElementById('grind');if(el)el.innerHTM
 function grindHTML(){
   const g=grind, m=g.html?`<div class="login-msg${g.err?' err':''}" role="status">${g.html}</div>`:'';
   if(g.lage==='ut')return `<button class="btn btn-g" onclick="fbLogin()">${G_GOOGLE} Logga in med Google</button>`+
-    (FACEBOOK_PA?`<button class="btn btn-fb" onclick="fbLoginFacebook()">${G_FB} Logga in med Facebook</button>`:'')+m;
+    (facebookPa()?`<button class="btn btn-fb" onclick="fbLoginFacebook()">${G_FB} Logga in med Facebook</button>`:'')+m;
   if(g.lage==='sok'||g.lage==='skickad')return sokHTML();
   return m||'<div class="login-msg" role="status">Kontrollerar inloggningen …</div>';
 }
@@ -9598,6 +9604,35 @@ function stopListening() {
   stopData();
 }
 
+/* Samma adress hos två inloggningar: beskedet ska peka på den som redan
+   gäller, alltså den ANDRA än knappen man tryckte på. Felet bär intyget från
+   den inloggning som försöktes, och det säger vilken det var. Kan det inte
+   avgöras blir beskedet neutralt, hellre än att peka fel. */
+function krockVag(e) {
+  try {
+    const i = fb.authm.OAuthProvider.credentialFromError(e);
+    if (i && i.providerId) return i.providerId;
+  } catch (x) { }
+  return forsoktVag();
+}
+/* Reserven: vilken knapp som trycktes senast. På telefon laddas sidan om
+   under inloggningen, så ordet läggs i flikens minne (sessionStorage) och
+   försvinner med fliken. Bara ordet, ingenting om personen. */
+const VAG_NYCKEL = 'snokollInloggVag';
+let forsokt = '';
+function forsokVag(v) { forsokt = v; try { sessionStorage.setItem(VAG_NYCKEL, v); } catch (x) { } }
+function forsoktVag() {
+  let v = forsokt;
+  if (!v) try { v = sessionStorage.getItem(VAG_NYCKEL) || ''; } catch (x) { }
+  return v === 'google.com' || v === 'facebook.com' ? v : '';
+}
+function krockText(vag) {
+  if (vag === 'facebook.com') return 'Du har redan loggat in med Google med den adressen. Logga in med Google.' +
+    // Inifrån Messenger och liknande går rådet inte att följa där man står.
+    (INAPP ? ' Google loggar inte in inifrån den här appen: öppna <b>snow.pettersson.app</b> i Safari eller Chrome.' : '');
+  if (vag === 'google.com') return 'Den adressen har redan ett konto som loggar in med Facebook. Logga in med Facebook.';
+  return 'Den adressen har redan ett konto med den andra inloggningen. Logga in med den i stället.';
+}
 // Felen från inloggningen, lika för Google och Facebook.
 function loginFel(e) {
   const c = e && e.code || '';
@@ -9608,7 +9643,7 @@ function loginFel(e) {
   // nytt konto skapas, och första inloggningen ÄR att skapa ett.
   if (c === 'auth/admin-restricted-operation') return 'Det här kontot har aldrig loggat in förut, och projektet tillåter just nu inga nya konton. Säg till en administratör.';
   // Samma adress finns redan hos den andra inloggningen. Kontona slås aldrig ihop här.
-  if (c === 'auth/account-exists-with-different-credential') return 'Du har redan loggat in med Google med den adressen. Logga in med Google.';
+  if (c === 'auth/account-exists-with-different-credential') return krockText(krockVag(e));
   if (c === 'auth/operation-not-allowed') return 'Den inloggningen är inte påslagen. Logga in med Google.';
   if (c === 'auth/network-request-failed') return 'Inget nät. Försök igen.';
   return 'Inloggningen gick inte: ' + esc(c || e && e.message || e);
@@ -9628,6 +9663,7 @@ async function loggaIn(prov) {
 window.fbLoginFacebook = async function () {
   if (!fb || !window.facebookPa || !window.facebookPa()) return;
   msg('Öppnar Facebooks inloggning …');
+  forsokVag('facebook.com');
   const prov = new fb.authm.FacebookAuthProvider();
   prov.addScope('public_profile'); prov.addScope('email');
   await loggaIn(prov);
@@ -9636,6 +9672,7 @@ window.fbLoginFacebook = async function () {
 window.fbLogin = async function () {
   if (!fb) return;
   msg('Öppnar Googles inloggning …');
+  forsokVag('google.com');
   try {
     const prov = new fb.authm.GoogleAuthProvider();
     // Utan detta väljer Google tyst det konto som redan är inloggat, och den
@@ -9684,9 +9721,16 @@ if (fb) fb.authm.getRedirectResult(fb.auth).catch(e => {
     : loginFel(e);
   if (!fb.auth.currentUser) msg(redirectErr, true);
 });
-const outHint = () => bortKlart ? 'Dina uppgifter och ditt konto är borttagna.' : redirectErr || (INAPP
-  ? 'Du har öppnat sidan inifrån en annan app. Google loggar inte in där — öppna <b>snow.pettersson.app</b> i Safari eller Chrome i stället.'
-  : '');
+/* Inifrån en annan app (Messenger, Instagram, Facebook) loggar Google inte
+   in. Finns Facebook-knappen går det att logga in där man står, och då är
+   rådet en upplysning, inte ett fel. */
+const fbVisas = () => !!(window.facebookPa && window.facebookPa());
+const inappRad = () => fbVisas()
+  ? 'Du har öppnat sidan inifrån en annan app. Google loggar inte in här. Logga in med Facebook, eller öppna <b>snow.pettersson.app</b> i Safari eller Chrome.'
+  : 'Du har öppnat sidan inifrån en annan app. Google loggar inte in där — öppna <b>snow.pettersson.app</b> i Safari eller Chrome i stället.';
+const outHint = () => bortKlart ? 'Dina uppgifter och ditt konto är borttagna.' : redirectErr || (INAPP ? inappRad() : '');
+// Rött för ett fel från inloggningen, och för rådet när det inte finns någon väg in där man står.
+const outFel = () => !bortKlart && !!(redirectErr || (INAPP && !fbVisas()));
 
 /* Någon är inloggad: fråga de tre ställena som avgör åtkomsten, och mata in
    svaren i det vanliga skriptet (atkomstIn). Ordningen där är /members
@@ -9723,7 +9767,7 @@ function borja(user) {
 if (fb) fb.authm.onAuthStateChanged(fb.auth, user => {
   stopListening();
   if (window.atkomstSlut) window.atkomstSlut();
-  if (!user) { gate('ut', outHint(), !bortKlart && !!(redirectErr || INAPP)); bortKlart = false; return; }
+  if (!user) { gate('ut', outHint(), outFel()); bortKlart = false; return; }
   borja(user);
 });
 

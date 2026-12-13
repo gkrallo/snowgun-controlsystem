@@ -8,7 +8,8 @@ Hör ihop med [`plan-utbyggnad.md`](plan-utbyggnad.md), avsnitt 4, och
 **Läget 13 december 2026:** guiden är skriven och avstämd mot Firebases och
 Metas sidor samma dag. **Etapp 1 är gjord av Kristian samma kväll:** appen
 `Snökoll` finns hos Meta och står som Opublicerat. Inget är gjort i
-Firebase-konsolen. Provlänken i etapp 4 är inte byggd än. Etapperna bockas
+Firebase-konsolen. Provlänken i etapp 4 är byggd i grenen
+`claude/facebook-inloggning-3062d1` men inte utlagd. Etapperna bockas
 av sist i dokumentet, och det som visar sig se annorlunda ut hos Meta rättas
 här efter hand.
 
@@ -283,8 +284,17 @@ provlänk, som visar knappen bara för den som öppnar just den:
 
     https://snow.pettersson.app/?prova=facebook
 
-(Provlänken byggs och läggs ut i början av den här etappen. Den visar bara
-knappen; den släpper inte in någon.)
+(Provlänken läggs ut i början av den här etappen. Den visar bara knappen;
+den släpper inte in någon. Messenger lägger till ett eget id efter länken,
+och det stör inte. Byggd 13 december med prov, mätt i telefonbredderna, och
+provad lokalt så långt att knappen öppnar Facebooks inloggning; ingen
+riktig inloggning är gjord.)
+
+Med samma utgåva ändras två besked. Den som öppnar sidan inifrån Messenger
+och ser Facebook-knappen får veta att Google inte loggar in där men att
+Facebook gör det. Och beskedet när adressen redan har ett konto pekar på
+den inloggning som redan gäller: Google för den som tryckte på Facebook,
+Facebook för den som tryckte på Google.
 
 Så länge appen är opublicerad hos Meta kan bara de som har en roll i den
 logga in. Alla andra får en sida från Facebook om att appen inte är

@@ -4739,12 +4739,111 @@ test('roller: inloggningssidan har Google, och Facebook först när FACEBOOK_PA 
   assert.match(fb, /new fb\.authm\.FacebookAuthProvider\(\)/);
   assert.deepEqual([...fb.matchAll(/addScope\('([^']+)'\)/g)].map(m => m[1]), ['public_profile', 'email']);
   assert.equal((appHtml.match(/addScope\(/g) || []).length, 2);
-  // Samma adress hos Google och Facebook slås aldrig ihop här: personen hänvisas till Google.
-  assert.match(appHtml, /auth\/account-exists-with-different-credential'\) return 'Du har redan loggat in med Google med den adressen\. Logga in med Google\.'/);
+  // Samma adress hos Google och Facebook slås aldrig ihop här: personen hänvisas till den inloggning som redan gäller.
+  assert.match(appHtml, /auth\/account-exists-with-different-credential'\) return krockText\(krockVag\(e\)\);/);
   assert.doesNotMatch(appHtml, /linkWithCredential|linkWithPopup|fetchSignInMethodsForEmail/);
   // En diskret länk till integritetssidan, och den gamla knappen i sidan är borta.
   assert.match(appHtml, /<div id="grind">[\s\S]{0,200}<div class="tiny">[^\n]*<a href="integritet\.html">Om dina uppgifter<\/a>/);
   assert.doesNotMatch(appHtml, /id="btnLogin"|id="btnSwitch"|id="loginMsg"/);
+});
+
+test('facebook: provlänken ?prova=facebook visar knappen fast den är avstängd, och inget annat värde gör det', () => {
+  const sida = search => { const a = medKlocka(undefined, { search }); a.kor("grindSatt('ut','')"); return a; };
+  const knapp = /<button class="btn btn-fb" onclick="fbLoginFacebook\(\)">[\s\S]*Logga in med Facebook<\/button>/;
+  for (const s of ['?prova=facebook', '?x=1&prova=facebook', '?prova=facebook&x=1']) {
+    const a = sida(s);
+    assert.match(a.grind(), knapp, s);
+    assert.match(a.grind(), /fbLogin\(\)[\s\S]*fbLoginFacebook\(\)/, 'Google står först: ' + s);
+    assert.equal(a.kor('facebookPa()'), true, s);
+  }
+  // Hela parametern ska stämma. Varken ett annat värde, ett längre, ett annat namn eller ankaret slår på något.
+  for (const s of ['', '?prova', '?prova=', '?prova=facebook2', '?prova=face', '?prova=Facebook', '?xprova=facebook', '?demo', '?fb', '?prova=google']) {
+    const a = sida(s);
+    assert.doesNotMatch(a.grind(), /Facebook|fbLoginFacebook/, s);
+    assert.equal(a.kor('facebookPa()'), false, s);
+  }
+  const ankare = medKlocka(undefined, { hash: '#prova=facebook' });
+  assert.equal(ankare.kor('facebookPa()'), false);
+  // Knappen och funktionen frågar samma ställe, så att de inte kan gå isär.
+  assert.match(appKod, /\(facebookPa\(\)\?`<button class="btn btn-fb"/);
+  assert.doesNotMatch(appKod, /FACEBOOK_PA\?/);
+  // Provlänken släpper inte in någon: sidan är fortfarande inloggningssidan, och appen är gömd.
+  assert.doesNotMatch(sida('?prova=facebook').grind(), /Sök behörighet|Kontrollerar åtkomst/);
+});
+
+/* Inloggningsskriptet är en modul som hämtar Firebase från nätet och körs
+   inte i provens ram. Bitarna nedan klipps ur appens text och körs för sig,
+   med det de behöver runt omkring. */
+const inloggBit = (fran, till) => {
+  const a = appHtml.indexOf(fran), b = appHtml.indexOf(till, a);
+  assert.ok(a > 0 && b > a, 'biten finns: ' + fran);
+  return appHtml.slice(a, b);
+};
+
+test('facebook: samma adress hos två inloggningar pekar på den som redan gäller, efter knappen man tryckte på', () => {
+  const kod = inloggBit('function krockText(vag) {', '// Felen från inloggningen');
+  const text = (vag, inapp) => new Function('INAPP', kod + '\nreturn krockText;')(inapp)(vag);
+  // Tryckte på Facebook: kontot finns redan hos Google.
+  assert.equal(text('facebook.com', false), 'Du har redan loggat in med Google med den adressen. Logga in med Google.');
+  // Inifrån Messenger går rådet inte att följa där man står: säg var Google går.
+  assert.equal(text('facebook.com', true), 'Du har redan loggat in med Google med den adressen. Logga in med Google. Google loggar inte in inifrån den här appen: öppna <b>snow.pettersson.app</b> i Safari eller Chrome.');
+  // Tryckte på Google: kontot finns redan hos Facebook. Där går det att logga in också inifrån en annan app.
+  for (const inapp of [false, true]) assert.equal(text('google.com', inapp), 'Den adressen har redan ett konto som loggar in med Facebook. Logga in med Facebook.');
+  // Går det inte att avgöra pekar beskedet inte ut någon av dem.
+  for (const v of ['', 'password', undefined]) assert.doesNotMatch(text(v, false), /Google|Facebook/, String(v));
+
+  // Vilken inloggning som försöktes: felets eget intyg först, annars knappen som trycktes.
+  const vagKod = inloggBit('function krockVag(e) {', 'function krockText(vag) {');
+  const vagar = (intyg, minne = {}) => new Function('fb', 'sessionStorage', vagKod + '\nreturn { krockVag, forsokVag, forsoktVag };')(
+    { authm: { OAuthProvider: { credentialFromError: intyg } } },
+    { getItem: k => k in minne ? minne[k] : null, setItem: (k, v) => { minne[k] = v; } });
+  assert.equal(vagar(() => ({ providerId: 'facebook.com' })).krockVag({}), 'facebook.com');
+  assert.equal(vagar(() => ({ providerId: 'google.com' })).krockVag({}), 'google.com');
+  // Intyget går före knappen, om de skulle säga olika.
+  let v = vagar(() => ({ providerId: 'google.com' })); v.forsokVag('facebook.com');
+  assert.equal(v.krockVag({}), 'google.com');
+  // Inget intyg, eller ett fel när det läses: knappen som trycktes.
+  v = vagar(() => null); v.forsokVag('facebook.com');
+  assert.equal(v.krockVag({}), 'facebook.com');
+  v = vagar(() => { throw new Error('trasigt'); }); v.forsokVag('google.com');
+  assert.equal(v.krockVag({}), 'google.com');
+  // Efter en inloggning i samma flik är sidan omladdad: ordet finns kvar i flikens minne.
+  const minne = {};
+  vagar(() => null, minne).forsokVag('facebook.com');
+  assert.deepEqual(minne, { snokollInloggVag: 'facebook.com' });
+  assert.equal(vagar(() => null, minne).krockVag({}), 'facebook.com');
+  // Ingenting känt, eller skräp i minnet: ingen väg, och då det neutrala beskedet.
+  assert.equal(vagar(() => null).krockVag({}), '');
+  assert.equal(vagar(() => null, { snokollInloggVag: '<b>x</b>' }).krockVag({}), '');
+  // Båda knapparna säger till vilken de är, innan inloggningen öppnas.
+  assert.match(inloggBit('window.fbLoginFacebook = ', 'window.fbLogin = '), /forsokVag\('facebook\.com'\);/);
+  assert.match(inloggBit('window.fbLogin = ', 'window.logout = '), /forsokVag\('google\.com'\);/);
+  // Felet från en inloggning i samma flik går samma väg som det från ett fönster.
+  assert.match(inloggBit('fb.authm.getRedirectResult(fb.auth)', 'const fbVisas'), /: loginFel\(e\);/);
+});
+
+test('facebook: inifrån en annan app är rådet rött utan Facebook-knapp, och en upplysning med den', () => {
+  const kod = inloggBit('const fbVisas = ', '\n/* Någon är inloggad');
+  const lage = ({ inapp = false, knapp = false, bort = false, fel = '' }) =>
+    new Function('window', 'INAPP', 'bortKlart', 'redirectErr', kod + '\nreturn { text: outHint(), rott: outFel() };')(
+      { facebookPa: () => knapp }, inapp, bort, fel);
+  // Vanlig webbläsare: inget råd alls.
+  assert.deepEqual(lage({}), { text: '', rott: false });
+  assert.deepEqual(lage({ knapp: true }), { text: '', rott: false });
+  // Inifrån Messenger utan Facebook-knapp: som förut, i rött. Det finns ingen väg in där man står.
+  assert.deepEqual(lage({ inapp: true }), { rott: true,
+    text: 'Du har öppnat sidan inifrån en annan app. Google loggar inte in där — öppna <b>snow.pettersson.app</b> i Safari eller Chrome i stället.' });
+  // Med knappen: Facebook går där man står, och Google går i den vanliga webbläsaren. Inget fel.
+  assert.deepEqual(lage({ inapp: true, knapp: true }), { rott: false,
+    text: 'Du har öppnat sidan inifrån en annan app. Google loggar inte in här. Logga in med Facebook, eller öppna <b>snow.pettersson.app</b> i Safari eller Chrome.' });
+  // Ett fel från inloggningen går före rådet och är rött, med eller utan knapp.
+  for (const knapp of [false, true]) assert.deepEqual(lage({ inapp: true, knapp, fel: 'Inget nät. Försök igen.' }), { text: 'Inget nät. Försök igen.', rott: true });
+  // Beskedet efter att kontot tagits bort är aldrig rött.
+  assert.deepEqual(lage({ inapp: true, bort: true }), { text: 'Dina uppgifter och ditt konto är borttagna.', rott: false });
+  // Saknas frågan (det vanliga skriptet har inte laddats) räknas knappen som borta.
+  assert.equal(new Function('window', 'INAPP', 'bortKlart', 'redirectErr', kod + '\nreturn outFel();')({}, true, false, ''), true);
+  // Inloggningssidan ritas med just de två.
+  assert.match(appHtml, /if \(!user\) \{ gate\('ut', outHint\(\), outFel\(\)\); bortKlart = false; return; \}/);
 });
 
 test('roller: ansökan har precis kontraktets fält, och går att ta tillbaka', async () => {

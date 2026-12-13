@@ -693,7 +693,18 @@ kodgranskningen" nedan.
   (`larm` under `/notis`): saknas valet får medlemmar larmen och
   volontärer inte, så **appen får aldrig skriva `larm: false` som
   förval**. Facebook-knappen ligger bakom `FACEBOOK_PA`, som är `false`
-  tills Meta-appen finns (`docs/meta-app-facebook.md`). Kontot går bara
+  tills Meta-appen finns (`docs/meta-app-facebook.md`). **Provlänken
+  `?prova=facebook`** (13 december, `FACEBOOK_PROV`) visar knappen fast
+  den är avstängd, så att inloggningen går att prova innan den slås på
+  för alla; knappen och funktionen frågar båda `facebookPa()`, aldrig
+  konstanten. Beskedet när adressen redan finns hos den andra
+  inloggningen pekar på den som redan gäller, efter knappen man tryckte
+  på (`krockVag`, `krockText`), och rådet inifrån Messenger är en
+  upplysning, inte ett fel, när Facebook-knappen visas (`inappRad`,
+  `outFel`). Kontona slås aldrig ihop: en Google-medlem med samma adress
+  på Facebook kommer inte in med Facebook. Meta-appen skapades
+  13 december och är opublicerad; provlänken är inte utlagd och ingen
+  riktig Facebook-inloggning är gjord. Kontot går bara
   att ta bort strax efter en inloggning; appen kontrollerar det innan
   något tas bort. Funktionerna `ansokanvakt` (notis till
   administratörerna, var femte minut) och `rensning` (den 1:a varje
