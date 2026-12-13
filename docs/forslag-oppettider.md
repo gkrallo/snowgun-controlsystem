@@ -138,9 +138,10 @@ En rad överst på Spårkartan, med en prick i färg:
 - **Delar av spåret kan stängas utan att säga vilka.** Raden säger att
   delar är stängda, och spåret står kvar som öppet.
 - **Flera stängningar** kan ligga inlagda samtidigt, men inte över varandra.
-- **Notis till gästerna** både när en stängning läggs in och när den
-  börjar, och igen om tiden ändras, för dem som slagit på notiser på
-  Spårkartan. En kryssruta stänger av det.
+- **Notis till gästerna** när spåret stängs, alltså när stängningen börjar,
+  och igen om öppningstiden ändras medan det är stängt, för dem som slagit
+  på notiser på Spårkartan. En kryssruta stänger av det. I förväg upplyser
+  man med ett vanligt meddelande på anslagstavlan.
 - **Dela till Facebook** med appens text, på samma sätt som meddelandena
   delas i dag.
 - **Påminnelse till administratörerna** när en stängning utan öppningstid
@@ -173,12 +174,19 @@ En rad överst på Spårkartan, med en prick i färg:
 - **Bara administratörer får stänga spåret** (Kristian, 13 december 2026:
   "Bara administratörer ska få stänga spåret"). De som får mäta med
   pistmaskinen skriver meddelanden på anslagstavlan som i dag, men lägger
-  inte in stängningar. Förslaget läser det som att detsamma gäller de
-  ordinarie öppettiderna; det sa han inte uttryckligen.
-- **Notisen går både när stängningen läggs in och när den börjar**
-  (Kristian, 13 december 2026: "Notisen ska gå både när stängningen läggs in
-  och när den börjar"). Stängs spåret nu blir det en notis, inte två; det
-  är förslagets läsning.
+  inte in stängningar.
+- **Också de ordinarie öppettiderna ändras bara av administratörer**
+  (Kristian, 13 december 2026: "ja även ordinarie öppettider gäller bara för
+  admin").
+- **En notis när spåret stängs** (Kristian, 13 december 2026: "En notis när
+  spåret stängs"). Den går när stängningen börjar, inte när den läggs in.
+  Tidigare samma dag sa han att notisen skulle gå både när stängningen läggs
+  in och när den börjar; förslaget läser det nya svaret som att det ersätter
+  det gamla (se "Inte bestämt än").
+- **I förväg upplyser man med ett vanligt meddelande på anslagstavlan**
+  (Kristian, 13 december 2026: "Om man vill upplysa i förväg så kan en
+  vanlig anteckning användas"). Gäster med notiser får en notis när
+  meddelandet börjar visas, som i dag.
 - **Stängningen står först när inget är spårat**, före "Inget är spårat just
   nu" (Kristian, 13 december 2026: "Stängningen ska stå först när inget är
   spårat").
@@ -190,8 +198,10 @@ En rad överst på Spårkartan, med en prick i färg:
   2026: "Administratören säger när säsongen är slut"). Appen gissar inte
   efter datum eller väder.
 - **Påminnelsen kommer efter tre dygn** (Kristian, 13 december 2026: "tre
-  dygn är bra"). Frågan gällde också hur ofta den kommer igen; det svarade
-  han inte på särskilt.
+  dygn är bra").
+- **Påminnelsen kommer igen var tredje dygn** (Kristian, 13 december 2026:
+  "Påminnelsen var tredje dygn är bra"), tills någon sätter en tid, öppnar
+  spåret eller säger att säsongen är slut.
 - **"Säsongen är slut" är en egen anledning i rutan Stäng spåret**
   (Kristian, 13 december 2026, efter att ha fått den inritad i skissen:
   "Säsongen är slut som egen anledning är bra"). Så säger administratören
@@ -255,14 +265,16 @@ Sådant som inte går, eller som förslaget medvetet låter bli.
 
 ## Inte bestämt än
 
-Frågorna är besvarade och står under Beslutat. Kvar är en följdfråga och
-två läsningar som förslaget har gjort utan att fråga:
+Frågorna är besvarade och står under Beslutat. Kvar är tre läsningar som
+förslaget har gjort av svaret om notisen, utan att fråga:
 
-- **Kommer påminnelsen igen?** Förslaget: var tredje dygn, tills någon
-  sätter en tid, öppnar spåret eller säger att säsongen är slut.
-- **Gäller "bara administratörer" också de ordinarie öppettiderna?**
-  Förslaget läser det så.
-- **En notis eller två när spåret stängs nu?** Förslaget: en.
+- **Går det ingen notis alls när en stängning läggs in i förväg?**
+  Förslaget läser det så: "En notis när spåret stängs" ersätter det tidigare
+  svaret, att notisen också skulle gå när stängningen läggs in.
+- **Förvarnar raden på Spårkartan fortfarande?** Förslaget: ja. Raden säger
+  upp till sju dygn i förväg att spåret stänger. Det är ingen notis.
+- **Går det en notis när en pågående stängning förlängs, och när spåret
+  öppnas igen?** Förslaget: ja, som skissen visar.
 
 ## Om förslaget antas
 
@@ -321,17 +333,17 @@ delarna, och i vilken ordning det hänger ihop.
   dem.
 - **Notiser** (`functions/gast.js`, `gastvakt`): en ny sorts notis för
   stängningar, med appens text (notiser rymmer 180 tecken i dag). Den går
-  vid två tillfällen: när stängningen läggs in och när den börjar. Vakten
-  går var femte minut och måste minnas vilka av de två den har skickat för
-  varje stängning, som den minns anslagen i dag, så att ingen notis går två
-  gånger. Läggs stängningen in med start nu ska det bli en notis. En
-  stängning som tas bort eller flyttas innan den börjat får inte ge en
-  notis om start vid den gamla tiden. Notisen om
+  när stängningen börjar, inte när den läggs in. Vakten går var femte minut
+  och måste minnas vilka stängningar den har skickat för, som den minns
+  anslagen i dag, så att ingen notis går två gånger. En stängning som tas
+  bort eller flyttas innan den börjat får inte ge en notis vid den gamla
+  tiden. Notisen om
   nyspårat spår, som nämner vädret klockan 06 nästa morgon, ska inte bjuda
   in till en morgon då spåret är stängt.
 - **Påminnelsen**: en notis till administratörerna, som den som går när
   någon söker behörighet (`ansokanvakt` i `functions/`), när en stängning
-  utan öppningstid har legat tre dygn. Funktionen måste minnas när den
+  utan öppningstid har legat tre dygn, och sedan var tredje dygn.
+  Funktionen måste minnas när den
   senast påminde. Den upphör när administratören har sagt att säsongen är
   slut. Det sägs med anledningen "Säsongen är slut", som sparas som en
   stängning bland de andra: ett sjätte ord i `orsak`, och ingen ny gren

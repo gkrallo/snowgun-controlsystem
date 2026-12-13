@@ -401,6 +401,9 @@ test('förslag 9: öppettiderna är en skiss som varken sparar, skickar eller h�
   assert.match(skript, /data-a="omf" data-v="hela"[^>]*>Hela spåret<\/button><button data-a="omf" data-v="delar"[^>]*>Delar av spåret</);
   assert.equal(skript.match(/baraHela: true/g).length, 2);
   assert.match(skript, /sasong: +\{[^}]*baraHela: true/);
+  // En notis när spåret stängs, inte när stängningen läggs in (Kristian, 13 december).
+  assert.match(skript, /k\.fran > nu \? ' Notisen till gästerna går när stängningen börjar \(exempel\)\.'/);
+  assert.doesNotMatch(skript, /och en till när stängningen börjar/);
   assert.match(skript, /pist: +\{[^}]*baraHela: true/);
   assert.match(skript, /ORSAKER\[f\.orsak\]\.baraHela \? 'hela' : f\.omf/);
   for (const o of ['Snöproduktion', 'Snöbrist', 'Evenemang', 'Pistning', 'Annat', 'Säsongen är slut']) assert.match(skript, new RegExp("namn: '" + o + "'"), o);
@@ -491,9 +494,10 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     // Och att bara administratörer får stänga spåret.
     assert.match(t, /(<b>|\*\*)Bara administratörer får stänga spåret(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(t, /Vem får stänga spåret\?/, var_);
-    // Och att notisen går vid två tillfällen.
-    assert.match(t, /(<b>|\*\*)Notisen går både när stängningen läggs in och när den börjar(<\/b>|\*\*)/, var_);
-    assert.doesNotMatch(t, /När går notisen\?/, var_);
+    // En notis när spåret stängs, inte när stängningen läggs in; i förväg ett vanligt meddelande.
+    assert.match(t, /(<b>|\*\*)En notis när spåret stängs(<\/b>|\*\*)/, var_);
+    assert.match(t, /(<b>|\*\*)I förväg upplyser man med ett vanligt meddelande på anslagstavlan(<\/b>|\*\*)/, var_);
+    assert.doesNotMatch(t, /När går notisen\?|(<b>|\*\*)Notisen går både när stängningen läggs in|vid två tillfällen/, var_);
     // Och att stängningen står först när inget är spårat, och att påminnelsen upphör när säsongen är slut.
     assert.match(t, /(<b>|\*\*)Stängningen står först när inget är spårat(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)En stängning utan öppningstid påminner administratörerna efter några dygn(<\/b>|\*\*), men påminnelserna ska upphöra när säsongen är slut/, var_);
@@ -509,8 +513,13 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     assert.doesNotMatch(t, /Hur säger administratören att säsongen är slut\?|det är inte beslutat/, var_);
     assert.match(t, /Pistning, Annat eller Säsongen är slut\)/, var_);
     assert.match(t, /(<b>|\*\*)Säsongen är slut(<\/b>|\*\*) är en egen anledning/, var_);
-    assert.match(t, /(<b>|\*\*)Gäller "bara administratörer" också de ordinarie öppettiderna\?(<\/b>|\*\*)/, var_);
-    assert.match(t, /(<b>|\*\*)En notis eller två när spåret stängs nu\?(<\/b>|\*\*)/, var_);
+    // Påminnelsen var tredje dygn, och de ordinarie tiderna bara för administratörer.
+    assert.match(t, /(<b>|\*\*)Påminnelsen kommer igen var tredje dygn(<\/b>|\*\*)/, var_);
+    assert.match(t, /(<b>|\*\*)Också de ordinarie öppettiderna ändras bara av administratörer(<\/b>|\*\*)/, var_);
+    assert.doesNotMatch(t, /Kommer påminnelsen igen\?|Gäller "bara administratörer" också de ordinarie öppettiderna\?|En notis eller två när spåret stängs nu\?/, var_);
+    // Förslagets läsningar av svaret om notisen står som frågor.
+    assert.match(t, /(<b>|\*\*)Går det ingen notis alls när en stängning läggs in i förväg\?(<\/b>|\*\*)/, var_);
+    assert.match(t, /(<b>|\*\*)Förvarnar raden på Spårkartan fortfarande\?(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
   }
