@@ -341,8 +341,10 @@ av, och då slutar bara gästernas notiser att gå att slå på.
 
 ## Öppettider och stängningar
 
-I repot sedan 13 december, **inte utlagt än** (förslag 9,
-`docs/forslag-oppettider.md`; etapp 4 av bygget). Förut var öppettiden ett
+Utlagt 13 december 13:27, efter reglerna och Snökoll (förslag 9,
+`docs/forslag-oppettider.md`; etapp 4 av bygget), kontrollerat utifrån:
+samma filer som i repot på båda adresserna, och sidan visade "Öppet till
+22" utan fel i konsolen. Förut var öppettiden ett
 fast tal i sidans kod (`OPPET`, 06–22). Nu läser sidan de ordinarie tiderna
 och stängningarna ur `/publikt/oppet`, där en administratör skriver dem i
 Snökoll, och räknar fram läget med samma räkning som Snökoll
@@ -550,5 +552,5 @@ riktiga notistjänster eller på en telefon.
 baklänges, och i förhandsvisningen i telefonbredderna i `?demo`. Utan
 `?demo` läste den lokala sidan den riktiga publika delen, där grenen
 `oppet` inte finns än, och visade "Öppet till 22". Inte provat: en riktig
-stängning hela vägen från Snökoll till sidan (ingenting är utlagt), och
-ingenting på en telefon.
+stängning hela vägen från Snökoll till sidan (grenen `oppet` var tom när
+sidan lades ut), och ingenting på en telefon.

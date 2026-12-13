@@ -278,7 +278,7 @@ förslaget antas.
 ## Om förslaget antas
 
 Skrivet innan bygget började. Sedan 13 december 2026 finns data, regler,
-räkningen, Snökoll och Spårkartan i repot, men ingenting är utlagt;
+räkningen, Snökoll och Spårkartan i repot, och de är utlagda;
 notiserna och påminnelsen är inte byggda. Läget står i `CLAUDE.md`. Det
 här är vad som behöver ändras i de riktiga delarna, och i vilken ordning
 det hänger ihop.

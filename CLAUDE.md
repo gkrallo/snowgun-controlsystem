@@ -544,11 +544,18 @@ kodgranskningen" nedan.
   som i repot, och Snökoll orört. Inte sett i en riktig telefon.
   **Kristian godkände förslaget 13 december och bygget har börjat**, i
   etapper: (1) reglerna för `/publikt/oppet`, (2) räkningen i
-  `functions/oppet.js`, (3) Snökoll och (4) Spårkartan finns i repot med
-  prov, men **inget är utlagt**; kvar är (5) notiserna och påminnelsen.
-  **Etapp 3 och 4 läggs ut tillsammans** (reglerna först, sedan appen,
-  Spårkartan sist): appen säger "Gästerna ser det direkt", och det
-  stämmer först när Spårkartan läser stängningarna. I Snökoll står tre kort överst i Admin → Anslagstavlan
+  `functions/oppet.js`, (3) Snökoll och (4) Spårkartan. **Etapp 1–4 är
+  utlagda sedan 13 december 13:27** (Kristians ja; reglerna 13:24,
+  Snökoll 13:25, Spårkartan sist), kontrollerat utifrån: utan
+  inloggning går `/publikt/oppet` att läsa men inte skriva och allt
+  annat ger 401, bryggans hjärtslag gick framåt efteråt, de utlagda
+  filerna är samma som i repot på alla fyra adresserna, och Spårkartan
+  visade "Öppet till 22" utan fel i konsolen. Grenen `/publikt/oppet`
+  var tom då. **Inte sett: en riktig stängning, inloggad, eller något
+  på en telefon.** Kvar är (5) notiserna och påminnelsen; ingen
+  funktion är ändrad. **Etapp 3 och 4 hör ihop** (reglerna först, sedan
+  appen, Spårkartan sist): appen säger "Gästerna ser det direkt", och
+  det stämmer bara när Spårkartan läser stängningarna. I Snökoll står tre kort överst i Admin → Anslagstavlan
   (Spåret just nu, Stängningar, Ordinarie öppettider; `opKortHTML`), och
   rutan Stäng spåret (`opOppna`, `opBladHTML`, `opSpara`). Bara
   administratörer (`farStanga`); korten finns inte i Efter passet. Öppna
@@ -789,7 +796,7 @@ I korthet:
    inmatningen och kalibreringen; basens eget lösenordskonto läser bara
    sin station och skriver bara sitt läge och nya förslag. Medlemmar läser
    allt utom `bas/konton`.
-   `/publikt/oppet` (13 december, i repot men inte utlagt än): de ordinarie
+   `/publikt/oppet` (13 december, utlagt samma dag): de ordinarie
    öppettiderna och stängningarna av spåret. Bara administratörer skriver,
    inte de som får mäta, och aldrig vem som stängde.
    Inget i Firebase kan styra anläggningen.

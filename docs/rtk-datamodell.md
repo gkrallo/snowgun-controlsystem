@@ -156,9 +156,9 @@ står där bara det som ska synas.
   publika sidan visar de meddelanden som gäller just nu, högst fem, det
   äldsta först, och alltid som text. Ett meddelande som gått ut ligger kvar
   i databasen tills en administratör tar bort det, men visas inte.
-- **`oppet`** (13 december 2026; reglerna finns i repot men är **inte
-  utlagda än**. Snökoll skriver grenen under Admin → Anslagstavlan och
-  Spårkartan läser den, båda i repot men inte utlagda).
+- **`oppet`** (13 december 2026, utlagt samma dag: reglerna, Snökoll, som
+  skriver grenen under Admin → Anslagstavlan, och Spårkartan, som läser
+  den).
   Förslag 9, som Kristian godkände 13 december; besluten står i
   `docs/forslag-oppettider.md`.
   `oppet/ord` är `{ fran, till, t }`: de ordinarie öppettiderna i hela
