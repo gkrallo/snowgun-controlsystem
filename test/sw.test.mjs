@@ -517,8 +517,10 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     assert.match(t, /(<b>|\*\*)Påminnelsen kommer igen var tredje dygn(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)Också de ordinarie öppettiderna ändras bara av administratörer(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(t, /Kommer påminnelsen igen\?|Gäller "bara administratörer" också de ordinarie öppettiderna\?|En notis eller två när spåret stängs nu\?/, var_);
-    // Förslagets läsningar av svaret om notisen står som frågor.
-    assert.match(t, /(<b>|\*\*)Går det ingen notis alls när en stängning läggs in i förväg\?(<\/b>|\*\*)/, var_);
+    // Att ingen notis går när stängningen läggs in i förväg är bekräftat och står inte kvar som fråga.
+    assert.match(t, /(<b>|\*\*)Ingen notis går när en stängning läggs in i förväg(<\/b>|\*\*)\s+\(Kristian,/, var_);
+    assert.doesNotMatch(t, /Går det ingen notis alls när en stängning läggs in i förväg\?|förslaget läser det nya svaret/, var_);
+    // Följderna av svaret om notisen, som förslaget har läst själv, står som frågor.
     assert.match(t, /(<b>|\*\*)Förvarnar raden på Spårkartan fortfarande\?(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);

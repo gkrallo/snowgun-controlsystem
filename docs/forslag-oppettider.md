@@ -180,9 +180,10 @@ En rad överst på Spårkartan, med en prick i färg:
   admin").
 - **En notis när spåret stängs** (Kristian, 13 december 2026: "En notis när
   spåret stängs"). Den går när stängningen börjar, inte när den läggs in.
-  Tidigare samma dag sa han att notisen skulle gå både när stängningen läggs
-  in och när den börjar; förslaget läser det nya svaret som att det ersätter
-  det gamla (se "Inte bestämt än").
+- **Ingen notis går när en stängning läggs in i förväg** (Kristian,
+  13 december 2026: på frågan om det stämmer svarade han "Ja, stämmer").
+  Det ersätter det tidigare svaret samma dag, att notisen skulle gå både
+  när stängningen läggs in och när den börjar.
 - **I förväg upplyser man med ett vanligt meddelande på anslagstavlan**
   (Kristian, 13 december 2026: "Om man vill upplysa i förväg så kan en
   vanlig anteckning användas"). Gäster med notiser får en notis när
@@ -265,12 +266,9 @@ Sådant som inte går, eller som förslaget medvetet låter bli.
 
 ## Inte bestämt än
 
-Frågorna är besvarade och står under Beslutat. Kvar är tre läsningar som
-förslaget har gjort av svaret om notisen, utan att fråga:
+Frågorna är besvarade och står under Beslutat. Kvar är två följder av
+svaret om notisen, som förslaget har läst utan att fråga:
 
-- **Går det ingen notis alls när en stängning läggs in i förväg?**
-  Förslaget läser det så: "En notis när spåret stängs" ersätter det tidigare
-  svaret, att notisen också skulle gå när stängningen läggs in.
 - **Förvarnar raden på Spårkartan fortfarande?** Förslaget: ja. Raden säger
   upp till sju dygn i förväg att spåret stänger. Det är ingen notis.
 - **Går det en notis när en pågående stängning förlängs, och när spåret
