@@ -1,15 +1,21 @@
 # Meta-appen för Facebook-inloggning i Snökoll
 
-Skriven 8 december 2026. För dem som ska skapa och sköta appen hos Meta.
-Ingen programmering behövs. Hör ihop med
-[`plan-utbyggnad.md`](plan-utbyggnad.md), avsnitt 4.
+Skriven 8 december 2026, omskriven 13 december 2026 som en guide i etapper.
+För dem som ska skapa och sköta appen hos Meta. Ingen programmering behövs.
+Hör ihop med [`plan-utbyggnad.md`](plan-utbyggnad.md), avsnitt 4, och
+[`roller-och-atkomst.md`](roller-och-atkomst.md).
+
+**Läget 13 december 2026:** guiden är skriven och avstämd mot Firebases och
+Metas sidor samma dag. Inget är gjort hos Meta eller i Firebase-konsolen.
+Provlänken i etapp 4 är inte byggd än. Etapperna bockas av sist i dokumentet,
+och det som visar sig se annorlunda ut hos Meta rättas här efter hand.
 
 ## Vilka som gör vad
 
 | Person | Roll hos Meta | Gör |
 |---|---|---|
-| Kristian Pettersson | äger appen (skapar den, och blir då administratör) | Del 1–7 |
-| Fredrik Holmdal | administratör | Del 1, tackar ja till inbjudan i Del 6, och delar på den årliga skötseln |
+| Kristian Pettersson | äger appen (skapar den, och blir då administratör) | etapp 1–6 |
+| Fredrik Holmdal | administratör | blir utvecklare hos Meta (etapp 1, steg 1–4), tackar ja till inbjudan i etapp 5, och delar på den årliga skötseln |
 | Fredrik Rapp | administratör | som ovan |
 
 Tre administratörer är med flit. En app utan administratör går inte att
@@ -25,192 +31,388 @@ inloggningen, vad den ber om (namn och e-postadress, inget annat) och var
 integritetstexten finns.
 
 Appen hör inte ihop med klubbens Facebook-sida, och den som sköter sidan
-blir inte administratör av sig själv.
+blir inte administratör av sig själv. Att publicera på klubbens sida från
+Snökoll är en annan sak och ingår inte här.
 
-**Metas sidor byter utseende ofta.** Namnen på knappar och menyer nedan kan
-ha flyttat. Leta efter saken, inte efter exakt den knappen. Står det något
-om granskning ("App Review") eller verifiering av företag ("Business
-Verification") som inte går att hoppa över: stanna där, skriv av vad det
-står och hör av dig till Kristian.
+## Hur säkert det som står här är
 
-## Det här behöver du
+Metas sidor för utvecklare gick att läsa 13 december 2026, men deras
+kontrollpanel syns bara inloggad, och den byter utseende ofta. Därför tre
+sorter i guiden:
 
-- Ett eget Facebook-konto med tvåstegsinloggning påslagen.
-- Kontaktadressen för appen: **info@pettersson.app**, samma som står i
-  integritetstexten. Det är dit Meta skriver, så någon måste läsa den.
-- Snökolls ikon som bild, minst 512 × 512 punkter. Den finns i projektet:
-  `app/kanon-512.png`.
-- De två adresserna till integritetssidan:
+- **Läst hos Meta eller Firebase 13 december:** står utan märkning.
+- **(ur minnet)**: så har det sett ut, men det är inte läst i dag.
+- **(syns bara inloggad)**: ingen sida säger det; Kristian ser det i panelen.
 
-  | Vad | Adress |
-  |---|---|
-  | Integritetstexten | `https://snow.pettersson.app/integritet.html` |
-  | Hur man får sina uppgifter raderade | `https://snow.pettersson.app/integritet.html#radera` |
+Leta efter saken, inte efter exakt den knappen. **Står det något om
+verifiering av företag ("Business verification", "Verification required")
+eller granskning ("App Review") som inte går att hoppa över: stanna, skriv av
+vad det står, och gör inget mer hos Meta innan det är utrett.**
 
-## Ordningen
+### Det som kan ta tid, sagt i förväg
 
-1. **Del 1 och 2 går att göra när som helst.**
-2. **Före Del 3:** Snökoll måste vara utlagd med integritetssidan. Prova
-   genom att öppna båda adresserna ovan i ett privat fönster, utan att vara
-   inloggad. Syns texten är det klart. Meta kontrollerar adresserna, och en
-   adress som inte går att öppna stoppar allt.
-3. **Del 3–6** hos Meta och i Firebase.
-4. **Efter Del 5:** Facebook-knappen i Snökoll är gömd tills den slås på i
-   koden (`FACEBOOK_PA` i `app/index.html` sätts till `true`, och appen
-   läggs ut). Det gör Kristian. Före det går inloggningen inte att prova.
-5. **Del 7** när inloggningen är provad.
+- **Verifiering av företag.** Metas sidor för Facebook-inloggning säger att
+  namn och e-post (`public_profile` och `email`) inte kräver granskning och
+  "ges automatiskt till alla appar". Ingen sida säger lika rakt att
+  verifiering av företag aldrig krävs för dem, och en allmän sida säger att
+  utökad åtkomst kräver det. Vad panelen säger för just den här appen syns
+  först i etapp 5. Krävs verifiering behöver klubben (inte Kristian som
+  person) ett företagskonto hos Meta och handlingar som visar att klubben
+  finns. Det tar dagar till veckor, och då stannar vi och bestämmer.
+- **Telefonnummer och e-post** bekräftas med en kod när man blir utvecklare.
+- **Kontaktadressen `info@pettersson.app`** måste gå att läsa: dit skriver
+  Meta, också den årliga påminnelsen.
+- **Ikonen.** `app/kanon-512.png` är 512 × 512 punkter. Vill Meta ha
+  1024 × 1024 (ur minnet står det så vid fältet) görs en större.
+- **Användarvillkor.** Metas sida om grunduppgifterna säger att en adress
+  till användarvillkor ("Terms of Service URL") krävs för att öppna appen.
+  Så har det inte varit i panelen (ur minnet). Kräver listan i etapp 5 det:
+  stanna, så skriver vi en sådan sida först.
+
+## Så beter sig inloggningen i Snökoll
+
+Läst i koden (`app/index.html`), reglerna och Firebases sidor 13 december.
+Inget av det är sett med en riktig Facebook-inloggning än.
+
+- **En ny person** som loggar in med Facebook får ett konto hos Firebase men
+  kommer inte in. Hen ser sidan Sök behörighet, skickar en ansökan, och en
+  administratör godkänner den som volontär eller medlem (Admin →
+  Ansökningar). Då hamnar kontot under `/atkomst` och appen öppnas av sig
+  själv. Att bli administratör går aldrig med Facebook.
+- **Den som redan loggat in med Google och trycker på Facebook med samma
+  e-postadress** kommer inte in den vägen. Firebase svarar att adressen
+  redan har ett konto, och Snökoll säger "Du har redan loggat in med Google
+  med den adressen. Logga in med Google." Kontona slås aldrig ihop, med
+  flit. Google-kontot och medlemskapet påverkas inte. **Det betyder att
+  dagens medlemmar inte får någon nytta av Facebook-knappen inifrån
+  Messenger**, om deras Facebook har samma adress som deras Google: de måste
+  fortfarande öppna Safari eller Chrome. Facebook-knappen är till för nya
+  personer.
+- **Har Facebook-kontot en annan adress än Google-kontot** blir det två
+  olika konton i Snökoll. Facebook-kontot har ingen åtkomst förrän det sökt
+  och godkänts för sig.
+- **Åt andra hållet:** den som först kommit in med Facebook och senare
+  loggar in med Google på samma adress. Är adressen en @gmail.com tar Google
+  över kontot: Facebook kopplas bort från det, och nästa försök med
+  Facebook ger samma besked som ovan. Kontot ska vara detsamma och
+  behörigheten finnas kvar (ur minnet; Firebases sida säger inte uttryckligen
+  att kontots id behålls, så det provas i etapp 4). Är adressen inte en
+  @gmail.com nekas Google-inloggningen i stället, och personen fortsätter
+  med Facebook.
+- **Facebook-konto utan e-postadress**, eller den som bockar ur e-post i
+  Facebooks ruta: inloggningen går ändå (ur minnet; Firebases sidor säger
+  inget om det). Kontot saknar adress, ansökan visar bara namnet, och
+  åtkomsten sitter på kontots id, inte på adressen. Reglerna och proven har
+  det fallet.
+- **Adressen från Facebook räknas aldrig som bekräftad** av Firebase.
+  Medlemslistan (`/members`) kräver Google och bekräftad adress, så en rad
+  där hjälper aldrig ett Facebook-konto.
+- **Fönster eller samma flik:** på telefon går inloggningen i samma flik
+  (omdirigering), på dator i ett eget fönster. På `snow.pettersson.app` går
+  den via appens egen adress, `https://snow.pettersson.app/__/auth/handler`,
+  som Firebase rekommenderar för att det ska fungera i dagens webbläsare.
+  Därför måste just den adressen stå hos Meta (etapp 2).
+- **Messengers, Instagrams och Facebooks inbyggda webbläsare:** Google
+  vägrar logga in där. Att Facebooks egen inloggning fungerar där är rimligt,
+  och samma flik är det sätt som brukar fungera, men Meta säger inget
+  officiellt om sina egna inbyggda webbläsare. **Det är inte känt förrän det
+  är provat på en telefon** (etapp 4).
 
 ---
 
-## Del 1 — Bli utvecklare hos Meta (alla tre)
+## Etapp 1 — Bli utvecklare hos Meta och skapa appen
 
-1. Gå till **developers.facebook.com** och logga in med ditt vanliga
-   Facebook-konto.
-2. Välj **Get Started** (eller **Kom igång**) och följ stegen: godkänn
-   villkoren, bekräfta telefonnummer och e-postadress.
-3. Har du inte tvåstegsinloggning på Facebook-kontot ber Meta dig slå på
-   det. Gör det.
+Går att göra när som helst. Steg 1–4 gör alla tre, resten bara Kristian.
 
-Det kostar inget.
+1. Logga in på Facebook i en webbläsare på datorn, med ditt vanliga konto.
+2. Gå till `https://developers.facebook.com` och välj **Get Started** (eller
+   **Kom igång**). Samma sak nås på
+   `https://developers.facebook.com/async/registration`.
+3. Följ stegen: godkänn Metas villkor för utvecklare (**Next**), bekräfta
+   telefonnummer och e-postadress med koderna Meta skickar, och välj ett
+   yrke i listan (vilket som passar bäst; det påverkar inget).
+4. Ber Meta dig slå på tvåstegsinloggning på Facebook-kontot: gör det. (Ur
+   minnet; Metas sida nämner det inte.) Det kostar inget att vara utvecklare.
 
-## Del 2 — Skapa appen (Kristian)
+   *Rätt när:* du ser en sida med **My Apps** (Mina appar) uppe till höger.
 
-1. Välj **My Apps** → **Create App**.
-2. **Namn:** `Snökoll`. Det är namnet folk ser i rutan "Snökoll vill få
-   tillgång till ditt namn och din e-postadress". Namnet får inte innehålla
-   "Facebook", "FB" eller "Meta".
-3. **Kontaktadress:** `info@pettersson.app`.
-4. **Vad appen ska göra (use case):** välj den som handlar om att logga in
-   med Facebook — *Authenticate and request data from users with Facebook
-   Login*.
-5. **Business portfolio:** frågar Meta om appen ska kopplas till ett
-   företagskonto, välj att inte koppla något nu (*I don't want to connect a
-   business portfolio yet*). Det behövs inte för namn och e-post, och det
-   går att göra senare.
-6. Skapa appen. Den hamnar i **utvecklingsläge** (Development): bara de som
-   har en roll i appen kan logga in med den. Så ska det vara tills allt är
-   provat.
+5. Välj **My Apps** → **Create App**.
+6. **App name:** `Snökoll`. Det är namnet folk ser i Facebooks ruta när de
+   loggar in. **App contact email:** `info@pettersson.app`.
+7. **Use cases:** välj **Authenticate and request data from users with
+   Facebook Login** (kan stå som bara "Facebook Login"). Välj inget annat:
+   ett valt användningsområde går inte att ta bort efteråt.
+8. **Business:** välj **I don't want to connect a business portfolio yet.**
+   Det går att koppla ett företagskonto senare.
+9. **Requirements:** läs vad som står. Står det något om granskning eller
+   verifiering för namn och e-post: skriv av det.
+10. **Overview** → skapa appen → **Go to dashboard**. Meta kan fråga efter
+    ditt lösenord.
 
-## Del 3 — Grunduppgifterna (Kristian)
+    *Rätt när:* du ser appens panel med namnet Snökoll och ett **App ID**
+    (ett långt nummer) överst. Appen är opublicerad: bara de som har en roll
+    i den kan logga in med den. Så ska det vara tills allt är provat.
 
-Under **App settings → Basic**:
+Ingenting kopieras i den här etappen. App ID är inte hemligt.
+
+## Etapp 2 — Uppgifterna hos Meta
+
+Före den här etappen ska båda adresserna i tabellen gå att öppna i ett
+privat fönster utan inloggning (kontrollerat utifrån 13 december: båda
+svarar, och sidan är samma fil som i repot).
+
+**A. Grunduppgifterna**, under **App settings → Basic**:
 
 | Fält | Värde |
 |---|---|
+| Display name | `Snökoll` |
+| Contact email | `info@pettersson.app` |
 | App domains | `snow.pettersson.app` |
 | Privacy Policy URL | `https://snow.pettersson.app/integritet.html` |
-| User data deletion | välj *Data deletion instructions URL* och fyll i `https://snow.pettersson.app/integritet.html#radera` |
-| Category | något i stil med *Utility* eller *Sports* |
-| App icon | Snökolls ikon (`app/kanon-512.png`) |
+| Terms of Service URL | lämnas tomt (se "Det som kan ta tid") |
+| User data deletion | välj **Data deletion instructions URL** och fyll i `https://snow.pettersson.app/integritet.html#radera` |
+| App icon | `app/kanon-512.png` ur projektet |
+| Category | det som passar bäst, till exempel *Sports* eller *Utilities* |
+| App purpose (om fältet finns) | **Yourself or your own business** |
 
-Längst ner på samma sida: **Add platform → Website**, med adressen
-`https://snow.pettersson.app`.
+Längst ner på samma sida: **Add platform → Website**, Site URL
+`https://snow.pettersson.app/`. Tryck **Save changes**.
 
-Spara.
+*Rätt när:* sidan sparas utan röda rutor. Klagar Meta på en adress: öppna
+den i ett privat fönster och se att den syns.
 
-Båda adresserna måste gå att öppna utan inloggning. Meta kontrollerar dem
-då och då, och en trasig länk räknas som ett fel som kan stänga
-inloggningen.
+**B. Vad inloggningen ber om.** Öppna **Use cases** i vänstermenyn och
+**Customize** (eller pennan) vid Facebook Login. Under **Permissions** ska
+två saker vara med, och inga fler:
 
-## Del 4 — Inställningarna för inloggningen (Kristian)
+- `public_profile` (namnet): finns från början.
+- `email`: tryck **Add** om den inte redan är tillagd.
 
-1. Under appens **Use cases**, öppna Facebook Login → **Permissions**
-   (eller **Customize**). Där ska stå två saker, och inga fler:
-   - `public_profile` (namnet) — finns från början
-   - `email` — tryck **Add** om den inte redan är tillagd
-2. Under Facebook Login → **Settings**:
-   - **Client OAuth login:** på
-   - **Web OAuth login:** på
-   - **Enforce HTTPS:** på
-   - **Valid OAuth Redirect URIs** — lägg in båda raderna, exakt så här:
+Skriv upp vad som står som status vid var och en (till exempel "Ready for
+testing"). Tryck inte på **Increase access** än; det hör till etapp 5.
 
-         https://snow.pettersson.app/__/auth/handler
-         https://snoprognos.firebaseapp.com/__/auth/handler
+**C. Inställningarna för inloggningen.** På samma ställe, **Settings** för
+Facebook Login:
 
-3. Spara.
+| Inställning | Läge |
+|---|---|
+| Client OAuth login | på |
+| Web OAuth login | på |
+| Enforce HTTPS | på |
+| Use Strict Mode for redirect URIs | på |
+| Embedded Browser OAuth Login | av |
+| Login with the JavaScript SDK | av |
+| Login from Devices | av |
+
+**Valid OAuth Redirect URIs:** lägg in båda raderna, exakt så här, utan
+mellanslag och utan något efter `handler`:
+
+    https://snow.pettersson.app/__/auth/handler
+    https://snoprognos.firebaseapp.com/__/auth/handler
+
+Den första är den som används. Den andra är Firebases egen adress, som
+appen använder när den öppnas på den gamla adressen. Meta kräver exakt
+likhet, tecken för tecken. Spara.
+
+*Rätt när:* båda raderna står kvar som två "brickor" efter att du sparat och
+laddat om sidan.
 
 Lägg inte till fler behörigheter än de två. Allt utöver namn och e-post
 kräver att Meta granskar appen.
 
-## Del 5 — Koppla ihop med Firebase (Kristian)
+## Etapp 3 — Koppla ihop med Firebase
 
-1. Hos Meta, **App settings → Basic**: där står **App ID** och **App
-   secret**. Tryck **Show** vid hemligheten (Meta frågar efter ditt
-   lösenord).
-2. I Firebase-konsolen, projektet `snoprognos`: **Authentication → Sign-in
-   method → Add new provider → Facebook**. Klistra in App ID och App
-   secret, slå på, spara.
+Här går två saker från Metas sida till Firebase-konsolen, och ingen
+annanstans. Ha två flikar öppna.
 
-**Hemligheten klistras bara in där.** Inte i ett mejl, inte i en chatt,
-inte till en AI-assistent och inte i projektets filer. Kommer den på
-avvägar: tryck **Reset** vid hemligheten hos Meta och klistra in den nya i
-Firebase.
+1. Flik 1, Meta: **App settings → Basic**. Där står **App ID** och **App
+   secret**.
+2. Flik 2, Firebase-konsolen, projektet `snoprognos`: **Authentication**
+   (i menyn, kan ligga under **Security** eller **Build**) → **Sign-in
+   method** → **Add new provider** → **Facebook**.
+3. Slå på **Enable**. Kopiera **App ID** från flik 1 och klistra in.
+4. I flik 1: tryck **Show** vid App secret (Meta frågar efter ditt
+   lösenord), kopiera, och klistra in i fältet **App secret** i flik 2.
+5. Under fälten visar Firebase en adress att lägga in hos Meta. Den ska vara
+   `https://snoprognos.firebaseapp.com/__/auth/handler`, alltså den andra
+   raden från etapp 2. Står det något annat: skriv av det.
+6. **Save**.
 
-## Del 6 — Lägg till administratörerna, och prova
+   *Rätt när:* Facebook står i listan över inloggningar som **Enabled**,
+   bredvid Google och E-post/lösenord.
 
-1. Hos Meta, **App roles → Roles → Add People**: Kristian lägger till
-   Fredrik Holmdal och Fredrik Rapp som **Administrator**. De måste först
-   ha gjort Del 1, och sedan tacka ja till inbjudan (den kommer som en
-   avisering hos Meta).
-2. Vill ni att fler ska kunna prova innan appen är öppen för alla: lägg
-   till dem som **Testers**. De måste också tacka ja.
-3. När Facebook-knappen är påslagen i Snökoll (se Ordningen, punkt 4):
-   prova att logga in med Facebook, från en telefon och från en dator, och
-   gärna från en länk som öppnas inifrån Messenger.
-4. Prova också med någon som redan loggat in i Snökoll med Google på samma
-   e-postadress. Då ska appen säga att man ska logga in med Google.
+7. Två kontroller i Firebase-konsolen, **Authentication → Settings**. Ändra
+   inget, läs bara av:
+   - **User account linking:** ska stå på **Link accounts that use the same
+     email**. Det är det som gör att en Google-medlem inte får ett andra
+     konto med Facebook.
+   - **User actions:** **Enable create (sign-up)** ska vara på.
+   - **Authorized domains:** `snow.pettersson.app` ska stå i listan.
 
-Så länge appen är i utvecklingsläge får alla andra ett fel från Facebook
-när de försöker. Det är som det ska.
+**Hemligheten klistras bara in i Firebase-konsolen.** Inte i ett mejl, inte
+i en chatt, inte till en AI-assistent, inte i ett kommando och inte i
+projektets filer. Töm urklipp efteråt genom att kopiera något annat. Kommer
+den på avvägar: tryck **Reset** vid hemligheten hos Meta och klistra in den
+nya i Firebase.
 
-## Del 7 — Öppna för alla (Kristian)
+## Etapp 4 — Prova, medan appen är opublicerad hos Meta
 
-När inloggningen är provad:
+Facebook-knappen syns inte i Snökoll förrän `FACEBOOK_PA` är `true`. För att
+kunna prova utan att alla ser en knapp som inte fungerar för dem finns en
+provlänk, som visar knappen bara för den som öppnar just den:
 
-1. Hos Meta, överst i appens panel: byt **App Mode** från *Development*
-   till *Live* (på nyare sidor heter det **Publish**).
-2. Enligt Metas sidor (lästa i december 2026) behöver en app som bara ber
-   om namn och e-post ingen granskning för det. Säger panelen något annat:
-   stanna och skriv av vad den kräver.
-3. Prova med ett Facebook-konto som inte har någon roll i appen.
+    https://snow.pettersson.app/?prova=facebook
+
+(Provlänken byggs och läggs ut i början av den här etappen. Den visar bara
+knappen; den släpper inte in någon.)
+
+Så länge appen är opublicerad hos Meta kan bara de som har en roll i den
+logga in. Alla andra får en sida från Facebook om att appen inte är
+tillgänglig. Det är som det ska.
+
+Prova, i den här ordningen:
+
+1. **På datorn:** öppna provlänken, tryck Logga in med Facebook. Ett fönster
+   från Facebook ska fråga om Snökoll får ditt namn och din e-postadress,
+   och inget annat.
+2. **Står din Facebook på samma e-postadress som du loggar in i Snökoll med
+   hos Google** ska du nu få beskedet "Du har redan loggat in med Google med
+   den adressen. Logga in med Google." Det är rätt, och det är provet av att
+   en Google-medlem inte får problem: logga in med Google efteråt och se att
+   allt är som förut.
+3. **För att komma hela vägen in med Facebook** behövs ett Facebook-konto
+   vars adress inte redan finns i Snökoll. Enklast: tryck på Facebook-knappen
+   igen, välj **Redigera åtkomst** (Edit access) i Facebooks ruta och stäng
+   av e-postadressen. Då ska du hamna på sidan Sök behörighet, inloggad med
+   ditt namn. Tar Facebook inte upp rutan igen: ta bort Snökoll under
+   Facebooks Inställningar → Appar och webbplatser och försök på nytt.
+4. Skicka en ansökan som volontär från Facebook-kontot. Logga in med Google
+   i en annan webbläsare, godkänn ansökan (Admin → Ansökningar), och se att
+   Facebook-fönstret öppnar appen av sig självt, som volontär.
+5. **På telefonen, i Chrome eller Safari:** öppna provlänken och logga in med
+   Facebook. Här går inloggningen i samma flik.
+6. **Inifrån Messenger:** skicka provlänken till dig själv i Messenger, tryck
+   på den där, och logga in med Facebook. Det här är det viktigaste provet.
+   Skriv upp vad som händer, också om det inte går.
+7. Städa: i Facebook-kontots Snökoll, Min profil → **Ta bort mina uppgifter
+   och mitt konto**. Det provar samtidigt borttagningen.
+
+## Etapp 5 — Administratörerna, och öppna för alla
+
+1. Hos Meta, **App roles → Roles** → **Add People**: lägg till de två andra
+   som **Administrator**. De måste först vara utvecklare hos Meta (etapp 1,
+   steg 1–4). Inbjudan tackar de ja till på `developers.facebook.com`, under
+   **My Apps** eller klockan med aviseringar (ur minnet; Metas sida säger
+   inte var).
+
+   *Rätt när:* båda står under Administrators utan "Pending".
+
+2. **Testers** får bara den vara som provar på era vägnar. Det behövs inte
+   här.
+3. Öppna **Use cases** → Facebook Login → **Permissions** igen. Finns en
+   knapp **Increase access** vid `public_profile` (eller **Get advanced
+   access**): det är den som låter folk utan roll logga in. Läs vad som står
+   innan du trycker. **Står det "Verification required" vid `public_profile`
+   eller `email`, eller ber Meta om ett företagskonto: stanna.**
+4. **Publish** i vänstermenyn → **Go live**. Där står en lista över vad som
+   saknas. Allt i listan ska vara grönt. Saknas något som inte står i den
+   här guiden: skriv av det.
+5. Tryck **Go live** nere till höger. (På äldre sidor: reglaget **App Mode**
+   från *Development* till *Live*.)
+
+   *Rätt när:* panelen visar att appen är publicerad (Live).
+
+6. Prova med ett Facebook-konto **utan roll** i appen, till exempel någon
+   annan i snögruppen: provlänken, Logga in med Facebook, och hen ska hamna
+   på Sök behörighet (eller få Google-beskedet, om hen redan loggar in med
+   Google på samma adress).
+
+## Etapp 6 — Knappen på för alla
+
+1. `FACEBOOK_PA` sätts till `true` i `app/index.html`, proven körs, och appen
+   läggs ut (`firebase deploy --only hosting`, efter Kristians ja).
+2. Prova utan provlänk: `https://snow.pettersson.app` ska visa båda
+   knapparna, också i ett privat fönster och inifrån Messenger.
+3. En vanlig medlem med Google ska inte märka något annat än att det finns
+   en knapp till.
 
 Den som loggar in med Facebook kommer inte in i Snökoll direkt. Hen får
 sidan Sök behörighet, och en administratör i Snökoll godkänner ansökan. Att
 vara administratör hos Meta ger ingen åtkomst i Snökoll, och tvärtom.
 
-## Skötsel, varje år
+---
 
-- **Metas årliga genomgång** (*Data Use Checkup*): en gång om året mejlar
-  Meta appens administratörer och ber er intyga att appen bara använder
-  namn och e-post, som förut. Det tar ett par minuter, och en av er tre gör
-  det. Görs det inte inom tiden (brukar vara 60 dagar) stängs inloggningen
-  av.
-- **Byter integritetssidan adress:** ändra den hos Meta samma dag.
+## Skötsel
+
+- **Metas årliga genomgång** (*Data Use Checkup*): en gång om året, för
+  appar som är publicerade. Meta mejlar administratörerna och lägger en
+  avisering i panelen 60 dagar före sista dag, och påminner flera gånger.
+  Vilken administratör som helst intygar att appen bara använder namn och
+  e-post, som förut. Görs det inte i tid stängs inloggningen av tills det är
+  gjort.
+- **Besked om radering.** Den som tar bort Snökoll i Facebooks
+  inställningar kan samtidigt be att uppgifterna raderas. Med en adress till
+  instruktioner (som här) skickar Meta då ett besked till administratörerna,
+  enligt deras sida var 21:a dag, med de användare som ska tas bort. Meta
+  kräver att det görs, men begär inget bevis. **Inte utrett:** hur en sådan
+  användare hittas i Snökoll (Meta anger sitt eget id för personen), och om
+  integritetstexten ska säga något annat än i dag. Görs när det första
+  beskedet kommer, eller före om Kristian vill.
+- **Prova Facebook-inloggningen varje höst** före säsongen. Meta räknar en
+  app som inaktiv när ingen loggat in på 90 dagar, och Snökoll står still om
+  sommaren. Vad det betyder för inloggningen är inte utrett.
+- **Meta läser integritetssidan med en robot** då och då. En adress som inte
+  svarar räknas som ett fel. Byter sidan adress: ändra den hos Meta samma
+  dag.
 - **Slutar en administratör:** lägg till en ny innan den gamla tas bort.
 - **Ändras vad Snökoll sparar om en person:** integritetstexten ändras
   först. Ska Snökoll be Facebook om något mer än namn och e-post krävs
   Metas granskning.
+- **En app som inte är kopplad till ett verifierat företagskonto** räknas in
+  i en gräns på 15 appar per person. Det är inget problem här.
 
 ## Avprickning
 
-- [ ] Del 1: alla tre är utvecklare hos Meta
-- [ ] Del 2: appen `Snökoll` skapad, i utvecklingsläge
-- [ ] Snökoll utlagd med integritetssidan; båda adresserna öppnas utan
-      inloggning
-- [ ] Del 3: domän, integritetsadress, raderingsadress, ikon, webbplats
-- [ ] Del 4: bara `public_profile` och `email`; två återvändsadresser
-- [ ] Del 5: App ID och hemlighet inklistrade i Firebase, ingen annanstans
-- [ ] Facebook-knappen påslagen i Snökoll (`FACEBOOK_PA`) och appen utlagd
-- [ ] Del 6: tre administratörer; inloggningen provad
-- [ ] Del 7: appen Live; provad med ett konto utan roll
-- [ ] Påminnelse i kalendern om Metas årliga genomgång
+- [ ] Etapp 1: Kristian är utvecklare hos Meta; appen `Snökoll` skapad,
+      opublicerad
+- [ ] Etapp 2: grunduppgifterna; bara `public_profile` och `email`;
+      inställningarna; två återvändsadresser
+- [ ] Etapp 3: App ID och hemlighet inklistrade i Firebase, ingen
+      annanstans; de tre kontrollerna avlästa
+- [ ] Etapp 4: provlänken utlagd; provat på dator, telefon och inifrån
+      Messenger; Google-medlem oförändrad
+- [ ] Etapp 5: tre administratörer; appen publicerad; provad med ett konto
+      utan roll
+- [ ] Etapp 6: `FACEBOOK_PA` är `true` och appen utlagd; provad utan
+      provlänk
+- [ ] Påminnelse i kalendern om Metas årliga genomgång och höstprovet
 
-## Källor
+## Källor, lästa 13 december 2026
+
+Meta flyttar sina sidor från `/docs/` till `/documentation/`; båda brukar
+svara.
 
 - Firebase om Facebook-inloggning:
   https://firebase.google.com/docs/auth/web/facebook-login
-- Meta om när granskning behövs:
-  https://developers.facebook.com/documentation/facebook-login/guides/permissions/review
+- Firebase om inloggning i samma flik och egen adress:
+  https://firebase.google.com/docs/auth/web/redirect-best-practices
+- Firebase om bekräftade adresser och vad som händer med samma adress hos
+  två inloggningar: https://firebase.google.com/docs/auth/users
+- Meta om att skapa en app:
+  https://developers.facebook.com/docs/development/create-an-app/
+- Meta om att bli utvecklare:
+  https://developers.facebook.com/documentation/development/register
+- Meta om Facebook-inloggning för webben, och att namn och e-post inte
+  kräver granskning: https://developers.facebook.com/docs/facebook-login/web
+  och https://developers.facebook.com/docs/facebook-login/guides/permissions/review
+- Meta om inställningarna för inloggningen:
+  https://developers.facebook.com/docs/facebook-login/security
+- Meta om åtkomstnivåer (gäller uttryckligen äldre appar):
+  https://developers.facebook.com/docs/graph-api/overview/access-levels
+- Meta om verifiering av företag:
+  https://developers.facebook.com/docs/development/release/business-verification
+- Meta om roller i appen:
+  https://developers.facebook.com/docs/development/build-and-test/app-roles
 - Meta om integritetstexten:
   https://developers.facebook.com/docs/development/terms-and-policies/privacy-policy/
 - Meta om radering av uppgifter:

@@ -375,7 +375,8 @@ volontär och se att kontot kommer in och att inga knappar som skriver syns.
 Det här kan bara Kristian göra, och inget av det görs i repot:
 
 1. Meta-appen enligt `docs/meta-app-facebook.md` (instruktionen från 8
-   december).
+   december, omskriven 13 december som en guide i sex etapper; där står
+   också hur inloggningen beter sig för den som redan loggar in med Google).
 2. Firebase-konsolen → Authentication → Sign-in method → Facebook: på, med
    app-id och apphemlighet från Meta. Hemligheten skrivs bara där.
 3. `FACEBOOK_PA = true` i appen, och en ny utläggning av appen.
