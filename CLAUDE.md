@@ -555,8 +555,8 @@ kodgranskningen" nedan.
   (snöproduktion, hela spåret, till onsdag 06:00), och Spårkartan visade
   den utifrån 13:45: "Stängt – öppnar onsdag 06", "Snöproduktion pågår."
   och rutan Öppet "Stängt". **Inte sett av mig: Snökoll inloggad, eller
-  något på en telefon.** **Etapp 5, notiserna och påminnelsen, finns i repot
-  med prov men är inte utlagd** (13 december): se nedan. **Etapp 3 och 4
+  något på en telefon.** **Etapp 5, notiserna och påminnelsen, är utlagd
+  sedan 13 december 13:49** (Kristians ja): se nedan. **Etapp 3 och 4
   hör ihop** (reglerna först, sedan
   appen, Spårkartan sist): appen säger "Gästerna ser det direkt", och
   det stämmer bara när Spårkartan läser stängningarna. I Snökoll står tre kort överst i Admin → Anslagstavlan
@@ -567,8 +567,7 @@ kodgranskningen" nedan.
   som inte har börjat går att ta bort, och Ångra skriver tillbaka det
   som stod förut den närmaste minuten. Går den publika delen inte att
   läsa är läget okänt och inget går att ändra. Valet om notis ligger
-  bakom `OP_NOTIS_PA` (`true` sedan etapp 5; den utlagda appen har
-  `false` tills etapp 5 läggs ut). Räkningen
+  bakom `OP_NOTIS_PA` (`true` sedan etapp 5). Räkningen
   står i appen mellan `RAKNINGEN-BORJAR` och `RAKNINGEN-SLUTAR`,
   kopierad ur `functions/oppet.js`: ändra där och kopiera hit (ett prov
   jämför). `?demo=admin` har ett påhittat exempel (`opDemo`) som bara
@@ -589,8 +588,20 @@ kodgranskningen" nedan.
   läst utan inloggning och räknad av Spårkartans kod till samma rubrik.
   Skissens text under "Om förslaget antas" säger sedan 13 december att
   bygget har börjat; den ändringen är inte utlagd på förhandslänken.
-  **Etapp 5: notisen till gästerna och påminnelsen** (i repot, inte
-  utlagt). `gastvakt` (`functions/gast.js`, `bedomStang`) skickar en
+  **Etapp 5: notisen till gästerna och påminnelsen** (utlagt
+  13 december: funktionerna 13:48, sedan Snökoll och Spårkartan 13:49).
+  Kontrollerat utifrån: de utlagda filerna är samma som i repot på alla
+  fyra adresserna, service workern är version 9, och `oppetvakt` är
+  skapad. Stängningen som låg inne sedan 13:29 var yngre än två timmar,
+  så gästvaktens första körning skickade "Sparbanksspåret är stängt"
+  till 11 telefoner 13:53, utan fel (loggen), och minnet sparades.
+  **Inte sett:** notisen på en telefon, en ändrad öppningstid eller en
+  öppning i förtid på riktigt, påminnelsen (ingen stängning utan
+  öppningstid finns, och `oppetvakt` hade inte gått sin första körning),
+  och att service workern installeras från de riktiga adresserna:
+  förhandsvisningens webbläsare vägrar hämta service workrar utifrån
+  (också Spårkartans, som inte är ändrad i sak), men samma fil
+  installeras och blir aktiv på `localhost:8000`. `gastvakt` (`functions/gast.js`, `bedomStang`) skickar en
   notis när en stängning BÖRJAR, aldrig när den läggs in, igen när
   öppningstiden ändras medan den pågår, och när spåret öppnas i förtid.
   En stängning som slutar när den skulle ger ingen notis. Minnet ligger
@@ -612,7 +623,7 @@ kodgranskningen" nedan.
   "anslag"` och öppnar `./#anslag` (`app/sw.js`, version 9; en telefon
   med den äldre service workern öppnar larmen i stället). Ingen regel
   är ändrad. Provat med prov, baklänges och i emulatorn; **ingen notis
-  har gått ut på riktigt**. Utläggning: funktionerna först
+  hade gått ut på riktigt före utläggningen**. Utläggning: funktionerna först
   (`oppetvakt` är ny), sedan appen, och Spårkartan, där rutan Notiser nu
   säger att notiserna också gäller stängningar (`publik/notis.js`; den
   texten är inte sedd i förhandsvisningen, där notiser är avstängda).

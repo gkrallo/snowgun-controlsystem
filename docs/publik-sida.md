@@ -259,8 +259,8 @@ anslagstavlan. Kristians val samma dag:
   timmar före den senaste. En spårning som blev klar för mer än tre
   timmar sedan ger ingen notis: skrivs gårdagskvällens spårning in i
   morse är den inga nyheter.
-- **Stängningar av spåret** (13 december, förslag 9; i repot, inte
-  utlagt): en notis när en stängning börjar, aldrig när den läggs in.
+- **Stängningar av spåret** (13 december, förslag 9; utlagt samma dag,
+  och den första notisen gick till 11 telefoner 13:53): en notis när en stängning börjar, aldrig när den läggs in.
   Igen om öppningstiden ändras medan det är stängt, och när spåret öppnas
   i förtid. En stängning som slutar när den skulle ger ingen notis, och
   inte heller en som bara ligger utanför de ordinarie öppettiderna

@@ -200,7 +200,7 @@ november 2026, så inget konto är tolv månader gammalt före det.
 | `vakt` | varje minut | larmen, som förut. Nytt: vilka som får dem (se ovan) |
 | `gastvakt` | var femte minut | gästernas notiser. Oförändrad |
 | `ansokanvakt` | var femte minut | notisen om en ny ansökan |
-| `oppetvakt` | var 30:e minut | påminnelsen till administratörerna om en stängning utan öppningstid (13 december, `functions/paminn.js`; i repot, inte utlagd) |
+| `oppetvakt` | var 30:e minut | påminnelsen till administratörerna om en stängning utan öppningstid (13 december, `functions/paminn.js`) |
 | `rensning` | 04:00 den 1:a varje månad | rensningen |
 
 Logiken står för sig i `functions/atkomst.js` (roller och mottagare),
