@@ -666,6 +666,36 @@ inte styra något.
 - Stämmer 30 m till högens mitt för alla fläktar?
 - Ska lansarna med, och var finns en lanshög att mäta?
 
+## Förslag 8, bemanningen (12 december)
+
+`forslag/bemanning.html`, inlagt 13 december. Inte för förarvyn utan för
+hela snögruppen: passen för snöproduktionen, som i dag bokas i kommentarerna
+under ett inlägg i Facebook-gruppen, med en tumme upp från en admin som
+bekräftelse. Kristian bad 12 december om ett förslag i två delar, det admin
+ser och det volontärer och medlemmar ser, väldigt enkelt att förstå, och
+ville börja bland förslagen, inte i den riktiga funktionen.
+
+Beskrivningen står i [`forslag-bemanning.md`](forslag-bemanning.md): varför,
+grundtanken, vad var och en ser, vad som är beslutat, begränsningarna och
+det som inte är bestämt. Samma text går att läsa i skissen bakom "Om
+förslaget", och adressen med `#om` på slutet öppnar den direkt. De två ska
+ändras tillsammans; ett prov jämför rubrikerna.
+
+- **Beslutat av Kristian 12 december 2026: loggen är en per arbetsperiod**,
+  inte en per pass.
+- Skissen har Snökolls utseende men är en egen fil utan beroenden. Den
+  sparar, skickar och hämtar ingenting, och rör varken `app/`, reglerna
+  eller funktionerna. Sidan Bemanning i appen är oförändrad.
+- **Alla namn är påhittade.** Den första skissen hade riktiga personer ur
+  Facebook-gruppens schema. Ett prov i `test/sw.test.mjs` kräver att varje
+  namn i filen står i listan över påhittade: lägg aldrig in ett riktigt.
+- Upplägget är den första skissens. Ändrat är utseendet, namnen, och att
+  lediga pass räknas som pass och inte som platser.
+- Provat 13 december i förhandsvisningen på datorn, i 320, 360, 375 och 412
+  punkters bredd, liggande och brett, med båda rollerna och med långa ord
+  utan mellanslag: inget sticker ut och konsolen är tom. Inte provat i en
+  riktig telefon, och inte utlagt på förhandslänken.
+
 ## Dela förslagen med förarna
 
 `forslag/forslag.html` är startsidan, med en knapp per förslag. Förslagen

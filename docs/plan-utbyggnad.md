@@ -418,6 +418,13 @@ med bemanningen.
 Funktionen väntar på Kristians beskrivning. Det som finns från början är
 rutan på startmenyn, volontärnivån och notisvalet.
 
+**13 december:** det finns nu ett förslag, förslag 8, som klickbar skiss
+(`forslag/bemanning.html`) med beskrivning i
+[`forslag-bemanning.md`](forslag-bemanning.md). Det säger "arbetsperiod" där
+det här avsnittet säger "tillfälle", och loggen är en per arbetsperiod
+(Kristian, 12 december). Grenarna nedan är äldre än förslaget och inte
+bestämda.
+
 Tänkt form, som underlag när den ska byggas:
 
 - `/bemanning/tillfallen/{id}`: typ (arrangemang eller snötillverkning),

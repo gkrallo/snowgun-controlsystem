@@ -292,7 +292,7 @@ test('S3: förslagen går inte att förväxla med Snökoll', () => {
     assert.match(j.name, /prototyp, påhittad data/, m);
     for (const i of j.icons) assert.ok(fs.existsSync(new URL('forslag/' + i.src.replace('./', ''), rot)), i.src);
   }
-  for (const sida of ['pist.html', 'pist-mobil.html', 'planering.html', 'forslag.html']) {
+  for (const sida of ['pist.html', 'pist-mobil.html', 'planering.html', 'forslag.html', 'bemanning.html']) {
     const html = las('forslag/' + sida);
     assert.doesNotMatch(html, /serviceWorker\.register/, sida);
     for (const l of html.matchAll(/href="\.\/([\w-]+\.(?:html|json|png))"/g)) assert.ok(fs.existsSync(new URL('forslag/' + l[1], rot)), sida + ' länkar till ' + l[1]);
@@ -309,6 +309,65 @@ test('S3: förslagens sw.js tar bara bort den gamla service workern', () => {
   const kod = las('forslag/sw.js');
   assert.match(kod, /registration\.unregister\(\)/);
   assert.doesNotMatch(kod, /addEventListener\("(fetch|push)"/);
+});
+
+/* ---------- förslag 8, bemanningen (13 december) ---------- */
+
+// Skissen är en bild av en funktion, inte funktionen: den får inte spara,
+// skicka eller hämta något, och den ligger öppet på förhandslänken.
+test('förslag 8: bemanningen är en skiss som varken sparar, skickar eller hämtar något', () => {
+  const html = las('forslag/bemanning.html');
+  assert.match(las('forslag/forslag.html'), /href="\.\/bemanning\.html"/, 'startsidan länkar inte till förslaget');
+  assert.match(html, /id="provband">Prototyp · påhittad data</);
+  assert.doesNotMatch(html, /#provband\{[^}]*display:none/);
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  // Inga beroenden: ingenting hämtas utifrån, varken skript, stilar eller typsnitt.
+  assert.doesNotMatch(html, /https?:\/\//);
+  assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+stylesheet|@import/);
+  const skript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.doesNotMatch(skript, /fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|firebase|serviceWorker|document\.cookie/i);
+  // Båda delarna finns, och beskrivningen går att öppna från sidan och med #om.
+  assert.match(html, /data-roll="medlem"[^>]*>Så ser en medlem det</);
+  assert.match(html, /data-roll="admin"[^>]*>Så ser admin det</);
+  assert.match(html, /data-a="om"[^>]*>.*Om förslaget</);
+  assert.match(skript, /location\.hash === '#om'/);
+});
+
+// Den första skissen hade schemat ur Facebook-gruppen, med riktiga personer
+// som "Förnamn X". Sidan ligger öppet, så alla namn ska vara påhittade: för-
+// och efternamn, med ett efternamn ur listan här. Ett nytt namn som inte står
+// i listan fäller provet, och det är meningen: lägg aldrig in ett riktigt.
+test('förslag 8: alla namn i skissen är påhittade', () => {
+  const skript = las('forslag/bemanning.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const PAHITTADE = ['Frost', 'Snöberg', 'Kallvik', 'Rimfors', 'Isdal', 'Skare', 'Drivberg', 'Nysnö', 'Flinga', 'Istapp', 'Vinterlund', 'Kramsnö', 'Puder', 'Tjäle', 'Skarsnö', 'Rimfrost', 'Snödal'];
+  const namn = new Set();
+  for (const m of skript.matchAll(/pass\(d\([^)]*\), \d+, \[([^\]]*)\]/g)) for (const n of m[1].matchAll(/'([^']*)'/g)) namn.add(n[1]);
+  for (const m of skript.matchAll(/\b(?:n|vem): '([^']*)'/g)) namn.add(m[1]);
+  for (const m of skript.matchAll(/const (?:JAG|ADMIN) = '([^']*)'/g)) namn.add(m[1]);
+  assert.ok(namn.size >= 15, 'hittade bara ' + namn.size + ' namn: provet läser inte schemat längre');
+  for (const n of namn) {
+    const [fornamn, efternamn, ...mer] = n.split(' ');
+    assert.ok(fornamn && !mer.length && PAHITTADE.includes(efternamn), '"' + n + '" är inte ett av de påhittade namnen');
+  }
+  // Facebook-listans form, förnamn och en ensam bokstav, får inte finnas kvar någonstans i skriptet.
+  assert.doesNotMatch(skript, /'[A-ZÅÄÖ][a-zåäöé]+(?: [A-ZÅÄÖ]){1,2}'/);
+});
+
+// Beskrivningen står på två ställen: i docs/ och bakom "Om förslaget" i
+// skissen. Rubrikerna ska vara desamma, i samma ordning. Sista avsnittet i
+// dokumentet är för den som ändrar skissen och står bara där.
+test('förslag 8: beskrivningen i skissen har samma avsnitt som docs/forslag-bemanning.md', () => {
+  const html = las('forslag/bemanning.html'), md = las('docs/forslag-bemanning.md');
+  const iSkissen = [...html.matchAll(/<summary>([^<]+)<\/summary>/g)].map(m => m[1]);
+  const iDok = [...md.matchAll(/^## (.+?)\r?$/gm)].map(m => m[1]);
+  assert.equal(iDok.pop(), 'För den som ändrar skissen');
+  assert.deepEqual(iSkissen, iDok);
+  assert.ok(iSkissen.includes('Begränsningar i skissen') && iSkissen.includes('Inte bestämt än'));
+  // Beslutet om loggen står på båda ställena, och inga sökvägar utanför repot.
+  for (const [var_, text] of [['skissen', html], ['dokumentet', md]]) {
+    assert.match(text.replace(/\s+/g, ' '), /Loggen är en per arbetsperiod(<\/b>|\*\*), inte en per pass \(Kristian, 12 december 2026\)/, var_);
+    assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
+  }
 });
 
 /* ---------- den publika sidan har en egen webbplats ---------- */

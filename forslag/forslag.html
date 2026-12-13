@@ -40,6 +40,9 @@ h1{font-size:1.5rem;margin:0;line-height:1.15}
 .kort ul{margin:10px 0 0;padding-left:20px;color:var(--muted);line-height:1.5;font-size:.9rem}
 .kort .knapp{display:inline-flex;align-items:center;gap:10px;margin-top:14px;height:50px;padding:0 20px;border-radius:14px;
   background:#e2e8f0;color:#0b1220;font-weight:800;font-size:1.02rem}
+.kort .knapp.tva{background:transparent;color:var(--text);border:1px solid var(--border-hi)}
+.knappar{display:flex;flex-wrap:wrap;gap:0 8px}
+a.knapp{text-decoration:none}
 .kort.ny{border-color:#22d3ee77;box-shadow:0 0 0 1px #22d3ee33,0 20px 40px -24px #22d3ee55}
 .kort.ny .nyhet{position:absolute;right:14px;top:14px;font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;
   color:#05202a;background:#67e8f9;border-radius:999px;padding:4px 10px}
@@ -58,8 +61,21 @@ h1{font-size:1.5rem;margin:0;line-height:1.15}
   <p class="intro">Det här är skisser av en vy för telefonen eller plattan i pistmaskinen. De går att trycka på, men all data är påhittad: snödjupet, var maskinen är och när det preparerats. Riktigt är bara spåret, brunnarna och flygbilden. Prova gärna i mörker i hytten, och säg vad du tycker i gruppen — skriv vilket förslag du menar.</p>
 
   <div class="forslag">
-    <a class="kort ny" href="./kanon-plan.html">
+    <div class="kort ny">
       <span class="nyhet">Nytt</span>
+      <div class="nr">Förslag 8 · 12 december</div>
+      <h2>Bemanningen</h2>
+      <p>Inte för förarvyn, utan för hela snögruppen: passen för snöproduktionen, som i dag bokas i kommentarerna i Facebook-gruppen. Listan ser ut som den där, men man tar ett pass med ett tryck, och admins tumme upp syns på raden.</p>
+      <ul>
+        <li>Två delar: det en medlem eller volontär ser, och det admin ser. Knappen överst växlar.</li>
+        <li>Dina pass överst, schemat dag för dag, och lediga pass med knappen "Jag tar det" på raden.</li>
+        <li>En logg per arbetsperiod för det nästa person behöver veta, skild från bokningarna.</li>
+        <li>Admin ger tumme upp, ändrar ett pass och lägger upp en ny arbetsperiod i tre steg.</li>
+        <li>Alla namn och inlägg är påhittade. Inget sparas och inget skickas.</li>
+      </ul>
+      <div class="knappar"><a class="knapp" href="./bemanning.html">Öppna förslag 8 →</a><a class="knapp tva" href="./bemanning.html#om">Läs om förslaget</a></div>
+    </div>
+    <a class="kort" href="./kanon-plan.html">
       <div class="nr">Förslag 7 · 8 december</div>
       <h2>Kanonplaneringen</h2>
       <p>Var ska fläktarna stå i natt, och vart ska de sikta? Förslaget letar upp svackorna i snödjupet och föreslår brunn, riktning och vatten för var och en. Mallen är den uppmätta högen från kanon 8 vid brunn 5.</p>
@@ -71,8 +87,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.15}
       </ul>
       <span class="knapp">Öppna förslag 7 →</span>
     </a>
-    <a class="kort ny" href="./pist-panel.html">
-      <span class="nyhet">Nytt</span>
+    <a class="kort" href="./pist-panel.html">
       <div class="nr">Förslag 6 · 8 december</div>
       <h2>Förarpanelen</h2>
       <p>Förarvyn som en enda skärm, som en instrumentpanel: kartan fyller skärmen, och djupet, de närmaste 100 metrarna och uppdragen ligger i en panel längst ner. Inget att rulla.</p>

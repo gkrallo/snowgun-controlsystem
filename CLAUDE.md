@@ -491,6 +491,22 @@ kodgranskningen" nedan.
   Körfönster, Snödjup (`snodjup`) och 3D. Bemanning är en sida som säger
   att funktionen kommer. Startvyn per telefon: Startmenyn (förval),
   Kartan, Förarpanelen.
+- **Bemanningen är ett förslag, inte en funktion** (12 december). I dag
+  bokas passen för snöproduktionen i kommentarerna under ett inlägg i
+  Facebook-gruppen, och en tumme upp från en admin betyder bekräftat.
+  Förslag 8, `forslag/bemanning.html`, är en klickbar skiss i två delar
+  (det en medlem eller volontär ser, och det admin ser; knappen överst
+  växlar), i Snökolls utseende. Beskrivningen står i
+  `docs/forslag-bemanning.md` och går att läsa i skissen bakom "Om
+  förslaget": de två ändras tillsammans (ett prov jämför rubrikerna).
+  **Beslutat av Kristian 12 december 2026: loggen är en per arbetsperiod,
+  inte en per pass.** Det som inte är bestämt står i beskrivningen.
+  **Alla namn i skissen är påhittade**: den första skissen hade riktiga
+  personer ur gruppens schema, och sådana får aldrig läggas in (prov i
+  `test/sw.test.mjs`). Sidan Bemanning i appen är oförändrad, och inget i
+  reglerna eller funktionerna är byggt. Inlagt 13 december, provat i
+  förhandsvisningen i telefonbredderna med båda rollerna; inte utlagt på
+  förhandslänken och inte sett i en riktig telefon.
 - **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
   `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
   Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.
@@ -934,7 +950,9 @@ main`).
   med snödjupet per kvadratmeter på kartan; tänkt att byggas in som vyn
   Pist), `kanon-plan.html` (förslag 7, 8 december: var fläktarna ska stå
   och sikta vid svackorna i snödjupet, med högen vid brunn 5 som mall för
-  hur snön landar), och startsidan `forslag.html`. Förslag 5 (spårkartan för gästerna) har
+  hur snön landar), `bemanning.html` (förslag 8, 12 december: passen för
+  snöproduktionen, för medlem och admin; beskrivningen i
+  `docs/forslag-bemanning.md`), och startsidan `forslag.html`. Förslag 5 (spårkartan för gästerna) har
   blivit den publika sidan i `publik/` och ligger inte kvar här. **Ligger inte under `app/` och läggs aldrig på
   snow.pettersson.app** (Kristian, 28 november): bara på förhandslänken, med
   `firebase hosting:channel:deploy forslag --expires 30d --config

@@ -393,6 +393,7 @@ läggas ut igen.
 - **Notis till den som godkänts** finns inte: appen öppnas av sig själv när
   raden finns, men ingen pling går till den sökande.
 - **Bemanningen** (listor, anmälan, notiserna) byggs när den är beskriven.
+  Förslaget står i [`forslag-bemanning.md`](forslag-bemanning.md) (13 december).
   Bara fältet `bem` är förberett.
 
 ## Prov

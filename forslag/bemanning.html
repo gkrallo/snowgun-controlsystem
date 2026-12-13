@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Förslag 8 — bemanningen</title>
+<meta name="theme-color" content="#0a111e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="./kanon-192.png">
+<!--
+  FÖRSLAG 8 — BEMANNINGEN (12 december 2026, inlagt här 13 december)
+
+  I dag bokas passen för snöproduktionen genom kommentarer under ett inlägg i
+  Facebook-gruppen, och en tumme upp från en admin betyder bekräftat. Det här
+  är en klickbar skiss av hur det kan se ut i Snökoll, i två delar: det
+  volontärer och medlemmar ser, och det admin ser. Knappen överst växlar.
+
+  Det är en skiss, ingen funktion: inget sparas, inget skickas, ingen loggar
+  in, och sidan läser ingenting ur Firebase. Sidan Bemanning i den riktiga
+  appen är fortfarande den lugna sidan som säger att funktionen kommer.
+
+  ALLA NAMN ÄR PÅHITTADE. Schemat har samma form som det som stod i
+  Facebook-gruppen 9–12 december (dagar, tretimmarspass, luckorna måndag och
+  tisdag, en anmälan som väntar på tumme upp), men inga riktiga personer och
+  inga riktiga inlägg får stå i den här filen: den ligger öppet på
+  förhandslänken. Lägg aldrig in ett riktigt namn här, och ingen text
+  ordagrant ur gruppen: beskrivningar, inlägg och noteringar skrivs med egna
+  ord.
+
+  Utseendet är Snökolls (färger, kort, knappar, rutan nerifrån), så att
+  skissen ser ut som en del av appen. Stilarna är kopierade hit; filen har
+  inga beroenden och delar ingenting med app/index.html.
+
+  Beskrivningen (varför, vad som är beslutat, begränsningar, det som inte är
+  bestämt) står i docs/forslag-bemanning.md och går att läsa här bakom
+  "Om förslaget". Ändras den ena ska den andra ändras: ett prov i
+  test/sw.test.mjs jämför rubrikerna.
+
+  Beslutat av Kristian 12 december 2026: loggen är en per arbetsperiod, inte
+  en per pass.
+-->
+<style>
+:root{
+  --bg:#0a111e; --border:#ffffff14; --border-hi:#ffffff26;
+  --text:#e9f0fa; --muted:#8ba0bd; --muted2:#8296b5;
+  --ice:#38bdf8; --accent:#7dd3fc;
+  --run:#34d399; --limit:#fbbf24; --alarm:#f87171;
+  --shadow:0 10px 30px -12px #000a, 0 2px 8px -4px #0008;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #16304d55, transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, #0e2a3d55, transparent 55%),
+    var(--bg);
+  color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;letter-spacing:.1px;
+}
+body.last{overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.ik{flex:0 0 auto;vertical-align:-3px}
+
+/* ---------- Prototypens egen list. Hör inte till appen: här växlar man
+   roll och läser om förslaget. Märket ska synas på alla skärmstorlekar. ---------- */
+#prov{max-width:560px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 15px 12px;border-bottom:1px dashed #8a6a1a99}
+.prov-rad{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+#provband{display:inline-block;padding:4px 11px;border-radius:999px;border:1px solid #8a6a1a;background:#2a2208;color:#fcd34d;
+  font-size:.72rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+.om-knapp{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border-hi);background:#0c1626;color:var(--accent);
+  border-radius:999px;padding:4px 13px 4px 5px;font-size:.82rem;font-weight:600}
+.om-knapp i{width:24px;height:24px;border-radius:50%;border:1px solid var(--border-hi);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--text)}
+.seg{display:inline-flex;background:#0c1626;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.seg button{background:transparent;border:0;color:var(--muted);padding:9px 8px;font-size:.82rem;font-weight:600}
+.seg button.on{background:#13304d;color:var(--text)}
+#roll{display:flex;width:100%}
+#roll button{flex:1 1 0;min-width:0}
+#tips{margin:8px 2px 0;color:var(--muted);font-size:.8rem;line-height:1.45}
+
+/* ---------- Appens skal, som i Snökoll på en telefon ---------- */
+#main{max-width:560px;margin:0 auto;padding:16px 15px 90px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.tb-v{display:flex;align-items:center;gap:12px;min-width:0}
+.tb-t{min-width:0}
+.crumb{color:var(--muted2);font-size:.8rem;margin-bottom:3px}
+.topbar h2{margin:0;font-size:1.15rem;letter-spacing:.2px}
+.menyknapp{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;width:46px;height:46px;
+  border-radius:12px;background:#132544;border:1px solid var(--border);color:var(--accent);font-size:.6rem;font-weight:700;text-decoration:none}
+.inlogg{color:var(--muted);font-size:.8rem;background:#0d1a2b;border:1px solid var(--border);padding:7px 13px;border-radius:999px;
+  white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+.card{background:linear-gradient(180deg,#14233a99,#101b2c99);border:1px solid var(--border);border-radius:var(--r);
+  padding:14px 15px;box-shadow:var(--shadow);margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+.stor{font-size:1.08rem;font-weight:650;overflow-wrap:anywhere}
+.svag{color:var(--muted);font-size:.85rem;line-height:1.5}
+
+/* Perioderna överst: en ruta per arbetsperiod, så att två kan pågå samtidigt */
+.per{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;scrollbar-width:none}
+.per::-webkit-scrollbar{display:none}
+.per button{flex:0 0 auto;text-align:left;border:1px solid var(--border);background:#101b2c;border-radius:13px;padding:9px 12px;min-width:150px}
+.per button.on{border-color:var(--ice);background:#13304d}
+.per button b{display:flex;align-items:center;gap:7px;font-size:.9rem}
+.per button small{color:var(--muted);font-size:.78rem}
+.per button.on small{color:#bcd4ff}
+/* Beskrivningen och loggen får två rader var, så att schemat syns utan att bläddra */
+.klamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pernamn{display:flex;align-items:center;gap:8px}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.chip{flex:0 0 auto;border:1px solid var(--border-hi);background:#0c1626;color:var(--muted);border-radius:999px;padding:7px 13px;font-size:.86rem;font-weight:600}
+.chip.on{background:#13304d;color:var(--text);border-color:var(--ice)}
+
+.dag{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 4px 7px}
+.dag b{font-size:.95rem}
+.dag span{font-size:.78rem;color:var(--muted)}
+.dag span.full{color:var(--run);font-weight:600}
+.lista{background:linear-gradient(180deg,#14233a99,#101b2c99);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.rad{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--border);min-height:56px;cursor:pointer}
+.rad:first-child{border-top:0}
+.rad.forbi{opacity:.55}
+.rad.nu{background:#0e2a2099;box-shadow:inset 3px 0 0 var(--run)}
+.rad.tom{background:#13254499}
+.rad:focus-visible,.attg[data-a]:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
+.tid{flex:0 0 56px;font-weight:650;font-variant-numeric:tabular-nums}
+.tid small{display:block;font-weight:400;font-size:.7rem;color:var(--muted)}
+.mitt{flex:1;min-width:0}
+.pers{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin-right:10px;max-width:100%}
+/* Ett inskrivet namn utan mellanslag får inte sticka ut ur raden. */
+.pers span{min-width:0;overflow-wrap:anywhere}
+.pers.jag{font-weight:650}
+.bock{font-style:normal;color:var(--run);font-weight:700;white-space:nowrap}
+.vantar{font-style:normal;font-size:.78rem;color:#ffe0a3;background:#2b2410;border:1px solid #fbbf2444;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.ledig{color:var(--accent);font-weight:600;white-space:nowrap}
+.not{font-size:.8rem;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.nu-m{font-size:.7rem;color:var(--run);font-weight:700;letter-spacing:.4px;white-space:nowrap}
+.ta{flex:0 0 auto;border:0;background:var(--ice);color:#04121f;border-radius:999px;padding:9px 14px;font-weight:700;white-space:nowrap}
+.lank{flex:0 0 auto;border:0;background:transparent;color:var(--accent);font-weight:600;padding:8px 4px;white-space:nowrap}
+.lank.bred{display:inline-flex;align-items:center;gap:7px;padding:4px 0;white-space:normal;text-align:left}
+.tumme{flex:0 0 auto;border:1px solid var(--run);background:#0e2a20;color:#8ff0c6;border-radius:999px;padding:5px 11px;font-weight:600;font-size:.84rem;white-space:nowrap}
+.knapp{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid transparent;background:var(--ice);color:#04121f;
+  border-radius:12px;padding:12px 10px;font-weight:700;margin-top:10px;min-width:0}
+.knapp.tva{background:transparent;color:var(--text);border-color:var(--border-hi)}
+.knapp.rod{background:transparent;color:var(--alarm);border-color:var(--alarm)}
+.knapp:disabled{opacity:.45;cursor:default}
+.rad2{display:flex;gap:8px}
+.rad2 .knapp{margin-top:10px}
+.attg{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border)}
+.attg:first-of-type{border-top:0}
+.attg[data-a]{cursor:pointer}
+.attg div{flex:1;min-width:0}
+.logg{border-left:3px solid var(--border-hi);padding:2px 0 2px 11px;margin:10px 0;overflow-wrap:anywhere}
+.logg.adm{border-color:var(--ice)}
+.logg[data-a]{cursor:pointer}
+.logg .vem{font-size:.78rem;color:var(--muted)}
+.logg .svar{margin:7px 0 0 8px;padding-left:9px;border-left:2px solid var(--border-hi);font-size:.9rem}
+
+/* ---------- Rutan som glider upp nerifrån, som historikrutan i Snökoll ---------- */
+.sheet-bg{position:fixed;inset:0;z-index:60;background:#020812b3;display:flex;align-items:flex-end;justify-content:center;
+  padding:0 max(0px,env(safe-area-inset-right,0px)) 0 max(0px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;background:#0f1c2e;border:1px solid var(--border);border-bottom:0;
+  border-radius:16px 16px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom,0px));animation:sheetUp .2s ease}
+@keyframes sheetUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:861px){.sheet-bg{align-items:center}.sheet{border-radius:16px;border-bottom:1px solid var(--border)}}
+.sheet h3{margin:0 0 2px;font-size:1.08rem;font-weight:700;padding-right:44px}
+.sheet label,.guide label{display:block;font-size:.78rem;color:var(--muted);margin:14px 0 5px}
+.falt{width:100%;min-width:0;border:1px solid var(--border-hi);border-radius:9px;padding:10px 11px;background:#0c1626;color:var(--text);color-scheme:dark}
+.falt::placeholder{color:#6f7f96}
+textarea.falt{min-height:74px;resize:vertical;line-height:1.45;display:block}
+.stang{float:right;border:1px solid var(--border);background:#0c1626;color:var(--muted);border-radius:50%;width:34px;height:34px;font-size:1.15rem;line-height:1;padding:0}
+.val{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
+.val:first-of-type{border-top:0}
+.val input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--ice)}
+.val .vn{flex:1;min-width:0;overflow-wrap:anywhere}
+/* En hel rad att trycka på: kryssrutan och texten hör ihop. */
+.sheet label.val,.guide label.val{display:flex;margin:0;font-size:inherit;color:inherit;cursor:pointer}
+.steg{display:flex;align-items:center;gap:12px}
+.steg button{width:40px;height:40px;border-radius:50%;border:1px solid var(--border-hi);background:#0c1626;font-size:1.25rem;line-height:1;padding:0}
+.steg b{min-width:20px;text-align:center;font-size:1.1rem}
+.tips{background:#132544;border:1px solid #60a5fa33;color:#dbe7fb;border-radius:12px;padding:12px;margin-bottom:10px;line-height:1.5}
+.tips b{display:inline-flex;align-items:center;gap:7px}
+.passnot{display:flex;gap:8px;align-items:flex-start}
+
+/* Om förslaget: beskrivningen, ett avsnitt i taget */
+.om p{margin:10px 0 0;font-size:.9rem;line-height:1.55;color:#c7d4e6}
+.om b{color:var(--text)}
+.om details{border-top:1px solid var(--border)}
+.om details:first-of-type{margin-top:14px}
+.om summary{cursor:pointer;padding:12px 0;font-weight:650;font-size:.95rem;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.om summary::-webkit-details-marker{display:none}
+.om summary::after{content:"+";color:var(--accent);font-size:1.2rem;font-weight:500;flex:0 0 auto}
+.om details[open] summary::after{content:"−"}
+.om details p:first-of-type{margin-top:0}
+.om details > :last-child{margin-bottom:14px}
+.om ul,.om ol{margin:8px 0 0;padding-left:20px;font-size:.9rem;line-height:1.55;color:#c7d4e6;overflow-wrap:anywhere}
+.om li{margin-bottom:6px}
+.om .byte{margin:10px 0 0;padding:9px 12px;border:1px solid var(--border);border-radius:11px;background:#0c1626;font-size:.88rem;line-height:1.5}
+.om .byte small{display:block;color:var(--muted);font-size:.76rem}
+
+/* ---------- Guiden för ny arbetsperiod tar hela skärmen ---------- */
+.guide{position:fixed;inset:0;z-index:55;overflow-y:auto;
+  background:radial-gradient(1200px 600px at 80% -10%, #16304d55, transparent 60%),var(--bg)}
+.guide-in{max-width:560px;margin:0 auto;padding:0 15px 40px}
+.g-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 0 10px;background:#0a111ef2;border-bottom:1px solid var(--border);margin-bottom:14px}
+.g-bar b{flex:1;text-align:center;font-size:1rem;min-width:0}
+.g-bar span{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.prickar{display:flex;gap:6px;margin:4px 0 14px}
+.prickar i{flex:1;height:4px;border-radius:2px;background:#1c2b42}
+.prickar i.on{background:var(--ice)}
+.typ{display:flex;align-items:center;gap:13px;width:100%;text-align:left;border:1px solid var(--border);background:#101b2c;border-radius:13px;padding:12px 13px;margin-bottom:8px}
+.typ.on{border-color:var(--ice);background:#13304d}
+.typ .ik{color:var(--accent)}
+.typ b{display:block}
+.typ small{color:var(--muted)}
+.typ.on small{color:#bcd4ff}
+
+.toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;z-index:80;
+  background:#1a2a42;border:1px solid var(--border-hi);color:var(--text);border-radius:12px;padding:11px 14px;box-shadow:var(--shadow);
+  display:flex;align-items:center;gap:10px;font-size:.9rem;line-height:1.4}
+.toast span{flex:1;min-width:0;overflow-wrap:anywhere}
+.toast button{flex:0 0 auto;border:0;background:transparent;color:var(--accent);font-weight:700;padding:6px 4px}
+</style>
+</head>
+<body>
+<div id="prov">
+  <div class="prov-rad">
+    <span id="provband">Prototyp · påhittad data</span>
+    <button class="om-knapp" data-a="om" aria-haspopup="dialog"><i>?</i>Om förslaget</button>
+  </div>
+  <div class="seg" id="roll" role="group" aria-label="Vems vy som visas">
+    <button data-roll="medlem" class="on">Så ser en medlem det</button>
+    <button data-roll="admin">Så ser admin det</button>
+  </div>
+  <p id="tips"></p>
+</div>
+
+<div id="main"><div id="app"></div></div>
+
+<div class="sheet-bg" id="skugga" hidden><div class="sheet" id="blad" role="dialog" aria-modal="true"></div></div>
+<div class="guide" id="guide" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<!-- Beskrivningen. Samma text som docs/forslag-bemanning.md: ändras den ena
+     ska den andra ändras. Rubrikerna jämförs av ett prov. -->
+<template id="om">
+<div class="om">
+  <h3>Om förslaget</h3>
+  <p>Förslag 8, från 12 december 2026. Det här är en skiss av Bemanning i Snökoll som går att trycka på. Den visar hur det är tänkt att se ut och kännas: <b>ingenting sparas och ingenting skickas</b>, och alla namn är påhittade. Knappen överst växlar mellan det en medlem eller volontär ser och det admin ser.</p>
+
+  <details open>
+    <summary>Varför</summary>
+    <p>I dag bokas passen i Facebook-gruppen. En admin skriver ett inlägg med dagar och klockslag, folk svarar "jag kan ta söndag 12–15" i kommentarerna, en tumme upp från admin betyder bekräftat, och admin skriver sedan om listan för hand.</p>
+    <p>Det som fungerar bra med det ska vara kvar: alla ser hela schemat och luckorna på en gång, och det krävs ingen inlärning. Det som är jobbigt ska bort: handpåläggningen, att bekräftelsen inte syns i listan, och att viktiga besked ("kanon 8 har strulat") drunknar bland bokningarna.</p>
+  </details>
+
+  <details>
+    <summary>Grundtanken</summary>
+    <p>Listan ser ut som den i Facebook – dagar, klockslag, namn – men tre saker är utbytta:</p>
+    <div class="byte"><small>I Facebook: kommentaren "jag kan ta söndag 12–15"</small>I förslaget: ett tryck på <b>Jag tar det</b> på raden</div>
+    <div class="byte"><small>I Facebook: tumme upp från admin på kommentaren</small>I förslaget: en 👍-knapp bredvid namnet, som blir en grön bock</div>
+    <div class="byte"><small>I Facebook: prat och besked i samma kommentarsfält</small>I förslaget: en <b>logg</b> för perioden, skild från bokningarna</div>
+  </details>
+
+  <details>
+    <summary>Orden</summary>
+    <ul>
+      <li><b>Arbetsperiod</b> – det som i dag är ett Facebook-inlägg: "Snöproduktion 10–15 dec". Har en typ, en beskrivning, en början och ett slut.</li>
+      <li><b>Pass</b> – ett klockslag i perioden, till exempel söndag 21–00.</li>
+      <li><b>Syssla</b> – vad man gör under passet: kanonvakt, spårvärd, spårning, schakt och spårning. Admin ska kunna lägga till egna.</li>
+      <li><b>Loggen</b> – periodens anteckningar, det nästa person behöver veta.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Det medlemmen ser</summary>
+    <ul>
+      <li><b>Dina pass</b> överst: nästa pass, vilken syssla, och om det är bekräftat eller väntar på tumme upp. Har man inget pass står det hur många som saknar folk.</li>
+      <li><b>Arbetsperioderna</b> som rutor i en rad, med antal lediga pass på var och en. Flera perioder kan pågå samtidigt (snöproduktion och en tävling). Ett tryck byter vilket schema som visas.</li>
+      <li><b>Periodens kort</b>: namn, beskrivning (två rader, ett tryck visar hela) och det senaste i loggen.</li>
+      <li><b>Schemat</b> dag för dag. Lediga pass är blå och har knappen på raden. Passet som pågår just nu är markerat. Gamla pass är hopfällda under "Visa tidigare pass". Varje dag visar hur många pass som är lediga, eller "Fullt".</li>
+      <li><b>Urval</b>: Alla pass, Lediga, Mina.</li>
+      <li><b>Anmäla sig</b>: ett tryck per pass, inget "skicka"-steg. Namnet står direkt på raden som "väntar på 👍". Ångra finns både i kvittensen och på raden. Flera pass tar man genom att trycka på flera.</li>
+      <li><b>Ett tryck på en rad</b> öppnar passet: vilka som har det, vad admin skrivit att man ska tänka på, och knappen <b>Jag kan inte längre</b> för den som har passet.</li>
+      <li><b>Fler än som behövs</b>: på ett fullt pass finns "Jag kan också vara med". Admin avgör med tummen om det behövs en till.</li>
+      <li><b>Loggen</b>: alla kan läsa och svara. Varje inlägg visar vem som skrev, när och under vilket pass.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Det admin ser</summary>
+    <p>Admin ser samma schema som alla andra. Verktygen ligger på plats i schemat, inte i en egen avdelning.</p>
+    <ul>
+      <li><b>Att göra</b> överst: hur många anmälningar som väntar på tumme upp (med "👍 Alla" när de är flera) och hur många pass som saknar folk (med Påminn).</li>
+      <li><b>Tumme upp</b> ges direkt på raden. Den anmälde får en notis.</li>
+      <li><b>Ett tryck på ett pass</b> ändrar passet: syssla, hur många som behövs, och "att tänka på under passet" (visas för alla med en nål, till exempel "Kanonerna flyttas och startas"). Här tas också en person bort.</li>
+      <li><b>Lägg in någon för hand</b>: för den som ringde, sa det i stugan eller skrev i Facebook. Blir bekräftad direkt.</li>
+      <li><b>Ny arbetsperiod</b> i tre steg:
+        <ol>
+          <li><i>Vad?</i> Snöproduktion, evenemang eller arbetsdag, och en beskrivning.</li>
+          <li><i>När?</i> Början, slut och passlängd (2, 3 eller 4 timmar, eller ett enda pass). För snöproduktion ett förslag ur prognosen. Appen räknar ut hur många pass det blir.</li>
+          <li><i>Vilka?</i> Syssla och antal personer för alla pass på en gång, och om notis och mejl ska gå ut när perioden läggs ut. Enskilda pass ändras efteråt.</li>
+        </ol></li>
+      <li><b>Meddela</b>: till alla anmälda i perioden, till alla volontärer eller till en person, som notis och mejl.</li>
+      <li><b>Dela länk i Facebook-gruppen</b>, så att de som ännu bara är där hittar schemat.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Beslutat</summary>
+    <ul>
+      <li><b>Loggen är en per arbetsperiod</b>, inte en per pass (Kristian, 12 december 2026). Inläggen märks med vilket pass de skrevs under, så att nästa person ser dem utan att öppna förra passet. Admins "att tänka på" sitter däremot på själva passet.</li>
+      <li><b>Förslaget provas först som skiss</b>, bland de andra förslagen, inte i den riktiga appen (Kristian, 12 december 2026).</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Begränsningar i skissen</summary>
+    <p>Det här är sådant som ser ut att fungera i skissen men inte gör det.</p>
+    <ul>
+      <li><b>Inget sparas.</b> Laddar man om sidan är allt tillbaka. Två personer ser inte varandras ändringar.</li>
+      <li><b>Ingen inloggning.</b> Knappen överst växlar mellan medlem och admin. Medlemmen är alltid samma påhittade person och admin heter alltid likadant.</li>
+      <li><b>Inga notiser och inga mejl skickas.</b> Kvittenserna säger "(exempel)".</li>
+      <li><b>Förslaget ur prognosen är en påhittad text.</b> Det är inte kopplat till Körfönstret.</li>
+      <li><b>Klockan står still</b> på lördag 12 december 19:20, så att exemplet ser likadant ut varje gång.</li>
+      <li><b>"+ Ny syssla"</b> och <b>"En person …"</b> under Meddela visar bara vad som är tänkt.</li>
+      <li><b>Vem som får skriva i loggen</b> kontrolleras inte. Tanken är att den som har eller har haft ett pass får skriva, och att vem som helst får svara.</li>
+      <li><b>En period går inte att ändra eller ta bort</b> efter att den lagts ut, och det går inte att lägga till enstaka pass i efterhand.</li>
+      <li><b>Skissen är en egen sida</b>, inte en del av Snökoll. Knappen Meny leder till de andra förslagen, och telefonens bakåtknapp lämnar sidan i stället för att stänga rutan som är öppen.</li>
+      <li><b>Exempeldatan</b>: schemat har samma form som det som stod i Facebook-gruppen 9–12 december (dagar, klockslag, luckor och en anmälan som väntar), men alla namn är påhittade. Periodens beskrivning, loggens inlägg, noteringarna på passen och tävlingen 19 december är också påhittade: ingen text är hämtad ur gruppen.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Begränsningar i själva förslaget</summary>
+    <p>Sådant som inte går, eller som förslaget medvetet låter bli.</p>
+    <ul>
+      <li><b>Messenger.</b> Tanken var att också kunna skicka meddelanden i Messenger. Så vitt vi vet får en app bara skriva i Messenger till den som själv har skrivit till sidan först, och inte till en grupps medlemmar. Det är inte kontrollerat mot Facebooks regler. Förslaget har i stället knappen som delar länken i gruppen.</li>
+      <li><b>Notiser kräver att appen är installerad</b> och att man tackat ja till notiser. Mejl når alla som har en adress i sin profil, men någon tjänst måste skicka dem – det finns ingen sådan i Snökoll i dag.</li>
+      <li><b>Namnen syns för alla inloggade</b>, som i Facebook-gruppen i dag. Det bör stå på integritetssidan.</li>
+      <li><b>Pass som inte går jämnt upp</b>: en period på 39 timmar med tretimmarspass ger tretton pass; går det inte jämnt blir sista passet kortare. Pass med egen längd (fredagens 21–01 i exemplet) får admin ändra för hand, och det finns inte i skissen än.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Inte bestämt än</summary>
+    <ul>
+      <li><b>Vem är admin</b> för bemanningen – samma som i resten av Snökoll, eller en egen roll för dem som i dag ger tumme upp?</li>
+      <li><b>Ska varje anmälan behöva tumme upp</b>, eller räcker det för pass med mer folk än som behövs? Skissen kräver tumme för alla, som i Facebook.</li>
+      <li><b>Avanmälan sent.</b> Vad händer när någon lämnar ett bekräftat pass en timme innan? Förslaget: admin får notis direkt och passet blir ledigt.</li>
+      <li><b>Påminnelse före passet</b>, till exempel en notis två timmar innan.</li>
+      <li><b>När kylan uteblir</b>: ställa in eller flytta pass, och säga till dem som är anmälda.</li>
+      <li><b>Byta pass</b> med varandra utan att gå via admin.</li>
+      <li><b>Statistik</b>: hur många pass var och en tagit under säsongen.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Det som redan finns i Snökoll</summary>
+    <ul>
+      <li><b>Rutan Bemanning</b> finns i startmenyn och syns för alla roller: volontärer, medlemmar och administratörer. I dag leder den till en sida som säger att funktionen kommer.</li>
+      <li><b>Notisvalet Bemanning</b> finns under Min profil, avstängt tills man själv slår på det. Inga notiser skickas för det än.</li>
+      <li><b>Inget annat är byggt.</b> Hur passen sparas, vem som får skriva vad och vilka notiser som går ut bestäms först när förslaget är godkänt.</li>
+    </ul>
+  </details>
+</div>
+</template>
+
+<script>
+'use strict';
+/* ---------- Ikoner: linjer som i Snökoll ---------- */
+const IK = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  sno: '<path d="M12 2v20M4.9 6l14.2 12M4.9 18L19.1 6"/><path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5"/>',
+  flagga: '<path d="M5 21V4h12l-2.5 4L17 12H5"/>',
+  verktyg: '<path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3 18l3 3 6.5-6.5a4 4 0 0 0 5.2-5.2l-2.5 2.5-2.5-2.5z"/>',
+  nal: '<path d="M9 4h6l-1 5 3 3H7l3-3z"/><path d="M12 12v8"/>',
+  prat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
+  brev: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+};
+function ik(namn, s) {
+  s = s || 16;
+  return '<svg class="ik" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IK[namn] + '</svg>';
+}
+
+/* ---------- Exempeldata. ALLA NAMN ÄR PÅHITTADE: lägg aldrig in riktiga. ---------- */
+// Skissen låtsas att klockan är lördag 12 december 19:20, strax efter att
+// måndagens och tisdagens pass lagts ut.
+const NU = new Date(2026, 11, 12, 19, 20);
+const JAG = 'Alva Frost';        // medlemmen som tittar
+const ADMIN = 'Ivar Snöberg';    // admin som tittar
+const DAGAR = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
+const KORT = ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'];
+const SYSSLOR = ['Kanonvakt', 'Spårvärd', 'Spårning', 'Schakt och spårning'];
+const TYPER = {
+  sno:  { ikon: 'sno', namn: 'Snöproduktion', om: 'Pass dygnet runt medan kanonerna går' },
+  even: { ikon: 'flagga', namn: 'Evenemang', om: 'Tävling, läger eller skidskola' },
+  arb:  { ikon: 'verktyg', namn: 'Arbetsdag', om: 'Till exempel rensa dammen eller röja spåret' },
+};
+let lopnr = 1;
+function tva(n) { return String(n).padStart(2, '0'); }
+function pass(start, timmar, folk, opt) {
+  const s = new Date(start), e = new Date(s.getTime() + timmar * 3600e3);
+  return Object.assign({ id: lopnr++, s, e, syssla: 'Kanonvakt', behov: 1, not: '',
+    folk: (folk || []).map(n => ({ n, ok: true })) }, opt || {});
+}
+function d(dag, tim) { return new Date(2026, 11, dag, tim); }
+
+const PERIODER = [
+  { id: 'sno', typ: 'sno', namn: 'Snöproduktion 10–15 dec',
+    besk: 'Kylan är här och kanonerna går dygnet runt. Passen är övervakning: gå en runda, ' +
+      'se att kanonerna går och ring om något krånglar. Du behöver inte kunna något i förväg. ' +
+      'Är du ny går du första passet med någon som varit med förut.',
+    pass: [
+      pass(d(10, 15), 3, ['Nils Kallvik', 'Ivar Snöberg'], { behov: 2 }),
+      pass(d(10, 18), 3, ['Ivar Snöberg']),
+      pass(d(10, 21), 3, ['Otto Rimfors', 'Ivar Snöberg'], { behov: 2 }),
+      pass(d(11, 0), 3, ['Otto Rimfors']),
+      pass(d(11, 3), 3, ['Hugo Isdal']),
+      pass(d(11, 6), 3, ['Arvid Skare'], { not: 'Kanonerna stängs av runt 09' }),
+      pass(d(11, 18), 3, ['Elof Drivberg', 'Ivar Snöberg'], { behov: 2, not: 'Kanonerna flyttas och startas' }),
+      pass(d(11, 21), 4, ['Elof Drivberg', 'Ivar Snöberg'], { behov: 2 }),
+      pass(d(12, 0), 3, ['Alva Frost']),
+      pass(d(12, 3), 3, ['Maja Nysnö']),
+      pass(d(12, 6), 3, ['Stina Flinga']),
+      pass(d(12, 9), 3, ['Tyra Istapp', 'Saga Vinterlund'], { behov: 2 }),
+      pass(d(12, 12), 3, ['Ebbe Kramsnö']),
+      pass(d(12, 15), 3, ['Nils Kallvik']),
+      pass(d(12, 18), 3, ['Vera Puder']),
+      pass(d(12, 21), 3, ['Vera Puder']),
+      pass(d(13, 0), 3, ['Malte Tjäle']),
+      pass(d(13, 3), 3, ['Stina Flinga']),
+      pass(d(13, 6), 3, ['Signe Skarsnö']),
+      pass(d(13, 9), 3, ['Arvid Skare']),
+      pass(d(13, 12), 3, ['Folke Rimfrost']),
+      pass(d(13, 15), 3, ['Elof Drivberg']),
+      pass(d(13, 18), 3, ['Linnea Snödal']),
+      pass(d(13, 21), 3, []),
+      pass(d(14, 0), 3, []), pass(d(14, 3), 3, []), pass(d(14, 6), 3, []), pass(d(14, 9), 3, []),
+      pass(d(14, 12), 3, []), pass(d(14, 15), 3, []),
+      pass(d(14, 18), 3, [], { folk: [{ n: 'Nils Kallvik', ok: false }] }),
+      pass(d(14, 21), 3, []),
+      pass(d(15, 0), 3, []), pass(d(15, 3), 3, []),
+      pass(d(15, 6), 3, [], { not: 'Sista passet: kanonerna stängs av och ställs undan' }),
+    ],
+    logg: [
+      { vem: 'Alva Frost', nar: 'lör 02:40', vid: 'passet lör 00–03',
+        text: 'Kanon 8 har strulat men nu verkar det gå bra.',
+        svar: [{ vem: 'Maja Nysnö', text: 'Tack, jag håller ett öga på den.' }] },
+      { vem: 'Ivar Snöberg', adm: true, nar: 'lör 19:15', vid: '',
+        text: 'Under eftermiddagen var det för milt och kanonerna gick ojämnt. Nu är det kallare och alla går som de ska.',
+        svar: [] },
+    ] },
+  { id: 'tavling', typ: 'even', namn: 'Klubbtävling 19 dec',
+    besk: 'Exempel på ett evenemang som pågår samtidigt. Här har passen olika sysslor och behöver olika många.',
+    pass: [
+      pass(d(19, 6), 2, [], { syssla: 'Spårning' }),
+      pass(d(19, 8), 4, ['Tyra Istapp'], { syssla: 'Spårvärd', behov: 3, not: 'Samling vid klubbstugan 07:45' }),
+      pass(d(19, 12), 3, [], { syssla: 'Spårvärd', behov: 2 }),
+    ],
+    logg: [] },
+];
+
+/* ---------- Läge ---------- */
+let roll = 'medlem', valdPer = 'sno', filter = 'alla', visaForbi = false, oppet = null, helBesk = false;
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function per() { return PERIODER.find(p => p.id === valdPer); }
+function hitta(id) { for (const p of PERIODER) { const x = p.pass.find(q => q.id === +id); if (x) return x; } }
+function forbi(p) { return p.e <= NU; }
+function pagar(p) { return p.s <= NU && NU < p.e; }
+function kvar(p) { return Math.max(0, p.behov - p.folk.length); }
+function tid(p) { return tva(p.s.getHours()) + '–' + tva(p.e.getHours()); }
+function dagNamn(p) { return DAGAR[p.s.getDay()] + ' ' + p.s.getDate() + '/' + (p.s.getMonth() + 1); }
+function kortNamn(p) { return KORT[p.s.getDay()] + ' ' + tid(p); }
+// Lediga pass = pass som saknar folk, inte antalet platser: ett pass som behöver två räknas en gång.
+function lediga(pr) { return pr.pass.filter(p => !forbi(p) && kvar(p)).length; }
+function vantande(pr) { return pr.pass.reduce((a, p) => a + p.folk.filter(f => !f.ok).length, 0); }
+function mina() { const ut = []; PERIODER.forEach(pr => pr.pass.forEach(p => { if (!forbi(p) && p.folk.some(f => f.n === JAG)) ut.push({ p, pr }); })); return ut.sort((a, b) => a.p.s - b.p.s); }
+function blandat(pr) { return new Set(pr.pass.map(p => p.syssla)).size > 1; }
+
+/* ---------- Schemat ---------- */
+function rad(p, pr) {
+  const jag = p.folk.find(f => f.n === JAG), k = kvar(p), slut = forbi(p);
+  let namn = p.folk.map(f => {
+    const vem = f.n === JAG && roll === 'medlem' ? 'Du' : f.n;
+    let status = '<i class="bock">✓</i>';
+    if (!f.ok) status = roll === 'admin'
+      ? '<button class="tumme" data-a="ok" data-id="' + p.id + '" data-n="' + esc(f.n) + '">👍 Bekräfta</button>'
+      : '<i class="vantar">väntar på 👍</i>';
+    return '<span class="pers' + (f.n === JAG ? ' jag' : '') + '"><span>' + esc(vem) + '</span> ' + status + '</span>';
+  }).join('');
+  if (k && !slut) namn += '<span class="ledig">' + (p.folk.length ? k + (k > 1 ? ' platser' : ' plats') + ' kvar' : 'Ledigt') + '</span>';
+  let knapp = '';
+  if (!slut) {
+    if (roll === 'medlem' && k && !jag) knapp = '<button class="ta" data-a="ta" data-id="' + p.id + '">Jag tar det</button>';
+    else if (roll === 'medlem' && jag && !jag.ok) knapp = '<button class="lank" data-a="lamna" data-id="' + p.id + '">Ångra</button>';
+    else if (roll === 'admin' && k) knapp = '<button class="lank" data-a="oppna" data-id="' + p.id + '">Lägg in</button>';
+  }
+  const klass = 'rad' + (slut ? ' forbi' : '') + (pagar(p) ? ' nu' : '') + (!slut && k && !p.folk.length ? ' tom' : '');
+  return '<div class="' + klass + '" data-a="oppna" data-id="' + p.id + '" role="button" tabindex="0">' +
+    '<div class="tid">' + tid(p) + (blandat(pr) ? '<small>' + esc(p.syssla) + '</small>' : '') + '</div>' +
+    '<div class="mitt">' + namn + (pagar(p) ? '<span class="nu-m">PÅGÅR NU</span>' : '') +
+    (p.not ? '<div class="not">' + ik('nal', 13) + ' ' + esc(p.not) + '</div>' : '') + '</div>' + knapp + '</div>';
+}
+
+function schema(pr) {
+  let lista = pr.pass.slice().sort((a, b) => a.s - b.s);
+  const gamla = lista.filter(forbi);
+  lista = lista.filter(p => !forbi(p));
+  if (filter === 'lediga') lista = lista.filter(p => kvar(p));
+  if (filter === 'mina') lista = lista.filter(p => p.folk.some(f => f.n === JAG));
+  let h = '';
+  if (gamla.length && filter === 'alla') {
+    h += '<button class="lank" data-a="forbi">' + (visaForbi ? '▾ Dölj' : '▸ Visa') + ' tidigare pass (' + gamla.length + ')</button>';
+    if (visaForbi) h += grupper(gamla, pr);
+  }
+  if (!lista.length) h += '<div class="card svag" style="margin-top:10px">' + (filter === 'mina' ? 'Du har inga kommande pass här.' : 'Inga pass att visa.') + '</div>';
+  return h + grupper(lista, pr);
+}
+function grupper(lista, pr) {
+  let h = '', dag = '';
+  lista.forEach(p => {
+    const dn = dagNamn(p);
+    if (dn !== dag) {
+      if (dag) h += '</div>';
+      const idag = lista.filter(q => dagNamn(q) === dn), l = idag.filter(q => !forbi(q) && kvar(q)).length;
+      h += '<div class="dag"><b>' + dn + '</b>' + (forbi(idag[idag.length - 1]) ? '' :
+        l ? '<span>' + l + (l > 1 ? ' lediga' : ' ledigt') + '</span>' : '<span class="full">Fullt ✓</span>') + '</div><div class="lista">';
+      dag = dn;
+    }
+    h += rad(p, pr);
+  });
+  return h + (dag ? '</div>' : '');
+}
+
+function rita() {
+  const pr = per(), t = TYPER[pr.typ], m = mina(), l = lediga(pr), v = vantande(pr);
+  // Topplisten som i Snökoll. Meny leder här till de andra förslagen.
+  let h = '<div class="topbar"><div class="tb-v"><a class="menyknapp" href="./forslag.html" aria-label="Till de andra förslagen">' + ik('grid', 16) + '<span>Meny</span></a>' +
+    '<div class="tb-t"><div class="crumb">Snögruppen</div><h2>Bemanning</h2></div></div>' +
+    '<span class="inlogg">' + (roll === 'admin' ? 'Admin' : esc(JAG)) + '</span></div>';
+
+  // Överst det som gäller just den som tittar
+  if (roll === 'medlem') {
+    h += '<div class="card"><h3>Dina pass</h3>';
+    if (m.length) h += m.map(x => '<div class="attg" data-a="oppna" data-id="' + x.p.id + '" role="button" tabindex="0"><div><span class="stor">' +
+      dagNamn(x.p) + ' · ' + tid(x.p) + '</span><br><span class="svag">' + esc(x.p.syssla) + ' · ' + esc(x.pr.namn) + '</span></div>' +
+      (x.p.folk.find(f => f.n === JAG).ok ? '<i class="bock">✓ Bekräftat</i>' : '<i class="vantar">väntar på 👍</i>') + '</div>').join('');
+    else h += '<div class="stor">Du har inga kommande pass</div><div class="svag">' +
+      (l ? l + ' pass saknar folk här nedanför. Ett tryck räcker.' : 'Alla pass är bemannade just nu.') + '</div>';
+    h += '</div>';
+  } else {
+    h += '<div class="card"><h3>Att göra</h3>' +
+      '<div class="attg"><div>' + (v ? '<b>' + v + (v > 1 ? ' anmälningar' : ' anmälan') + '</b> väntar på tumme upp' : 'Inga anmälningar väntar') + '</div>' +
+      (v > 1 ? '<button class="tumme" data-a="okalla">👍 Alla</button>' : '') + '</div>' +
+      '<div class="attg"><div>' + (l ? '<b>' + l + ' pass</b> saknar folk' : 'Alla pass är bemannade') + '</div>' +
+      (l ? '<button class="lank" data-a="meddela" data-till="alla">Påminn</button>' : '') + '</div>' +
+      '<div class="rad2"><button class="knapp tva" data-a="meddela" data-till="anmalda">' + ik('brev') + 'Meddela</button>' +
+      '<button class="knapp" data-a="ny">+ Ny arbetsperiod</button></div></div>';
+  }
+
+  // Arbetsperioderna
+  h += '<div class="per">' + PERIODER.map(p => '<button data-a="per" data-id="' + p.id + '" class="' + (p.id === valdPer ? 'on' : '') + '"><b>' +
+    ik(TYPER[p.typ].ikon) + esc(p.namn) + '</b><small>' + (lediga(p) ? lediga(p) + ' lediga pass' : 'Fullt') + '</small></button>').join('') + '</div>';
+
+  h += '<div class="card"><div class="stor pernamn">' + ik(t.ikon, 18) + '<span>' + esc(pr.namn) + '</span></div><div class="svag' + (helBesk ? '' : ' klamp') + '" data-a="besk" style="margin:5px 0 0;cursor:pointer">' + esc(pr.besk) + '</div>';
+  if (pr.logg.length) {
+    const s = pr.logg[pr.logg.length - 1];
+    h += '<div class="logg' + (s.adm ? ' adm' : '') + '" data-a="logg"><div class="vem">Senast i loggen · ' + esc(s.vem) + ', ' + esc(s.nar) + '</div><div class="klamp">' + esc(s.text) + '</div></div>';
+  }
+  h += '<button class="lank bred" data-a="logg">' + ik('prat') + (pr.logg.length ? 'Visa loggen (' + pr.logg.length + ')' : 'Skriv i loggen') + '</button></div>';
+
+  const mi = pr.pass.filter(p => !forbi(p) && p.folk.some(f => f.n === JAG)).length;
+  h += '<div class="chips">' +
+    '<button class="chip' + (filter === 'alla' ? ' on' : '') + '" data-a="filter" data-f="alla">Alla pass</button>' +
+    '<button class="chip' + (filter === 'lediga' ? ' on' : '') + '" data-a="filter" data-f="lediga">Lediga (' + l + ')</button>' +
+    (roll === 'medlem' ? '<button class="chip' + (filter === 'mina' ? ' on' : '') + '" data-a="filter" data-f="mina">Mina (' + mi + ')</button>' : '') +
+    '</div>';
+  h += schema(pr);
+  $('app').innerHTML = h;
+  $('tips').textContent = roll === 'medlem'
+    ? 'Prova: tryck Jag tar det på ett ledigt pass, och tryck på en rad för att se mer.'
+    : 'Prova: ge tumme upp på måndag 18–21, tryck på ett pass för att ändra det, och skapa en ny arbetsperiod.';
+}
+
+/* ---------- Rutan nerifrån ---------- */
+function visaBlad(html) {
+  $('toast').hidden = true;
+  $('blad').innerHTML = '<button class="stang" data-a="stang" aria-label="Stäng">×</button>' + html;
+  $('skugga').hidden = false; $('blad').scrollTop = 0; document.body.classList.add('last');
+}
+function stang() { $('skugga').hidden = true; oppet = null; if ($('guide').hidden) document.body.classList.remove('last'); }
+
+function bladPass(id) {
+  const p = hitta(id);
+  const jag = p.folk.find(f => f.n === JAG), k = kvar(p), slut = forbi(p);
+  let h = '<h3>' + dagNamn(p) + ' · ' + tid(p) + '</h3><div class="svag">' + esc(p.syssla) + ' · ' + p.behov + (p.behov > 1 ? ' personer' : ' person') + '</div>';
+  if (p.not) h += '<div class="tips passnot" style="margin-top:12px">' + ik('nal') + '<span>' + esc(p.not) + '</span></div>';
+  h += '<label>Vilka som har passet</label>';
+  h += p.folk.length ? p.folk.map(f => '<div class="val"><div class="vn">' + esc(f.n) + '</div>' +
+    (f.ok ? '<i class="bock">✓ Bekräftad</i>' : (roll === 'admin'
+      ? '<button class="tumme" data-a="ok" data-id="' + p.id + '" data-n="' + esc(f.n) + '">👍 Bekräfta</button>' : '<i class="vantar">väntar på 👍</i>')) +
+    (roll === 'admin' && !slut ? '<button class="lank" data-a="tabort" data-id="' + p.id + '" data-n="' + esc(f.n) + '">Ta bort</button>' : '') + '</div>').join('')
+    : '<div class="svag">Ingen ännu.</div>';
+
+  if (roll === 'medlem' && !slut) {
+    if (!jag) h += '<button class="knapp" data-a="ta" data-id="' + p.id + '">' + (k ? 'Jag tar det' : 'Jag kan också vara med') + '</button>' +
+      (k ? '' : '<div class="svag" style="margin-top:7px">Passet är bemannat. Admin avgör om det behövs en till.</div>');
+    else h += '<button class="knapp rod" data-a="lamna" data-id="' + p.id + '">' + (jag.ok ? 'Jag kan inte längre' : 'Ångra min anmälan') + '</button>' +
+      (jag.ok ? '<div class="svag" style="margin-top:7px">Admin får veta direkt, och passet blir ledigt igen.</div>' : '');
+  }
+  if (roll === 'admin' && !slut) {
+    h += '<label for="handnamn">Lägg in någon för hand</label><div class="rad2"><input class="falt" id="handnamn" placeholder="Namn, till exempel den som ringde">' +
+      '<button class="knapp" style="margin:0;width:auto;flex:0 0 auto;padding:0 16px" data-a="laggin" data-id="' + p.id + '">Lägg in</button></div>' +
+      '<label>Syssla</label><div class="chips" style="margin:0">' + SYSSLOR.map(s => '<button class="chip' + (s === p.syssla ? ' on' : '') +
+        '" data-a="syssla" data-id="' + p.id + '" data-s="' + esc(s) + '">' + esc(s) + '</button>').join('') + '<button class="chip" data-a="nysyssla">+ Ny syssla</button></div>' +
+      '<label>Hur många behövs</label><div class="steg"><button data-a="behov" data-id="' + p.id + '" data-d="-1" aria-label="En färre">−</button><b>' + p.behov +
+        '</b><button data-a="behov" data-id="' + p.id + '" data-d="1" aria-label="En till">+</button></div>' +
+      '<label for="passnot">Att tänka på under passet (syns för alla)</label><input class="falt" id="passnot" value="' + esc(p.not) + '" placeholder="Till exempel: flytta kanon 3 till brunn 12">' +
+      '<button class="knapp tva" data-a="sparanot" data-id="' + p.id + '">Spara</button>';
+  }
+  visaBlad(h); oppet = p.id;
+}
+
+function bladLogg() {
+  const pr = per();
+  let h = '<h3>Loggen</h3><div class="svag">' + esc(pr.namn) + '. Skriv det nästa person behöver veta.</div>';
+  h += pr.logg.map((s, i) => '<div class="logg' + (s.adm ? ' adm' : '') + '"><div class="vem">' + esc(s.vem) + (s.adm ? ' · admin' : '') + ' · ' + esc(s.nar) +
+    (s.vid ? ' · ' + esc(s.vid) : '') + '</div>' + esc(s.text) +
+    s.svar.map(r => '<div class="svar"><span class="vem">' + esc(r.vem) + '</span><br>' + esc(r.text) + '</div>').join('') +
+    '<div class="rad2" style="margin-top:8px"><input class="falt" id="svar' + i + '" placeholder="Svara…" aria-label="Svara på inlägget"><button class="lank" data-a="svara" data-i="' + i + '">Skicka</button></div></div>').join('');
+  h += '<label for="nyttlogg">Nytt inlägg</label><textarea class="falt" id="nyttlogg" placeholder="Till exempel: kanon 8 har strulat men går bra nu"></textarea>' +
+    '<button class="knapp" data-a="skrivlogg">Lägg i loggen</button>';
+  visaBlad(h);
+}
+
+function bladMeddela(till) {
+  const pr = per(), anm = new Set(); pr.pass.forEach(p => p.folk.forEach(f => anm.add(f.n)));
+  visaBlad('<h3>Skicka meddelande</h3>' +
+    '<label>Till</label>' +
+    '<label class="val"><input type="radio" name="till"' + (till === 'anmalda' ? ' checked' : '') + '><span class="vn">Alla som är anmälda till ' + esc(pr.namn) + ' (' + anm.size + ')</span></label>' +
+    '<label class="val"><input type="radio" name="till"' + (till === 'alla' ? ' checked' : '') + '><span class="vn">Alla volontärer (42)</span></label>' +
+    '<label class="val"><input type="radio" name="till"><span class="vn">En person …</span></label>' +
+    '<label>Skickas som</label>' +
+    '<label class="val"><input type="checkbox" checked><span class="vn">Notis i telefonen</span></label>' +
+    '<label class="val"><input type="checkbox" checked><span class="vn">Mejl</span></label>' +
+    '<label for="medtext">Meddelande</label><textarea class="falt" id="medtext">' + (till === 'alla' ? lediga(pr) + ' pass saknar folk i ' + esc(pr.namn) + '. Kan du ta ett? Öppna Bemanning och tryck på Jag tar det.' : '') + '</textarea>' +
+    '<button class="knapp" data-a="skicka">Skicka</button>' +
+    '<button class="knapp tva" data-a="dela">Dela länk till schemat i Facebook-gruppen</button>');
+}
+
+/* ---------- Ny arbetsperiod, tre steg ---------- */
+let ny = null;
+function nyStart() {
+  ny = { steg: 1, typ: 'sno', namn: '', besk: '', start: '2026-12-17T18:00', slut: '2026-12-20T09:00', langd: 3, syssla: 'Kanonvakt', behov: 1 };
+  $('toast').hidden = true; $('guide').hidden = false; document.body.classList.add('last'); ritaGuide();
+}
+function nyStang() { $('guide').hidden = true; ny = null; document.body.classList.remove('last'); }
+function antalPass() {
+  const t = (new Date(ny.slut) - new Date(ny.start)) / 3600e3;
+  return t > 0 ? (ny.langd ? Math.ceil(t / ny.langd) : 1) : 0;
+}
+function forslagNamn() {
+  const a = new Date(ny.start), b = new Date(ny.slut);
+  if (isNaN(a) || isNaN(b)) return TYPER[ny.typ].namn;
+  const m = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  return TYPER[ny.typ].namn + ' ' + a.getDate() + (a.toDateString() === b.toDateString() ? '' : '–' + b.getDate()) + ' ' + m[b.getMonth()];
+}
+function ritaGuide() {
+  const titlar = ['Vad ska göras?', 'När?', 'Vilka behövs?'];
+  let h = '<div class="guide-in"><div class="g-bar"><button class="lank" data-a="nystang">✕ Avbryt</button><b>Ny arbetsperiod</b><span>Steg ' + ny.steg + ' av 3</span></div>' +
+    '<div class="prickar">' + [1, 2, 3].map(i => '<i class="' + (i <= ny.steg ? 'on' : '') + '"></i>').join('') + '</div>' +
+    '<div class="stor" style="margin-bottom:12px">' + titlar[ny.steg - 1] + '</div>';
+  if (ny.steg === 1) {
+    h += Object.keys(TYPER).map(k => '<button class="typ' + (ny.typ === k ? ' on' : '') + '" data-a="nytyp" data-t="' + k + '">' + ik(TYPER[k].ikon, 26) +
+      '<div><b>' + TYPER[k].namn + '</b><small>' + TYPER[k].om + '</small></div></button>').join('') +
+      '<div class="card" style="margin-top:4px"><label for="nybesk" style="margin-top:0">Beskrivning – vad ska göras och vad behöver man kunna?</label>' +
+      '<textarea class="falt" id="nybesk" placeholder="Till exempel: övervakning av kanonerna, enkla uppgifter som de flesta klarar.">' + esc(ny.besk) + '</textarea></div>';
+  } else if (ny.steg === 2) {
+    if (ny.typ === 'sno') h += '<div class="tips"><b>' + ik('sno') + 'Förslag ur prognosen</b><br>Kallt nog från torsdag 17/12 kl 18 till söndag 20/12 kl 09.' +
+      '<button class="knapp tva" data-a="nyforslag">Använd förslaget</button></div>';
+    h += '<div class="card"><label for="nystart" style="margin-top:0">Börjar</label><input class="falt" type="datetime-local" id="nystart" value="' + ny.start + '">' +
+      '<label for="nyslut">Slutar</label><input class="falt" type="datetime-local" id="nyslut" value="' + ny.slut + '">' +
+      '<label>Hur långa pass?</label><div class="chips" style="margin:0">' + [[2, '2 timmar'], [3, '3 timmar'], [4, '4 timmar'], [0, 'Ett enda pass']].map(x =>
+        '<button class="chip' + (ny.langd === x[0] ? ' on' : '') + '" data-a="nylangd" data-l="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+      '<div class="stor" style="margin-top:14px">Det blir ' + antalPass() + ' pass</div></div>';
+  } else {
+    h += '<div class="card"><label style="margin-top:0">Syssla på passen</label><div class="chips" style="margin:0">' + SYSSLOR.map(s =>
+      '<button class="chip' + (ny.syssla === s ? ' on' : '') + '" data-a="nysys" data-s="' + esc(s) + '">' + esc(s) + '</button>').join('') +
+      '<button class="chip" data-a="nysyssla">+ Ny syssla</button></div>' +
+      '<label>Hur många per pass</label><div class="steg"><button data-a="nybehov" data-d="-1" aria-label="En färre">−</button><b>' + ny.behov + '</b><button data-a="nybehov" data-d="1" aria-label="En till">+</button></div>' +
+      '<div class="svag" style="margin-top:12px">Det här gäller alla ' + antalPass() + ' pass. Enskilda pass ändrar du efteråt genom att trycka på dem.</div></div>' +
+      '<div class="card"><h3>När du lägger ut perioden</h3>' +
+      '<label class="val"><input type="checkbox" checked><span class="vn">Skicka notis till alla volontärer</span></label>' +
+      '<label class="val"><input type="checkbox" checked><span class="vn">Skicka mejl till alla volontärer</span></label></div>' +
+      '<div class="card"><div class="svag">Så här kommer den att heta</div><div class="stor pernamn" style="margin-top:3px">' + ik(TYPER[ny.typ].ikon, 18) + '<span>' + esc(forslagNamn()) + '</span></div></div>';
+  }
+  h += '<div class="rad2">' + (ny.steg > 1 ? '<button class="knapp tva" data-a="nybak">Tillbaka</button>' : '') +
+    '<button class="knapp" data-a="nynasta"' + (ny.steg === 2 && !antalPass() ? ' disabled' : '') + '>' + (ny.steg === 3 ? 'Lägg ut ' + antalPass() + ' pass' : 'Nästa') + '</button></div></div>';
+  $('guide').innerHTML = h; $('guide').scrollTop = 0;
+}
+function lasGuide() {
+  if ($('nybesk')) ny.besk = $('nybesk').value;
+  if ($('nystart')) { ny.start = $('nystart').value; ny.slut = $('nyslut').value; }
+}
+function publicera() {
+  const start = new Date(ny.start), slut = new Date(ny.slut), tim = (slut - start) / 3600e3, langd = ny.langd || tim, lista = [];
+  for (let t = 0; t < tim; t += langd) lista.push(pass(new Date(start.getTime() + t * 3600e3), Math.min(langd, tim - t), [], { syssla: ny.syssla, behov: ny.behov }));
+  const id = 'ny' + lopnr;
+  PERIODER.push({ id, typ: ny.typ, namn: forslagNamn(), besk: ny.besk || 'Ingen beskrivning än.', pass: lista, logg: [] });
+  valdPer = id; filter = 'alla'; nyStang(); rita(); window.scrollTo(0, 0);
+  toast(lista.length + ' pass utlagda. Notis och mejl skickade (exempel).');
+}
+
+/* ---------- Tryck ---------- */
+let toastTid = null;
+function toast(text, angra) {
+  $('toast').innerHTML = '<span>' + esc(text) + '</span>' + (angra ? '<button data-a="angra">Ångra</button>' : '');
+  $('toast').hidden = false; $('toast')._angra = angra || null;
+  clearTimeout(toastTid); toastTid = setTimeout(() => { $('toast').hidden = true; }, 5000);
+}
+function omrita() { const o = oppet; rita(); if (o) bladPass(o); }
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'nystart' || e.target.id === 'nyslut') { lasGuide(); ritaGuide(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('skugga').hidden) { stang(); return; }
+  // Rader som går att trycka på ska också gå att välja med tangentbordet.
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role=button][data-a]')) { e.preventDefault(); e.target.click(); }
+});
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-roll]');
+  if (r) { roll = r.dataset.roll; filter = 'alla'; stang(); document.querySelectorAll('#roll button').forEach(b => b.classList.toggle('on', b === r)); rita(); return; }
+  if (e.target.id === 'skugga') { stang(); return; }
+  const k = e.target.closest('[data-a]'); if (!k) return;
+  const a = k.dataset.a, p = k.dataset.id ? hitta(k.dataset.id) : null;
+  if (a === 'om') visaBlad($('om').innerHTML);
+  else if (a === 'per') { valdPer = k.dataset.id; filter = 'alla'; visaForbi = false; rita(); }
+  else if (a === 'filter') { filter = k.dataset.f; rita(); }
+  else if (a === 'forbi') { visaForbi = !visaForbi; rita(); }
+  else if (a === 'besk') { helBesk = !helBesk; rita(); }
+  else if (a === 'oppna') bladPass(k.dataset.id);
+  else if (a === 'stang') stang();
+  else if (a === 'ta') {
+    p.folk.push({ n: JAG, ok: false }); stang(); rita();
+    toast('Anmäld till ' + kortNamn(p) + '. Du får en notis när admin gett tumme upp.', () => { p.folk = p.folk.filter(f => f.n !== JAG); rita(); });
+  }
+  else if (a === 'lamna') { p.folk = p.folk.filter(f => f.n !== JAG); stang(); rita(); toast('Du är borttagen från ' + kortNamn(p) + '.'); }
+  else if (a === 'ok') { p.folk.find(f => f.n === k.dataset.n).ok = true; omrita(); toast(k.dataset.n + ' får en notis: ' + kortNamn(p) + ' är bekräftat.'); }
+  else if (a === 'okalla') { per().pass.forEach(q => q.folk.forEach(f => { f.ok = true; })); rita(); toast('Alla väntande är bekräftade och har fått notis.'); }
+  else if (a === 'tabort') { p.folk = p.folk.filter(f => f.n !== k.dataset.n); omrita(); }
+  else if (a === 'laggin') { const n = $('handnamn').value.trim(); if (n) { p.folk.push({ n, ok: true }); omrita(); } }
+  else if (a === 'syssla') { p.syssla = k.dataset.s; omrita(); }
+  else if (a === 'behov') { p.behov = Math.max(1, Math.min(9, p.behov + +k.dataset.d)); omrita(); }
+  else if (a === 'sparanot') { p.not = $('passnot').value.trim(); stang(); rita(); toast('Sparat.'); }
+  else if (a === 'nysyssla') toast('Här skriver admin in en egen syssla, som sedan finns kvar i listan.');
+  else if (a === 'logg') bladLogg();
+  else if (a === 'skrivlogg') {
+    const t = $('nyttlogg').value.trim(); if (!t) return;
+    per().logg.push({ vem: roll === 'admin' ? ADMIN : JAG, adm: roll === 'admin', nar: 'lör 19:20', vid: '', text: t, svar: [] }); rita(); bladLogg();
+  }
+  else if (a === 'svara') { const f = $('svar' + k.dataset.i), t = f.value.trim(); if (t) { per().logg[+k.dataset.i].svar.push({ vem: roll === 'admin' ? ADMIN : JAG, text: t }); bladLogg(); } }
+  else if (a === 'meddela') bladMeddela(k.dataset.till);
+  else if (a === 'skicka') { stang(); toast('Skickat som notis och mejl (exempel).'); }
+  else if (a === 'dela') { stang(); toast('Öppnar Facebooks delningsruta med länken till schemat (exempel).'); }
+  else if (a === 'angra') { const f = $('toast')._angra; $('toast').hidden = true; if (f) f(); }
+  else if (a === 'ny') nyStart();
+  else if (a === 'nystang') nyStang();
+  else if (a === 'nytyp') { lasGuide(); ny.typ = k.dataset.t; ritaGuide(); }
+  else if (a === 'nylangd') { lasGuide(); ny.langd = +k.dataset.l; ritaGuide(); }
+  else if (a === 'nyforslag') { ny.start = '2026-12-17T18:00'; ny.slut = '2026-12-20T09:00'; ritaGuide(); }
+  else if (a === 'nysys') { ny.syssla = k.dataset.s; ritaGuide(); }
+  else if (a === 'nybehov') { ny.behov = Math.max(1, Math.min(9, ny.behov + +k.dataset.d)); ritaGuide(); }
+  else if (a === 'nybak') { lasGuide(); ny.steg--; ritaGuide(); }
+  else if (a === 'nynasta') { lasGuide(); if (ny.steg === 3) publicera(); else { ny.steg++; ritaGuide(); } }
+});
+rita();
+// Länken med #om på slutet öppnar beskrivningen direkt.
+if (location.hash === '#om') visaBlad($('om').innerHTML);
+</script>
+</body>
+</html>
