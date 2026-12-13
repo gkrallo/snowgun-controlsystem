@@ -279,17 +279,20 @@ kodgranskningen" nedan.
   och kom tillbaka med samma starttid. Samma fel med en ny starttid ger
   en notis som vanligt. **Listan och frågan ska stå lika i appen och i
   larmfunktionen**: ändras den ena ska den andra ändras, och ett prov i
-  `test/app.test.mjs` jämför dem. Larmfunktionen med listan är incheckad
-  men inte utlagd. Ingen knapp för
+  `test/app.test.mjs` jämför dem. Larmfunktionen med listan utlagd
+  13 december 17:11 (Kristians ja). Kontrollerat: `vakt` gick varje
+  minut utan fel efteråt, och vaktens minne (`/larmlage/minne/larmKanda`)
+  har inte längre den dolda raden fast den står i `/live/larm`, så det är
+  den nya koden som går. Inte sett: att en notis uteblir på riktigt (det
+  kräver att raden försvinner och kommer tillbaka). Ingen knapp för
   att dölja larm är byggd; det är ett möjligt senare steg. Provat med
   prov (också baklänges) och i förhandsvisningen i telefonbredderna med
   de två riktiga raderna inmatade. Appen utlagd 13 december 16:58
   (Kristians ja; bara appen), kontrollerad utifrån: samma fil som i
   repot på båda adresserna, och inloggningssidan öppnas. Inte sett
   inloggad eller på en telefon. När listan lades i larmfunktionen
-  ändrades en kommentar i appen (ingen kod), så appen i repot är inte
-  längre samma fil som den utlagda: lägg ut appen tillsammans med
-  larmfunktionen.
+  ändrades en kommentar i appen (ingen kod), och appen lades ut på nytt
+  17:13: samma fil som i repot på båda adresserna.
 - **Livemätning av snödjup (RTK) är påbörjad** (28 november), se
   `docs/rtk-livematning.md`. Kristians beslut: all RTK-hantering hör hemma
   här, Snöprognos förblir öppen och ska inte hänvisa till RTK, och barmarken
