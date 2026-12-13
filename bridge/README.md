@@ -226,6 +226,9 @@ Vad som gäller under avsteget:
   ändringen två gånger.
 - **Det syns.** Varje start skriver en rad som börjar med `AVSTEG` i
   `brygga.log`, och hjärtslaget i molnet har `meta/skrivkonto: true`.
+  Snökoll visar det för administratörer som en rad under larmlistan. Till
+  13 december 2026 var det en rad i larmlistan för alla, och varje ny
+  medlem möttes av den som ett okvitterat larm. Bryggan är inte ändrad.
 - **`sa` är aldrig tillåtet i drift**, inte heller med växeln.
 - **Avsteget ska bort.** När `snogrupp_ro` finns: spara det kontots lösenord
   med `-SparaLosen sql` och kör `.\installera-autostart.ps1` utan växeln.

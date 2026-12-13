@@ -253,6 +253,34 @@ kodgranskningen" nedan.
   som går syns inte utifrån. Inte sett på telefonen. **Kanonen på adress 2
   finns inte längre** men står kvar i styrsystemets databas med flit; appen
   hoppar över den och dess gamla larm.
+- **Larmlistan är städad (13 december, Kristians beslut).** Två rader
+  mötte varje ny medlem som okvitterade larm, eftersom en kvittering bara
+  sparas i telefonen (`snokollAck`), aldrig i databasen. (1) **Att bryggan
+  går med det skrivande kontot är inget larm längre.** Bryggan skickar
+  `meta/skrivkonto` som förut, men appen gör ingen larmrad av det: det
+  står som en lugn rad under larmlistan, bara för administratörer
+  (`bryggKontoHTML`, den som ser avdelningen Admin), så att avsteget inte
+  glöms bort. Raden försvinner av sig själv när bryggan går med
+  läs-only-kontot. (2) **En förekomst av ett gammalt fel är dold för
+  alla** (`DOLDA_LARM`, `styrLarm`): "Networked Snowgun 1 901 — Fault
+  water pressure channel" med starttiden 27/10/2024 09:49:09. Listan
+  döljer en förekomst (id och starttid, som bryggan skriver dem), aldrig
+  en feltyp: samma fel med en ny starttid visas som vanligt, okvitterat.
+  **Lägg bara till en rad där när Kristian sagt det, och dölj aldrig en
+  hel feltyp** — då kan ett riktigt tryckfel missas. Den dolda raden
+  räknas inte i siffror, märken eller banderoller. "SGC300 0 2 general
+  fault" har samma starttid och döljs sedan tidigare av regeln för
+  adress 2. Båda raderna har samma sekund, så starttiden kan vara stunden
+  då styrsystemet startades om: kommer raden tillbaka med en ny tid efter
+  en omstart av styrsystemet får den läggas in på nytt. **Notiserna har
+  inte listan** (`functions/larm.js` är inte ändrad): vakten säger bara
+  till om ett id som inte stod i listan minuten före, så en rad som står
+  kvar ger ingen notis, inte heller när bryggan startas om; men
+  försvinner raden och kommer tillbaka med samma starttid går notisen
+  "Larm i styrsystemet" om en rad som inte syns i appen. Ingen knapp för
+  att dölja larm är byggd; det är ett möjligt senare steg. Provat med
+  prov (också baklänges) och i förhandsvisningen i telefonbredderna med
+  de två riktiga raderna inmatade; inte utlagt, och inte sett inloggad.
 - **Livemätning av snödjup (RTK) är påbörjad** (28 november), se
   `docs/rtk-livematning.md`. Kristians beslut: all RTK-hantering hör hemma
   här, Snöprognos förblir öppen och ska inte hänvisa till RTK, och barmarken

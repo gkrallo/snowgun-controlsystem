@@ -145,6 +145,11 @@ med `node --test larm.test.js` i `functions/` (14 prov). Gränserna står i
 - Ett kanonlarm som står kvar i **12 timmar** tas bort (kanonen flyttad
   eller avstängd efter passet), och larmar inte igen förrän den kört.
 - Medan bryggan är tyst bedöms inget annat: gamla värden får inte se nya ut.
+- Appen döljer sedan 13 december 2026 en gammal förekomst av ett fel i
+  styrsystemets lista (`DOLDA_LARM` i `app/index.html`). Vakten har inte
+  den listan. En rad som står kvar ger ingen notis, men försvinner den ur
+  listan och kommer tillbaka med samma starttid går notisen "Larm i
+  styrsystemet" om en rad som inte syns i appen.
 
 **Mottagare** är den som slagit på larmen i appen (`/notis/<uid>/<telefon>`)
 och fortfarande står under `/members` med bekräftad adress. En död adress

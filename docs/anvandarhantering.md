@@ -275,7 +275,12 @@ Inte provat: inloggning inifrån den installerade appen på en riktig telefon.
 - **Medlem:** appen, med namn och initialer från Google-kontot i hörnet.
 - **Kvittera larm** är personligt och lokalt: det döljer larmet för den som
   tryckt, sparas i telefonen och ändrar ingenting för andra eller i
-  anläggningen.
+  anläggningen. En ny medlem, eller en ny telefon, ser därför alla
+  stående larm som okvitterade. Av det skälet visar appen sedan
+  13 december 2026 inte en gammal förekomst av ett tryckfel från 2024
+  (`DOLDA_LARM` i `app/index.html`), och att bryggan går med det
+  skrivande kontot står inte längre som ett larm utan som en rad för
+  administratörer under larmlistan.
 
 ## Reglerna
 
