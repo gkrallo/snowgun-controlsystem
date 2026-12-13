@@ -80,8 +80,14 @@ test('sw: integritetssidan sparas under sitt eget namn, aldrig som appens starts
   assert.deepEqual([...sw.sparat.keys()].sort(), ['./index.html', './integritet.html']);
   assert.equal(sw.sparat.get('./index.html'), start, 'startsidan är orörd');
   assert.equal(sw.sparat.get('./integritet.html').url, BAS + '/integritet.html#radera');
+  // Villkoren likaså: under sitt eget namn, och startsidan orörd.
+  assert.equal(await navigera(sw, '/villkor.html'), true);
+  assert.deepEqual([...sw.sparat.keys()].sort(), ['./index.html', './integritet.html', './villkor.html']);
+  assert.equal(sw.sparat.get('./index.html'), start, 'startsidan är orörd');
+  for (const k of ['./integritet.html', './villkor.html']) sw.sparat.delete(k);
+  await navigera(sw, '/integritet.html#radera');
   // Den hör inte till det som hämtas när appen installeras: texten ska alltid komma färsk från nätet när det finns.
-  assert.doesNotMatch(las('app/sw.js'), /integritet/);
+  assert.doesNotMatch(las('app/sw.js'), /integritet|villkor/);
   // Bara integritetssidan öppen: en larmnotis öppnar appen, den tar inte det fönstret.
   const fokus = [];
   sw.ctx.fonster = [{ url: BAS + '/integritet.html', focus() { fokus.push(1); return Promise.resolve(); }, postMessage() { } }];
@@ -230,15 +236,17 @@ test('S3: under app/ ligger bara Snökoll', () => {
   const filer = fs.readdirSync(new URL('app/', rot)).sort();
   // barmark.json är inmätt mark och får ligga öppet (Kristian, 29 november). Inga mätvärden från driften.
   // integritet.html är texten om personuppgifter, öppen med flit (Meta kräver det för Facebook-inloggningen).
-  assert.deepEqual(filer, ['barmark.json', 'index.html', 'integritet.html', 'kanon-192.png', 'kanon-512.png', 'kanon-apple.png', 'kanon-maskable-512.png', 'manifest.json', 'sw.js']);
+  // villkor.html är användarvillkoren, öppna av samma skäl (13 december).
+  assert.deepEqual(filer, ['barmark.json', 'index.html', 'integritet.html', 'kanon-192.png', 'kanon-512.png', 'kanon-apple.png', 'kanon-maskable-512.png', 'manifest.json', 'sw.js', 'villkor.html']);
   assert.equal(JSON.parse(las('firebase.json')).hosting.public, 'app');
   assert.equal(JSON.parse(las('firebase.forslag.json')).hosting.public, 'forslag');
 });
 
 /* ---------- integritetssidan ---------- */
 
-test('integritetssidan är öppen, fristående och utan skript', () => {
-  const html = las('app/integritet.html');
+test('integritetssidan och villkoren är öppna, fristående och utan skript', () => {
+ for (const fil of ['app/integritet.html', 'app/villkor.html']) {
+  const html = las(fil);
   // Inget som körs: inga skript, inga händelser i taggarna, inga ramar, inga formulär.
   assert.doesNotMatch(html, /<script|<iframe|<form|<object|<embed|javascript:/i);
   assert.doesNotMatch(html, /<[^>]+\son[a-z]+\s*=/i, 'ingen kod i taggarna');
@@ -255,6 +263,33 @@ test('integritetssidan är öppen, fristående och utan skript', () => {
   // Det enda som leds någon annanstans är besöksräkningens adress, som inte är en sida.
   assert.deepEqual(H.rewrites, [{ source: '/api/hej', function: { functionId: 'besok', region: 'europe-west1' } }], 'inget i firebase.json leder integritetssidan någon annanstans');
   assert.ok(!(H.redirects || []).length);
+ }
+});
+
+// Meta vill ha en adress till användarvillkor för Facebook-inloggningen (13 december).
+test('villkoren säger det som gäller, och adressen som står hos Meta finns', () => {
+  const html = las('app/villkor.html');
+  assert.match(html, /<html lang="sv">/);
+  assert.match(html, /<h1>Villkor för Snökoll<\/h1>/);
+  assert.match(html, /<h2>Användarvillkor<\/h2>/);
+  assert.match(las('docs/meta-app-facebook.md'), /https:\/\/snow\.pettersson\.app\/villkor\.html/);
+  // Det som är bestämt: appen styr ingenting, en administratör släpper in, och gammal data kan förekomma.
+  assert.match(html, /Appen kan inte starta, stoppa eller ställa in något i anläggningen\./);
+  assert.match(html, /En administratör i snögruppen avgör vem som släpps in/);
+  assert.match(html, /kan vara gamla eller fel/);
+  assert.match(html, /Google- eller Facebook-konto/);
+  // Personuppgifterna står på integritetssidan, och borttagningen på ankaret som står hos Meta.
+  assert.match(html, /href="\.\/integritet\.html#radera"/);
+  assert.match(html, /href="\.\/integritet\.html"/);
+  // De två sidorna leder till varandra, och inloggningssidan till båda.
+  assert.match(las('app/integritet.html'), /<a href="\.\/villkor\.html">Villkor<\/a>/);
+  assert.match(las('app/index.html'), /<a href="integritet\.html">Om dina uppgifter<\/a> · <a href="villkor\.html">Villkor<\/a>/);
+  // Ansvarig och kontakt, och inga andra adresser eller namn: sidan går att läsa utan inloggning.
+  assert.match(html, /Lidköpings Vintersportklubb, snögruppen/);
+  assert.deepEqual([...new Set(html.match(/[\w.+-]+@[\w-]+\.[\w.]+/g))], ['info@pettersson.app']);
+  assert.doesNotMatch(html, /kalibrer/i);
+  // Texten lovar inget om hur ändringar meddelas eller om svarstider: bara det som görs.
+  assert.doesNotMatch(html, /meddela|inom \d+ dagar/i);
 });
 
 test('integritetssidan har de två delarna, och adresserna som står hos Meta', () => {

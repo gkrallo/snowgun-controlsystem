@@ -1122,6 +1122,13 @@ main`).
   `functions/`, Min profil), ändras texten och datumet i samma utgåva.
   Inga namn på personer i filen. `sw.js` sparar den under sitt eget namn,
   aldrig som appens startsida (prov i `test/sw.test.mjs`).
+- `app/villkor.html` — Snökolls användarvillkor (13 december), öppen och
+  utan skript som integritetssidan, och länkad från den och från
+  inloggningssidan. Adressen `https://snow.pettersson.app/villkor.html`
+  ska stå hos Meta (fältet för användarvillkor): byter filen namn måste
+  det ändras där samma dag. Texten talar för klubben och säger bara det
+  som gäller; det om personuppgifter står i `integritet.html`. Inga namn
+  på personer i filen.
 - `app/sw.js`, `app/manifest.json`, `app/kanon-*.png` — det som gör appen
   installerbar. `sw.js` sparar aldrig mätvärden och rör inte sidorna under
   `/__/` (Firebases inloggning).

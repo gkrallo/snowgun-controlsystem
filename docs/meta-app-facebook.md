@@ -82,8 +82,10 @@ vad det står, och gör inget mer hos Meta innan det är utrett.**
   1024 × 1024 (ur minnet står det så vid fältet) görs en större.
 - **Användarvillkor.** Metas sida om grunduppgifterna säger att en adress
   till användarvillkor ("Terms of Service URL") krävs för att öppna appen.
-  Så har det inte varit i panelen (ur minnet). Kräver listan i etapp 5 det:
-  stanna, så skriver vi en sådan sida först.
+  Sidan är skriven 13 december, `app/villkor.html`, och adressen blir
+  `https://snow.pettersson.app/villkor.html`. Den finns först när appen
+  lagts ut (etapp 4), och fylls i hos Meta då. Texten talar för klubben och
+  är Kristians att godkänna.
 
 ## Så beter sig inloggningen i Snökoll
 
@@ -182,19 +184,43 @@ Review** på Översikt och läs vad som står. Ändra och skicka inget där. Det
 som står avgör om något måste ordnas med klubben innan appen kan öppnas, så
 det är bra att veta tidigt.
 
-**A. Grunduppgifterna**, under **App settings → Basic**:
+Så såg de ut 13 december (Kristians skärmbilder). De ligger under **Review**
+i vänstermenyn, som har tre rader: **Testar**, **Bekräftelse** och
+**Apprecension**.
+
+- **Bekräftelse** (Business verification) har rubriken "Verifiering" och
+  texten "Meta kräver följande verifieringsprocesser för att hjälpa oss att
+  förstå vem som skapar appar på den här plattformen", och ett kort
+  "Företagsportfolio" med knappen **+ Business portfolio**. Sidan säger inte
+  om det krävs för att publicera just den här appen.
+- **Apprecension** (App Review submissions) står som "Not submitted", med
+  `public_profile` under "New requests", "1 användningsfall" och knappen
+  **Next**. Sidan säger inte heller om en inskickad granskning krävs för
+  namn och e-post, eller om raden bara står där för att behörigheten finns i
+  användningsfallet.
+
+**Tryck inte på + Business portfolio, Next eller papperskorgen.** Vad som
+faktiskt krävs står i listan under **Publicera**, som läses av innan något
+skickas in (etapp 5).
+
+**A. Grunduppgifterna**, under **App settings → Basic**. Fälten heter som
+i Kristians panel 13 december, med Metas engelska namn inom parentes:
 
 | Fält | Värde |
 |---|---|
-| Display name | `Snökoll` |
-| Contact email | `info@pettersson.app` |
-| App domains | `snow.pettersson.app` |
-| Privacy Policy URL | `https://snow.pettersson.app/integritet.html` |
-| Terms of Service URL | lämnas tomt (se "Det som kan ta tid") |
-| User data deletion | välj **Data deletion instructions URL** och fyll i `https://snow.pettersson.app/integritet.html#radera` |
-| App icon | `app/kanon-512.png` ur projektet |
-| Category | det som passar bäst, till exempel *Sports* eller *Utilities* |
+| Visningsnamn (Display name) | `Snökoll` |
+| Namn (Namespace) | lämnas tomt. Det är ett kort tekniskt namn för appar som körs inne i Facebook, och används inte för inloggning (ur minnet) |
+| E-postadress för kontakt (Contact email) | `info@pettersson.app` |
+| Appdomäner (App domains) | `snow.pettersson.app` |
+| Webbadress till sekretesspolicy (Privacy Policy URL) | `https://snow.pettersson.app/integritet.html` |
+| URL för användarvillkor (Terms of Service URL) | `https://snow.pettersson.app/villkor.html`, men först när sidan är utlagd (etapp 4). Tomt till dess |
+| Borttagning av användardata (User data deletion) | välj **Webbadress till instruktioner för borttagning av data** och fyll i `https://snow.pettersson.app/integritet.html#radera` |
+| App icon | `app/kanon-512.png` ur projektet (512 × 512 togs emot) |
+| Kategori (Category) | det som passar bäst. Kristian valde *Livsstil* |
 | App purpose (om fältet finns) | **Yourself or your own business** |
+
+Högst upp på sidan står **Applikations-id** (App ID), `1868640957668494`.
+Det är inte hemligt: det syns i adressen varje gång någon loggar in.
 
 Längst ner på samma sida: **Add platform → Website**, Site URL
 `https://snow.pettersson.app/`. Tryck **Save changes**.
@@ -299,6 +325,10 @@ Facebook för den som tryckte på Google.
 Så länge appen är opublicerad hos Meta kan bara de som har en roll i den
 logga in. Alla andra får en sida från Facebook om att appen inte är
 tillgänglig. Det är som det ska.
+
+Med samma utläggning kommer sidan med användarvillkor. När den svarar på
+`https://snow.pettersson.app/villkor.html`: fyll i den adressen hos Meta,
+**App settings → Basic → URL för användarvillkor**, och spara.
 
 Prova, i den här ordningen:
 
