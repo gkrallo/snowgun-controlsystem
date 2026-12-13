@@ -18,7 +18,7 @@ förslaget.
 
 Spåret stängs ibland utanför de ordinarie tiderna: för snöproduktion,
 snöbrist, ett evenemang eller pistning. Exemplet i skissen är ett sådant
-fall: stängt från söndag 20:00 till tisdag 06:00 för snöproduktion.
+fall: stängt från lördag 20:00 till tisdag 06:00 för snöproduktion.
 
 I dag går det bara att säga på Spårkartan genom att skriva ett meddelande på
 anslagstavlan. Då säger sidan emot sig själv: meddelandet säger stängt,
@@ -61,7 +61,7 @@ ett fast tal i gästsidans kod och inte som en inställning, och gästsidan är
 - **Ordinarie tider** ställs in en gång, till exempel 06–22 alla dagar.
 - **En stängning** är en avvikelse från dem: en anledning, när spåret
   stänger och när det öppnar igen. Fallet i exemplet är en enda stängning,
-  söndag 20:00 till tisdag 06:00.
+  lördag 20:00 till tisdag 06:00.
 - **Raden överst på Spårkartan räknas fram** ur de två. Ingen skriver
   "stängt" för hand: appen skriver texten, och stängningen går ut av sig
   själv när tiden är inne.
@@ -77,7 +77,7 @@ och inte i en ny flik.
   Snöbrist, Evenemang, Pistning eller Annat), *Stänger* (nu, eller en dag
   och ett klockslag) och *Öppnar igen* (en dag och ett klockslag, eller Vet
   inte än).
-- **Appen skriver texten**: "Stängt för snöproduktion från söndag 20:00.
+- **Appen skriver texten**: "Stängt för snöproduktion från lördag 20:00.
   Öppnar tisdag 06:00." Administratören kan lägga till en egen rad, högst
   120 tecken. Rutan visar hur raden på Spårkartan kommer att se ut, före och
   under stängningen, innan något sparas.
@@ -142,7 +142,7 @@ Det här är sådant som ser ut att fungera i skissen men inte gör det.
 - **Ingen inloggning.** Knappen överst växlar mellan administratören och
   gästen.
 - **Inga notiser skickas och inget delas.** Kvittenserna säger "(exempel)".
-- **Klockan är skissens egen.** Den börjar söndag 13 december 14:00, flyttas
+- **Klockan är skissens egen.** Den börjar lördag 12 december 14:00, flyttas
   med knapparna överst och går inte av sig själv.
 - **Spårkartan är en förenklad bild.** Kartan, vädret, spårningen och
   snötemperaturen är påhittade rutor. Pistmaskinen och läget "Inget är
@@ -260,10 +260,11 @@ Det här avsnittet står bara här, inte i skissen.
 - **Inga namn och inga texter ur gruppen i `forslag/oppettider.html`.**
   Filen ligger öppet på förhandslänken. Skissen nämner inga personer alls,
   och den egna raden och meddelandet om kaffe är påhittade.
-- **Exemplets dag.** Uppdraget beskrev fallet som söndag 20:00 till tisdag
-  06:00, och så står det i skissen (13–15 december 2026; 13 december är en
-  söndag). Var den verkliga stängningen en annan kväll är det två rader att
-  ändra: stängningen i `STANG` och knapparna i `STUNDER`.
+- **Exemplets dag** är lördag 12 december 20:00 till tisdag 15 december
+  06:00. Skissen hade först söndag 20:00: Kristian skrev "igår" söndag
+  13 december, och uppdraget läste det som söndagen. Rättat samma dag.
+  Dagen står på tre ställen i skissen (`START`, `STUNDER` och stängningen i
+  `STANG`), i beskrivningens exempel och i proven.
 - **Utseendet**: administratörens del har Snökolls färger, kort och ruta
   nerifrån, och gästens del Spårkartans, ljus eller mörk efter telefonens
   inställning som den riktiga sidan. Stilarna är kopierade in i filen; den

@@ -266,7 +266,7 @@ select.falt{appearance:auto}
 
   <details open>
     <summary>Varför</summary>
-    <p>Spåret stängs ibland utanför de ordinarie tiderna: för snöproduktion, snöbrist, ett evenemang eller pistning. Exemplet i skissen är ett sådant fall: stängt från söndag 20:00 till tisdag 06:00 för snöproduktion.</p>
+    <p>Spåret stängs ibland utanför de ordinarie tiderna: för snöproduktion, snöbrist, ett evenemang eller pistning. Exemplet i skissen är ett sådant fall: stängt från lördag 20:00 till tisdag 06:00 för snöproduktion.</p>
     <p>I dag går det bara att säga på Spårkartan genom att skriva ett meddelande på anslagstavlan. Då säger sidan emot sig själv: meddelandet säger stängt, medan raden under fortfarande säger "Öppettid nu · 06–22" och skidvädret föreslår bästa tiden att åka.</p>
   </details>
 
@@ -286,7 +286,7 @@ select.falt{appearance:auto}
     <summary>Grundtanken</summary>
     <ul>
       <li><b>Ordinarie tider</b> ställs in en gång, till exempel 06–22 alla dagar.</li>
-      <li><b>En stängning</b> är en avvikelse från dem: en anledning, när spåret stänger och när det öppnar igen. Fallet i exemplet är en enda stängning, söndag 20:00 till tisdag 06:00.</li>
+      <li><b>En stängning</b> är en avvikelse från dem: en anledning, när spåret stänger och när det öppnar igen. Fallet i exemplet är en enda stängning, lördag 20:00 till tisdag 06:00.</li>
       <li><b>Raden överst på Spårkartan räknas fram</b> ur de två. Ingen skriver "stängt" för hand: appen skriver texten, och stängningen går ut av sig själv när tiden är inne.</li>
     </ul>
     <p>Allt ligger på anslagstavlan, där meddelandena till gästerna redan skrivs, och inte i en ny flik.</p>
@@ -297,7 +297,7 @@ select.falt{appearance:auto}
     <ul>
       <li><b>Spåret just nu</b> står överst på anslagstavlan: samma rad som gästerna ser, ord för ord.</li>
       <li><b>Stäng spåret</b> är en ruta med tre val: <i>Anledning</i> (Snöproduktion, Snöbrist, Evenemang, Pistning eller Annat), <i>Stänger</i> (nu, eller en dag och ett klockslag) och <i>Öppnar igen</i> (en dag och ett klockslag, eller Vet inte än).</li>
-      <li><b>Appen skriver texten</b>: "Stängt för snöproduktion från söndag 20:00. Öppnar tisdag 06:00." Administratören kan lägga till en egen rad, högst 120 tecken. Rutan visar hur raden på Spårkartan kommer att se ut, före och under stängningen, innan något sparas.</li>
+      <li><b>Appen skriver texten</b>: "Stängt för snöproduktion från lördag 20:00. Öppnar tisdag 06:00." Administratören kan lägga till en egen rad, högst 120 tecken. Rutan visar hur raden på Spårkartan kommer att se ut, före och under stängningen, innan något sparas.</li>
       <li><b>Öppna nu</b> avslutar en stängning i förtid, med två tryck. <b>Förläng</b> flyttar öppningen, ett dygn i taget eller till en vald tid. En stängning utan öppningstid har i stället Sätt öppningstid.</li>
       <li><b>Stängningar</b>: listan med den som pågår och de som kommer. En kommande går att ändra eller ta bort. De som varit ligger kvar under "Tidigare".</li>
       <li><b>Ordinarie öppettider</b> är en rad med knappen Ändra.</li>
@@ -348,7 +348,7 @@ select.falt{appearance:auto}
       <li><b>Inget sparas.</b> Laddar man om sidan är allt tillbaka. Två personer ser inte varandras ändringar.</li>
       <li><b>Ingen inloggning.</b> Knappen överst växlar mellan administratören och gästen.</li>
       <li><b>Inga notiser skickas och inget delas.</b> Kvittenserna säger "(exempel)".</li>
-      <li><b>Klockan är skissens egen.</b> Den börjar söndag 13 december 14:00, flyttas med knapparna överst och går inte av sig själv.</li>
+      <li><b>Klockan är skissens egen.</b> Den börjar lördag 12 december 14:00, flyttas med knapparna överst och går inte av sig själv.</li>
       <li><b>Spårkartan är en förenklad bild.</b> Kartan, vädret, spårningen och snötemperaturen är påhittade rutor. Pistmaskinen och läget "Inget är spårat just nu" visas inte.</li>
       <li><b>Meddelanden</b>: "+ Nytt meddelande" visar bara en text. Den delen finns redan i Snökoll.</li>
       <li><b>Tiderna väljs i halvtimmar</b>, och dagarna två veckor framåt.</li>
@@ -426,10 +426,10 @@ const DAGAR = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'l
 const KORT = ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'];
 function d(dag, tim, min) { return new Date(2026, 11, dag, tim, min || 0).getTime(); }
 
-// Skissens klocka. Den står på söndag 13 december 14:00 från början och
+// Skissens klocka. Den står på lördag 12 december 14:00 från början och
 // flyttas med knapparna överst; den går inte av sig själv.
-const START = d(13, 14);
-const STUNDER = [[d(13, 14), 'sön 14:00'], [d(13, 19, 15), 'sön 19:15'], [d(13, 21), 'sön 21:00'], [d(14, 12), 'mån 12:00'], [d(15, 6, 30), 'tis 06:30']];
+const START = d(12, 14);
+const STUNDER = [[d(12, 14), 'lör 14:00'], [d(12, 19, 15), 'lör 19:15'], [d(12, 21), 'lör 21:00'], [d(14, 12), 'mån 12:00'], [d(15, 6, 30), 'tis 06:30']];
 let nu = START;
 
 // Ordinarie tider, i minuter från midnatt: 06–22 alla dagar.
@@ -444,14 +444,14 @@ const ORSAKER = {
 };
 const RAD_MAX = 120;
 let lopnr = 1;
-// Stängningarna. till = null betyder "vet inte än". Exemplet: stängt söndag
+// Stängningarna. till = null betyder "vet inte än". Exemplet: stängt lördag
 // 20:00 till tisdag 06:00 för snöproduktion, och en pistning som redan varit.
 let STANG = [
   { id: lopnr++, orsak: 'pist', fran: d(10, 19), till: d(10, 22), rad: '', notis: true },
-  { id: lopnr++, orsak: 'sno',  fran: d(13, 20), till: d(15, 6),  rad: '', notis: true },
+  { id: lopnr++, orsak: 'sno',  fran: d(12, 20), till: d(15, 6),  rad: '', notis: true },
 ];
 // Anslagstavlans vanliga meddelanden, som i dag.
-const MEDD = [{ text: 'Kaffe och bullar i värmestugan på lördag 10–14.', fran: d(12, 8), till: d(19, 14) }];
+const MEDD = [{ text: 'Kaffe och bullar i värmestugan lördag 19 december 10–14.', fran: d(11, 8), till: d(19, 14) }];
 
 /* ---------- Räkningen: ordinarie tider + stängningar = läget ---------- */
 const $ = id => document.getElementById(id);
@@ -495,7 +495,7 @@ function kl(t) { const x = new Date(t); return tva(x.getHours()) + ':' + tva(x.g
 function klKort(t) { return mm(minPaDygnet(t)); }                                              // 20
 function ordText() { return mm(ORD.fran) + '–' + mm(ORD.till); }
 function datum(t) { const x = new Date(t); return x.getDate() + '/' + (x.getMonth() + 1); }
-// "söndag 20:00", med datum när dagen ligger mer än sex dygn bort.
+// "lördag 20:00", med datum när dagen ligger mer än sex dygn bort.
 function narAbs(t) { const x = new Date(t), dd = dagarEmellan(t, nu); return DAGAR[x.getDay()] + (Math.abs(dd) > 6 ? ' ' + datum(t) : '') + ' ' + kl(t); }
 function datKort(t) { const x = new Date(t); return KORT[x.getDay()] + ' ' + datum(t) + ' ' + kl(t); }
 function idagOrd(t) { return new Date(t).getHours() >= 17 ? 'i kväll' : 'i dag'; }
@@ -647,7 +647,7 @@ function rita() {
   ritaKlocka();
   if (roll === 'admin') ritaAdmin(); else ritaGast();
   $('tips').textContent = roll === 'admin'
-    ? 'Prova: flytta skissens klocka till söndag 21:00 och tryck Förläng eller Öppna nu. Tisdag 06:30 är spåret öppet igen: lägg då in en egen stängning.'
+    ? 'Prova: flytta skissens klocka till lördag 21:00 och tryck Förläng eller Öppna nu. Tisdag 06:30 är spåret öppet igen: lägg då in en egen stängning.'
     : 'Flytta skissens klocka här ovanför och se hur raden överst ändras: öppet, stänger snart, stängt.';
 }
 function ritaAllt() { rita(); if (blad === 'stang') ritaBlad(); }

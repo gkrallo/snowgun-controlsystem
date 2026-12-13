@@ -392,8 +392,8 @@ test('förslag 9: öppettiderna är en skiss som varken sparar, skickar eller h�
   assert.match(html, /data-roll="gast"[^>]*>Så ser en gäst det</);
   assert.match(html, /data-a="om"[^>]*>.*Om förslaget</);
   assert.match(skript, /location\.hash === '#om'/);
-  // Exemplet: stängt söndag 20:00 till tisdag 06:00 för snöproduktion, och 06–22 som ordinarie tider.
-  assert.match(skript, /orsak: 'sno',\s+fran: d\(13, 20\), till: d\(15, 6\)/);
+  // Exemplet: stängt lördag 20:00 till tisdag 06:00 för snöproduktion, och 06–22 som ordinarie tider.
+  assert.match(skript, /orsak: 'sno',\s+fran: d\(12, 20\), till: d\(15, 6\)/);
   assert.match(skript, /let ORD = \{ fran: 6 \* 60, till: 22 \* 60 \}/);
   for (const o of ['Snöproduktion', 'Snöbrist', 'Evenemang', 'Pistning', 'Annat']) assert.match(skript, new RegExp("namn: '" + o + "'"), o);
 });
@@ -407,16 +407,17 @@ test('förslag 9: raden på Spårkartan i exemplets lägen', () => {
   const s = vm.runInNewContext(kod + '\n;({ rad: (dag, tim, min) => { const st = status(d(dag, tim, min)); return [st.klass, st.rubrik, st.text]; },' +
     ' stang: x => { STANG.push(x); }, ord: (a, b) => { ORD = { fran: a, till: b }; }, text: (i, dag, tim) => mening(STANG[i], d(dag, tim)), d })', {});
   const lika = (a, b) => assert.deepEqual(Array.from(a), b);
-  lika(s.rad(13, 14), ['snart', 'Stänger 20 i kväll – snöproduktion', 'Öppnar igen tisdag 06:00.']);
-  lika(s.rad(13, 19, 15), ['snart', 'Stänger 20 i kväll – snöproduktion', '45 minuter kvar. Öppnar igen tisdag 06:00.']);
-  lika(s.rad(13, 21), ['stangt', 'Stängt – öppnar tisdag 06', 'Snöproduktion pågår.']);
+  lika(s.rad(12, 14), ['snart', 'Stänger 20 i kväll – snöproduktion', 'Öppnar igen tisdag 06:00.']);
+  lika(s.rad(12, 19, 15), ['snart', 'Stänger 20 i kväll – snöproduktion', '45 minuter kvar. Öppnar igen tisdag 06:00.']);
+  lika(s.rad(12, 21), ['stangt', 'Stängt – öppnar tisdag 06', 'Snöproduktion pågår.']);
+  lika(s.rad(13, 12), ['stangt', 'Stängt – öppnar tisdag 06', 'Snöproduktion pågår.']);
   lika(s.rad(14, 12), ['stangt', 'Stängt – öppnar i morgon 06', 'Snöproduktion pågår.']);
   lika(s.rad(15, 5), ['stangt', 'Stängt – öppnar 06', 'Snöproduktion pågår.']);
   lika(s.rad(15, 6, 30), ['oppet', 'Öppet till 22', '']);
   lika(s.rad(15, 23), ['natt', 'Stängt för natten – öppnar 06', '']);
   // Förvarningen dagarna innan är appens egen text.
-  lika(s.rad(12, 12), ['oppet', 'Öppet till 22', 'Stängt för snöproduktion från söndag 20:00. Öppnar tisdag 06:00.']);
-  assert.equal(s.text(1, 13, 21), 'Stängt för snöproduktion. Öppnar tisdag 06:00.');
+  lika(s.rad(11, 12), ['oppet', 'Öppet till 22', 'Stängt för snöproduktion från lördag 20:00. Öppnar tisdag 06:00.']);
+  assert.equal(s.text(1, 12, 21), 'Stängt för snöproduktion. Öppnar tisdag 06:00.');
   // En stängning som slutar mitt i natten: spåret öppnar vid nästa ordinarie öppning.
   s.stang({ id: 90, orsak: 'even', fran: s.d(17, 9), till: s.d(18, 3), rad: '', notis: true });
   lika(s.rad(17, 12), ['stangt', 'Stängt – öppnar i morgon 06', 'Ett evenemang pågår.']);
