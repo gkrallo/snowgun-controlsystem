@@ -505,8 +505,10 @@ kodgranskningen" nedan.
   personer ur gruppens schema, och sådana får aldrig läggas in (prov i
   `test/sw.test.mjs`). Sidan Bemanning i appen är oförändrad, och inget i
   reglerna eller funktionerna är byggt. Inlagt 13 december, provat i
-  förhandsvisningen i telefonbredderna med båda rollerna; inte utlagt på
-  förhandslänken och inte sett i en riktig telefon.
+  förhandsvisningen i telefonbredderna med båda rollerna. Utlagt på
+  förhandslänken 13 december 07:22 (Kristians ja), kontrollerat utifrån:
+  samma filer som i repot, och Snökoll orört. Inte sett i en riktig
+  telefon.
 - **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
   `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
   Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.

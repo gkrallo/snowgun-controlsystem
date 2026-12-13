@@ -694,7 +694,8 @@ förslaget", och adressen med `#om` på slutet öppnar den direkt. De två ska
 - Provat 13 december i förhandsvisningen på datorn, i 320, 360, 375 och 412
   punkters bredd, liggande och brett, med båda rollerna och med långa ord
   utan mellanslag: inget sticker ut och konsolen är tom. Inte provat i en
-  riktig telefon, och inte utlagt på förhandslänken.
+  riktig telefon. Utlagt på förhandslänken 13 december 07:22, efter
+  Kristians ja, se nedan.
 
 ## Dela förslagen med förarna
 
@@ -724,11 +725,17 @@ saknades (`pist-panel.html` gav 404). Kör det i den mapp där grenen med
 förslagen är utcheckad, och se att antalet filer i "found … files in
 forslag" stämmer.
 
-Senast utlagt 8 december 15:35, från `claude/forarpanel` efter
-sammanslagningen med telefonens GPS som reserv: förslag 6 med GPS-reserven
-och förslag 7. Kontrollerat utifrån: roten leder till startsidan, sidorna
-är samma filer som i repot, och konsolen är tom. Länken gäller till
-7 januari.
+Senast utlagt 13 december 07:22, från `claude/bemanning-koncept-f16f9a`:
+förslag 8, bemanningen (14 filer i `forslag/`). Kontrollerat utifrån: roten
+leder till startsidan, `bemanning.html`, `forslag.html`, `pist-panel.html`
+och `kanon-plan.html` är samma filer som i repot, och förslag 8 går att
+trycka i med tom konsol. Snökoll är orört: sidan på
+`snoprognos.firebaseapp.com` är samma fil som i repot, och `bemanning.html`
+finns inte där. Länken är densamma som förut,
+https://snoprognos--forslag-j8293s4x.web.app, och gäller till 12 januari.
+
+Före det: 8 december 15:35, från `claude/forarpanel` efter sammanslagningen
+med telefonens GPS som reserv: förslag 6 med GPS-reserven och förslag 7.
 
 Nya förslag läggs i `forslag/`, aldrig i `app/`. Märket "Prototyp ·
 påhittad data" ska synas på alla skärmstorlekar.

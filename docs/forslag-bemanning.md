@@ -211,4 +211,8 @@ Det här avsnittet står bara här, inte i skissen.
   öppna och ändra ett pass, lägga in och ta bort en person, loggen med
   inlägg och svar, Meddela, ny arbetsperiod i tre steg), också med långa ord
   utan mellanslag. Inget sticker ut och konsolen är tom. Inte provat i en
-  riktig telefon, och inte utlagt på förhandslänken.
+  riktig telefon.
+- **Utlagt på förhandslänken 13 december 07:22**, efter Kristians ja:
+  https://snoprognos--forslag-j8293s4x.web.app/bemanning.html (gäller till
+  12 januari). Kontrollerat utifrån: samma fil som i repot, och Snökoll är
+  orört.
