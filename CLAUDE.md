@@ -543,6 +543,16 @@ kodgranskningen" nedan.
   Utlagt på förhandslänken 13 december 10:44 (Kristians ja) och på nytt
   efter varje senare beslut samma dag, kontrollerat utifrån: samma filer
   som i repot, och Snökoll orört. Inte sett i en riktig telefon.
+  **Kristian godkände förslaget 13 december och bygget har börjat**, i
+  etapper som läggs ut var för sig: (1) reglerna för `/publikt/oppet`
+  och (2) räkningen i `functions/oppet.js` finns i repot med prov, men
+  **inget är utlagt**; kvar är (3) Snökoll (Admin → Anslagstavlan), (4)
+  Spårkartan och (5) notiserna och påminnelsen. Räkningen ska stå lika,
+  tecken för tecken, där den används (appen, Spårkartan, funktionerna),
+  och räknar alltid i svensk tid, aldrig med datorns egen klocka. Skissen
+  i `forslag/` är facit: ett prov jämför den riktiga räkningen med
+  skissens, stund för stund i tre veckor. Ändras räkningen ska skissen
+  eller provet ändras med flit, inte tyst.
 - **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
   `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
   Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.
@@ -747,6 +757,9 @@ I korthet:
    inmatningen och kalibreringen; basens eget lösenordskonto läser bara
    sin station och skriver bara sitt läge och nya förslag. Medlemmar läser
    allt utom `bas/konton`.
+   `/publikt/oppet` (13 december, i repot men inte utlagt än): de ordinarie
+   öppettiderna och stängningarna av spåret. Bara administratörer skriver,
+   inte de som får mäta, och aldrig vem som stängde.
    Inget i Firebase kan styra anläggningen.
 7. **Tidsstämpel på allt** — appen varnar för gammal data, visar aldrig stale
    som live.
@@ -826,7 +839,7 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   provar kopplingen med en låtsas-Firebase.
 - **Prov före varje incheckning**, från repots rot:
 
-      node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs test/notis.test.mjs test/vader.test.mjs
+      node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs test/notis.test.mjs test/vader.test.mjs test/oppet.test.mjs
       firebase emulators:exec --only database --project demo-snokoll "node --test test/regler.test.mjs"
       cd functions; npm test
       powershell -ExecutionPolicy Bypass -File bridge\brygga.ps1 -Sjalvtest
@@ -1049,6 +1062,9 @@ main`).
 - `functions/vakt.js` — vaktens ordning (läs, bedöm, spara, skicka) utan
   Firebase; `functions/index.js` är bara kopplingen till Firebase.
   `functions/gast.js` är samma sak för gästernas notiser (`gastvakt`).
+- `functions/oppet.js` — räkningen för öppettider och stängningar (det
+  som står överst på Spårkartan), utan Firebase; prov i
+  `test/oppet.test.mjs`. Inte kopplad till något än.
 - `functions/atkomst.js` — roller och vilka telefoner som får larmen;
   `functions/ansokan.js` — notisen om en ansökan;
   `functions/rensning.js` — rensningen. Utan Firebase, med prov, som

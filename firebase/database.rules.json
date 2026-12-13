@@ -353,6 +353,31 @@
           "t":    { ".validate": "newData.isNumber() && newData.val() === now" },
           "$annat": { ".validate": false }
         }
+      },
+      "oppet": {
+        "ord": {
+          ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+          ".validate": "newData.hasChildren(['fran', 'till', 't']) && newData.child('till').val() > newData.child('fran').val()",
+          "fran": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1439 && newData.val() % 1 === 0" },
+          "till": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1440 && newData.val() % 1 === 0" },
+          "t":    { ".validate": "newData.isNumber() && newData.val() === now" },
+          "$annat": { ".validate": false }
+        },
+        "stangning": {
+          "$id": {
+            ".write": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+            ".validate": "$id.matches(/^[A-Za-z0-9_-]{1,40}$/) && newData.hasChildren(['orsak', 'omf', 'fran', 't']) && (!newData.child('till').exists() || newData.child('till').val() > newData.child('fran').val()) && (newData.child('omf').val() === 'hela' || !newData.child('orsak').val().matches(/^(pist|sasong)$/))",
+            "orsak": { ".validate": "newData.isString() && newData.val().matches(/^(sno|brist|even|pist|annat|sasong)$/)" },
+            "omf":   { ".validate": "newData.isString() && newData.val().matches(/^(hela|delar)$/)" },
+            "fran":  { ".validate": "newData.isNumber() && newData.val() > 1735689600000 && newData.val() < now + 31622400000" },
+            "till":  { ".validate": "newData.isNumber() && newData.val() > 1735689600000 && newData.val() < now + 31622400000" },
+            "rad":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120" },
+            "notis": { ".validate": "newData.val() === false" },
+            "t":     { ".validate": "newData.isNumber() && newData.val() === now" },
+            "$annat": { ".validate": false }
+          }
+        },
+        "$annat": { ".validate": false }
       }
     },
 

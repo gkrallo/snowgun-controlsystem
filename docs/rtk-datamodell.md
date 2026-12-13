@@ -116,6 +116,7 @@ står där bara det som ska synas.
 | `strack/{nr}/spara`, `…/pista` | När sträckan senast spårades och pistades | Den som får mäta, bara nyare tider | Alla |
 | `snotemp/{brunn}` | Senaste snötemperaturen vid brunnen | Den som får mäta, skrivs över | Alla |
 | `anslag/{id}` | Meddelanden från snögruppen till gästerna | Administratörer | Alla |
+| `oppet/ord`, `oppet/stangning/{id}` | Ordinarie öppettider och stängningar av spåret | Administratörer | Alla |
 
 - **`maskin/pb100`**: `{ t, uppdrag, seg }`. `seg` är sträckans nummer, samma
   tio meter som i `pist/strack`. Aldrig latitud och longitud, inget namn,
@@ -155,6 +156,26 @@ står där bara det som ska synas.
   publika sidan visar de meddelanden som gäller just nu, högst fem, det
   äldsta först, och alltid som text. Ett meddelande som gått ut ligger kvar
   i databasen tills en administratör tar bort det, men visas inte.
+- **`oppet`** (13 december 2026; reglerna finns i repot men är **inte
+  utlagda än**, och varken Snökoll eller Spårkartan använder grenen än).
+  Förslag 9, som Kristian godkände 13 december; besluten står i
+  `docs/forslag-oppettider.md`.
+  `oppet/ord` är `{ fran, till, t }`: de ordinarie öppettiderna i hela
+  minuter från midnatt, svensk tid (06–22 är 360 och 1320), öppningen före
+  stängningen. Saknas den gäller 06–22. `oppet/stangning/s1` är
+  `{ orsak, omf, fran, till, rad, notis, t }`. `orsak` är ett av `sno`,
+  `brist`, `even`, `pist`, `annat` och `sasong` (säsongen är slut). `omf` är
+  `hela` eller `delar`; pistning och säsongens slut gäller bara hela spåret,
+  och vilka delar som är stängda sparas inte. `fran` och `till` är ögonblick
+  i millisekunder, `till` efter `fran`; saknas `till` betyder det "vet inte
+  än". `rad` är den egna raden, högst 120 tecken, och saknas när den är tom.
+  `notis` står bara där när notisen är avstängd (`false`). `t` är molnets
+  klocka. **Aldrig vem som stängde, och inget annat om en person.** Bara
+  administratörer skriver, ändrar och tar bort: inte den som får mäta, fast
+  den skriver på anslagstavlan bredvid. Att spåret öppnas i förtid skrivs
+  som att `till` sätts till nu, så att stängningen ligger kvar som historik.
+  Räkningen från tiderna till raden på Spårkartan står i
+  `functions/oppet.js`, med prov i `test/oppet.test.mjs`.
 
 ### Varför det ser ut så
 

@@ -906,6 +906,86 @@ test('anslagstavlan: det appen skriver godtas av reglerna, och den publika sidan
 
 /* En spårning inskriven för hand i Snökoll, mot de riktiga reglerna, och
    vad den publika sidan då säger. */
+/* ---------- öppettider och stängningar (/publikt/oppet) ----------
+   De ordinarie öppettiderna och stängningarna av spåret. Alla läser, bara
+   administratörer skriver (Kristian, 13 december 2026): inte de som får
+   mäta åt maskinen, fast de skriver på anslagstavlan bredvid. Aldrig vem
+   som stängde: det som står här kan vem som helst läsa. */
+
+const ordtid = (x = {}) => Object.assign({ fran: 360, till: 1320, t: SV }, x);
+const stangning = (x = {}) => Object.assign({ orsak: 'sno', omf: 'hela', fran: NU + 3600e3, till: NU + 2 * 86400e3, t: SV }, x);
+
+test('öppettider: bara administratörer ställer in tiderna och stänger spåret, och alla läser', async () => {
+  await saMaskiner();
+  await far(satt('pist/konton/uid-medlem', 'owner', 'pb100'), 'medlemmen får mäta åt maskinen');
+  await far(satt('publikt/oppet/ord', ADMIN, ordtid()), 'administratören ställer in 06–22');
+  await far(satt('publikt/oppet/stangning/s1', ADMIN, stangning()), 'administratören lägger in en stängning');
+  const o = (await far(las('publikt/oppet', null), 'vem som helst läser')).val;
+  assert.equal(o.ord.fran, 360); assert.equal(o.ord.till, 1320); assert.equal(o.stangning.s1.orsak, 'sno');
+  assert.ok(Math.abs(o.stangning.s1.t - Date.now()) < 60000 && Math.abs(o.ord.t - Date.now()) < 60000, 'tiden är serverns');
+  const ANDRA = [['utan inloggning', null], ['en utomstående', UTANFOR], ['en medlem', ANNAN], ['en medlem som får mäta', MEDLEM], ['maskinens konto', MASKIN], ['bryggan', BRYGGAN],
+    ['ett okänt lösenordskonto', OKANT], ['en administratör med obekräftad adress', token('uid-admin', 'admin@example.com', { email_verified: false })],
+    ['ett lösenordskonto med administratörens adress', losen('uid-falsk', 'admin@example.com')]];
+  for (const [vem, tok] of ANDRA) {
+    await nekas(satt('publikt/oppet/ord', tok, ordtid({ till: 1200 })), vem + ' ändrar de ordinarie tiderna');
+    await nekas(satt('publikt/oppet/ord/till', tok, 1200), vem + ' ändrar stängningstiden');
+    await nekas(satt('publikt/oppet/stangning/s2', tok, stangning()), vem + ' stänger spåret');
+    await nekas(satt('publikt/oppet/stangning/s1/till', tok, NU + 3 * 86400e3), vem + ' förlänger en stängning');
+    await nekas(andra('publikt/oppet/stangning/s1', tok, { till: NU + 7200e3, t: SV }), vem + ' öppnar spåret i förtid');
+    await nekas(tabort('publikt/oppet/stangning/s1', tok), vem + ' tar bort en stängning');
+    await nekas(tabort('publikt/oppet/ord', tok), vem + ' tar bort de ordinarie tiderna');
+    await nekas(tabort('publikt/oppet', tok), vem + ' tar bort alltihop');
+    assert.equal((await far(las('publikt/oppet', tok), vem + ' läser')).val.ord.till, 1320);
+  }
+  // Den som får mäta skriver på anslagstavlan som förut. Det är just den regeln som inte fick kopieras hit.
+  await far(satt('publikt/anslag/a1', MEDLEM, anslag()), 'föraren skriver på anslagstavlan som förut');
+  // Administratören ändrar, öppnar i förtid och tar bort.
+  await far(satt('publikt/oppet/ord', ADMIN, ordtid({ fran: 420, till: 1260 })), 'administratören ändrar till 07–21');
+  await far(andra('publikt/oppet/stangning/s1', ADMIN, { till: NU + 3 * 86400e3, t: SV }), 'och förlänger stängningen');
+  await far(satt('publikt/oppet/stangning/s2', ADMIN, stangning({ fran: NU + 5 * 86400e3, till: NU + 6 * 86400e3 })), 'och lägger in en till');
+  await far(tabort('publikt/oppet/stangning/s2', ADMIN), 'och tar bort den');
+  assert.deepEqual(Object.keys((await las('publikt/oppet/stangning', null)).val), ['s1']);
+  await far(tabort('publikt/oppet/ord', ADMIN), 'och tar bort de ordinarie tiderna, så att reserven 06–22 gäller');
+});
+
+test('öppettider: fälten kontrolleras, och en stängning får sakna öppningstid', async () => {
+  const P = 'publikt/oppet/';
+  // De ordinarie tiderna: hela minuter från midnatt, öppningen före stängningen.
+  await far(satt(P + 'ord', ADMIN, ordtid({ fran: 0, till: 1440 })), 'öppet dygnet runt');
+  const felOrd = { 'samma tid': { till: 360 }, 'stänger före öppningen': { fran: 1320, till: 360 }, 'före midnatt': { fran: -1 }, 'efter midnatt': { till: 1441 }, 'öppnar vid midnatt nästa dygn': { fran: 1440, till: 1440 },
+    'halv minut': { fran: 360.5 }, 'klockslag som text': { fran: '06:00' }, 'timmar i stället för minuter': { fran: 6, till: 22.5 }, 'egen klocka': { t: NU - 3600e3 }, 'ett namn': { namn: 'Kalle' }, 'vem som ändrade': { uid: 'uid-admin' } };
+  for (const [vad, x] of Object.entries(felOrd)) await nekas(satt(P + 'ord', ADMIN, ordtid(x)), 'ordinarie: ' + vad);
+  for (const bort of ['fran', 'till', 't']) { const d = ordtid(); delete d[bort]; await nekas(satt(P + 'ord', ADMIN, d), 'ordinarie utan ' + bort); }
+  await nekas(satt(P + 'ord', ADMIN, '06–22'), 'ordinarie som text');
+  assert.equal((await las(P + 'ord', null)).val.till, 1440, 'inget av felen ändrade något');
+
+  // Stängningarna: sex anledningar, hela spåret eller delar, och pistning och säsongens slut bara hela.
+  let n = 0;
+  for (const orsak of ['sno', 'brist', 'even', 'pist', 'annat', 'sasong']) await far(satt(P + 'stangning/ok' + n++, ADMIN, stangning({ orsak })), orsak + ', hela spåret');
+  for (const orsak of ['sno', 'brist', 'even', 'annat']) await far(satt(P + 'stangning/ok' + n++, ADMIN, stangning({ orsak, omf: 'delar' })), orsak + ', delar av spåret');
+  for (const orsak of ['pist', 'sasong']) await nekas(satt(P + 'stangning/nej', ADMIN, stangning({ orsak, omf: 'delar' })), orsak + ', delar av spåret');
+  const utanTill = stangning({ orsak: 'brist' }); delete utanTill.till;
+  await far(satt(P + 'stangning/vetinte', ADMIN, utanTill), 'utan öppningstid: vet inte än');
+  assert.equal((await las(P + 'stangning/vetinte', null)).val.till, undefined);
+  await far(satt(P + 'stangning/rad', ADMIN, stangning({ rad: 'x'.repeat(120), notis: false })), 'med egen rad på 120 tecken och utan notis');
+  await far(satt(P + 'stangning/gammal', ADMIN, stangning({ fran: NU - 3 * 86400e3, till: NU - 86400e3 })), 'en som redan är över');
+  await far(andra(P + 'stangning/vetinte', ADMIN, { fran: NU - 3600e3, till: NU, t: SV }), 'öppna nu: öppningstiden sätts till nu');
+  const fel = { 'okänd anledning': { orsak: 'fest' }, 'anledning som tal': { orsak: 5 }, 'tom anledning': { orsak: '' }, 'okänd omfattning': { omf: 'halva' }, 'omfattning som tal': { omf: 1 },
+    'öppnar innan det stänger': { fran: NU, till: NU - 1 }, 'öppnar samtidigt': { fran: NU, till: NU }, 'tom rad': { rad: '' }, '121 tecken': { rad: 'x'.repeat(121) }, 'rad som tal': { rad: 5 },
+    'notis som ja': { notis: true }, 'notis som text': { notis: 'nej' }, 'egen klocka': { t: NU - 3600e3 }, 'ett namn': { namn: 'Kalle' }, 'vem som stängde': { uid: 'uid-admin' }, 'vilka delar': { delar: 'norra slingan' },
+    'tider i sekunder': { fran: SEK - 60, till: SEK + 3600 }, 'starttid i sekunder': { fran: SEK - 60 }, 'tid som text': { till: 'på tisdag' }, 'öppnar om två år': { till: NU + 2 * 366 * 86400e3 },
+    'stänger om två år': { fran: NU + 2 * 366 * 86400e3, till: NU + 2 * 366 * 86400e3 + 1 } };
+  for (const [vad, x] of Object.entries(fel)) await nekas(satt(P + 'stangning/nej', ADMIN, stangning(x)), 'stängning: ' + vad);
+  for (const bort of ['orsak', 'omf', 'fran', 't']) { const d = stangning(); delete d[bort]; await nekas(satt(P + 'stangning/nej', ADMIN, d), 'stängning utan ' + bort); }
+  await nekas(satt(P + 'stangning/nej', ADMIN, 'Stängt för snöproduktion'), 'bara en text');
+  for (const id of [ELAK, 'a b', 'a=b', 'x'.repeat(41)]) await nekas(satt(P + 'stangning/' + id, ADMIN, stangning()), 'id:t ' + id);
+  assert.equal((await las(P + 'stangning/nej', null)).val, null, 'inget av felen sparades');
+  // Inget annat ryms under /publikt/oppet, inte ens för en administratör.
+  await nekas(satt(P + 'annat', ADMIN, 1), 'en egen gren under oppet');
+  await nekas(satt(P + 'stangning', ADMIN, 'stängt'), 'en text i stället för listan');
+  await nekas(satt(P + 'ord/stangd', ADMIN, true), 'ett eget fält i de ordinarie tiderna');
+});
+
 test('spårning för hand: det appen skriver godtas av reglerna, och den publika sidan säger hur mycket som är spårat', async () => {
   const { laddaApp } = await import('./app-ram.mjs');
   await saMaskiner({ antenn: 3 });
@@ -1068,6 +1148,7 @@ const skrivForsok = uid => [
   ['ett pass', 'pist/pass/pb100/v1', passet()], ['passets logg', 'pist/passdata/pb100/v1/0', 'x'],
   ['maskinens ställe för gästerna', 'publikt/maskin/pb100', stalle()], ['en spårad sträcka', 'publikt/strack/3/spara', NU], ['snötemperaturen', 'publikt/snotemp/4', snotemp()],
   ['på anslagstavlan', 'publikt/anslag/v1', anslag()],
+  ['en stängning av spåret', 'publikt/oppet/stangning/v1', stangning()], ['de ordinarie öppettiderna', 'publikt/oppet/ord', ordtid()],
   ['någon annans ansökan', 'ansokan/uid-ny', ansok('google.com')], ['någon annans nummer', 'kontakt/uid-ny', kont()], ['någon annans telefon', 'notis/uid-ny/' + TEL, telefon()],
   ['funktionernas läge', 'ansokanlage/sedd/x', 1], ['rensningens läge', 'rensningslage/ts', 1], ['gästnotisernas läge', 'gastlage/sparaT', 1], ['en gästadress', 'publikNotis/' + uid, prenum()],
   ['besökens dagssumma', 'besok/dag/2026-12-09/n', 99], ['antalet aktiva konton', 'besok/konton/2026-12-09', { alla: 1, d1: 1, d7: 1, d30: 1, ts: 1 }],
@@ -1698,14 +1779,15 @@ test('besök: ingen klient skriver summorna, och nyckeln och avtrycken når inge
 
 test('besök: ingenting om besök ligger under den publika delen', async () => {
   await saAtkomst(); await saMaskiner(); await saBesok();
-  // Den publika delen har bara sina fyra grenar: ingen kan lägga besök där, inte ens en administratör eller en förare.
+  // Den publika delen har bara sina fem grenar (den femte, oppet, kom 13 december): ingen kan lägga besök där, inte ens en administratör eller en förare.
   for (const [vem, tok] of [['en administratör', ADMIN], ['en medlem', MEDLEM], ['maskinens konto', MASKIN], ['utan inloggning', null]])
     for (const [p, d] of [['publikt/besok', { n: 1 }], ['publikt/besok/2026-12-09', BESOKSDAG], ['publikt/besok/dag/2026-12-09/n', 1], ['publikt/strack/besok', { spara: NU }]])
       await nekas(satt(p, tok, d), vem + ' skriver /' + p);
   const pub = (await far(las('publikt', null), 'läsa den publika delen')).val;
   assert.doesNotMatch(JSON.stringify(pub), /besok|avtryck/);
   const regler = JSON.parse(fs.readFileSync(new URL('../firebase/database.rules.json', import.meta.url), 'utf8')).rules;
-  assert.deepEqual(Object.keys(regler.publikt).sort(), ['.read', 'anslag', 'maskin', 'snotemp', 'strack']);
+  assert.deepEqual(Object.keys(regler.publikt).sort(), ['.read', 'anslag', 'maskin', 'oppet', 'snotemp', 'strack']);
+  assert.deepEqual(Object.keys(regler.publikt.oppet).sort(), ['$annat', 'ord', 'stangning']);
   assert.equal(regler.besok['.write'], false);
   assert.deepEqual(regler.besokRa, { '.read': false, '.write': false });
 });
