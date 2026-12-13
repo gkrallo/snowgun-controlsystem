@@ -595,7 +595,8 @@ kodgranskningen" nedan.
   skapad. Stängningen som låg inne sedan 13:29 var yngre än två timmar,
   så gästvaktens första körning skickade "Sparbanksspåret är stängt"
   till 11 telefoner 13:53, utan fel (loggen), och minnet sparades.
-  **Inte sett:** notisen på en telefon, en ändrad öppningstid eller en
+  Kristian fick notisen på sin telefon samma eftermiddag.
+  **Inte sett:** en ändrad öppningstid eller en
   öppning i förtid på riktigt, påminnelsen (ingen stängning utan
   öppningstid finns, och `oppetvakt` hade inte gått sin första körning),
   och att service workern installeras från de riktiga adresserna:
