@@ -332,4 +332,9 @@ Det här avsnittet står bara här, inte i skissen.
   sticker ut och konsolen är tom. De nya proven är provade baklänges (åtta
   försämringar, alla fälls). Resten av klickgenomgången från första varvet
   gjordes inte om.
-- **Inte utlagt** på förhandslänken när det här skrevs.
+- **Utlagt på förhandslänken 13 december 10:44** (Kristians ja), med valet
+  hela eller delar. Kontrollerat utifrån: skissen, förslagslistan och två
+  av de äldre förslagen är samma filer som i repot, roten leder till
+  förslagslistan, och Snökoll är orört (samma fil före och efter, och
+  skissen svarar 404 på Snökolls och Spårkartans adresser). Inte sett i en
+  riktig telefon.

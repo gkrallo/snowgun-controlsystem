@@ -531,8 +531,9 @@ kodgranskningen" nedan.
   efter stängning. Är delar stängda står spåret som öppet ("Delvis öppet
   till 22"); bara en stängning av hela spåret ger "Stängt". Inget i `app/`, `publik/`, reglerna eller
   funktionerna är ändrat. Provat 13 december i förhandsvisningen i
-  telefonbredderna; inte utlagt på förhandslänken och inte sett i en
-  riktig telefon.
+  telefonbredderna. Utlagt på förhandslänken 13 december 10:44 (Kristians
+  ja), kontrollerat utifrån: samma filer som i repot, och Snökoll orört.
+  Inte sett i en riktig telefon.
 - **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
   `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
   Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.
