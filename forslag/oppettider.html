@@ -189,6 +189,9 @@ button{cursor:pointer}
 .falt{width:100%;min-width:0;border:1px solid var(--border-hi);border-radius:9px;padding:10px 11px;background:#0c1626;color:var(--text);color-scheme:dark}
 .falt::placeholder{color:#6f7f96}
 select.falt{appearance:auto}
+/* Dag och klockslag bredvid varandra: dagen får mer plats, så att "i morgon 14/12" syns i 320 punkter. */
+.rad2 select.falt{padding-left:8px;padding-right:2px}
+.rad2 select.falt:first-child{flex:1.35 1 0}
 .stang{float:right;border:1px solid var(--border);background:#0c1626;color:var(--muted);border-radius:50%;width:34px;height:34px;font-size:1.15rem;line-height:1;padding:0}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;border:1px solid var(--border-hi);background:#0c1626;color:var(--muted);border-radius:999px;padding:8px 13px;font-size:.88rem;font-weight:600}
@@ -688,8 +691,9 @@ function dagVal(id, vald) {
   for (let i = 0; i < 15; i++) dagar.push(laggDygn(d0, i));
   if (!dagar.includes(v)) { dagar.push(v); dagar.sort((a, b) => a - b); }
   return '<select class="falt" id="' + id + '" aria-label="Dag">' + dagar.map(t => {
-    const dd = dagarEmellan(t, nu), x = new Date(t), namn = KORT[x.getDay()] + ' ' + datum(t);
-    return '<option value="' + t + '"' + (t === v ? ' selected' : '') + '>' + (dd === 0 ? 'i dag, ' : dd === 1 ? 'i morgon, ' : '') + namn + '</option>';
+    // Kort nog för att synas i en smal telefon: "i dag 13/12", "i morgon 14/12", "tis 15/12".
+    const dd = dagarEmellan(t, nu), x = new Date(t);
+    return '<option value="' + t + '"' + (t === v ? ' selected' : '') + '>' + (dd === 0 ? 'i dag' : dd === 1 ? 'i morgon' : KORT[x.getDay()]) + ' ' + datum(t) + '</option>';
   }).join('') + '</select>';
 }
 function tidVal(id, valdMin, sista) {
