@@ -277,8 +277,11 @@ förslaget antas.
 
 ## Om förslaget antas
 
-Inget av det här är gjort. Det är vad som behöver ändras i de riktiga
-delarna, och i vilken ordning det hänger ihop.
+Skrivet innan bygget började. Sedan 13 december 2026 finns data, regler,
+räkningen, Snökoll och Spårkartan i repot, men ingenting är utlagt;
+notiserna och påminnelsen är inte byggda. Läget står i `CLAUDE.md`. Det
+här är vad som behöver ändras i de riktiga delarna, och i vilken ordning
+det hänger ihop.
 
 - **Data.** De ordinarie tiderna och stängningarna måste ligga i den öppna
   delen av databasen, bredvid meddelandena, eftersom Spårkartan läser utan

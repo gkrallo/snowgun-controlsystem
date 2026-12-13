@@ -199,7 +199,8 @@ test('öppettider: räkningen i appen är samma som i functions/oppet.js, tecken
   assert.ok(a > 0 && b > a, 'provet hittar inte räkningen i functions/oppet.js');
   const rakning = kalla.slice(a, b + '\n})();'.length);
   assert.ok(rakning.length > 8000 && /function status\(L, t\)/.test(rakning));
-  const KOPIOR = { 'app/index.html': /\/\* RAKNINGEN-BORJAR \*\/\n([\s\S]*?)\n\/\* RAKNINGEN-SLUTAR \*\// };
+  const MONSTER = /\/\* RAKNINGEN-BORJAR \*\/\n([\s\S]*?)\n\/\* RAKNINGEN-SLUTAR \*\//;
+  const KOPIOR = { 'app/index.html': MONSTER, 'publik/oppet.js': MONSTER };   // Snökoll och Spårkartan
   for (const [fil, monster] of Object.entries(KOPIOR)) {
     const m = monster.exec(lf(las(fil)));
     assert.ok(m, fil + ': hittar inte kopian av räkningen');

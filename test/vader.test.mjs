@@ -10,12 +10,12 @@ import vm from 'node:vm';
 const rot = new URL('../', import.meta.url);
 // Radsluten jämnas ut: git gör om filerna till CRLF i arbetskopian.
 const las = n => fs.readFileSync(new URL(n, rot), 'utf8').replace(/\r\n/g, '\n');
-const html = las('publik/index.html'), kod = las('publik/rakna.js'), vkod = las('publik/vader.js'), pkod = las('publik/prognos.js'), sidkod = las('publik/sida.js');
+const html = las('publik/index.html'), okod = las('publik/oppet.js'), kod = las('publik/rakna.js'), vkod = las('publik/vader.js'), pkod = las('publik/prognos.js'), sidkod = las('publik/sida.js');
 // Ett riktigt svar från Open-Meteo, hämtat 9 december 2026 kl. 15.30 svensk tid med sidans adress.
 const riktigt = JSON.parse(las('test/vader-svar.json'));
 // Räkningen i en egen värld, som i sparkarta.test.mjs. byt = ändra koden före laddningen, för att prova baklänges.
 function sida(byt) {
-  const ctx = { Intl, Math, console }; vm.createContext(ctx); vm.runInContext(kod, ctx); vm.runInContext(byt ? byt(vkod) : vkod, ctx);
+  const ctx = { Intl, Math, console }; vm.createContext(ctx); vm.runInContext(okod, ctx); vm.runInContext(kod, ctx); vm.runInContext(byt ? byt(vkod) : vkod, ctx);
   const kor = s => vm.runInContext(s, ctx);
   return { kor, varde: s => JSON.parse(kor(`JSON.stringify(${s})`)), satt: (n, v) => { ctx[n] = v; } };
 }
@@ -154,7 +154,7 @@ test('sommartid: öppettiden och timmarna följer svensk tid, också natten då 
     assert.deepEqual(P.slice(0, 3), [[0, 6], [1, 5], [2, 5]], namn + ': förmiddag 06–12, eftermiddag 12–17, kväll 17–22');
   }
   // Baklänges: räknas timmen i UTC blir öppettiden fel på sommaren.
-  const fel = sida(k => k.replace("const tl=Math.floor(timmeSverige(h.t)+1e-9);", "const tl=new Date(h.t).getUTCHours();"));
+  const fel = sida(k => k.replace("op:oppet(h.t,O)&&oppet(h.t+TIMME-60000,O)", "op:new Date(h.t).getUTCHours()>=6&&new Date(h.t).getUTCHours()<22"));
   assert.notDeepEqual(timmar(fel, svar(cest(2026, 7, 3, 4)), cest(2026, 7, 3, 4, 10)).slice(0, 4).map(h => h.op), [false, false, true, true]);
 });
 
@@ -343,14 +343,14 @@ test('solen och månen: räknade här, och stämmer med Open-Meteos sol och med 
 
 test('prognosen på sidan: fälls ut av rutan Väder nu, går att stänga på fyra sätt, och sidan läser fortfarande bara', () => {
   // Skripten: räkningen och ritningen ligger i egna filer, före sida.js som anropar dem.
-  assert.deepEqual([...html.matchAll(/<script\b[^>]*src="([^"]+)"/g)].map(m => m[1]).slice(1), ['./rakna.js', './vader.js', './prognos.js', './sida.js', './notis.js']);
+  assert.deepEqual([...html.matchAll(/<script\b[^>]*src="([^"]+)"/g)].map(m => m[1]).slice(1), ['./oppet.js', './rakna.js', './vader.js', './prognos.js', './sida.js', './notis.js']);
   assert.match(html, /<section class="rutor" id="rutor"[^>]*><\/section>\n\s*<!--[^>]*-->\n\s*<section class="prognos" id="prognos" aria-label="Skidväder de närmaste 48 timmarna" hidden><\/section>/, 'panelen ligger under rutorna och är dold tills någon trycker');
   // Samma hämtning som rutan: ingen ny väg, ingen mellanlagring i telefonen, och inget annat anropas.
   assert.doesNotMatch(vkod + pkod, /fetch\(|XMLHttpRequest|sendBeacon|EventSource|document\.cookie|localStorage|sessionStorage|indexedDB|\b(alert|confirm|prompt)\(/);
   assert.match(sidkod, /if\(r\.ok\)\{const j=await r\.json\(\), v=vaderUrSvar\(j\); if\(v\)\{vader=v; prognosData=prognosUrSvar\(j\);\}\}/);
   assert.deepEqual((vkod + pkod + sidkod + kod).match(/https:\/\/api\.open-meteo\.com[^'"\s]*/g), ['https://api.open-meteo.com/v1/forecast?latitude=58.5045&longitude=13.0881']);
   // Rutan blir en knapp bara när det finns en prognos att visa, och säger om den är utfälld.
-  assert.match(sidkod, /const VK=vaderKalla\(\), vr=vaderRuta\(VK\.v,VK\.nu\), VT=vr\.gammal\?null:prognosTimmar\(VK\.P,VK\.nu\);/);
+  assert.match(sidkod, /const VK=vaderKalla\(\), vr=vaderRuta\(VK\.v,VK\.nu\), VT=vr\.gammal\?null:prognosTimmar\(VK\.P,VK\.nu,undefined,oppetL\(\)\);/);
   assert.match(sidkod, /const knapp=r===vr&&!!VT, d=document\.createElement\(knapp\?'button':'div'\)/);
   assert.match(pkod, /d\.setAttribute\('aria-expanded',pOppen\); d\.setAttribute\('aria-controls','prognos'\);/);
   // Vägen tillbaka: samma ruta, Stäng (överst och sist), Esc och bakåtknappen.
@@ -374,7 +374,7 @@ test('prognosen på sidan: fälls ut av rutan Väder nu, går att stänga på fy
   assert.doesNotMatch(html.slice(html.indexOf('skidvädret: rutan som knapp'), html.indexOf('kortet med karta och profil')), /animation:|@keyframes/, 'inga animationer som går av sig själva');
   assert.match(pkod, /behavior:STILLA\?'auto':'smooth'/);
   // Stängda timmar och nederbördens sort sägs med text och form, inte bara med färg.
-  assert.match(pkod, /class="pg-stangt"[^>]*>Stängt \$\{tid\}<\/text>/);
+  assert.match(pkod, /class="pg-stangt"[^>]*>\$\{T\.slice\(k,Math\.min\(b,k\+3\)\+1\)\.some\(h=>h\.stangd\)\?'Stängt':'Stängt '\+natt\}<\/text>/);
   assert.match(pkod, /fylld för regn, tom för snö, randig för snöblandat/);
   // "Över kartan" är bara ett förslag att titta på: det går bara att välja i ?demo, där också exemplen finns.
   assert.match(pkod, /let prognosData=null, pOppen=false, pVald=null, pNyckel='', pTim=null, pPlats='rad';/);
@@ -383,4 +383,73 @@ test('prognosen på sidan: fälls ut av rutan Väder nu, går att stänga på fy
   assert.match(sidkod, /if\(DEMO\)\{\$\('exempel'\)\.hidden=false; \$\('prov'\)\.hidden=false; ritaChips\(\); ritaChips2\(\); ritaChips3\(\);\}/);
   assert.match(sidkod, /\['Väder nu',vr,VK\.ex\]/, 'ett exempel märks "påhittat" i rutan');
   assert.match(pkod, /if\(VK\.ex\)\{const m=document\.createElement\('i'\); m\.className='pah'; m\.textContent='påhittat';/);
+});
+
+/* ---------- skidvädret följer öppettiderna och stängningarna (13 december) ---------- */
+test('stängningar: timmarna i en stängning av hela spåret är stängda, och bästa stunden hamnar aldrig där', () => {
+  const s = sida();
+  s.satt('SV', riktigt); const nu = riktigt.current.time * 1000; s.satt('NU', nu);
+  const med = o => { s.satt('OO', o); return s.varde('prognosTimmar(prognosUrSvar(SV),NU,undefined,oppetUr(OO))'); };
+  const utan = med(null), vanligt = timmar(s, riktigt, nu);
+  assert.deepEqual(utan, vanligt, 'utan stängningar är allt som förut');
+  assert.ok(utan.every(h => h.stangd === false) && utan.some(h => h.op) && utan.some(h => !h.op));
+  // En stängning från i morgon 10:00 till i morgon 16:00 svensk tid.
+  const dag0 = utan.find(h => h.tl === 0).t, fran = dag0 + 10 * H, till = dag0 + 16 * H;
+  const T = med({ stangning: { a: { orsak: 'sno', omf: 'hela', fran, till, t: 1 } } });
+  for (const [i, h] of T.entries()) {
+    const inne = h.t >= fran && h.t < till;
+    assert.equal(h.stangd, inne, 'timme ' + h.tl); assert.equal(h.op, inne ? false : utan[i].op, 'timme ' + h.tl);
+  }
+  // Bästa stunden och meningarna räknas bara på öppna timmar.
+  s.satt('T', T);
+  const B = s.varde('bastaStund(T)'), P = s.varde('perioder(T).flatMap(p=>p.tim.map(h=>h.t))');
+  if (B) assert.ok(B.tim.every(h => h.op && !(h.t >= fran && h.t < till)));
+  assert.ok(P.every(t => !(t >= fran && t < till)), 'ingen mening om en stängd timme');
+  assert.match(s.varde(`timText(T.find(h=>h.t===${fran}),NU)`).text, /Spåret är stängt\.$/);
+  // Hela dagen stängd: ingen bästa stund den dagen, och sidan säger ingenting om den.
+  const hel = med({ stangning: { a: { orsak: 'brist', omf: 'hela', fran: nu - H, t: 1 } } });
+  assert.ok(hel.every(h => !h.op && h.stangd)); s.satt('T', hel);
+  assert.equal(s.varde('skidvader(T,NU)'), null);
+  // Är bara delar av spåret stängda är timmarna öppna som vanligt.
+  assert.deepEqual(med({ stangning: { a: { orsak: 'even', omf: 'delar', fran, till, t: 1 } } }), utan);
+  // En stängning som börjar eller slutar mitt i en timme: timmen räknas som stängd.
+  const halv = med({ stangning: { a: { orsak: 'sno', omf: 'hela', fran: dag0 + 10.5 * H, till: dag0 + 12.5 * H, t: 1 } } });
+  assert.deepEqual(halv.filter(h => h.t >= dag0 + 9 * H && h.t <= dag0 + 13 * H).map(h => [h.tl, h.op, h.stangd]), [[9, true, false], [10, false, true], [11, false, true], [12, false, true], [13, true, false]]);
+});
+
+test('stängningar: andra ordinarie tider flyttar de öppna timmarna, och en timme är öppen bara om spåret är öppet hela timmen', () => {
+  const s = sida();
+  s.satt('SV', riktigt); const nu = riktigt.current.time * 1000; s.satt('NU', nu);
+  s.satt('OO', { ord: { fran: 450, till: 1290 } });     // 07:30–21:30
+  const T = s.varde('prognosTimmar(prognosUrSvar(SV),NU,undefined,oppetUr(OO))'), dag = T.find(h => h.tl === 0).dg;
+  assert.deepEqual(T.filter(h => h.dg === dag && h.op).map(h => h.tl), [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  assert.ok(T.every(h => !h.stangd), 'en vanlig natt är ingen stängning');
+  // Dagens delar följer de öppna timmarna, inte ett fast tal.
+  s.satt('T', T);
+  assert.deepEqual(s.varde(`perioder(T).filter(p=>p.dg===${dag}).map(p=>[p.del,p.tim[0].tl,p.tim.at(-1).tl])`), [[0, 8, 11], [1, 12, 16], [2, 17, 20]]);
+  s.satt('OO', { ord: { fran: 0, till: 1440 } });        // dygnet runt
+  assert.ok(s.varde('prognosTimmar(prognosUrSvar(SV),NU,undefined,oppetUr(OO))').every(h => h.op));
+  // Baklänges: räknas bara timmens början blir halvtimmen före stängning en öppen timme.
+  const fel = sida(k => k.replace('op:oppet(h.t,O)&&oppet(h.t+TIMME-60000,O)', 'op:oppet(h.t,O)'));
+  fel.satt('SV', riktigt); fel.satt('NU', nu); fel.satt('OO', { ord: { fran: 450, till: 1290 } });
+  assert.ok(fel.varde('prognosTimmar(prognosUrSvar(SV),NU,undefined,oppetUr(OO))').some(h => h.tl === 21 && h.op));
+});
+
+test('stängningar: remsan säger "Stängt" i en stängning och klockslagen en vanlig natt, och sidan ger prognosen det den läst', () => {
+  const ctx = { Intl, Math, console }; vm.createContext(ctx);
+  for (const k of [okod, kod, vkod, pkod]) vm.runInContext(k, ctx);
+  ctx.SV = riktigt; const nu = riktigt.current.time * 1000; ctx.NU = nu;
+  const svg = (o, natt) => { ctx.OO = o; return vm.runInContext(`(()=>{const P=prognosUrSvar(SV), T=prognosTimmar(P,NU,undefined,oppetUr(OO)); return remsa(T,NU,P.sol,null${natt ? ',' + JSON.stringify(natt) : ''}).svg;})()`, ctx); };
+  const texter = x => [...x.matchAll(/class="pg-stangt"[^>]*>([^<]*)</g)].map(m => m[1]);
+  const vanlig = texter(svg(null));
+  assert.ok(vanlig.length >= 2 && vanlig.every(t => t === 'Stängt 22–06'), JSON.stringify(vanlig));
+  assert.ok(texter(svg({ ord: { fran: 450, till: 1290 } }, '21:30–07:30')).every(t => t === 'Stängt 21:30–07:30'));
+  const stangd = texter(svg({ stangning: { a: { orsak: 'sno', omf: 'hela', fran: nu - H, t: 1 } } }));
+  assert.ok(stangd.length >= 6 && stangd.every(t => t === 'Stängt'), JSON.stringify(stangd));
+  // Sidan: prognosen får öppettiderna ur samma läsning som raden överst, och ritas om när de ändras.
+  assert.match(sidkod, /VT=vr\.gammal\?null:prognosTimmar\(VK\.P,VK\.nu,undefined,oppetL\(\)\);/);
+  assert.match(pkod, /const O=oppetL\(\), VK=vaderKalla\(\), T=!vaderRuta\(VK\.v,VK\.nu\)\.gammal\?prognosTimmar\(VK\.P,VK\.nu,undefined,O\):null;/);
+  assert.match(pkod, /T\.map\(h=>h\.op\?1:h\.stangd\?2:0\)\.join\(''\),Oppettid\.ordText\(O\)\]\.join\('\|'\)/);
+  assert.match(pkod, /remsa\(T,VK\.nu,VK\.P\.sol,S&&S\.bast,Oppettid\.mm\(O\.ord\.till\)\+'–'\+Oppettid\.mm\(O\.ord\.fran\)\)/);
+  assert.match(sidkod, /ritaChips\(\); ritaLage\(true\); ritaRutor\(\);/, 'exempellägets knappar ritar om skidvädret');
 });

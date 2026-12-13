@@ -25,7 +25,7 @@ let karta=null, markor={}, lopare=null, pekare=null, valdPlats=null;
 // Kartans luft runt spåret, och om besökaren själv har flyttat kartan.
 const KARTKANT={top:70,bottom:46,left:44,right:56};
 let kartRord=false;
-let PR=null, fast=null, akD=0, sistBild=0, sistLage='';
+let PR=null, fast=null, akD=0, sistBild=0, sistLage='', sistOppetRuta='';
 let vader=null, vaderForsok=0, uppg='farska', uppgT0=Date.now(), sistRutor='';
 // Det som lästs ur den publika delen, och om läsningen går: 'vantar', 'ja' eller 'nej'.
 let pub=null, kontakt='vantar', strom=null;
@@ -43,7 +43,7 @@ function ritaFakta(){
   const ruta=(a,b)=>`<div><small>${a}</small><b>${b}</b></div>`;
   const sp=!sparat?'–':sparat.hela?'Hela varvet':sparat.m>0?sv(sparat.m/1000)+' <i>av '+sv(SPAR_L/1000)+' km</i>':'Inget än';
   $('fakta').innerHTML=ruta('Spårat nu',sp)+ruta('Slinga',valt==='genvag'?'Med genvägen':'Hela varvet')+ruta('Längd',sv(V.langd/1000)+' km')+ruta('Stigning',Math.round(st)+' m')
-    +ruta('Högsta punkt','<i>ca</i> '+Math.round(hogst)+' m <i>ö.h.</i>')+ruta('Öppet',String(OPPET.fran).padStart(2,'0')+'–'+OPPET.till);
+    +ruta('Högsta punkt','<i>ca</i> '+Math.round(hogst)+' m <i>ö.h.</i>')+ruta('Öppet',sistOppetRuta=oppetRuta(lageNu(Date.now()),kand()));   // bara siffror och fasta ord ur räkningen
   const kort=VHELA.langd-VGEN.langd, mindre=stigning(VHELA)-stigning(VGEN), gen=valt==='genvag';
   // Profilen byts med varvet, så att sträckorna stämmer för den som genar. Knappen finns också här, intill profilen.
   const kn=document.createElement('button'); kn.type='button'; kn.textContent=gen?'Visa hela varvet':'Visa profilen med genvägen';
@@ -250,17 +250,42 @@ function maskinNu(nu){
   if(prov==='nyss')return provMaskin;
   return null;
 }
-function lageNu(nu){
-  if(prov==='natt')return {maskin:'ingen',oppet:false,akare:false};
-  if(prov==='oppet')return {maskin:'ingen',oppet:true,akare:true};
-  return lage(nu,maskinNu(nu));
+/* Öppettiderna och stängningarna, som räkningen vill ha dem: ur den publika
+   delen, eller påhittade i exempelläget. Har den publika delen aldrig gått
+   att läsa blir det 06–22 utan stängningar, men då säger raden överst
+   "Okänt" (kand), inte "Öppet". */
+const oppetL=()=>oppetUr(DEMO?demoOppet():pub&&pub.oppet);
+// Om den publika delen gått att läsa: true, false, eller 'vantar' innan första svaret har kommit.
+const kand=()=>DEMO||(!!pub&&kontakt==='ja')?true:!pub&&kontakt==='vantar'?'vantar':false;
+/* Exempellägets stängningar, i samma form som under /publikt/oppet. Tiderna
+   räknas från dagens datum, och knapparna låtsas att klockan är tolv (elva
+   på kvällen för Natt), så att raden blir densamma när som helst på dygnet. */
+function demoOppet(){
+  const d=Oppettid.sv(provT0).dygn, kl=(dag,tim)=>Oppettid.svTid(d+dag,tim*60);
+  const S={snart:{orsak:'sno',omf:'hela',fran:kl(0,20),till:kl(2,6)},
+    stangt:{orsak:'sno',omf:'hela',fran:kl(0,8),till:kl(2,6),rad:'Parkeringen är öppen som vanligt.'},
+    tills:{orsak:'brist',omf:'hela',fran:kl(0,8)},
+    delvis:{orsak:'even',omf:'delar',fran:kl(0,10),till:kl(0,14),rad:'Följ skyltarna vid starten.'},
+    sasong:{orsak:'sasong',omf:'hela',fran:kl(0,8)}}[prov];
+  return S?{stangning:{exempel:S}}:{};
 }
+// Klockan som raden om öppet och stängt räknas mot: den riktiga, utom för exempellägets knappar.
+function oppetKlocka(nu){
+  if(!DEMO||prov==='klocka'||prov==='kor'||prov==='nyss')return nu;
+  return Oppettid.svTid(Oppettid.sv(provT0).dygn,(prov==='natt'?23:12)*60);
+}
+function lageNu(nu){ return lage(nu,maskinNu(nu),oppetL(),oppetKlocka(nu)); }
 function ritaLage(tvinga){
-  const nu=Date.now(), mk=maskinNu(nu), T=lageText(lageNu(nu),mk,V,DEMO||(!!pub&&kontakt==='ja'),sparat), nyckel=T.klass+T.rubrik+T.text;
+  const nu=Date.now(), mk=maskinNu(nu), K=kand(), L=lageNu(nu), T=lageText(L,mk,V,K,sparat), nyckel=JSON.stringify(T);
+  // Rutan Öppet bland siffrorna följer med när läget byts.
+  if(V&&oppetRuta(L,K)!==sistOppetRuta)ritaFakta();
   if(!tvinga&&nyckel===sistLage)return; sistLage=nyckel;
   const el=$('lage'); el.className='lage '+T.klass; el.replaceChildren();
-  const prick=document.createElement('i'), b=document.createElement('b'), s=document.createElement('span');
-  prick.className='prick'; b.textContent=T.rubrik; s.textContent=T.text; el.append(prick,b,s);
+  // Allt sätts som text (textContent): den egna raden har en administratör skrivit, och den får aldrig bli kod.
+  const prick=document.createElement('i'), b=document.createElement('b');
+  const rad=(t,klass)=>{const s=document.createElement('span'); if(klass)s.className=klass; s.textContent=t; el.append(s);};
+  prick.className='prick'; b.textContent=T.rubrik; el.append(prick,b);
+  if(T.text)rad(T.text); for(const r of T.rader)rad(r.t,r.egen?'egen':''); if(T.ord)rad(T.ord,'ord');
 }
 function loparVisa(klass,ikon,p,d){
   if(lopare){const e=lopare.getElement(); if(e.dataset.k!==klass){e.dataset.k=klass; e.className='lopare '+klass; e.innerHTML=IKON[ikon];} e.hidden=false; lopare.setLngLat([p.lon,p.lat]);}
@@ -275,7 +300,7 @@ function bild(t){
   const nu=Date.now(), L=lageNu(nu), mk=maskinNu(nu);
   // En maskin som är ute utan känt ställe ritas inte på kartan: rubriken säger att den är ute.
   if(L.maskin!=='ingen'&&Number.isFinite(mk.s)){const [x,y]=vidS(mk.s), [lat,lon]=tillLL(x,y); loparVisa('maskin'+(L.maskin==='nyss'?' tyst':''),'maskin',{lat,lon},dForS(V,mk.s));}
-  else if(L.akare&&sparat&&sparat.hela&&!STILLA){
+  else if(L.akare&&kand()===true&&sparat&&sparat.hela&&!STILLA){
     // Åkaren tar varvet på drygt en minut, saktare uppför och fortare utför.
     const p=vidD(V,akD); akD=(akD+V.langd/70*Math.max(.45,Math.min(1.9,1-p.lut*7))*dt)%V.langd; loparVisa('akare','akare',p,akD);
   }else loparDolj();
@@ -338,7 +363,7 @@ function ritaRutor(){
   const nu=Date.now(), U=uppgifter(nu), ok=okandRuta(), kt=kontaktText();
   /* Vädret: det hämtade, eller ett exempel i ?demo (då märkt "påhittat"). Finns
      det en prognos timme för timme blir rutan en knapp som fäller ut den. */
-  const VK=vaderKalla(), vr=vaderRuta(VK.v,VK.nu), VT=vr.gammal?null:prognosTimmar(VK.P,VK.nu);
+  const VK=vaderKalla(), vr=vaderRuta(VK.v,VK.nu), VT=vr.gammal?null:prognosTimmar(VK.P,VK.nu,undefined,oppetL());
   const R=[['Senast spårat',U?senastRuta(U.sparat,nu):ok,DEMO],['Väder nu',vr,VK.ex],['Snötemperatur',U?snotempRuta(U.sno,nu):ok,DEMO]];
   const nyckel=JSON.stringify([R,kt,VT?[VT[0].t,symbol(VT[0])]:null]); if(nyckel===sistRutor){prognosRita();return;} sistRutor=nyckel;
   $('kontakt').textContent=kt; $('kontakt').hidden=!kt;
@@ -407,14 +432,15 @@ function valjVarv(v){
   byggOm();
 }
 function ritaChips(){
-  const C=[['klocka','Som klockan är nu'],['oppet','Öppet'],['kor','Pistmaskinen kör'],['nyss','Kontakten tappad'],['natt','Natt']], el=$('chips'); el.replaceChildren();
+  const C=[['klocka','Som klockan är nu'],['oppet','Öppet'],['kor','Pistmaskinen kör'],['nyss','Kontakten tappad'],['natt','Natt'],
+    ['snart','Stänger i kväll'],['stangt','Stängt'],['tills','Stängt tills vidare'],['delvis','Delar stängda'],['sasong','Säsongen slut']], el=$('chips'); el.replaceChildren();
   for(const [id,namn] of C){
     const b=document.createElement('button'); b.type='button'; b.textContent=namn; b.setAttribute('aria-pressed',id===prov);
     b.addEventListener('click',()=>{
       prov=id; provT0=Date.now();
       // "Kontakten tappad": maskinen hördes senast för fyra minuter sedan, en bit in på varvet.
       provMaskin=id==='nyss'?{s:varvS(VHELA.s0+640), t:Date.now()-4*60000, uppdrag:'spara'}:null;
-      ritaChips(); ritaLage(true);
+      ritaChips(); ritaLage(true); ritaRutor();   // skidvädret följer stängningarna
     });
     el.append(b);
   }

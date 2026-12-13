@@ -45,15 +45,19 @@ function prognosUrSvar(j){
 /* Timmarna från den som pågår och 48 framåt, i en följd utan luckor. Varje
    timme får sin svenska timme (tl), sin dag (dg) och om spåret är öppet
    (op). null när prognosen är för kort eller börjar i framtiden (då går
-   telefonens klocka fel, eller så är det inte en prognos för nu). */
-function prognosTimmar(P,nu,antal=PROGNOS_TIM){
+   telefonens klocka fel, eller så är det inte en prognos för nu).
+   O = öppettiderna och stängningarna (oppetUr i rakna.js). En timme räknas
+   som öppen bara om spåret är öppet hela timmen, så att bästa stunden
+   aldrig hamnar i en timme då spåret stänger. stangd = timmen ligger i en
+   stängning av hela spåret, till skillnad från en vanlig natt. */
+function prognosTimmar(P,nu,antal=PROGNOS_TIM,O=ORD_RESERV){
   if(!P||!Array.isArray(P.tim))return null;
   const T=[];
   for(const h of P.tim){
     if(h.t<=nu-TIMME)continue;
     if(T.length&&h.t-T[T.length-1].t!==TIMME)break;
     const tl=Math.floor(timmeSverige(h.t)+1e-9);
-    T.push({...h, tl, dg:dagSverige(h.t), op:tl>=OPPET.fran&&tl<OPPET.till});
+    T.push({...h, tl, dg:dagSverige(h.t), op:oppet(h.t,O)&&oppet(h.t+TIMME-60000,O), stangd:!!(Oppettid.stangdAv(O,h.t)||Oppettid.stangdAv(O,h.t+TIMME-60000))});
     if(T.length>=antal)break;
   }
   if(T.length<12||T[0].t>nu+30*60000)return null;
@@ -155,7 +159,7 @@ function symbol(h){
    −12, svag eller måttlig vind och ingen nederbörd att tala om. Runt noll
    heter det "Runt nollan", inte fint. Gränserna
    är valda med omdöme, inte uppmätta. Ändras de: ändra här, på ett ställe. */
-const DAGDEL=[[OPPET.fran,12,'förmiddag'],[12,17,'eftermiddag'],[17,OPPET.till,'kväll']];
+const DAGDEL=[[0,12,'förmiddag'],[12,17,'eftermiddag'],[17,24,'kväll']];   // bara öppna timmar räknas, så dygnets ändar spelar ingen roll
 const dagdelAv=tl=>DAGDEL.findIndex(([a,b])=>tl>=a&&tl<b);
 const GRANS={regn:.3, sno:1, byar:15, vind:10, lugnt:5.5, bister:-18, to:3, plus:.5, kallt:-12};
 const veckodag=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',weekday:'long'}).format(new Date(ms));

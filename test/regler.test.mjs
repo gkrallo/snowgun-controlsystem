@@ -767,7 +767,7 @@ test('förarvyn: det appen skriver i den publika delen godtas av reglerna', asyn
   assert.equal(ute.snotemp[9].c, -4.5);
   // Den publika sidan läser samma uppgifter med sin egen räkning (publik/rakna.js): hela kedjan från förarvyn till gästen.
   const vm = await import('node:vm'), sidan = { Intl, Math, console };
-  vm.createContext(sidan); vm.runInContext(fs.readFileSync(new URL('../publik/rakna.js', import.meta.url), 'utf8'), sidan);
+  vm.createContext(sidan); vm.runInContext(fs.readFileSync(new URL('../publik/oppet.js', import.meta.url), 'utf8'), sidan); vm.runInContext(fs.readFileSync(new URL('../publik/rakna.js', import.meta.url), 'utf8'), sidan);
   const pa = k => JSON.parse(vm.runInContext(`JSON.stringify(${k})`, sidan));
   const sparat = pa(`senastUr(${JSON.stringify(ute.strack)},'spara',${Date.now()})`);
   assert.ok(sparat && sparat.n === tider.length && Math.abs(sparat.t - Date.now()) < 60000, JSON.stringify(sparat));
@@ -890,7 +890,7 @@ test('anslagstavlan: det appen skriver godtas av reglerna, och den publika sidan
   // Den publika sidan läser tavlan med sin egen räkning (publik/rakna.js).
   const tavla = (await far(las('publikt/anslag', null), 'läsa tavlan utan inloggning')).val;
   const vm = await import('node:vm'), sidan = { Intl, Math, console };
-  vm.createContext(sidan); vm.runInContext(fs.readFileSync(new URL('../publik/rakna.js', import.meta.url), 'utf8'), sidan);
+  vm.createContext(sidan); vm.runInContext(fs.readFileSync(new URL('../publik/oppet.js', import.meta.url), 'utf8'), sidan); vm.runInContext(fs.readFileSync(new URL('../publik/rakna.js', import.meta.url), 'utf8'), sidan);
   const pa = k => JSON.parse(vm.runInContext(`JSON.stringify(${k})`, sidan));
   const visas = pa(`anslagUr(${JSON.stringify(tavla)},${Date.now() + 1000})`);
   assert.deepEqual(visas.map(a => a.text), ['Premiär på torsdag.\nSpåret är öppet 06–22. <b>Välkomna!</b>'], 'texten kommer fram som den skrevs, och visas som text');
@@ -1010,6 +1010,11 @@ test('öppettider: det appen själv skriver godtas av reglerna, och bara från e
   };
   const tva = async f => { await app.kor(f); await app.kor(f); };
   const id = () => skrivet.at(-1)[0].split('/')[2];
+  // Spårkartans räkning (publik/oppet.js och publik/rakna.js), som läser samma gren utan inloggning: det gästen ser överst på sidan.
+  const vm = await import('node:vm'), sidan = { Intl, Math };
+  vm.createContext(sidan); for (const f of ['oppet.js', 'rakna.js']) vm.runInContext(fs.readFileSync(new URL('../publik/' + f, import.meta.url), 'utf8'), sidan);
+  const gast = o => { sidan.O = o; return JSON.parse(vm.runInContext('JSON.stringify(lageText(lage(Date.now(),null,oppetUr(O)),null,varv(false),true,null))', sidan)); };
+  const iAppen = () => app.kor('Oppettid.status(opL(),Date.now()).rubrik');
   await hamta();
   app.visa('anslag');
 
@@ -1030,6 +1035,10 @@ test('öppettider: det appen själv skriver godtas av reglerna, och bara från e
   const s1 = id();
   assert.deepEqual(Object.keys(o.stangning[s1]).sort(), ['fran', 'omf', 'orsak', 'rad', 't', 'till'], 'inget om vem som stängde');
   assert.equal(app.kor('Oppettid.aktiv(opL(),Date.now()).id'), s1, 'appen läser tillbaka sin stängning som pågående');
+  // Gästen ser det direkt: samma rubrik som administratören, och den egna raden.
+  let g = gast(o);
+  assert.equal(g.klass, 'stangt'); assert.equal(g.rubrik, iAppen()); assert.match(g.rubrik, /^Stängt – öppnar /);
+  assert.deepEqual(g.rader, [{ t: 'Parkeringen är öppen som vanligt.', egen: true }]);
   app.kor(`opOppna('forlang',${JSON.stringify(s1)})`); app.kor("opSatt('plus',1)");
   await app.kor('opSpara()');
   const forr = o.stangning[s1].till;
@@ -1039,6 +1048,8 @@ test('öppettider: det appen själv skriver godtas av reglerna, och bara från e
   o = await skicka('spåret öppnas i förtid');
   assert.ok(o.stangning[s1].till <= Date.now() && o.stangning[s1].till > o.stangning[s1].fran, 'sluttiden är nu, och stängningen ligger kvar');
   assert.equal(app.kor('Oppettid.aktiv(opL(),Date.now())'), null);
+  g = gast(o);
+  assert.notEqual(g.klass, 'stangt', 'och på Spårkartan är spåret inte längre stängt'); assert.equal(g.rubrik, iAppen()); assert.deepEqual(g.rader, []);
 
   // En stängning senare, på delar av spåret. Ändras till pistning (alltid hela spåret), och tas bort före start.
   app.kor("opOppna('ny')"); app.kor("opSatt('orsak','even')"); app.kor("opSatt('omf','delar')"); app.kor("opSatt('start','tid')");
@@ -1074,6 +1085,8 @@ test('öppettider: det appen själv skriver godtas av reglerna, och bara från e
   const s3 = id();
   assert.deepEqual([o.stangning[s3].orsak, o.stangning[s3].omf, 'till' in o.stangning[s3]], ['sasong', 'hela', false]);
   assert.equal(app.kor('Oppettid.status(opL(),Date.now()).rubrik'), 'Stängt för säsongen');
+  g = gast(o);
+  assert.deepEqual([g.klass, g.rubrik, g.ord], ['sasong', 'Stängt för säsongen', ''], 'Spårkartan säger detsamma, utan de ordinarie tiderna');
   await tva('opOppnaNu()');
   o = await skicka('spåret öppnas igen efter säsongens slut');
   assert.ok(o.stangning[s3].till > o.stangning[s3].fran);
@@ -1103,11 +1116,11 @@ test('spårning för hand: det appen skriver godtas av reglerna, och den publika
   // Den publika sidan räknar ur det som står där: så här mycket är spårat.
   const strack = (await far(las('publikt/strack', null), 'läsa utan inloggning')).val;
   const vm = await import('node:vm'), sidan = { Intl, Math, console };
-  vm.createContext(sidan); vm.runInContext(fs.readFileSync(new URL('../publik/rakna.js', import.meta.url), 'utf8'), sidan);
+  vm.createContext(sidan); vm.runInContext(fs.readFileSync(new URL('../publik/oppet.js', import.meta.url), 'utf8'), sidan); vm.runInContext(fs.readFileSync(new URL('../publik/rakna.js', import.meta.url), 'utf8'), sidan);
   const pa = k => JSON.parse(vm.runInContext(`JSON.stringify(${k})`, sidan));
   const sp = pa(`(()=>{const r=sparatUr(${JSON.stringify(strack)},${Date.now()});return {m:r.m,hela:r.hela,bitar:sparatBitar(r.S)};})()`);
   assert.deepEqual([sp.m, sp.hela, sp.bitar.length], [antal * 10, false, 2], JSON.stringify(sp));
-  assert.match(pa(`lageText({maskin:'ingen',oppet:true,akare:false},null,varv(false),true,{m:${sp.m},hela:false})`).text, /^0,7 av 2,3 km är spårat\./);
+  assert.match(pa(`lageText(lage(Date.UTC(2026,11,3,11),null),null,varv(false),true,{m:${sp.m},hela:false})`).text, /^0,7 av 2,3 km är spårat\./);
   // En äldre tid över samma sträckor går inte in, och ingen som mäter kan ta bort dem.
   await nekas(andra('publikt', MASKIN, Object.fromEntries(Object.keys(sant[0]).map(k => [k, Date.now() - 3600e3]))), 'en äldre spårning över en nyare');
   await nekas(tabort('publikt/strack', MASKIN), 'den som mäter tar bort allt som står som spårat');

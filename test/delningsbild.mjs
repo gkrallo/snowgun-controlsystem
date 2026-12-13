@@ -13,6 +13,7 @@ import zlib from 'node:zlib';
 
 const rot = new URL('../', import.meta.url);
 const ctx = { Intl, Math, console }; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(new URL('publik/oppet.js', rot), 'utf8'), ctx);   // rakna.js behöver räkningen för öppettider
 vm.runInContext(fs.readFileSync(new URL('publik/rakna.js', rot), 'utf8'), ctx);
 const V = JSON.parse(vm.runInContext('JSON.stringify(varv(false))', ctx));
 

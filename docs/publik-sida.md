@@ -29,6 +29,10 @@ läggs ut.
   (`test/sparkarta.test.mjs`). Raden mellan `DATA-START` och `DATA-END` fylls
   av `node test/sparkarta-data.mjs --skriv`.
 - `publik/sida.js` — det som ritar och lyssnar.
+- `publik/oppet.js` — räkningen för öppettider och stängningar (se
+  "Öppettider och stängningar" nedan). En kopia av `functions/oppet.js`:
+  ändra aldrig i den, ändra i originalet och kopiera hit. Laddas före
+  `rakna.js`.
 - `publik/vader.js` och `publik/prognos.js` — skidvädret (se "Skidvädret"
   nedan): räkningen för sig, provad i Node (`test/vader.test.mjs`), och det
   som ritar för sig.
@@ -45,6 +49,7 @@ läggs ut.
 | Spåret och höjdprofilen | vår egen inmätning, inskriven i `rakna.js` |
 | Pistmaskinen, spårat, snötemperatur | `/publikt` i Snökolls databas, som förarvyn skriver (`docs/rtk-datamodell.md`) |
 | Anslagen | `/publikt/anslag`, som en administratör skriver i Snökoll |
+| Öppettider och stängningar | `/publikt/oppet`, som en administratör skriver i Snökoll (Admin → Anslagstavlan) |
 | Vädret | prognosen från Open-Meteo för spårets mittpunkt |
 | Solen och månen | soltiderna från Open-Meteo, månen räknad i sidan (`vader.js`) |
 | Kartan | OpenFreeMap (bygger på OpenStreetMap) |
@@ -144,7 +149,8 @@ bara spårningen: rutan "Senast pistat" är borttagen.
 - **Under profilen** går ett blått streck där det är spårat.
 - **Rubriken** säger hur mycket som är spårat. **Är inget spårat står det
   "Inget är spårat just nu"**, vad klockan än är: före premiären ska sidan
-  inte säga "Öppettid nu".
+  inte säga att spåret är öppet. Är hela spåret stängt står stängningen
+  före det (se "Öppettider och stängningar").
 - **Åkaren** följer hela varvet, så den visas bara när hela varvet är spårat.
 
 En sträcka räknas som spårad i **sju dygn** efter att den senast spårades
@@ -333,10 +339,70 @@ notistjänst, och felaktiga tas bort vid första sändningen; det värsta är
 att vakten tar längre tid. Missbrukas det stängs den anonyma inloggningen
 av, och då slutar bara gästernas notiser att gå att slå på.
 
+## Öppettider och stängningar
+
+I repot sedan 13 december, **inte utlagt än** (förslag 9,
+`docs/forslag-oppettider.md`; etapp 4 av bygget). Förut var öppettiden ett
+fast tal i sidans kod (`OPPET`, 06–22). Nu läser sidan de ordinarie tiderna
+och stängningarna ur `/publikt/oppet`, där en administratör skriver dem i
+Snökoll, och räknar fram läget med samma räkning som Snökoll
+(`publik/oppet.js`, en kopia av `functions/oppet.js`; ett prov håller
+kopiorna lika, tecken för tecken). Raden gästen ser är därför ord för ord
+den som administratören såg innan stängningen sparades.
+
+- **Raden om läget står först på sidan**, före meddelandena från
+  snögruppen (förut stod meddelandena först). Den har en prick i färg:
+  grön för öppet, gul när spåret stänger i dag, grön och gul när delar är
+  stängda, röd när hela spåret är stängt, grå för natt och säsongens slut,
+  och streckad när läget inte är känt.
+- **Ordningen i raden** (`lageText` i `rakna.js`): en stängning av hela
+  spåret står först, före pistmaskinen och före "Inget är spårat just nu"
+  (de står då på en rad under). Är spåret öppet går pistmaskinen först,
+  som förut ("Ge den plats när den kommer"), och det räkningen säger om en
+  stängning som kommer eller gäller delar av spåret står på raden under.
+- **Under raden**: raden administratören själv skrev till stängningen, och
+  "Ordinarie öppettider 06–22, alla dagar." (inte när säsongen är slut).
+- **Finns inget under `/publikt/oppet` gäller 06–22** och ingenting är
+  stängt. Det som inte går att tolka hoppas över: en trasig rad blir
+  aldrig en stängning.
+- **Går den publika delen inte att läsa står det "Okänt just nu"**, aldrig
+  "Öppet": sidan vet då varken om spåret är stängt eller om maskinen är
+  ute. Innan första svaret har kommit står det "Hämtar läget …". Också när
+  kontakten tappas efter att något lästs blir det "Okänt": en stängning
+  kan ha lagts in sedan dess.
+- **Rutan Öppet** bland siffrorna visar de ordinarie tiderna, "Stängt"
+  medan hela spåret är stängt och "Okänt" när läget inte är känt.
+- **Åkaren** visas inte när hela spåret är stängt eller läget är okänt. Är
+  bara delar stängda räknas spåret som öppet.
+- **Skidvädret** följer stängningarna av hela spåret: timmarna tonas ned
+  och märks "Stängt" (en vanlig natt "Stängt 22–06"), meningarna gäller
+  bara öppna timmar, och bästa stunden hamnar aldrig i en stängd timme. En
+  timme räknas som öppen bara om spåret är öppet hela timmen. Har den
+  publika delen aldrig gått att läsa räknar skidvädret med 06–22; raden
+  överst säger då "Okänt".
+- **Allt sätts som text** (`textContent`): den egna raden har en människa
+  skrivit, och den får aldrig bli kod. Rutan Öppet skrivs som HTML men
+  bara med det räkningen ger (siffror, kolon och streck, eller ett fast
+  ord).
+- **`?demo`** har en knapp för varje läge: Stänger i kväll, Stängt, Stängt
+  tills vidare, Delar stängda och Säsongen slut. Knapparna låtsas att
+  klockan är tolv (elva på kvällen för Natt), så att raden blir densamma
+  när som helst på dygnet.
+
+Sidan får bara läggas ut efter reglerna för `/publikt/oppet`, och helst
+tillsammans med Snökoll (etapp 3): annars finns inget sätt att lägga in en
+stängning. Läggs sidan ut först händer inget farligt: grenen saknas, och
+sidan visar 06–22 som förut.
+
+Inte gjort: notisen när spåret stängs och påminnelsen till
+administratörerna (etapp 5).
+
 ## Gamla värden får aldrig se färska ut
 
 - Maskinens ställe heter "sågs senast" efter en minut och visas inte efter
   en halvtimme.
+- Går den publika delen inte att läsa säger raden överst "Okänt just nu",
+  inte "Öppet", och rutan Öppet säger "Okänt".
 - Går databasen inte att läsa står det **"Okänt"** i rutorna, inte "Inget
   registrerat". Tappas kontakten efter att något lästs sägs det under
   rutorna att uppgifterna kan vara gamla.
@@ -479,3 +545,10 @@ maskinens sträcka, det spårade på kartan och en spårning inskriven för hand
 Notiserna är provade på datorn (vakten, reglerna i emulatorn, rutan och
 `sw.js` med en låtsaswebbläsare, och rutan i telefonbredd) men inte mot
 riktiga notistjänster eller på en telefon.
+
+Öppettiderna och stängningarna (13 december) är provade med prov, också
+baklänges, och i förhandsvisningen i telefonbredderna i `?demo`. Utan
+`?demo` läste den lokala sidan den riktiga publika delen, där grenen
+`oppet` inte finns än, och visade "Öppet till 22". Inte provat: en riktig
+stängning hela vägen från Snökoll till sidan (ingenting är utlagt), och
+ingenting på en telefon.

@@ -513,11 +513,10 @@ kodgranskningen" nedan.
   (13 december). Kristian: spåret skulle stänga 20:00 och öppna på tisdag
   morgon för snöproduktion, och det behövs ett sätt att hantera avvikelser
   från de ordinarie tiderna (snöbrist, snöproduktion, evenemang, pistning).
-  **I dag är öppettiden ett fast tal i Spårkartans kod** (`OPPET`, 06–22, i
-  `publik/rakna.js`), som styr raden om läget, rutan Öppet, skidvädret och
-  åkaren; Snökoll, reglerna och funktionerna vet ingenting om öppettider,
-  och en stängning går bara att skriva som ett meddelande på
-  anslagstavlan. Förslag 9, `forslag/oppettider.html`, är en klickbar skiss
+  **Det som är utlagt har öppettiden som ett fast tal i Spårkartans kod**
+  (`OPPET`, 06–22, i `publik/rakna.js`), som styr raden om läget, rutan
+  Öppet, skidvädret och åkaren, och en stängning går där bara att skriva
+  som ett meddelande på anslagstavlan. Förslag 9, `forslag/oppettider.html`, är en klickbar skiss
   i två delar (det en administratör gör på anslagstavlan, och raden en gäst
   ser överst på Spårkartan; knappen överst växlar, och skissens klocka går
   att flytta). Beskrivningen står i `docs/forslag-oppettider.md`, också vad
@@ -545,11 +544,11 @@ kodgranskningen" nedan.
   som i repot, och Snökoll orört. Inte sett i en riktig telefon.
   **Kristian godkände förslaget 13 december och bygget har börjat**, i
   etapper: (1) reglerna för `/publikt/oppet`, (2) räkningen i
-  `functions/oppet.js` och (3) Snökoll finns i repot med prov, men
-  **inget är utlagt**; kvar är (4) Spårkartan och (5) notiserna och
-  påminnelsen. **Etapp 3 ska inte läggas ut före etapp 4**: appen säger
-  "Gästerna ser det direkt", och det stämmer först när Spårkartan läser
-  stängningarna. I Snökoll står tre kort överst i Admin → Anslagstavlan
+  `functions/oppet.js`, (3) Snökoll och (4) Spårkartan finns i repot med
+  prov, men **inget är utlagt**; kvar är (5) notiserna och påminnelsen.
+  **Etapp 3 och 4 läggs ut tillsammans** (reglerna först, sedan appen,
+  Spårkartan sist): appen säger "Gästerna ser det direkt", och det
+  stämmer först när Spårkartan läser stängningarna. I Snökoll står tre kort överst i Admin → Anslagstavlan
   (Spåret just nu, Stängningar, Ordinarie öppettider; `opKortHTML`), och
   rutan Stäng spåret (`opOppna`, `opBladHTML`, `opSpara`). Bara
   administratörer (`farStanga`); korten finns inte i Efter passet. Öppna
@@ -563,7 +562,24 @@ kodgranskningen" nedan.
   jämför). `?demo=admin` har ett påhittat exempel (`opDemo`) som bara
   ändras på skärmen. Provat med prov (också appens skrivningar mot
   reglerna, och baklänges) och i förhandsvisningen i telefonbredderna i
-  `?demo=admin`; inte inloggad och inte på en telefon. Räkningen ska stå lika,
+  `?demo=admin`; inte inloggad och inte på en telefon. **Spårkartan**
+  (etapp 4) läser `/publikt/oppet` och räknar med `publik/oppet.js`, en
+  kopia till; det fasta talet `OPPET` är borta. Raden om läget står först
+  på sidan, före meddelandena, och en stängning av hela spåret står före
+  pistmaskinen och före "Inget är spårat just nu" (`lageText`). Går den
+  publika delen inte att läsa står det "Okänt just nu", aldrig "Öppet"
+  (`kand()` i `publik/sida.js`). Rutan Öppet, åkaren och skidvädret
+  följer stängningarna av hela spåret; är bara delar stängda räknas
+  spåret som öppet. Se `docs/publik-sida.md`, "Öppettider och
+  stängningar". Provat med prov, baklänges och i telefonbredderna i
+  `?demo`; inte med en riktig stängning och inte på en telefon. Ett prov
+  i emulatorn tar appens stängning hela vägen: skriven som administratör,
+  läst utan inloggning och räknad av Spårkartans kod till samma rubrik.
+  Skissens text under "Om förslaget antas" säger sedan 13 december att
+  bygget har börjat; den ändringen är inte utlagd på förhandslänken.
+  Spårkartans spärrlista tillåter inte att sidan visas i en ram (`child-src
+  blob:`): mät den i telefonbredd med förhandsvisningens egen bredd
+  (`resize_window`), inte i en `iframe`. Räkningen ska stå lika,
   tecken för tecken, där den används (appen, Spårkartan, funktionerna),
   och räknar alltid i svensk tid, aldrig med datorns egen klocka. Skissen
   i `forslag/` är facit: ett prov jämför den riktiga räkningen med
@@ -1029,7 +1045,8 @@ main`).
   som vyn `panel` (utlagd 9 december); prototypen ligger kvar som
   förlaga.
 - `publik/` — den publika sidan för gästerna (`index.html`, `rakna.js`,
-  `sida.js`, `robots.txt`, och `manifest.json` med ikonerna `skidakare-*.png` som gör
+  `sida.js`, `oppet.js` (räkningen för öppettider, en kopia av
+  `functions/oppet.js`), `robots.txt`, och `manifest.json` med ikonerna `skidakare-*.png` som gör
   att den går att lägga på hemskärmen). `notis.js` och `sw.js` är
   gästernas notiser; `sw.js` tar bara emot notiser och sparar ingenting
   (ingen `fetch`-hanterare, med flit, och ett prov vakar).
@@ -1080,8 +1097,9 @@ main`).
   `functions/gast.js` är samma sak för gästernas notiser (`gastvakt`).
 - `functions/oppet.js` — räkningen för öppettider och stängningar (det
   som står överst på Spårkartan), utan Firebase; prov i
-  `test/oppet.test.mjs`. Originalet: appen har en kopia, och ett prov
-  håller dem lika. Ingen funktion använder den än.
+  `test/oppet.test.mjs`. Originalet: appen och Spårkartan
+  (`publik/oppet.js`) har var sin kopia, och ett prov håller dem lika.
+  Ingen funktion använder den än.
 - `functions/atkomst.js` — roller och vilka telefoner som får larmen;
   `functions/ansokan.js` — notisen om en ansökan;
   `functions/rensning.js` — rensningen. Utan Firebase, med prov, som

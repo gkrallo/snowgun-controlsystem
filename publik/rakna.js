@@ -22,7 +22,13 @@ const PLATSER=[
 /* Genvägen i norra vändslingan: mellan spårets två ben, så att man slipper
    backen ned och upp. Ändarna läggs på närmaste ställe på spårlinjen. */
 const GENVAG={fran:{lat:58.506819,lon:13.089330}, till:{lat:58.507150,lon:13.089300}};   // läget bekräftat av Kristian 1 december
-const OPPET={fran:6, till:22};            // öppet 06–22, svensk tid
+/* Öppettiderna är inte ett fast tal längre (13 december): de ordinarie
+   tiderna och stängningarna står under /publikt/oppet, där administratörerna
+   skriver dem i Snökoll, och räknas i oppet.js (Oppettid). Saknas de där
+   gäller 06–22. oppetUr gör om det som lästs till det räkningen vill ha;
+   det som inte går att tolka hoppas över. */
+const oppetUr=o=>Oppettid.ur(o&&typeof o==='object'?o:null);
+const ORD_RESERV=oppetUr(null);           // 06–22 och inga stängningar
 const MASKIN_FARSK_MS=60000;              // äldre läge än så visas inte som "kör nu"
 const MASKIN_NYSS_MS=30*60000;            // och efter en halvtimme inte alls
 /* Tiderna i databasen är dess egen klocka. En tid som ser ut att ligga i
@@ -173,42 +179,81 @@ function timmeSverige(ms){
   return +d.hour+ +d.minute/60;
 }
 const klockslag=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms)).replace(':','.');
-const oppet=ms=>{const t=timmeSverige(ms); return t>=OPPET.fran&&t<OPPET.till;};
+// Är spåret öppet för åkning vid ms? O = öppettiderna och stängningarna ur oppetUr(). Är bara delar stängda är spåret öppet.
+const oppet=(ms,O=ORD_RESERV)=>Oppettid.oppetVid(O,ms);
 /* Läget just nu. maskin = {s, t, uppdrag} eller null: var på spårlinjen
    maskinen är (s saknas när den är ute utan känt ställe), och när det läget
    är från. Ett gammalt läge får aldrig se
    färskt ut: efter en minut heter det "sågs senast", efter en halvtimme
    visas det inte alls. Åkaren är en illustration och visas bara när spåret
-   är öppet och ingen maskin är ute eller nyss var det. */
-function lage(nu,maskin){
+   är öppet och ingen maskin är ute eller nyss var det.
+   O = öppettiderna och stängningarna (oppetUr). st är det räkningen i
+   oppet.js säger om läget vid tOppet (klass, rubrik, text och den egna
+   raden), ord de ordinarie tiderna som text. tOppet är nu, utom i
+   exempelläget, där knapparna låtsas att klockan är en annan. */
+function lage(nu,maskin,O=ORD_RESERV,tOppet=nu){
   let m='ingen';
   if(maskin&&Number.isFinite(maskin.t)){
     const a=nu-maskin.t;
     if(a>=-KLOCKFEL_MS&&a<=MASKIN_FARSK_MS)m='kor'; else if(a>MASKIN_FARSK_MS&&a<=MASKIN_NYSS_MS)m='nyss';
   }
-  const o=oppet(nu);
-  return {maskin:m, oppet:o, akare:o&&m==='ingen'};
+  const st=Oppettid.status(O,tOppet);
+  return {maskin:m, oppet:st.oppet, akare:st.oppet&&m==='ingen', st, ord:Oppettid.ordText(O)};
 }
-/* kand = om den publika delen gått att läsa. Annars vet sidan inte om
-   maskinen är ute. sp = {m, hela} ur sparatUr(): hur mycket som är spårat,
-   eller null när det inte är känt. */
+/* Det som står överst på sidan. kand = om den publika delen gått att läsa:
+   true, false, eller 'vantar' innan första svaret har kommit. Utan den vet
+   sidan varken om spåret är stängt eller om maskinen är ute, och säger det:
+   okänt får aldrig se ut som öppet. sp = {m, hela} ur sparatUr(): hur mycket
+   som är spårat, eller null när det inte är känt.
+
+   Svaret är rubriken, raden under (text), fler rader (rader; egen:true är
+   den rad administratören själv skrev till stängningen) och de ordinarie
+   tiderna (ord). Ordningen (Kristian, 13 december): en stängning av hela
+   spåret står först, före maskinen och före "Inget är spårat just nu". Är
+   spåret öppet går maskinen först, som förut, och det som räkningen säger
+   om en stängning som kommer eller gäller delar av spåret står på raden
+   under. Texterna om öppet och stängt skrivs aldrig här: de kommer ur
+   Oppettid.status, samma som administratören ser i Snökoll. */
 function lageText(L,maskin,V,kand=true,sp=null){
-  const tid=String(OPPET.fran).padStart(2,'0')+'–'+OPPET.till;
   // Inget avstånd i texten: "2,1 km från starten" lästes som 2,1 km från spåret (premiären 2 december),
   // och i gatan, där benen ligger några meter isär, kunde siffran hoppa en kilometer. Kartan visar var den är.
-  if(L.maskin==='kor'){
-    const gor=UPPDRAG[maskin.uppdrag]||'kör', harStalle=Number.isFinite(maskin.s), d=harStalle?dForS(V,maskin.s):null;
-    return {klass:'kor', rubrik:'Pistmaskinen är ute och '+gor, text:(!harStalle?'Var på spåret den är syns inte just nu.':d==null?'Den är i norra slingan just nu.':'Den syns på kartan och i höjdprofilen.')+' Ge den plats när den kommer.'};
+  const gor=L.maskin==='kor'?UPPDRAG[maskin.uppdrag]||'kör':'';
+  const kor=()=>{const harStalle=Number.isFinite(maskin.s), d=harStalle?dForS(V,maskin.s):null;
+    return {klass:'kor', rubrik:'Pistmaskinen är ute och '+gor, text:(!harStalle?'Var på spåret den är syns inte just nu.':d==null?'Den är i norra slingan just nu.':'Den syns på kartan och i höjdprofilen.')+' Ge den plats när den kommer.'};};
+  const nyss=()=>({klass:'nyss', rubrik:'Pistmaskinen sågs senast '+klockslag(maskin.t), text:'Läget har inte uppdaterats sedan dess. Den kan fortfarande vara ute.'});
+  const svar=(x,rader=[],ord='')=>({klass:x.klass, rubrik:x.rubrik, text:x.text, rader:rader.filter(r=>r.t), ord});
+  if(kand!==true){
+    // Ett färskt läge för maskinen gäller ändå: det är högst en minut gammalt.
+    if(L.maskin==='kor')return svar(kor());
+    if(L.maskin==='nyss')return svar(nyss());
+    if(kand==='vantar')return svar({klass:'okant', rubrik:'Hämtar läget …', text:''});
+    return svar({klass:'okant', rubrik:'Okänt just nu', text:'Om spåret är öppet och om pistmaskinen är ute går inte att se just nu. Sidan försöker igen.'});
   }
-  if(L.maskin==='nyss')return {klass:'nyss', rubrik:'Pistmaskinen sågs senast '+klockslag(maskin.t), text:'Läget har inte uppdaterats sedan dess. Den kan fortfarande vara ute.'};
+  const st=L.st, ord=st.klass==='sasong'?'':'Ordinarie öppettider '+L.ord+', alla dagar.', egen={t:st.rad, egen:true};
+  const vet=!!sp, inget=vet&&!(sp.m>0);
+  // Hela spåret är stängt (inte bara för natten): det står först, vad som än gäller i övrigt.
+  if(st.klass==='stangt'||st.klass==='sasong'){
+    const mk=L.maskin==='kor'?'Pistmaskinen är ute och '+gor+'.':L.maskin==='nyss'?'Pistmaskinen sågs senast '+klockslag(maskin.t)+'.':'';
+    return svar(st,[egen,{t:[mk,inget?'Inget är spårat just nu.':''].filter(Boolean).join(' ')}],ord);
+  }
+  // Det räkningen säger om en stängning som kommer, eller som gäller delar av spåret, när rubriken är upptagen av annat.
+  const varsel={t:st.klass==='snart'||st.klass==='delvis'?st.rubrik+'. '+st.text:st.text};
+  if(L.maskin==='kor')return svar(kor(),[varsel,egen],ord);
+  if(L.maskin==='nyss')return svar(nyss(),[varsel,egen],ord);
   // Är inget spårat finns inget att åka i, vad klockan än är.
-  const vet=kand&&!!sp;
-  if(vet&&!(sp.m>0))return {klass:'stangt', rubrik:'Inget är spårat just nu', text:'Kartan visar hela anläggningen. Här står det så snart det finns spår att åka i.'};
+  if(inget)return svar({klass:'inget', rubrik:'Inget är spårat just nu', text:'Kartan visar hela anläggningen. Här står det så snart det finns spår att åka i.'},[varsel,egen],ord);
   const del=vet?(sp.hela?'Hela varvet är spårat. ':tal(sp.m/1000,1)+' av '+tal(SPAR_L/1000,1)+' km är spårat. '):'';
   // Åkaren följer hela varvet, så den visas och nämns bara när hela varvet är spårat.
-  const akare=(sp?sp.hela:kand)?' Åkaren på kartan är en illustration som följer varvet.':'';
-  if(L.oppet)return {klass:'oppet', rubrik:'Öppettid nu · '+tid, text:del+(kand?'Ingen pistmaskin syns ute.':'Om pistmaskinen är ute går inte att se just nu.')+akare};
-  return {klass:'stangt', rubrik:'Stängt för natten', text:del+'Spåret är öppet '+tid+'.'};
+  const akare=(sp?sp.hela:true)?' Åkaren på kartan är en illustration som följer varvet.':'';
+  const info=(del+(st.oppet?'Ingen pistmaskin syns ute.'+akare:'')).trim();
+  // Har räkningen något att säga under rubriken står det närmast, med den egna raden, och resten efter.
+  return st.text?svar(st,[egen,{t:info}],ord):svar({klass:st.klass, rubrik:st.rubrik, text:info},[egen],ord);
+}
+/* Rutan Öppet bland siffrorna: de ordinarie tiderna, "Stängt" medan hela
+   spåret är stängt, och "Okänt" när den publika delen inte gått att läsa. */
+function oppetRuta(L,kand=true){
+  if(kand!==true)return kand==='vantar'?'–':'Okänt';
+  return L.st.klass==='stangt'||L.st.klass==='sasong'?'Stängt':L.ord;
 }
 
 /* ---------- uppgifterna över kartan: spårat, väder, snötemperatur ---------- */

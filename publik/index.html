@@ -112,7 +112,15 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 /* ---------- läget just nu ---------- */
 .lage{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--yta);border:1px solid var(--kant)}
 .lage .prick{width:12px;height:12px;border-radius:50%;background:var(--dov2);grid-row:span 2;align-self:center}
+.lage>b,.lage>span{grid-column:2;min-width:0;overflow-wrap:anywhere}
 .lage.oppet .prick{background:#0ca30c;box-shadow:0 0 0 5px #0ca30c2e}
+/* Öppettider och stängningar: gult när spåret stänger i dag, grönt och gult när delar är stängda, rött när hela spåret är stängt. Natt, säsongens slut och okänt är grå. */
+.lage.snart .prick{background:#e08a00;box-shadow:0 0 0 5px #e08a002e}
+.lage.delvis .prick{background:linear-gradient(90deg,#0ca30c 50%,#e08a00 50%);box-shadow:0 0 0 5px #e08a002e}
+.lage.stangt .prick{background:#d92d2d;box-shadow:0 0 0 5px #d92d2d2e}
+.lage.okant .prick{background:transparent;border:2px dashed var(--dov2)}
+.lage span.egen{color:var(--text)}
+.lage span.ord{margin-top:6px;padding-top:8px;border-top:1px solid var(--kant);color:var(--dov2);font-size:.84rem}
 .lage.kor .prick{background:var(--maskin);box-shadow:0 0 0 5px color-mix(in srgb,var(--maskin) 22%,transparent);animation:puls 2s ease-in-out infinite}
 .lage.nyss .prick{background:transparent;border:2px dashed var(--dov2)}
 .lage b{font-size:1.12rem;line-height:1.25}
@@ -329,8 +337,9 @@ footer a{color:inherit}
     <span class="proto" id="exempel" hidden>Exempeldata</span>
   </header>
 
-  <section class="anslag" id="anslag" aria-label="Meddelanden från snögruppen" hidden></section>
+  <!-- Läget står först: är spåret stängt ska det vara det första man ser (13 december). -->
   <section class="lage" id="lage" aria-live="polite"></section>
+  <section class="anslag" id="anslag" aria-label="Meddelanden från snögruppen" hidden></section>
   <section class="rutor" id="rutor" aria-label="Senaste spårning, väder och snötemperatur"></section>
   <!-- Skidvädret 48 timmar framåt. Fälls ut av rutan "Väder nu" (prognos.js) och är annars dolt. -->
   <section class="prognos" id="prognos" aria-label="Skidväder de närmaste 48 timmarna" hidden></section>
@@ -372,6 +381,7 @@ footer a{color:inherit}
   <footer id="fot"></footer>
 </div>
 
+<script src="./oppet.js"></script>
 <script src="./rakna.js"></script>
 <script src="./vader.js"></script>
 <script src="./prognos.js"></script>

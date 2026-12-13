@@ -93,7 +93,7 @@ function himmelStopp(T,sol){
   const S=[[0,start]]; for(const [t,c] of K)if(t>t0&&t<t1)S.push([(t-t0)/(t1-t0),c]);
   return S.map(([o,c])=>`<stop offset="${o.toFixed(4)}" style="stop-color:var(--h${c})"/>`).join('');
 }
-function remsa(T,nu,sol,bast){
+function remsa(T,nu,sol,bast,natt=Oppettid.mm(ORD_RESERV.ord.till)+'–'+Oppettid.mm(ORD_RESERV.ord.fran)){
   const n=T.length, cw=PG.cw, W=n*cw, xm=i=>i*cw+cw/2, f=v=>v.toFixed(1);
   const fall=T.some(h=>nederbord(h)||(h.risk!=null&&h.risk>=30)), n1=PG.t1+(fall?50:4), v0=n1+12, H=v0+56;
   const visaKanns=T.some(h=>h.kanns!=null&&Math.abs(h.kanns-h.luft)>=1.5);
@@ -142,11 +142,12 @@ function remsa(T,nu,sol,bast){
     s+=`<text class="pg-vind" x="${xm(i)}" y="${v0+32}" text-anchor="middle">${Math.round(h.vind)}${by}</text>`;
   });
   // Stängda timmar tonas ned och får sin text, så att det inte bara är en färg som säger det.
-  const tid=String(OPPET.till)+'–'+String(OPPET.fran).padStart(2,'0');
+  // En vanlig natt får sina klockslag (natt, till exempel 22–06). I en stängning av hela spåret står bara "Stängt":
+  // när spåret öppnar står överst på sidan. natt är fasta ord och siffror ur räkningen, aldrig text från databasen.
   for(let a=0;a<n;a++){
     if(T[a].op)continue; let b=a; while(b+1<n&&!T[b+1].op)b++;
     s+=`<rect class="pg-stangd" x="${a*cw}" y="${PG.h1+2}" width="${(b-a+1)*cw}" height="${H-PG.h1-2}"/>`;
-    for(let k=a;k<=b;k+=4)if(b-k>=1||k===a)s+=`<text class="pg-stangt" x="${k*cw+8}" y="${H-5}">Stängt ${tid}</text>`;
+    for(let k=a;k<=b;k+=4)if(b-k>=1||k===a)s+=`<text class="pg-stangt" x="${k*cw+8}" y="${H-5}">${T.slice(k,Math.min(b,k+3)+1).some(h=>h.stangd)?'Stängt':'Stängt '+natt}</text>`;
     a=b;
   }
   for(let i=1;i<n;i++)if(T[i].dg!==T[i-1].dg)s+=`<line class="pg-dygn" x1="${i*cw}" x2="${i*cw}" y1="0" y2="${H}"/>`;
@@ -198,8 +199,9 @@ function prognosTabell(ram){
    annars hoppar remsan tillbaka medan någon drar i den. */
 function prognosRita(){
   const el=$('prognos'); if(!pOppen||!el)return;
-  const VK=vaderKalla(), T=!vaderRuta(VK.v,VK.nu).gammal?prognosTimmar(VK.P,VK.nu):null;
-  const nyckel=T?[T[0].t,T.length,VK.v.t,vEx,pPlats].join('|'):'ingen|'+pPlats;
+  const O=oppetL(), VK=vaderKalla(), T=!vaderRuta(VK.v,VK.nu).gammal?prognosTimmar(VK.P,VK.nu,undefined,O):null;
+  // Också vilka timmar som är stängda hör till nyckeln: en ny stängning ska synas utan att prognosen hämtas om.
+  const nyckel=T?[T[0].t,T.length,VK.v.t,vEx,pPlats,T.map(h=>h.op?1:h.stangd?2:0).join(''),Oppettid.ordText(O)].join('|'):'ingen|'+pPlats;
   if(nyckel===pNyckel)return; pNyckel=nyckel;
   const forr=pTim&&$('pgrulle')?{t:pTim[0].t, x:$('pgrulle').scrollLeft}:null;
   pTim=T;
@@ -219,7 +221,7 @@ function prognosRita(){
     if(S.sedan)p('pg-sedan',S.sedan);
     if(S.bastText){const b=p('pg-bast',S.bastText), m=document.createElement('i'); m.setAttribute('aria-hidden','true'); b.prepend(m);}
   }
-  const R=remsa(T,VK.nu,VK.P.sol,S&&S.bast), ru=document.createElement('div'), br=document.createElement('div');
+  const R=remsa(T,VK.nu,VK.P.sol,S&&S.bast,Oppettid.mm(O.ord.till)+'–'+Oppettid.mm(O.ord.fran)), ru=document.createElement('div'), br=document.createElement('div');
   ru.className='pg-rulle'; ru.id='pgrulle'; ru.tabIndex=0; ru.setAttribute('role','group'); ru.setAttribute('aria-label','Prognosen timme för timme. Dra i sidled, eller byt timme med piltangenterna.');
   br.className='pg-bred'; br.style.width=R.W+'px'; br.append(dagRad(T,VK.nu)); br.insertAdjacentHTML('beforeend',R.svg); ru.append(br); inne.append(ru);
   const det=p('pg-detalj',''); det.id='pgdetalj'; det.setAttribute('aria-live','polite');

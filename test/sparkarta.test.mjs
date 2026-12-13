@@ -13,9 +13,11 @@ const rot = new URL('../', import.meta.url);
 const las = n => fs.readFileSync(new URL(n, rot), 'utf8').replace(/\r\n/g, '\n');
 // Sidan, räkningen och det som rör sidan. Skripten ligger i egna filer.
 const html = las('publik/index.html'), kod = las('publik/rakna.js'), sidkod = las('publik/sida.js');
+// Räkningen för öppettider och stängningar (oppet.js) laddas före rakna.js, som på sidan.
+const okod = las('publik/oppet.js');
 // Sidans räkning i en egen värld. varde() ger vanliga listor och objekt tillbaka.
 function sida() {
-  const ctx = { Intl, Math, console }; vm.createContext(ctx); vm.runInContext(kod, ctx);
+  const ctx = { Intl, Math, console }; vm.createContext(ctx); vm.runInContext(okod, ctx); vm.runInContext(kod, ctx);
   const kor = s => vm.runInContext(s, ctx);
   return { kor, varde: s => JSON.parse(kor(`JSON.stringify(${s})`)) };
 }
@@ -132,7 +134,9 @@ test('öppet 06–22 gäller svensk tid, sommar som vinter', () => {
 test('ett gammalt läge för pistmaskinen ser aldrig färskt ut', () => {
   const s = sida(), nu = vinter(19, 0);
   const lage = (alder, extra = '') => s.varde(`lage(${nu},{s:900,t:${nu - alder},uppdrag:'spara'${extra}})`);
-  assert.deepEqual(lage(0), { maskin: 'kor', oppet: true, akare: false });
+  // st och ord (öppettiderna, sedan 13 december) provas för sig längst ner.
+  const tre = L => ({ maskin: L.maskin, oppet: L.oppet, akare: L.akare });
+  assert.deepEqual(tre(lage(0)), { maskin: 'kor', oppet: true, akare: false });
   assert.equal(lage(59000).maskin, 'kor');
   assert.equal(lage(61000).maskin, 'nyss');
   assert.equal(lage(61000).akare, false, 'åkaren visas inte när maskinen nyss var ute');
@@ -146,11 +150,11 @@ test('ett gammalt läge för pistmaskinen ser aldrig färskt ut', () => {
   assert.equal(lage(-6 * 60000).maskin, 'ingen');
   // Ingen maskin, eller en trasig tid, är ingen maskin. Utan ställe är den ändå ute.
   assert.equal(s.varde(`lage(${nu},null)`).maskin, 'ingen');
-  assert.deepEqual(s.varde(`lage(${nu},{t:${nu},s:null})`), { maskin: 'kor', oppet: true, akare: false });
+  assert.deepEqual(tre(s.varde(`lage(${nu},{t:${nu},s:null})`)), { maskin: 'kor', oppet: true, akare: false });
   assert.equal(s.varde(`lage(${nu},{s:900,t:"nyss"})`).maskin, 'ingen');
   // Åkaren är en illustration och visas bara inom öppettiden.
-  assert.deepEqual(s.varde(`lage(${vinter(23, 0)},null)`), { maskin: 'ingen', oppet: false, akare: false });
-  assert.deepEqual(s.varde(`lage(${vinter(12, 0)},null)`), { maskin: 'ingen', oppet: true, akare: true });
+  assert.deepEqual(tre(s.varde(`lage(${vinter(23, 0)},null)`)), { maskin: 'ingen', oppet: false, akare: false });
+  assert.deepEqual(tre(s.varde(`lage(${vinter(12, 0)},null)`)), { maskin: 'ingen', oppet: true, akare: true });
 });
 
 test('texten om läget säger vad som är känt, inte mer', () => {
@@ -166,14 +170,14 @@ test('texten om läget säger vad som är känt, inte mer', () => {
   const slinga = text(0, 'true', '(varv(true).gv.sA+varv(true).gv.sB)/2');
   assert.match(slinga.text, /norra slingan/); assert.doesNotMatch(slinga.text, /null|NaN/);
   const oppet = s.varde(`lageText(lage(${vinter(12, 0)},null),null,varv(false))`), natt = s.varde(`lageText(lage(${vinter(23, 0)},null),null,varv(false))`);
-  assert.equal(oppet.klass, 'oppet'); assert.match(oppet.rubrik, /06–22/); assert.match(oppet.text, /^Ingen pistmaskin syns ute\. .*illustration/);
+  assert.equal(oppet.klass, 'oppet'); assert.equal(oppet.rubrik, 'Öppet till 22'); assert.equal(oppet.ord, 'Ordinarie öppettider 06–22, alla dagar.'); assert.match(oppet.text, /^Ingen pistmaskin syns ute\. .*illustration/);
   // Har databasen inte gått att läsa vet sidan inte om maskinen är ute, och säger det.
   const okant = s.varde(`lageText(lage(${vinter(12, 0)},null),null,varv(false),false)`);
-  assert.match(okant.text, /^Om pistmaskinen är ute går inte att se just nu\./); assert.doesNotMatch(okant.text, /Ingen pistmaskin/);
+  assert.match(okant.text, /^Om spåret är öppet och om pistmaskinen är ute går inte att se just nu\./); assert.doesNotMatch(okant.text, /Ingen pistmaskin/);
   // Ute, men utan känt ställe: inget avstånd hittas på.
   const utan = s.varde(`(()=>{const m={s:null,t:${nu},uppdrag:'pista'};return lageText(lage(${nu},m),m,varv(false));})()`);
   assert.match(utan.rubrik, /ute och pistar/); assert.match(utan.text, /^Var på spåret den är syns inte just nu\./); assert.doesNotMatch(utan.text, /km|null|NaN/);
-  assert.equal(natt.klass, 'stangt'); assert.match(natt.text, /06–22/);
+  assert.equal(natt.klass, 'natt'); assert.equal(natt.rubrik, 'Stängt för natten – öppnar 06'); assert.match(natt.ord, /06–22/);
 });
 
 test('senast spårat och pistat: dagen sägs i svensk tid, och gammalt ser inte färskt ut', () => {
@@ -350,7 +354,7 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.doesNotMatch(las('forslag/forslag.html'), /sparkarta\.html/);
   // Skripten ligger i egna filer, och sidans regler (CSP) tillåter inget skript i själva sidan.
   assert.deepEqual([...html.matchAll(/<script\b([^>]*)>/g)].map(m => (/src="([^"]+)"/.exec(m[1]) || [])[1]),
-    ['./maplibre-gl-4.7.1.min.js', './rakna.js', './vader.js', './prognos.js', './sida.js', './notis.js']);
+    ['./maplibre-gl-4.7.1.min.js', './oppet.js', './rakna.js', './vader.js', './prognos.js', './sida.js', './notis.js']);
   assert.doesNotMatch(html, /\son[a-z]+="/, 'inga händelser i attribut');
   const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1], del = n => csp.split(';').map(x => x.trim()).find(x => x.startsWith(n + ' ')) || '';
   assert.equal(del('default-src'), "default-src 'self'");
@@ -402,11 +406,11 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
   assert.match(sidkod, /const kalla=\(\)=>DEMO\?demoPub\(\):pub;/);
   assert.match(sidkod, /function uppgifter\(nu\)\{\n  const K=kalla\(\); if\(!K\)return null;/);
   assert.match(sidkod, /sparat=K\?sparatUr\(K\.strack,Date\.now\(\)\):null;/);
-  assert.match(sidkod, /lageText\(lageNu\(nu\),mk,V,DEMO\|\|\(!!pub&&kontakt==='ja'\),sparat\)/);
+  assert.match(sidkod, /K=kand\(\), L=lageNu\(nu\), T=lageText\(L,mk,V,K,sparat\)/);
   // Det spårade ritas för sig, över anläggningen, och åkaren visas bara när hela varvet är spårat.
   assert.match(sidkod, /for\(const n of \['hela','genvag','aktiv','sparat'\]\)karta\.addSource/);
   assert.match(sidkod, /\n  karta\.getSource\('sparat'\)\.setData\(\{type:'Feature',properties:\{\},geometry:\{type:'MultiLineString',coordinates:bitar\.map/);
-  assert.match(sidkod, /else if\(L\.akare&&sparat&&sparat\.hela&&!STILLA\)\{/);
+  assert.match(sidkod, /else if\(L\.akare&&kand\(\)===true&&sparat&&sparat\.hela&&!STILLA\)\{/);
   assert.match(sidkod, /if\(sparat\)for\(const \[a,b\] of sparatIProfil\(V,sparat\.S\)\)/);
   assert.match(html, /<i class="ja"><\/i>Spårat<\/span><span><i class="nej"><\/i>Hela anläggningen, inte spårat nu/);
   // Kartan passas in efter spåret också när rutan ändrar storlek, men aldrig efter att besökaren själv flyttat den.
@@ -483,20 +487,20 @@ test('läget säger hur mycket som är spårat, och att inget är öppet när in
   // Före premiären: ingenting spårat. Då är det inte öppet, vad klockan än är.
   for (const nu of [dag, natt]) {
     const t = text(nu, { m: 0, hela: false });
-    assert.deepEqual([t.klass, t.rubrik], ['stangt', 'Inget är spårat just nu']);
-    assert.doesNotMatch(t.rubrik + t.text, /Öppettid|illustration|06–22/);
+    assert.deepEqual([t.klass, t.rubrik], ['inget', 'Inget är spårat just nu']);
+    assert.doesNotMatch(t.rubrik + t.text, /Öppet till|illustration|06–22/);
   }
   // En kilometer spårad: sidan säger hur mycket, och åkaren, som följer hela varvet, nämns inte.
   const del = text(dag, { m: 1000, hela: false });
-  assert.equal(del.klass, 'oppet'); assert.match(del.rubrik, /Öppettid nu · 06–22/);
+  assert.equal(del.klass, 'oppet'); assert.equal(del.rubrik, 'Öppet till 22');
   assert.equal(del.text, '1,0 av 2,3 km är spårat. Ingen pistmaskin syns ute.');
   // Hela varvet spårat.
   assert.equal(text(dag, { m: L, hela: true }).text, 'Hela varvet är spårat. Ingen pistmaskin syns ute. Åkaren på kartan är en illustration som följer varvet.');
-  assert.equal(text(natt, { m: 1000, hela: false }).text, '1,0 av 2,3 km är spårat. Spåret är öppet 06–22.');
+  assert.equal(text(natt, { m: 1000, hela: false }).text, '1,0 av 2,3 km är spårat.');   // tiderna står på raden Ordinarie öppettider
   // Har databasen inte gått att läsa påstår sidan ingenting om spårningen, varken att det finns spår eller att det saknas.
   for (const sp of [null, { m: 0, hela: false }]) {
     const okant = text(dag, sp, false);
-    assert.equal(okant.text, 'Om pistmaskinen är ute går inte att se just nu.'); assert.equal(okant.klass, 'oppet');
+    assert.equal(okant.text, 'Om spåret är öppet och om pistmaskinen är ute går inte att se just nu. Sidan försöker igen.'); assert.equal(okant.klass, 'okant');
   }
   // Maskinen är ute och drar de första spåren: det går före "inget är spårat".
   const forsta = text(dag, { m: 0, hela: false }, true, `{s:900,t:${dag},uppdrag:'spara'}`);
@@ -525,7 +529,7 @@ test('anslagstavlan: bara det som gäller just nu visas, och alltid som text', (
   assert.match(sidkod, /for\(const a of A\)\{const p=document\.createElement\('p'\); p\.textContent=a\.text; el\.append\(p\);\}/);
   assert.doesNotMatch(sidkod, /innerHTML[^\n]*\ba\.text/);
   // Tavlan är gömd när den är tom, och läses samma väg som resten: okänt när databasen inte gått att läsa.
-  assert.match(html, /<section class="anslag" id="anslag" aria-label="Meddelanden från snögruppen" hidden><\/section>\s*<section class="lage" id="lage"/);
+  assert.match(html, /<section class="lage" id="lage" aria-live="polite"><\/section>\s*<section class="anslag" id="anslag" aria-label="Meddelanden från snögruppen" hidden><\/section>/);   // läget står först sedan 13 december
   assert.match(sidkod, /const K=kalla\(\), A=K\?anslagUr\(K\.anslag,Date\.now\(\)\):\[\], nyckel=JSON\.stringify\(A\);/);
   assert.match(sidkod, /el\.replaceChildren\(\); el\.hidden=!A\.length;/);
   assert.match(sidkod, /sparatUppdatera\(\); ritaAnslag\(\);/, 'tavlan ritas om med rutorna, så att ett meddelande tas ned när tiden gått ut');
@@ -660,4 +664,168 @@ test('besök: spårkartan och appen har samma spärrar, och sidfoten säger att 
   // Sidans regler (CSP) släpper bara igenom anrop till sidan själv och de kända tjänsterna: adressen är sidans egen.
   assert.match(BESOKSBIT, /fetch\('\/api\/hej',/);
   assert.doesNotMatch(BESOKSBIT, /https?:\/\//);
+});
+
+/* ---------- öppettider och stängningar (13 december) ----------
+   Raden överst kommer ur räkningen i oppet.js, samma som administratören ser
+   i Snökoll. Här provas det rakna.js gör med den: ordningen mellan
+   stängningen, maskinen och "Inget är spårat", vad som står när den publika
+   delen inte gått att läsa, rutan Öppet och åkaren. */
+const DYGN_MS = 86400000;
+// En stängning i databasens form. Tiderna är svensk vintertid samma dag som vinter().
+const stangning = (x = {}) => ({ orsak: 'sno', omf: 'hela', fran: vinter(8, 0), till: vinter(8, 0) + 3 * DYGN_MS - 2 * 3600000, t: 1, ...x });
+const lagetMed = (s, oppet, nu, { m = 'null', kand = 'true', sp = '{"m":2300,"hela":true}' } = {}) =>
+  s.varde(`(()=>{const O=oppetUr(${JSON.stringify(oppet)}), m=${m}, L=lage(${nu},m,O);return {L, T:lageText(L,m,varv(false),${kand},${sp}), ruta:oppetRuta(L,${kand})};})()`);
+
+test('öppettider: en stängning av hela spåret står först, före maskinen och före "Inget är spårat"', () => {
+  const s = sida(), nu = vinter(12, 0);
+  const O = { stangning: { a: stangning({ rad: 'Parkeringen är öppen som vanligt.' }) } };
+  const st = lagetMed(s, O, nu);
+  assert.deepEqual([st.T.klass, st.T.rubrik, st.T.text], ['stangt', 'Stängt – öppnar söndag 06', 'Snöproduktion pågår.']);
+  assert.deepEqual(st.T.rader, [{ t: 'Parkeringen är öppen som vanligt.', egen: true }], 'den egna raden, och inget om åkaren eller spårningen');
+  assert.equal(st.T.ord, 'Ordinarie öppettider 06–22, alla dagar.');
+  assert.deepEqual([st.L.oppet, st.L.akare, st.ruta], [false, false, 'Stängt'], 'åkaren visas inte och rutan Öppet säger Stängt');
+  // Inget är spårat: stängningen står först, och det andra efter (Kristian, 13 december).
+  const inget = lagetMed(s, O, nu, { sp: '{"m":0,"hela":false}' });
+  assert.equal(inget.T.rubrik, 'Stängt – öppnar söndag 06');
+  assert.deepEqual(inget.T.rader.map(r => r.t), ['Parkeringen är öppen som vanligt.', 'Inget är spårat just nu.']);
+  // Maskinen är ute under stängningen: stängningen är rubriken, och maskinen nämns på en rad.
+  const ute = lagetMed(s, O, nu, { m: `{s:900,t:${nu},uppdrag:'pista'}` });
+  assert.deepEqual([ute.T.klass, ute.T.rubrik], ['stangt', 'Stängt – öppnar söndag 06']);
+  assert.deepEqual(ute.T.rader.map(r => r.t), ['Parkeringen är öppen som vanligt.', 'Pistmaskinen är ute och pistar.']);
+  assert.doesNotMatch(JSON.stringify(ute.T), /Ge den plats/, 'ingen åker när spåret är stängt');
+  const nyss = lagetMed(s, O, nu, { m: `{s:900,t:${nu - 5 * 60000},uppdrag:'pista'}` });
+  assert.match(nyss.T.rader.at(-1).t, /^Pistmaskinen sågs senast 11\.55\.$/);
+  // Utan öppningstid, och säsongens slut: ingen tid lovas, och efter säsongen visas inte de ordinarie tiderna.
+  const tills = lagetMed(s, { stangning: { a: stangning({ orsak: 'brist', till: null }) } }, nu);
+  assert.deepEqual([tills.T.klass, tills.T.rubrik, tills.T.text], ['stangt', 'Stängt tills vidare', 'Det är för lite snö i spåret. Vi säger till här när spåret öppnar igen.']);
+  const slut = lagetMed(s, { stangning: { a: stangning({ orsak: 'sasong', till: null }) } }, nu, { sp: '{"m":0,"hela":false}' });
+  assert.deepEqual([slut.T.klass, slut.T.rubrik, slut.T.ord, slut.ruta], ['sasong', 'Stängt för säsongen', '', 'Stängt']);
+  assert.deepEqual(slut.T.rader.map(r => r.t), ['Inget är spårat just nu.']);
+  // På natten under en stängning är det stängningen som gäller, inte "Stängt för natten".
+  assert.equal(lagetMed(s, O, vinter(23, 30)).T.rubrik, 'Stängt – öppnar söndag 06');
+  // När stängningen har gått ut är allt som vanligt igen, av sig självt.
+  const efter = lagetMed(s, O, nu + 3 * DYGN_MS);
+  assert.deepEqual([efter.T.klass, efter.T.rubrik, efter.ruta, efter.L.akare], ['oppet', 'Öppet till 22', '06–22', true]);
+});
+
+test('öppettider: spåret stänger i dag eller delar är stängda, och då går maskinen fortfarande först', () => {
+  const s = sida(), nu = vinter(12, 0);
+  const kvall = { stangning: { a: stangning({ fran: vinter(20, 0) }) } };
+  const snart = lagetMed(s, kvall, nu, { sp: '{"m":1000,"hela":false}' });
+  assert.deepEqual([snart.T.klass, snart.T.rubrik, snart.T.text], ['snart', 'Stänger 20 i kväll – snöproduktion', 'Öppnar igen söndag 06:00.']);
+  assert.deepEqual(snart.T.rader.map(r => r.t), ['1,0 av 2,3 km är spårat. Ingen pistmaskin syns ute.']);
+  assert.deepEqual([snart.L.oppet, snart.ruta], [true, '06–22'], 'spåret är öppet tills stängningen börjar');
+  // Sista timmen räknas minuterna ned.
+  assert.match(lagetMed(s, kvall, vinter(19, 15)).T.text, /^45 minuter kvar\. Öppnar igen söndag 06:00\.$/);
+  // Maskinen ute: den är rubriken (ge den plats), och stängningen står på raden under.
+  const ute = lagetMed(s, kvall, nu, { m: `{s:900,t:${nu},uppdrag:'spara'}` });
+  assert.deepEqual([ute.T.klass, ute.T.rubrik], ['kor', 'Pistmaskinen är ute och drar spår']);
+  assert.deepEqual(ute.T.rader.map(r => r.t), ['Stänger 20 i kväll – snöproduktion. Öppnar igen söndag 06:00.']);
+  // Inget spårat: som förut, med stängningen som kommer under.
+  const inget = lagetMed(s, kvall, nu, { sp: '{"m":0,"hela":false}' });
+  assert.deepEqual([inget.T.klass, inget.T.rubrik, inget.T.rader.map(r => r.t)], ['inget', 'Inget är spårat just nu', ['Stänger 20 i kväll – snöproduktion. Öppnar igen söndag 06:00.']]);
+  // Delar av spåret stängda: spåret står som öppet, åkaren går, och raden säger att det inte är hela.
+  const D = { stangning: { a: stangning({ orsak: 'even', omf: 'delar', fran: vinter(10, 0), till: vinter(14, 0), rad: 'Följ skyltarna vid starten.' }) } };
+  const delar = lagetMed(s, D, nu);
+  assert.deepEqual([delar.T.klass, delar.T.rubrik, delar.T.text], ['delvis', 'Delvis öppet till 22', 'Delar av spåret stängda för ett evenemang. Hela spåret öppet igen torsdag 14:00.']);
+  assert.deepEqual(delar.T.rader, [{ t: 'Följ skyltarna vid starten.', egen: true }, { t: 'Hela varvet är spårat. Ingen pistmaskin syns ute. Åkaren på kartan är en illustration som följer varvet.' }]);
+  assert.deepEqual([delar.L.oppet, delar.L.akare, delar.ruta], [true, true, '06–22']);
+  const delarUte = lagetMed(s, D, nu, { m: `{s:900,t:${nu},uppdrag:'spara'}` });
+  assert.deepEqual(delarUte.T.rader.map(r => r.t), ['Delvis öppet till 22. Delar av spåret stängda för ett evenemang. Hela spåret öppet igen torsdag 14:00.', 'Följ skyltarna vid starten.']);
+  // En stängning längre fram förvarnas under raden, upp till sju dygn i förväg, men inte tidigare.
+  const sen = d => ({ stangning: { a: stangning({ fran: vinter(20, 0) + d * DYGN_MS, till: vinter(6, 0) + (d + 2) * DYGN_MS }) } });
+  const varsel = lagetMed(s, sen(3), nu);
+  assert.deepEqual([varsel.T.klass, varsel.T.rubrik, varsel.T.text], ['oppet', 'Öppet till 22', 'Stängt för snöproduktion från söndag 20:00. Öppnar tisdag 06:00.']);
+  assert.equal(lagetMed(s, sen(8), nu).T.text, 'Hela varvet är spårat. Ingen pistmaskin syns ute. Åkaren på kartan är en illustration som följer varvet.');
+  // På natten: "Stängt för natten", med förvarningen under.
+  const natt = lagetMed(s, sen(3), vinter(23, 0), { sp: '{"m":1000,"hela":false}' });
+  assert.deepEqual([natt.T.klass, natt.T.rubrik, natt.T.text], ['natt', 'Stängt för natten – öppnar 06', 'Stängt för snöproduktion från söndag 20:00. Öppnar tisdag 06:00.']);
+  assert.deepEqual(natt.T.rader.map(r => r.t), ['1,0 av 2,3 km är spårat.']);
+});
+
+test('öppettider: går den publika delen inte att läsa står det Okänt, aldrig Öppet', () => {
+  const s = sida(), dag = vinter(12, 0);
+  const O = { stangning: { a: stangning() } };
+  for (const oppet of [null, O]) {
+    const okant = lagetMed(s, oppet, dag, { kand: 'false' });
+    assert.deepEqual([okant.T.klass, okant.T.rubrik, okant.T.ord, okant.ruta], ['okant', 'Okänt just nu', '', 'Okänt']);
+    assert.equal(okant.T.text, 'Om spåret är öppet och om pistmaskinen är ute går inte att se just nu. Sidan försöker igen.');
+    assert.doesNotMatch(JSON.stringify(okant.T), /Öppet till|Stängt|06–22|spårat|illustration/, 'inget påstås om det sidan inte vet');
+    const vantar = lagetMed(s, oppet, dag, { kand: '"vantar"' });
+    assert.deepEqual([vantar.T.klass, vantar.T.rubrik, vantar.T.text, vantar.T.rader, vantar.T.ord, vantar.ruta], ['okant', 'Hämtar läget …', '', [], '', '–']);
+  }
+  // Ett färskt läge för maskinen (högst en minut gammalt) gäller ändå, utan något om öppet och stängt.
+  const ute = lagetMed(s, null, dag, { kand: 'false', m: `{s:900,t:${dag},uppdrag:'spara'}` });
+  assert.deepEqual([ute.T.klass, ute.T.rader, ute.T.ord], ['kor', [], '']);
+  // Sidan: vad som är känt avgörs på ett ställe, och åkaren visas inte när läget är okänt.
+  assert.match(sidkod, /const kand=\(\)=>DEMO\|\|\(!!pub&&kontakt==='ja'\)\?true:!pub&&kontakt==='vantar'\?'vantar':false;/);
+  assert.match(sidkod, /const oppetL=\(\)=>oppetUr\(DEMO\?demoOppet\(\):pub&&pub\.oppet\);/);
+  assert.match(sidkod, /else if\(L\.akare&&kand\(\)===true&&sparat&&sparat\.hela&&!STILLA\)\{/);
+  assert.match(html, /\.lage\.okant \.prick\{background:transparent;border:2px dashed var\(--dov2\)\}/, 'okänt ritas streckat, inte grönt');
+});
+
+test('öppettider: de ordinarie tiderna kommer ur databasen, med 06–22 som reserv, och trasiga värden blir aldrig en stängning', () => {
+  const s = sida(), dag = vinter(12, 0);
+  const egna = lagetMed(s, { ord: { fran: 450, till: 1290, t: 1 } }, dag);
+  assert.deepEqual([egna.T.rubrik, egna.T.ord, egna.ruta], ['Öppet till 21:30', 'Ordinarie öppettider 07:30–21:30, alla dagar.', '07:30–21:30']);
+  assert.equal(lagetMed(s, { ord: { fran: 450, till: 1290 } }, vinter(7, 0)).T.rubrik, 'Stängt för natten – öppnar 07:30');
+  assert.equal(s.kor(`oppet(${vinter(7, 29)},oppetUr({ord:{fran:450,till:1290}}))`), false);
+  assert.equal(s.kor(`oppet(${vinter(7, 30)},oppetUr({ord:{fran:450,till:1290}}))`), true);
+  // Saknas grenen, eller är den trasig, gäller 06–22 och ingenting är stängt.
+  for (const trasig of [null, undefined, 'x', 5, [], { ord: 'x', stangning: 'y' }, { ord: { fran: 1290, till: 450 } }, { ord: { fran: '06', till: '22' } },
+    { stangning: { a: null, b: 'stängt', c: { orsak: 'sno' }, d: { orsak: 'hittepå', omf: 'hela', fran: 1 }, e: { orsak: 'sno', omf: 'hela', fran: dag - 1000, till: dag - 2000 }, f: { orsak: 'sno', omf: 'hela', fran: 'nu' } } }]) {
+    const r = lagetMed(s, trasig, dag);
+    assert.deepEqual([r.T.klass, r.T.rubrik, r.ruta, r.L.oppet], ['oppet', 'Öppet till 22', '06–22', true], JSON.stringify(trasig));
+  }
+  // Nycklar som försöker nå in i språkets egna objekt gör ingenting.
+  s.kor(`oppetUr(JSON.parse('{"__proto__":{"stangd":1},"stangning":{"__proto__":{"orsak":"sno","omf":"hela","fran":1}}}'))`);
+  assert.equal(s.kor('({}).stangd'), undefined);
+  // Den egna raden kortas till 120 tecken och är text, vad som än står i den. Sidan sätter den som text.
+  const elak = lagetMed(s, { stangning: { a: stangning({ rad: '<img src=x onerror=alert(1)>' + 'x'.repeat(300) }) } }, dag);
+  assert.equal(elak.T.rader[0].t.length, 120); assert.ok(elak.T.rader[0].t.startsWith('<img src=x onerror=alert(1)>'));
+  const rita = sidkod.slice(sidkod.indexOf('function ritaLage(tvinga){'), sidkod.indexOf('function loparVisa('));
+  assert.match(rita, /const rad=\(t,klass\)=>\{const s=document\.createElement\('span'\); if\(klass\)s\.className=klass; s\.textContent=t; el\.append\(s\);\};/);
+  assert.doesNotMatch(rita, /innerHTML|insertAdjacentHTML|outerHTML/, 'raden om läget sätts bara som text');
+  // Rutan Öppet skrivs som HTML, men bara med det räkningen ger: siffror, kolon och streck, eller ett fast ord.
+  for (const o of [null, { ord: { fran: 450, till: 1290 } }, { stangning: { a: stangning({ rad: '<b>x</b>' }) } }]) for (const k of ['true', 'false', '"vantar"'])
+    assert.match(lagetMed(s, o, dag, { kand: k }).ruta, /^([0-9:]+–[0-9:]+|Stängt|Okänt|–)$/);
+  assert.match(sidkod, /ruta\('Öppet',sistOppetRuta=oppetRuta\(lageNu\(Date\.now\(\)\),kand\(\)\)\)/);
+  // Det fasta talet är borta ur sidan: öppettiden står på ett ställe, i räkningen.
+  assert.doesNotMatch(kod + sidkod + las('publik/vader.js') + las('publik/prognos.js'), /\bOPPET\b/);
+  assert.doesNotMatch(kod + sidkod, /Öppettid nu|'06–22'|"06–22"/);
+});
+
+test('öppettider: raden på sidan är ord för ord den som räkningen ger, och exempelläget har en knapp för varje läge', () => {
+  const s = sida();
+  // Stund för stund i tio dygn, med två stängningar: rubrik, text och egen rad är räkningens, när inget annat tar rubriken.
+  const O = { ord: { fran: 360, till: 1320 }, stangning: {
+    a: stangning({ fran: vinter(20, 0) + DYGN_MS, till: vinter(6, 0) + 3 * DYGN_MS, rad: 'Parkeringen är öppen.' }),
+    b: stangning({ orsak: 'even', omf: 'delar', fran: vinter(10, 0) + 5 * DYGN_MS, till: vinter(14, 0) + 5 * DYGN_MS }) } };
+  s.kor(`var OO=oppetUr(${JSON.stringify(O)})`);
+  const klasser = new Set();
+  for (let t = vinter(0, 0); t < vinter(0, 0) + 10 * DYGN_MS; t += 37 * 60000) {
+    const r = s.varde(`(()=>{const L=lage(${t},null,OO), st=Oppettid.status(OO,${t});return {T:lageText(L,null,varv(false),true,null), st, op:oppet(${t},OO), L};})()`);
+    klasser.add(r.st.klass);
+    assert.deepEqual([r.T.klass, r.T.rubrik], [r.st.klass, r.st.rubrik], new Date(t).toISOString());
+    if (r.st.text) assert.equal(r.T.text, r.st.text);
+    if (r.st.rad) assert.ok(r.T.rader.some(x => x.egen && x.t === r.st.rad));
+    assert.equal(r.L.oppet, r.op); assert.equal(r.st.oppet, r.op, 'öppet i raden och öppet för åkaren är samma sak');
+  }
+  assert.deepEqual([...klasser].sort(), ['delvis', 'natt', 'oppet', 'snart', 'stangt']);
+  // Exempelläget: knapparna, och att de går samma väg som de riktiga uppgifterna.
+  for (const [id, namn] of [['snart', 'Stänger i kväll'], ['stangt', 'Stängt'], ['tills', 'Stängt tills vidare'], ['delvis', 'Delar stängda'], ['sasong', 'Säsongen slut']]) assert.ok(sidkod.includes(`['${id}','${namn}']`), namn);
+  assert.match(sidkod, /function lageNu\(nu\)\{ return lage\(nu,maskinNu\(nu\),oppetL\(\),oppetKlocka\(nu\)\); \}/);
+  assert.match(sidkod, /if\(!DEMO\|\|prov==='klocka'\|\|prov==='kor'\|\|prov==='nyss'\)return nu;/, 'utanför exempelläget gäller alltid den riktiga klockan');
+  // Exemplens stängningar ger de lägen knapparna heter, när klockan låtsas vara tolv.
+  const demo = sidkod.slice(sidkod.indexOf('function demoOppet(){'), sidkod.indexOf('// Klockan som raden om öppet'));
+  const d = vm.createContext({ Intl, Math }); vm.runInContext(okod, d);
+  vm.runInContext('var prov="", provT0=' + vinter(15, 0) + ';' + demo, d);
+  const visar = p => { d.prov = p; return JSON.parse(vm.runInContext(`prov=${JSON.stringify(p)}; JSON.stringify(Oppettid.status(Oppettid.ur(demoOppet()),Oppettid.svTid(Oppettid.sv(provT0).dygn,720)))`, d)); };
+  assert.deepEqual(['oppet', 'snart', 'stangt', 'tills', 'delvis', 'sasong'].map(p => [visar(p).klass, visar(p).rubrik]),
+    [['oppet', 'Öppet till 22'], ['snart', 'Stänger 20 i kväll – snöproduktion'], ['stangt', 'Stängt – öppnar lördag 06'], ['stangt', 'Stängt tills vidare'], ['delvis', 'Delvis öppet till 22'], ['sasong', 'Stängt för säsongen']]);
+  // Läget står först på sidan, före meddelandena, och färgerna finns för varje läge.
+  assert.ok(html.indexOf('<section class="lage" id="lage"') < html.indexOf('<section class="anslag" id="anslag"'));
+  for (const k of ['oppet', 'snart', 'delvis', 'stangt', 'okant', 'kor', 'nyss']) assert.match(html, new RegExp('\\.lage\\.' + k + ' \\.prick\\{'), k);
+  assert.match(html, /\.lage>b,\.lage>span\{grid-column:2;min-width:0;overflow-wrap:anywhere\}/, 'långa rader bryts i telefonbredd');
 });
