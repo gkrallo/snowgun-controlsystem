@@ -273,17 +273,23 @@ kodgranskningen" nedan.
   adress 2. Båda raderna har samma sekund, så starttiden kan vara stunden
   då styrsystemet startades om: kommer raden tillbaka med en ny tid efter
   en omstart av styrsystemet får den läggas in på nytt. **Notiserna har
-  inte listan** (`functions/larm.js` är inte ändrad): vakten säger bara
-  till om ett id som inte stod i listan minuten före, så en rad som står
-  kvar ger ingen notis, inte heller när bryggan startas om; men
-  försvinner raden och kommer tillbaka med samma starttid går notisen
-  "Larm i styrsystemet" om en rad som inte syns i appen. Ingen knapp för
+  samma lista** (`DOLDA_LARM` och `larmDolt` i `functions/larm.js`,
+  Kristian samma kväll): utan den gick notisen "Larm i styrsystemet" om
+  en rad som inte syns i appen, om raden försvann ur styrsystemets lista
+  och kom tillbaka med samma starttid. Samma fel med en ny starttid ger
+  en notis som vanligt. **Listan och frågan ska stå lika i appen och i
+  larmfunktionen**: ändras den ena ska den andra ändras, och ett prov i
+  `test/app.test.mjs` jämför dem. Larmfunktionen med listan är incheckad
+  men inte utlagd. Ingen knapp för
   att dölja larm är byggd; det är ett möjligt senare steg. Provat med
   prov (också baklänges) och i förhandsvisningen i telefonbredderna med
   de två riktiga raderna inmatade. Appen utlagd 13 december 16:58
   (Kristians ja; bara appen), kontrollerad utifrån: samma fil som i
   repot på båda adresserna, och inloggningssidan öppnas. Inte sett
-  inloggad eller på en telefon.
+  inloggad eller på en telefon. När listan lades i larmfunktionen
+  ändrades en kommentar i appen (ingen kod), så appen i repot är inte
+  längre samma fil som den utlagda: lägg ut appen tillsammans med
+  larmfunktionen.
 - **Livemätning av snödjup (RTK) är påbörjad** (28 november), se
   `docs/rtk-livematning.md`. Kristians beslut: all RTK-hantering hör hemma
   här, Snöprognos förblir öppen och ska inte hänvisa till RTK, och barmarken

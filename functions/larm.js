@@ -49,6 +49,22 @@ const GRANS = {
 const BORTTAGEN = /^SGC300-2$/;
 const BORTTAGET_LARM = /^SGC300_.*_2$/;
 
+/* Förekomster av larm i styrsystemet som är dolda för alla (13 december
+   2026, Kristians beslut). Samma lista som DOLDA_LARM i app/index.html: ändras
+   den ena ska den andra ändras, och ett prov i test/app.test.mjs jämför dem.
+   En FÖREKOMST är dold, aldrig en feltyp: raden ska ha både det id:t (enhet
+   och fel) och den starttiden, som bryggan skriver dem. Löser samma fel ut
+   igen får det en ny starttid, och då går notisen som vanligt.
+   Utan listan här gav den dolda raden en notis om den försvann ur
+   styrsystemets lista och kom tillbaka med samma starttid: "Larm i
+   styrsystemet", om en rad som ingen ser i appen. */
+const DOLDA_LARM = [
+  // "Networked Snowgun 1 901: Fault water pressure channel", aktivt sedan
+  // oktober 2024.
+  { id: 'SGC850_def_voie_pres_eau_1', sedan: '27/10/2024 09:49:09' }
+];
+const larmDolt = a => DOLDA_LARM.some(d => String(a.id) === d.id && String(a.sedan == null ? '' : a.sedan).trim() === d.sedan);
+
 const naiv = s => { const t = s ? Date.parse(String(s).slice(0, 19) + 'Z') : NaN; return Number.isFinite(t) ? t : null; };
 const klocka = ms => new Date(ms).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' });
 const klockaNaiv = s => (s && String(s).length >= 16) ? String(s).slice(11, 16) : 'okänt';
@@ -205,7 +221,9 @@ function bedom(live, aktivaIn, minneIn, nu) {
     // De syns redan under Larm i appen. Här blir de bara en notis när de
     // dyker upp, inga egna larm att kvittera.
     const larm = (Array.isArray(live.larm) ? live.larm : Object.values(live.larm || {}))
-      .filter(a => a && a.id && !BORTTAGET_LARM.test(String(a.id)));
+      .filter(a => a && a.id && !BORTTAGET_LARM.test(String(a.id)) && !larmDolt(a));
+    // En dold förekomst räknas inte som känd: kommer samma fel med en ny
+    // starttid är det nytt, och hörs.
     const ids = larm.map(a => String(a.id));
     // larmSedd säger att listan har lästs förut. Det går inte att se på
     // larmKanda: är den tom sparar databasen den inte alls, och då såg "inga
@@ -253,4 +271,4 @@ function bedom(live, aktivaIn, minneIn, nu) {
   return { aktiva, minne, skicka };
 }
 
-module.exports = { bedom, GRANS, enhetNamn };
+module.exports = { bedom, GRANS, enhetNamn, DOLDA_LARM };

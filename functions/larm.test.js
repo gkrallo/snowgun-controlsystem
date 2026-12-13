@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { bedom, GRANS, enhetNamn } = require('./larm.js');
+const { bedom, GRANS, enhetNamn, DOLDA_LARM } = require('./larm.js');
 
 const MIN = 60000;
 const T0 = Date.UTC(2026, 10, 26, 22, 0, 0);
@@ -288,6 +288,47 @@ test('K1: allra första körningen ger ingen notis för larm som redan står', (
   const a = { id: 'SGC850_def_voie_pres_eau_1', maskin: 'Networked Snowgun', namn: '1 901', text: 'Fault water pressure channel' };
   assert.deepStrictEqual(bedom(live(T0, {}, { larm: [a] }), {}, null, T0).skicka, []);
   assert.deepStrictEqual(bedom(live(T0, {}, { larm: [] }), {}, null, T0).skicka, []);
+});
+
+/* ---------- den dolda förekomsten (13 december 2026) ---------- */
+
+// Raden som bryggan skriver den (läst ur /live/larm 13 december 2026).
+const DOLT = { id: 'SGC850_def_voie_pres_eau_1', maskin: 'Networked Snowgun', namn: '1 901', sedan: '27/10/2024 09:49:09', text: 'Fault water pressure channel' };
+const ADRESS2 = { id: 'SGC300_def26_2', maskin: 'SGC300', namn: '0 2', sedan: '27/10/2024 09:49:09', text: 'general fault' };
+const medLarm = lista => lista.map((larm, i) => [T0 + i * MIN, live(T0 + i * MIN, {}, { larm })]);
+
+test('dolt larm: den gamla förekomsten ger ingen notis, inte heller när den försvinner och kommer tillbaka', () => {
+  // Står kvar, försvinner ur styrsystemets lista (tom lista, och ingen lista
+  // alls) och kommer tillbaka med samma starttid, också med blanksteg runt.
+  const r = korning(medLarm([[ADRESS2, DOLT], [ADRESS2, DOLT], [], [ADRESS2, DOLT], [ADRESS2], [ADRESS2, DOLT],
+    [ADRESS2, Object.assign({}, DOLT, { sedan: ' 27/10/2024 09:49:09 ' })]]));
+  assert.deepStrictEqual(r.alla, []);
+  assert.deepStrictEqual(r.aktiva, {});
+  // Den räknas inte som känd.
+  assert.strictEqual(r.minne.larmKanda, undefined);
+  assert.strictEqual(r.minne.larmSedd, true);
+});
+
+test('dolt larm: vaktens minne från före ändringen, där raden står som känd, ger ingen notis', () => {
+  const minne = { larmSedd: true, larmKanda: ['SGC300_def26_2', 'SGC850_def_voie_pres_eau_1'] };
+  const r = bedom(live(T0, {}, { larm: [ADRESS2, DOLT] }), {}, minne, T0);
+  assert.deepStrictEqual(r.skicka, []);
+  assert.deepStrictEqual(r.minne.larmKanda, []);
+});
+
+test('dolt larm: samma fel med en ny starttid hörs, och likaså ett annat fel från samma stund', () => {
+  const nyTid = Object.assign({}, DOLT, { sedan: '14/12/2026 03:10:00' });
+  const annat = Object.assign({}, DOLT, { id: 'SGC850_def_voie_pres_eau_2', namn: '2 902' });
+  const r = korning(medLarm([[DOLT], [DOLT], [nyTid], [nyTid], [nyTid, annat], [DOLT, annat], [DOLT, annat, Object.assign({}, DOLT, { sedan: undefined })]]));
+  assert.deepStrictEqual(r.alla.map(s => [s.nu - T0, s.titel, s.text]), [
+    // Felet löser ut igen: ny starttid, samma id.
+    [2 * MIN, 'Larm i styrsystemet', 'Networked Snowgun 1 901: Fault water pressure channel'],
+    // Ett annat fel med den dolda radens starttid: tidpunkten är inte dold.
+    [4 * MIN, 'Larm i styrsystemet', 'Networked Snowgun 2 902: Fault water pressure channel'],
+    // Utan starttid i datan döljs ingenting.
+    [6 * MIN, 'Larm i styrsystemet', 'Networked Snowgun 1 901: Fault water pressure channel']
+  ]);
+  assert.deepStrictEqual(DOLDA_LARM, [{ id: 'SGC850_def_voie_pres_eau_1', sedan: '27/10/2024 09:49:09' }]);
 });
 
 test('K1: ett minne från före rättningen (bara larmKanda) räknas som läst', () => {

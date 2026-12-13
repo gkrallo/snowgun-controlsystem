@@ -362,6 +362,20 @@ test('larm: den gamla förekomsten av tryckfelet (27/10/2024) är dold för alla
   assert.deepEqual(app.fel, []);
 });
 
+test('larm: appen och larmfunktionen döljer samma förekomster, med samma fråga', () => {
+  // Annars går en notis om en rad som inte syns i appen, eller tvärtom.
+  const larmJs = fs.readFileSync(new URL('../functions/larm.js', import.meta.url), 'utf8');
+  const { DOLDA_LARM } = createRequire(import.meta.url)('../functions/larm.js');
+  assert.deepEqual(laddaApp().varde('DOLDA_LARM'), DOLDA_LARM);
+  const utanBlank = s => s.replace(/\s+/g, '');
+  const fraga = kod => (/const larmDolt\s*=\s*([^\n]*)/.exec(kod) || [])[1];
+  assert.ok(fraga(appKod) && fraga(larmJs), 'larmDolt finns på båda ställena');
+  assert.equal(utanBlank(fraga(appKod)), utanBlank(fraga(larmJs)));
+  // Och båda använder den där larmen läses.
+  assert.match(appKod, /const styrLarm=x=>asList\(x\)\.filter\(a=>[^\n]*&&!larmDolt\(a\)\);/);
+  assert.match(larmJs, /\.filter\(a => a && a\.id && !BORTTAGET_LARM\.test\(String\(a\.id\)\) && !larmDolt\(a\)\);/);
+});
+
 test('larm: samma tryckfel med en annan starttid syns som vanligt, och likaså ett annat fel från samma stund', () => {
   const app = medKlocka(undefined, { lagrat: { snokollAck: JSON.stringify(['SGC850_def_voie_pres_eau_1']) } });
   const med = l => { const x = liveVid(app.nu()); x.larm = l; return x; };

@@ -995,11 +995,10 @@ const asList=x=>Array.isArray(x)?x.filter(Boolean):Object.values(x||{});
    OBS: starttiden kan vara stunden då styrsystemet startades om (två rader
    har samma sekund). Kommer raden tillbaka med en ny tid efter en omstart av
    styrsystemet får den läggas in här på nytt.
-   Notiserna (functions/larm.js) har inte listan. Vakten säger bara till om
-   ett id som inte stod i listan minuten före, så en rad som står kvar ger
-   ingen notis, inte heller när bryggan startas om. Men försvinner raden ur
-   styrsystemets lista och kommer tillbaka med samma starttid går notisen
-   "Larm i styrsystemet" om en rad som inte syns här.
+   Notiserna har samma lista och samma fråga (DOLDA_LARM och larmDolt i
+   functions/larm.js): ändras den ena ska den andra ändras, och ett prov
+   jämför dem. Annars går notisen "Larm i styrsystemet" om en rad som inte
+   syns här, eller tvärtom.
 
    Det andra undantaget är äldre: allt som gäller kanonen på adress 2 (det
    äldre kortet), som inte finns längre. Dess "SGC300 0 2 general fault" har
