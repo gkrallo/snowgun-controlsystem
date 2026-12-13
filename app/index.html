@@ -982,6 +982,35 @@ const dm=d=>d?d.getDate()+'/'+(d.getMonth()+1)+(d.getFullYear()!==new Date().get
 let acked=new Set(); try{acked=new Set(JSON.parse(localStorage.getItem('snokollAck')||'[]'))}catch(e){}
 function saveAck(){try{localStorage.setItem('snokollAck',JSON.stringify([...acked]))}catch(e){}}
 const asList=x=>Array.isArray(x)?x.filter(Boolean):Object.values(x||{});
+/* STYRSYSTEMETS LARM SOM INTE VISAS (13 december 2026, Kristians beslut).
+   Styrsystemets lista över aktiva fel har rader som stått där i åratal och
+   inte betyder något för den som tittar i appen. Kvitteringen sparas bara i
+   telefonen, så varje ny medlem möttes av dem som nya larm.
+
+   DOLDA_LARM döljer en FÖREKOMST, aldrig en feltyp: raden ska ha både det
+   id:t (enhet och fel) och den starttiden, tecken för tecken som bryggan
+   skriver dem. Löser samma fel ut igen får det en ny starttid och visas som
+   vanligt — annars kunde ett riktigt tryckfel missas. Lägg bara till en rad
+   här när Kristian sagt det, med vad den gäller och när det bestämdes.
+   OBS: starttiden kan vara stunden då styrsystemet startades om (två rader
+   har samma sekund). Kommer raden tillbaka med en ny tid efter en omstart av
+   styrsystemet får den läggas in här på nytt.
+   Notiserna (functions/larm.js) har inte listan. Vakten säger bara till om
+   ett id som inte stod i listan minuten före, så en rad som står kvar ger
+   ingen notis, inte heller när bryggan startas om. Men försvinner raden ur
+   styrsystemets lista och kommer tillbaka med samma starttid går notisen
+   "Larm i styrsystemet" om en rad som inte syns här.
+
+   Det andra undantaget är äldre: allt som gäller kanonen på adress 2 (det
+   äldre kortet), som inte finns längre. Dess "SGC300 0 2 general fault" har
+   stått sedan 2024. Samma undantag finns i functions/larm.js. */
+const DOLDA_LARM=[
+  // "Networked Snowgun 1 901 — Fault water pressure channel", aktivt sedan
+  // oktober 2024. Dolt för alla 13 december 2026.
+  {id:'SGC850_def_voie_pres_eau_1', sedan:'27/10/2024 09:49:09'},
+];
+const larmDolt=a=>DOLDA_LARM.some(d=>String(a.id)===d.id&&String(a.sedan==null?'':a.sedan).trim()===d.sedan);
+const styrLarm=x=>asList(x).filter(a=>!/^SGC300_.*_2$/.test(String(a.id))&&!larmDolt(a));
 
 function applyLive(v){
   if(!real)return;
@@ -1040,21 +1069,23 @@ function applyLive(v){
      gång visades som kvitterad varje gång den kom tillbaka (K5). Nu glöms
      kvitteringen när larmet inte längre står i listan. Bara när listan är
      färskt läst — når bryggan inte databasen står den gamla listan kvar. */
+  // De dolda förekomsterna (DOLDA_LARM) räknas inte som stående: en gammal
+  // kvittering av dem glöms, och kommer felet tillbaka med en ny starttid
+  // visas det okvitterat.
+  const styr=styrLarm(v.larm);
   if(metaLive&&metaLive.sqlOk!==false){
-    const star=new Set(asList(v.larm).map(a=>String(a.id)));
-    if(metaLive.skrivkonto)star.add('avsteg');
+    const star=new Set(styr.map(a=>String(a.id)));
     let andrad=false;
     for(const id of [...acked])if(!star.has(id)){acked.delete(id);andrad=true;}
     if(andrad)saveAck();
   }
-  // Larmet "SGC300 0 2 general fault" har stått sedan 2024 och gäller kanonen
-  // på adress 2, som inte finns längre.
-  alarms=asList(v.larm).filter(a=>!/^SGC300_.*_2$/.test(String(a.id))).map(a=>({id:String(a.id), sev:'warn',
+  alarms=styr.map(a=>({id:String(a.id), sev:'warn',
     title:[a.maskin,a.namn].filter(Boolean).join(' ')+' — '+(a.text||''),
     meta:'Aktivt sedan '+(a.sedan||'okänt'), ack:acked.has(String(a.id))}));
-  if(metaLive&&metaLive.skrivkonto)alarms.push({id:'avsteg',sev:'info',
-    title:'Bryggan går med styrsystemets skrivande konto',
-    meta:'Tillfälligt avsteg tills läs-only-kontot finns. Bryggan läser bara.',ack:acked.has('avsteg')});
+  // Att bryggan går med styrsystemets skrivande konto (meta/skrivkonto) är
+  // inget larm: det stod här till 13 december 2026 och mötte varje ny medlem
+  // som en okvitterad rad. Nu är det en upplysning för administratörer under
+  // larmlistan (bryggKontoHTML).
   // Har pushlarmet för samma sak gått ut står det i stället (pushAlarms).
   if(metaLive&&metaLive.sqlOk===false&&!larmlage.sql)alarms.unshift({id:'sqlnere',sev:'crit',
     title:'Bryggan når inte styrsystemets databas',
@@ -3533,6 +3564,16 @@ function vUnits(typ){
    <div class="note" style="margin-top:16px">${real?'Tryck på en enhet för detaljer. Appen bara visar, styr aldrig.':'Tryck på en enhet för detaljer och trendkurvor. Lägen och steg speglar styrsystemets egen inkoppling — appen bara visar, styr aldrig.'}</div></div>`;
 }
 
+/* Bryggan går med styrsystemets skrivande konto (avsteget 16 november 2026,
+   bridge/README.md) så länge hjärtslaget har meta/skrivkonto. Det var en rad
+   i larmlistan för alla; sedan 13 december 2026 är det en lugn rad under
+   listan, bara för administratörer, så att avsteget inte glöms bort tills
+   läs-only-kontot finns. Den räknas inte som larm och ger ingen notis.
+   Vem som ser den avgör farSe: den som ser avdelningen Admin. */
+function bryggKontoHTML(){
+  if(!real||!metaLive||!metaLive.skrivkonto||!farSe('admin'))return '';
+  return `<div class="note" id="bryggkonto" style="margin-top:14px"><b>Bryggan går med styrsystemets skrivande konto.</b> Tillfälligt avsteg tills läs-only-kontot finns. Bryggan läser bara. Det här är inget larm, och raden syns bara för administratörer.</div>`;
+}
 function vAlarms(){
   const order={crit:0,warn:1,info:2};
   const sorted=[...alarms].sort((a,b)=>(a.ack-b.ack)||order[a.sev]-order[b.sev]);
@@ -3554,6 +3595,7 @@ function vAlarms(){
       <div class="a-body"><div class="a-title">${esc(e.text)}</div><div class="a-meta">${dm(parseT(e.tid))} · ${esc(e.maskin)} ${esc(e.namn)}</div></div>
     </div>`).join(''):'<p class="muted small" style="margin:0">Inga händelser.</p>'}</div>
    ${missing('Texterna kommer direkt ur styrsystemet, därför på engelska. Hur allvarligt ett larm är står inte i datan, så alla visas som varningar.')}`:''}
+   ${bryggKontoHTML()}
    <div class="note" style="margin-top:14px">Styrsystemets larm kvitteras <b>lokalt i appen</b> (döljer larmet för den som tittar). Pushlarmen kvitteras med <b>Jag tar det</b>, som syns för alla och skickar en tyst notis om vem som tar det. Styrsystemet påverkas inte av någondera, eftersom appen bara läser. Faktisk återställning görs i anläggningen.</div>
   </div>`;
 }

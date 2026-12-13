@@ -297,6 +297,107 @@ test('K5: kvitteringarna rörs inte när bryggan inte når databasen', () => {
   assert.deepEqual(JSON.parse(app.lager.get('snokollAck')), ['A1']);
 });
 
+/* ---------- larmlistan städad 13 december 2026 ---------- */
+
+// De två raderna som står i styrsystemets lista över aktiva fel, som bryggan
+// skriver dem (lästa ur /live/larm 13 december 2026).
+const GAMMALT_TRYCKFEL = { id: 'SGC850_def_voie_pres_eau_1', maskin: 'Networked Snowgun', namn: '1 901', sedan: '27/10/2024 09:49:09', text: 'Fault water pressure channel' };
+const GAMMALT_ADRESS2 = { id: 'SGC300_def26_2', maskin: 'SGC300', namn: '0 2', sedan: '27/10/2024 09:49:09', text: 'general fault' };
+const larmSiffror = html => [...html.matchAll(/<h3>(Kritiska|Varningar|Info)<\/h3><div class="val[^"]*">(\d+)</g)].map(m => +m[2]);
+
+test('larm: att bryggan går med det skrivande kontot är inget larm, och står bara för administratörer', () => {
+  // Kvitteringen av den gamla raden ligger kvar i telefonen sedan förut.
+  const app = medKlocka(undefined, { lagrat: { snokollAck: JSON.stringify(['avsteg']) } });
+  app.kor('applyLive')(liveVid(app.nu(), { skrivkonto: true, version: '13' }));
+  // En vanlig medlem: ingen rad, inget räknat, inget märke.
+  let html = app.visa('alarms');
+  assert.equal(app.kor('alarms.length'), 0);
+  assert.equal(app.kor('activeAlarms().length'), 0);
+  assert.match(html, /Inga aktiva larm/);
+  assert.deepEqual(larmSiffror(html), [0, 0, 0]);
+  assert.doesNotMatch(html, /skrivande konto|Kvitterad|ackOne\(/);
+  assert.match(app.visa('overview'), /<b>Inga aktiva larm<\/b>/);
+  assert.doesNotMatch(app.visa('map'), /class="tb-larm"|class="st-larm"/);
+  assert.deepEqual(JSON.parse(app.lager.get('snokollAck')), [], 'den gamla kvitteringen städas bort');
+  // En volontär ser den inte heller.
+  app.kor("rollSatt('volontar','')");
+  assert.doesNotMatch(app.visa('alarms'), /skrivande konto/);
+  // Administratören ser en lugn rad under listan. Den är inget larm.
+  app.kor('setAdmin(true,"admin@example,com")');
+  html = app.visa('alarms');
+  assert.match(html, /<div class="note" id="bryggkonto"[^>]*><b>Bryggan går med styrsystemets skrivande konto\.<\/b> Tillfälligt avsteg tills läs-only-kontot finns\. Bryggan läser bara\./);
+  assert.match(html, /Inga aktiva larm/);
+  assert.deepEqual(larmSiffror(html), [0, 0, 0]);
+  assert.doesNotMatch(html, /class="alarm-item[^"]*">\s*<div class="alarm-ico[^>]*>[^]*?skrivande konto/, 'inte som en rad i larmlistan');
+  assert.equal(app.kor('activeAlarms().length'), 0);
+  // När läs-only-kontot finns skickar bryggan inte markeringen, och raden försvinner.
+  app.fram(1); app.kor('applyLive')(liveVid(app.nu(), { version: '14' }));
+  assert.doesNotMatch(app.visa('alarms'), /skrivande konto/);
+  assert.deepEqual(app.fel, []);
+});
+
+test('larm: den gamla förekomsten av tryckfelet (27/10/2024) är dold för alla och räknas inte', () => {
+  const app = medKlocka(undefined, { lagrat: { snokollAck: JSON.stringify(['SGC850_def_voie_pres_eau_1']) } });
+  const med = l => { const x = liveVid(app.nu(), { skrivkonto: true }); x.larm = l; return x; };
+  app.kor('applyLive')(med([GAMMALT_ADRESS2, GAMMALT_TRYCKFEL]));
+  for (const admin of [false, true]) {
+    if (admin) app.kor('setAdmin(true,"admin@example,com")');
+    const html = app.visa('alarms');
+    assert.equal(app.kor('alarms.length'), 0, 'admin=' + admin);
+    assert.equal(app.kor('activeAlarms().length'), 0);
+    assert.match(html, /Inga aktiva larm/);
+    assert.deepEqual(larmSiffror(html), [0, 0, 0]);
+    assert.doesNotMatch(html, /Fault water pressure|general fault|27\/10\/2024|Kvitterad/);
+    assert.match(app.visa('overview'), /<b>Inga aktiva larm<\/b>/);
+    assert.doesNotMatch(app.visa('map'), /class="tb-larm"|class="st-larm"/);
+  }
+  assert.deepEqual(JSON.parse(app.lager.get('snokollAck')), [], 'den gamla kvitteringen glöms');
+  // Samma sak när bryggan startats om och skickar allt på nytt, också som
+  // objekt i stället för lista och med blanksteg runt tiden.
+  app.fram(1);
+  app.kor('applyLive')(med({ 0: GAMMALT_ADRESS2, 1: Object.assign({}, GAMMALT_TRYCKFEL, { sedan: ' 27/10/2024 09:49:09 ' }) }));
+  assert.equal(app.kor('alarms.length'), 0);
+  // Listan står på ett ställe i appen, med en enda rad.
+  assert.deepEqual(app.varde('DOLDA_LARM'), [{ id: 'SGC850_def_voie_pres_eau_1', sedan: '27/10/2024 09:49:09' }]);
+  assert.deepEqual(app.fel, []);
+});
+
+test('larm: samma tryckfel med en annan starttid syns som vanligt, och likaså ett annat fel från samma stund', () => {
+  const app = medKlocka(undefined, { lagrat: { snokollAck: JSON.stringify(['SGC850_def_voie_pres_eau_1']) } });
+  const med = l => { const x = liveVid(app.nu()); x.larm = l; return x; };
+  // Först den dolda förekomsten: kvitteringen från förr glöms.
+  app.kor('applyLive')(med([GAMMALT_TRYCKFEL]));
+  assert.equal(app.kor('alarms.length'), 0);
+  // Felet löser ut igen: ny starttid, samma id.
+  app.fram(1);
+  app.kor('applyLive')(med([Object.assign({}, GAMMALT_TRYCKFEL, { sedan: '14/12/2026 03:10:00' })]));
+  let html = app.visa('alarms');
+  assert.match(html, /Networked Snowgun 1 901 — Fault water pressure channel/);
+  assert.match(html, /Aktivt sedan 14\/12\/2026 03:10:00/);
+  assert.doesNotMatch(html, /Kvitterad/, 'en gammal kvittering får inte gömma det nya felet');
+  assert.match(html, /ackOne\(/);
+  assert.deepEqual(larmSiffror(html), [0, 1, 0]);
+  assert.equal(app.kor('activeAlarms().length'), 1);
+  assert.match(app.visa('overview'), /1 aktiva larm/);
+  // Ett annat fel från samma sekund som den dolda raden döljs inte: det är
+  // förekomsten som är dold, inte tidpunkten och inte feltypen.
+  app.fram(1);
+  app.kor('applyLive')(med([GAMMALT_TRYCKFEL,
+    Object.assign({}, GAMMALT_TRYCKFEL, { id: 'SGC850_def_voie_pres_eau_2', namn: '2 902' }),
+    Object.assign({}, GAMMALT_TRYCKFEL, { id: 'SGC850_def_general_1', text: 'general fault' })]));
+  html = app.visa('alarms');
+  assert.equal(app.kor('alarms.length'), 2);
+  assert.match(html, /Networked Snowgun 2 902 — Fault water pressure channel/);
+  assert.match(html, /Networked Snowgun 1 901 — general fault/);
+  assert.doesNotMatch(html, /1 901 — Fault water pressure channel/);
+  // Utan starttid i datan döljs ingenting.
+  app.fram(1);
+  app.kor('applyLive')(med([{ id: 'SGC850_def_voie_pres_eau_1', maskin: 'Networked Snowgun', namn: '1 901', text: 'Fault water pressure channel' }]));
+  assert.equal(app.kor('alarms.length'), 1);
+  assert.match(app.visa('alarms'), /Aktivt sedan okänt/);
+  assert.deepEqual(app.fel, []);
+});
+
 test('K6: ?demo säger EXEMPELDATA, aldrig Live, och tar inte in riktig data', () => {
   const app = laddaApp({ search: '?demo' });
   for (const vy of VYER) {
