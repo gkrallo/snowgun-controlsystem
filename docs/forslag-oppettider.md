@@ -153,6 +153,9 @@ En rad överst på Spårkartan, med en prick i färg:
   2026).
 - **Pistning gäller hela spåret** när den läggs in. Den görs i stort sett
   alltid efter stängning, så den behövs sällan (Kristian, 13 december 2026).
+- **Är delar stängda står det "Delvis öppet till 22"** på Spårkartan
+  (Kristian, 13 december 2026: "Delvis öppet till 22 är bra, behåll det").
+  Pricken i grönt och gult är skissens val; den nämnde han inte.
 
 Kristians svar på de tre frågorna skissen först visade som öppna, i hans
 egna ord (skiljetecken tillagda och ett stavfel rättat): "Vid evenemang så
@@ -214,8 +217,6 @@ frågor, som dyker upp om förslaget antas:
 - **Ska valet "delar av spåret" finnas för alla anledningar?** Svaret gällde
   evenemang och snöproduktion. Skissen har valet också för snöbrist och
   annat, och bara pistning saknar det.
-- **Hur ska delvis stängt se ut?** Skissen skriver "Delvis öppet till 22"
-  med en prick i grönt och gult. Det är skissens val, inte ett beslut.
 - **Vem får stänga spåret?** Bara administratörer, eller också de som får
   mäta med pistmaskinen, som för meddelandena i dag?
 - **När går notisen?** När stängningen läggs in, när den börjar, eller båda?

@@ -472,6 +472,9 @@ test('förslag 9: beskrivningen i skissen har samma avsnitt som docs/forslag-opp
     assert.match(t, /(<b>|\*\*)Evenemang har båda fallen(<\/b>|\*\*)/, var_);
     assert.match(t, /(<b>|\*\*)Pistning gäller hela spåret(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(t, /Hela spåret eller en del\?|öppet med en varning\?|en upplysning om att pistmaskinen är i spåret\?/, var_);
+    // Orden "Delvis öppet till 22" är också beslutade (Kristian, 13 december).
+    assert.match(t, /(<b>|\*\*)Är delar stängda står det "Delvis öppet till 22"(<\/b>|\*\*)/, var_);
+    assert.doesNotMatch(t, /Hur ska delvis stängt se ut\?/, var_);
     assert.match(t, /(<b>|\*\*)Förslaget görs först som en klickbar skiss(<\/b>|\*\*)/, var_);
     assert.doesNotMatch(text, /snowgun-forecast|matdata|[A-Z]:\\/, var_);
   }
