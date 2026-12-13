@@ -986,6 +986,101 @@ test('öppettider: fälten kontrolleras, och en stängning får sakna öppningst
   await nekas(satt(P + 'ord/stangd', ADMIN, true), 'ett eget fält i de ordinarie tiderna');
 });
 
+/* Det Snökoll skriver när en administratör stänger spåret (app/index.html,
+   laddad som i test/app.test.mjs), mot de riktiga reglerna. Ändras ett fält
+   i appen eller i reglerna utan att det andra följer med fälls provet. */
+test('öppettider: det appen själv skriver godtas av reglerna, och bara från en administratör', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  const kopia = x => JSON.parse(JSON.stringify(x));
+  await saMaskiner();
+  const app = laddaApp(), skrivet = [];
+  app.ctx.pubSkriv = (p, d) => { skrivet.push([p, d && kopia(d)]); return Promise.resolve(); };
+  app.kor('setAdmin(true,"admin@example,com")');
+  // Appen läser den publika delen som Spårkartan gör, utan inloggning.
+  const hamta = async () => { const o = (await far(las('publikt/oppet', null), 'läsa öppettiderna utan inloggning')).val; app.kor('applyPub')({ oppet: o }); return o || {}; };
+  let antal = 0;
+  const skicka = async vad => {
+    assert.equal(skrivet.length, ++antal, vad + ': appen skrev inte precis en gång. ' + app.kor('op.msg') + ' ' + app.kor('op.f&&op.f.fel'));
+    const [adress, data] = skrivet.at(-1), p = 'publikt/' + adress;
+    assert.match(adress, /^oppet\/(ord|stangning\/s[a-z0-9]{6,20})$/, vad);
+    for (const [vem, tok] of [['utan inloggning', null], ['en medlem', MEDLEM], ['den som får mäta', MASKIN]])
+      await nekas(data === null ? tabort(p, tok) : satt(p, tok, data), vad + ', från ' + vem);
+    await far(data === null ? tabort(p, ADMIN) : satt(p, ADMIN, data), vad + ', som appen skrev det');
+    return hamta();
+  };
+  const tva = async f => { await app.kor(f); await app.kor(f); };
+  const id = () => skrivet.at(-1)[0].split('/')[2];
+  await hamta();
+  app.visa('anslag');
+
+  // De ordinarie tiderna, och ångra: inget var inställt, så inställningen tas bort igen.
+  app.kor('opOrdBlad()'); app.kor("opOrdSatt('fran','420')"); app.kor("opOrdSatt('till','1290')");
+  await app.kor('opOrdSpara()');
+  let o = await skicka('de ordinarie tiderna');
+  assert.deepEqual([o.ord.fran, o.ord.till, Object.keys(o.ord).sort()], [420, 1290, ['fran', 't', 'till']]);
+  assert.ok(Math.abs(o.ord.t - Date.now()) < 60000, 'molnets klocka står i tiderna');
+  await app.kor('opAngra()');
+  o = await skicka('ångra de ordinarie tiderna');
+  assert.equal(o.ord, undefined);
+
+  // Spåret stängs nu, med en egen rad. Förlängs ett dygn, och öppnas sedan i förtid.
+  app.kor("opOppna('ny')"); app.kor("opSatt('orsak','sno')"); app.kor("opRad('Parkeringen är öppen som vanligt.')");
+  await app.kor('opSpara()');
+  o = await skicka('en stängning från nu');
+  const s1 = id();
+  assert.deepEqual(Object.keys(o.stangning[s1]).sort(), ['fran', 'omf', 'orsak', 'rad', 't', 'till'], 'inget om vem som stängde');
+  assert.equal(app.kor('Oppettid.aktiv(opL(),Date.now()).id'), s1, 'appen läser tillbaka sin stängning som pågående');
+  app.kor(`opOppna('forlang',${JSON.stringify(s1)})`); app.kor("opSatt('plus',1)");
+  await app.kor('opSpara()');
+  const forr = o.stangning[s1].till;
+  o = await skicka('stängningen förlängs');
+  assert.ok(o.stangning[s1].till - forr > 82800e3 && o.stangning[s1].till - forr < 90000e3, 'ett dygn till');
+  await tva('opOppnaNu()');
+  o = await skicka('spåret öppnas i förtid');
+  assert.ok(o.stangning[s1].till <= Date.now() && o.stangning[s1].till > o.stangning[s1].fran, 'sluttiden är nu, och stängningen ligger kvar');
+  assert.equal(app.kor('Oppettid.aktiv(opL(),Date.now())'), null);
+
+  // En stängning senare, på delar av spåret. Ändras till pistning (alltid hela spåret), och tas bort före start.
+  app.kor("opOppna('ny')"); app.kor("opSatt('orsak','even')"); app.kor("opSatt('omf','delar')"); app.kor("opSatt('start','tid')");
+  app.kor(`opSatt('frandag','${app.kor('Oppettid.sv(Date.now()).dygn') + 3}')`);
+  await app.kor('opSpara()');
+  o = await skicka('en stängning av delar av spåret, senare');
+  const s2 = id();
+  assert.deepEqual([o.stangning[s2].orsak, o.stangning[s2].omf], ['even', 'delar']);
+  app.kor(`opOppna('andra',${JSON.stringify(s2)})`); app.kor("opSatt('orsak','pist')");
+  await app.kor('opSpara()');
+  o = await skicka('stängningen ändras till pistning');
+  assert.deepEqual([o.stangning[s2].orsak, o.stangning[s2].omf], ['pist', 'hela']);
+  app.kor(`opOppna('andra',${JSON.stringify(s2)})`);
+  await tva('opTaBort()');
+  o = await skicka('stängningen tas bort före start');
+  assert.deepEqual(Object.keys(o.stangning), [s1]);
+  await app.kor('opAngra()');
+  o = await skicka('borttagningen ångras');
+  assert.deepEqual([o.stangning[s2].orsak, o.stangning[s2].omf], ['pist', 'hela']);
+  app.kor(`opOppna('andra',${JSON.stringify(s2)})`); await tva('opTaBort()');
+  await skicka('och tas bort igen');
+
+  // Snöbrist utan öppningstid, som sedan ångras. Och säsongens slut, tills spåret öppnas igen.
+  app.kor("opOppna('ny')"); app.kor("opSatt('orsak','brist')");
+  await app.kor('opSpara()');
+  o = await skicka('snöbrist utan öppningstid');
+  assert.deepEqual(Object.keys(o.stangning[id()]).sort(), ['fran', 'omf', 'orsak', 't']);
+  await app.kor('opAngra()');
+  await skicka('snöbristen ångras');
+  app.kor("opOppna('ny')"); app.kor("opSatt('orsak','sasong')");
+  await app.kor('opSpara()');
+  o = await skicka('säsongen är slut');
+  const s3 = id();
+  assert.deepEqual([o.stangning[s3].orsak, o.stangning[s3].omf, 'till' in o.stangning[s3]], ['sasong', 'hela', false]);
+  assert.equal(app.kor('Oppettid.status(opL(),Date.now()).rubrik'), 'Stängt för säsongen');
+  await tva('opOppnaNu()');
+  o = await skicka('spåret öppnas igen efter säsongens slut');
+  assert.ok(o.stangning[s3].till > o.stangning[s3].fran);
+  assert.notEqual(app.kor('Oppettid.status(opL(),Date.now()).klass'), 'sasong');
+  assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
+});
+
 test('spårning för hand: det appen skriver godtas av reglerna, och den publika sidan säger hur mycket som är spårat', async () => {
   const { laddaApp } = await import('./app-ram.mjs');
   await saMaskiner({ antenn: 3 });

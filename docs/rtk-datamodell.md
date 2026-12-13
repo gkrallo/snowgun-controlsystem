@@ -157,7 +157,8 @@ står där bara det som ska synas.
   äldsta först, och alltid som text. Ett meddelande som gått ut ligger kvar
   i databasen tills en administratör tar bort det, men visas inte.
 - **`oppet`** (13 december 2026; reglerna finns i repot men är **inte
-  utlagda än**, och varken Snökoll eller Spårkartan använder grenen än).
+  utlagda än**. Snökoll skriver grenen under Admin → Anslagstavlan, i
+  repot men inte utlagt; Spårkartan läser den inte än).
   Förslag 9, som Kristian godkände 13 december; besluten står i
   `docs/forslag-oppettider.md`.
   `oppet/ord` är `{ fran, till, t }`: de ordinarie öppettiderna i hela
@@ -174,6 +175,9 @@ står där bara det som ska synas.
   administratörer skriver, ändrar och tar bort: inte den som får mäta, fast
   den skriver på anslagstavlan bredvid. Att spåret öppnas i förtid skrivs
   som att `till` sätts till nu, så att stängningen ligger kvar som historik.
+  Appen tar bara bort en stängning som inte har börjat, eller en den
+  själv just lagt in (Ångra, den närmaste minuten); reglerna låter en
+  administratör ta bort vilken som helst.
   Räkningen från tiderna till raden på Spårkartan står i
   `functions/oppet.js`, med prov i `test/oppet.test.mjs`.
 

@@ -583,6 +583,49 @@ canvas{max-width:100%}
 .bs-vecka td{text-align:right;padding:8px 0 8px 6px;border-top:1px solid var(--border);color:var(--muted)}
 .bs-vecka th:first-child,.bs-vecka td:first-child{text-align:left;width:40%;padding-left:0;overflow-wrap:anywhere}
 .bs-vecka td:first-child{color:var(--text)}
+/* ---------- öppettider och stängningar (Admin → Anslagstavlan, 13 december) ----------
+   Statusraden är samma rad som gästen ser överst på Spårkartan. Rutan
+   nerifrån är appens vanliga (.sheet), med egna namn på det som är nytt. */
+.op-st{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:start;margin-top:10px}
+.op-st i{width:12px;height:12px;border-radius:50%;margin-top:5px;background:#8493a8}
+.op-st.oppet i{background:#22c55e;box-shadow:0 0 0 5px #22c55e2e}
+.op-st.snart i{background:#f59e0b;box-shadow:0 0 0 5px #f59e0b2e}
+.op-st.delvis i{background:linear-gradient(90deg,#22c55e 50%,#f59e0b 50%);box-shadow:0 0 0 5px #f59e0b2e}
+.op-st.stangt i,.op-st.sasong i{background:#ef4444;box-shadow:0 0 0 5px #ef44442e}
+.op-st b{display:block;font-size:1.05rem;line-height:1.25;overflow-wrap:anywhere}
+.op-st span{display:block;color:var(--muted);font-size:.88rem;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.op-st span.egen{color:var(--text)}
+.op-post{padding:11px 0;border-top:1px solid var(--border)}
+.op-post:first-of-type{border-top:0}
+.op-post.forbi{opacity:.6}
+.op-topp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.op-topp b{min-width:0;overflow-wrap:anywhere}
+.op-tid{color:var(--muted);font-size:.84rem;margin-top:3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.op-txt{font-size:.88rem;margin-top:4px;overflow-wrap:anywhere}
+.op-marke{font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.op-marke.pagar{color:#ffd0d0;background:#3a1414;border:1px solid #f8717155}
+.op-marke.kommer{color:#ffe0a3;background:#2b2410;border:1px solid #fbbf2444}
+.op-ark{max-height:88vh;max-height:88dvh;overflow-y:auto}
+.op-etik{display:flex;align-items:center;gap:8px;font-size:.76rem;color:var(--muted);margin:16px 0 6px}
+.op-ark .op-etik label{display:inline;margin:0;font-size:inherit}
+.op-chips{display:flex;gap:6px;flex-wrap:wrap}
+.op-chip{border:1px solid var(--border-hi);background:#0c1626;color:var(--muted);border-radius:999px;padding:8px 13px;font-size:.86rem;font-weight:600;cursor:pointer}
+.op-chip.on{background:#13304d;color:var(--text);border-color:var(--ice)}
+.seg.op-seg{display:flex}
+.seg.op-seg button{flex:1 1 0;min-width:0;padding:9px 6px}
+.op-rad2{display:flex;gap:8px;margin-top:8px}
+.op-rad2>*{flex:1 1 0;min-width:0}
+.op-ark .op-rad2 select{padding-left:8px;padding-right:2px}
+.op-rad2>select:first-child{flex:1.35 1 0}
+.op-fast{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:#0c162688;font-size:.9rem}
+.op-fast span{min-width:0;overflow-wrap:anywhere}
+.op-fh{border:1px solid var(--border);border-radius:12px;background:#0c1626;padding:12px}
+.op-fh q{display:block;quotes:none;font-size:.95rem;line-height:1.45;overflow-wrap:anywhere}
+.op-fh small{display:block;color:var(--muted);font-size:.72rem;font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin:12px 0 0}
+.op-fh .op-st{margin-top:6px}
+.op-fh .op-st b{font-size:.98rem}
+.op-val{display:flex;align-items:center;gap:10px;margin-top:14px}
+.op-ark .op-val label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin:0;font-size:.9rem;color:var(--text);cursor:pointer}
 /* ---------- hjälprutan ----------
    Förklaringar ligger bakom ett litet frågetecken i stället för som text i
    vyn (Kristian, 8 december). Samma knapp och samma ruta överallt. */
@@ -1819,11 +1862,11 @@ function tillbaka(){
 /* Arken. arkIn när ett öppnas, arkUt när ett stängs. arkUt väntar ett
    ögonblick: byts ett ark mot ett annat, eller stängs det av ett vybyte, ska
    posten inte tas bort. */
-const arkOppet=()=>!!(sheet||fp.ark||document.getElementById('hjalpSheet'));
+const arkOppet=()=>!!(sheet||fp.ark||op.blad||document.getElementById('hjalpSheet'));
 function arkIn(){if(HIST&&bak.rort&&!bak.ark&&!bak.vantar){bak.sk++;bak.ark=true;bakSkriv(true,current,true);}}
 function arkUt(){if(!HIST||!bak.ark)return; clearTimeout(bak.arkT); bak.arkT=setTimeout(arkSynk,0);}
 function arkSynk(){if(HIST&&bak.ark&&!bak.vantar&&!arkOppet())bakHopp(1,current);}
-function arkStangAlla(){closeHist(); hjalpStang(); if(fp.ark)fpArkStang();}
+function arkStangAlla(){closeHist(); hjalpStang(); if(fp.ark)fpArkStang(); opStang();}
 bakBorja();
 if(window.addEventListener)window.addEventListener('popstate',bakPop);
 document.addEventListener('click',bakRort,true);
@@ -4954,12 +4997,12 @@ const PUB_NYSS_MS=60000, PUB_BORTA_MS=30*60000;      // äldre än en minut är 
 const PUB_OMGANG_MS=6*3600e3;   // sträckor gjorda inom sex timmar före den senaste hör till samma omgång
 const SNOTEMP_MAX_MS=864e5, SNOTEMP_VARM=1, SNOTEMP_KALL=-40;
 const BRUNN_NR=/^([1-9]|1[0-9]|20)$/;
-const pubTom=()=>({maskin:{},strack:{},snotemp:{},anslag:{},laddad:false,nekad:false});
+const pubTom=()=>({maskin:{},strack:{},snotemp:{},anslag:{},oppet:{},laddad:false,nekad:false});
 let pub=pubTom();
 function applyPub(v,nekad){
   if(!real)return;
   const o=v&&typeof v==='object'?v:{}, del=x=>x&&typeof x==='object'?x:{};
-  pub={maskin:del(o.maskin),strack:del(o.strack),snotemp:del(o.snotemp),anslag:del(o.anslag),laddad:!nekad,nekad:!!nekad};
+  pub={maskin:del(o.maskin),strack:del(o.strack),snotemp:del(o.snotemp),anslag:del(o.anslag),oppet:del(o.oppet),laddad:!nekad,nekad:!!nekad};
   if(pistVy())pistRita();
 }
 const pubSegMax=seg=>Math.max(0,Math.min(sparAntalSeg()-1,seg));
@@ -5298,6 +5341,532 @@ function delaHTML(){
     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px"><button class="linkbtn fram" onclick="delaSkicka()"${d.laddar?' disabled':''}>${d.kopierad?'Dela':'Kopiera texten och dela'}</button><button class="linkbtn" onclick="delaStang()">Stäng</button></div>
     ${d.msg?`<p class="mt-msg ${d.err?'fel':''}">${esc(d.msg)}</p>`:''}
   </div>`;
+}
+
+/* ---------- öppettider och stängningar: räkningen ----------
+   Samma räkning som i functions/oppet.js, tecken för tecken: ett prov
+   (test/oppet.test.mjs) jämför dem. Ändra den där och kopiera hit, aldrig
+   bara här. Allt räknas i svensk tid, vad telefonens klocka än står på. */
+/* RAKNINGEN-BORJAR */
+const Oppettid = (() => {
+  const MIN = 60e3, TIM = 3600e3, DYGN = 24 * TIM;
+  const RESERV = { fran: 360, till: 1320 };   // 06–22 tills något är inställt
+  const RAD_MAX = 120;
+  const FORVARNA_MS = 7 * DYGN;               // raden förvarnar upp till sju dygn i förväg
+  const DAGAR = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
+  const KORT = ['sön', 'mån', 'tis', 'ons', 'tors', 'fre', 'lör'];
+  const ORSAKER = {
+    sno:    { namn: 'Snöproduktion',    for: 'för snöproduktion',    pagar: 'Snöproduktion pågår.' },
+    brist:  { namn: 'Snöbrist',         for: 'på grund av snöbrist', pagar: 'Det är för lite snö i spåret.' },
+    even:   { namn: 'Evenemang',        for: 'för ett evenemang',    pagar: 'Ett evenemang pågår.' },
+    pist:   { namn: 'Pistning',         for: 'för pistning',         pagar: 'Pistmaskinen arbetar i spåret.', baraHela: true },
+    annat:  { namn: 'Annat',            for: '',                     pagar: '' },
+    sasong: { namn: 'Säsongen är slut', for: '',                     pagar: '', baraHela: true },
+  };
+
+  /* ---------- Svensk tid ---------- */
+  const fmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  // Dag och klockslag i Sverige vid ögonblicket t. dygn är dagens nummer (hela dygn sedan 1970), vd veckodagen (0 = söndag).
+  function sv(t) {
+    const p = {};
+    for (const x of fmt.formatToParts(new Date(t))) p[x.type] = +x.value;
+    const dygn = Date.UTC(p.year, p.month - 1, p.day) / DYGN;
+    return { dygn, min: p.hour * 60 + p.minute, sek: p.second, dag: p.day, man: p.month, vd: new Date(dygn * DYGN).getUTCDay() };
+  }
+  // Ögonblicket då klockan i Sverige är minuter efter midnatt, dagen med numret dygn.
+  function svTid(dygn, minuter) {
+    const vagg = dygn * DYGN + minuter * MIN;
+    const skift = u => { const p = sv(u); return p.dygn * DYGN + p.min * MIN + p.sek * 1000 - Math.floor(u / 1000) * 1000; };
+    return vagg - skift(vagg - skift(vagg));
+  }
+  function minPaDygnet(t) { return sv(t).min; }
+  function dagarEmellan(t, ref) { return sv(t).dygn - sv(ref).dygn; }
+
+  /* ---------- Databasens värde blir ett läge att räkna på ---------- */
+  // o = det som står under /publikt/oppet, eller null. Det som inte går att
+  // tolka hoppas över: reglerna släpper inte in det, men en rad som ändå är
+  // trasig får inte bli till en stängning "tills vidare".
+  function ur(o) {
+    const heltal = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
+    const r = o && o.ord, satt = !!(r && heltal(r.fran, 0, 1439) && heltal(r.till, 1, 1440) && r.till > r.fran);
+    const ord = satt ? { fran: r.fran, till: r.till } : { fran: RESERV.fran, till: RESERV.till };
+    const stang = [];
+    for (const [id, s] of Object.entries((o && o.stangning) || {})) {
+      if (!s || typeof s !== 'object' || !Object.prototype.hasOwnProperty.call(ORSAKER, s.orsak) || !Number.isFinite(s.fran)) continue;
+      if (s.till != null && !(Number.isFinite(s.till) && s.till > s.fran)) continue;
+      stang.push({ id, orsak: s.orsak, omf: s.omf === 'delar' && !ORSAKER[s.orsak].baraHela ? 'delar' : 'hela', fran: s.fran, till: s.till == null ? null : s.till,
+        rad: typeof s.rad === 'string' ? s.rad.trim().slice(0, RAD_MAX) : '', notis: s.notis !== false });
+    }
+    stang.sort((a, b) => a.fran - b.fran || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return { ord, satt, stang };
+  }
+
+  /* ---------- Räkningen: ordinarie tider + stängningar = läget ---------- */
+  function ordOppet(L, t) { const m = minPaDygnet(t); return m >= L.ord.fran && m < L.ord.till; }
+  // Hela spåret eller delar av det. Bara en stängning av hela spåret gör att
+  // spåret står som stängt; är delar stängda är spåret öppet, med en rad om det.
+  function hel(s) { return s.omf !== 'delar'; }
+  function galler(s, t) { return s.fran <= t && (s.till == null || t < s.till); }
+  function stangdAv(L, t) { return L.stang.find(s => hel(s) && galler(s, t)) || null; }
+  function delvisAv(L, t) { return L.stang.find(s => !hel(s) && galler(s, t)) || null; }
+  // Säsongen är slut: en stängning utan öppningstid, som går före alla andra.
+  function arSasong(s) { return s.orsak === 'sasong'; }
+  function sasongAv(L, t) { return L.stang.find(s => arSasong(s) && galler(s, t)) || null; }
+  // Stängningen som gäller vid t, för knapparna hos administratören.
+  function aktiv(L, t) { return sasongAv(L, t) || stangdAv(L, t) || delvisAv(L, t); }
+  // Är spåret öppet för åkning vid t? Delar som är stängda räknas som öppet.
+  function oppetVid(L, t) { return ordOppet(L, t) && !stangdAv(L, t); }
+  // Första ordinarie öppningen efter t, när t ligger utanför de ordinarie tiderna
+  // (eller, inom dem, nästa dags öppning).
+  function nastaOrdOppning(L, t) { const p = sv(t); return svTid(p.min < L.ord.fran ? p.dygn : p.dygn + 1, L.ord.fran); }
+  // När spåret öppnar härnäst, sett från t: efter stängningen som gäller, och
+  // inte förrän de ordinarie tiderna börjar. null = det är inte bestämt.
+  function nastaOppning(L, t) {
+    let c = t;
+    for (let i = 0; i < 80; i++) {
+      const s = stangdAv(L, c);
+      if (s) { if (s.till == null) return null; c = s.till; continue; }
+      if (!ordOppet(L, c)) { c = nastaOrdOppning(L, c); continue; }
+      return c;
+    }
+    return null;
+  }
+  // När spåret stänger härnäst, givet att det är öppet vid t: dagens ordinarie
+  // stängning, eller en stängning av hela spåret som börjar före den.
+  function nastaStangning(L, t) {
+    const ord = svTid(sv(t).dygn, L.ord.till);
+    const s = L.stang.filter(x => hel(x) && x.fran > t && x.fran < ord)[0];
+    return s ? { t: s.fran, s } : { t: ord, s: null };
+  }
+  // Nästa stängning som inte har börjat; med baraHela bara de som gäller hela spåret.
+  function kommande(L, t, baraHela) { return L.stang.filter(x => x.fran > t && (!baraHela || hel(x)))[0] || null; }
+  // Ligger stängningen k över en annan som pågår eller kommer? Säsongens slut
+  // går före det som redan är inlagt, och krockar därför inte med det.
+  function krock(L, k, nu) {
+    const slut = x => x.till == null ? Infinity : x.till;
+    return k.orsak !== 'sasong' && L.stang.some(s => s.id !== k.id && slut(s) > nu && s.fran < slut(k) && k.fran < slut(s));
+  }
+
+  /* ---------- Tider som text ---------- */
+  function tva(n) { return String(n).padStart(2, '0'); }
+  function mm(m) { return tva(Math.floor(m / 60)) + (m % 60 ? ':' + tva(m % 60) : ''); }      // 06, 22, 06:30
+  function kl(t) { const m = minPaDygnet(t); return tva(Math.floor(m / 60)) + ':' + tva(m % 60); }  // 20:00
+  function klKort(t) { return mm(minPaDygnet(t)); }                                              // 20
+  function ordText(L) { return mm(L.ord.fran) + '–' + mm(L.ord.till); }
+  function datum(t) { const p = sv(t); return p.dag + '/' + p.man; }
+  // "lördag 20:00", med datum när dagen ligger mer än sex dygn från ref.
+  function narAbs(t, ref) { return DAGAR[sv(t).vd] + (Math.abs(dagarEmellan(t, ref)) > 6 ? ' ' + datum(t) : '') + ' ' + kl(t); }
+  function datKort(t) { return KORT[sv(t).vd] + ' ' + datum(t) + ' ' + kl(t); }
+  function idagOrd(t) { return minPaDygnet(t) >= 17 * 60 ? 'i kväll' : 'i dag'; }
+  // "06", "i morgon 06", "tisdag 06", sett från ref.
+  function oppnarOrd(t, ref) {
+    const dd = dagarEmellan(t, ref);
+    if (dd === 0) return klKort(t);
+    if (dd === 1) return 'i morgon ' + klKort(t);
+    return DAGAR[sv(t).vd] + (dd > 6 ? ' ' + datum(t) : '') + ' ' + klKort(t);
+  }
+  function spann(s) {
+    if (s.till == null) return datKort(s.fran) + ' – tills vidare';
+    return sv(s.fran).dygn === sv(s.till).dygn ? datKort(s.fran) + '–' + kl(s.till) : datKort(s.fran) + ' – ' + datKort(s.till);
+  }
+
+  /* Texten appen skriver själv om stängningen s, sedd vid tiden t. Den går ut
+     i notisen, delas till Facebook och står som förvarning på Spårkartan
+     dagarna innan. Öppningen är den riktiga: slutar stängningen på natten
+     öppnar spåret vid nästa ordinarie öppning. */
+  function mening(L, s, t) {
+    if (arSasong(s)) return t < s.fran ? 'Säsongen slutar ' + narAbs(s.fran, t) + '.' : 'Säsongen är slut.';
+    const o = ORSAKER[s.orsak], f = o.for ? ' ' + o.for : '', del = !hel(s);
+    const opp = s.till == null ? null : nastaOppning(L, s.till);
+    const slut = opp == null ? (del ? 'Vi säger till här när hela spåret är öppet igen.' : 'Vi säger till här när spåret öppnar igen.')
+      : (del ? 'Hela spåret öppet igen ' : 'Öppnar ') + narAbs(opp, t) + '.';
+    return (del ? 'Delar av spåret stängda' : 'Stängt') + f + (t < s.fran ? ' från ' + narAbs(s.fran, t) : '') + '. ' + slut;
+  }
+
+  /* Läget vid tiden t: det som står överst på Spårkartan. klass är ett av
+     oppet, delvis, snart, stangt, natt och sasong; oppet säger om spåret går
+     att åka i (också när delar är stängda). */
+  function status(L, t) {
+    // Säsongen är slut: raden lovar ingen tid, vad som än är inlagt i övrigt.
+    const sas = sasongAv(L, t);
+    if (sas) return { klass: 'sasong', oppet: false, rubrik: 'Stängt för säsongen', text: 'Vi säger till här när spåret öppnar igen.', rad: sas.rad };
+    const s = stangdAv(L, t);
+    if (s) {
+      const opp = nastaOppning(L, t), o = ORSAKER[s.orsak];
+      return { klass: 'stangt', oppet: false, rubrik: opp == null ? 'Stängt tills vidare' : 'Stängt – öppnar ' + oppnarOrd(opp, t),
+        text: [o.pagar, opp == null ? 'Vi säger till här när spåret öppnar igen.' : ''].filter(Boolean).join(' '), rad: s.rad };
+    }
+    const dl = delvisAv(L, t), k = kommande(L, t), forvarna = k && k.fran - t <= FORVARNA_MS;
+    // Under raden: delar som är stängda nu, annars förvarningen om nästa stängning.
+    const u = dl || (forvarna ? k : null), under = u ? mening(L, u, t) : '', urad = u ? u.rad : '';
+    if (!ordOppet(L, t)) {
+      const opp = nastaOppning(L, t);
+      // Natt som vanligt, om inte en stängning av hela spåret tar vid innan det hinner öppna.
+      if (opp === nastaOrdOppning(L, t)) return { klass: 'natt', oppet: false, rubrik: 'Stängt för natten – öppnar ' + klKort(opp), text: under, rad: urad };
+      const kh = kommande(L, t, true);
+      return { klass: 'stangt', oppet: false, rubrik: opp == null ? (arSasong(kh) ? 'Stängt för säsongen' : 'Stängt tills vidare') : 'Stängt – öppnar ' + oppnarOrd(opp, t), text: mening(L, kh, t), rad: kh.rad };
+    }
+    const n = nastaStangning(L, t);
+    if (n.s) {   // en stängning börjar i dag, före den ordinarie stängningen
+      const kvar = Math.round((n.t - t) / MIN), opp = nastaOppning(L, n.t), o = ORSAKER[n.s.orsak];
+      return { klass: 'snart', oppet: true, rubrik: 'Stänger ' + klKort(n.t) + ' ' + idagOrd(n.t) + (n.s.orsak === 'annat' ? '' : ' – ' + o.namn.toLowerCase()),
+        text: (kvar <= 60 ? kvar + (kvar === 1 ? ' minut kvar. ' : ' minuter kvar. ') : '') + (arSasong(n.s) ? 'Det är säsongens sista dag.' : opp == null ? 'Det är inte bestämt när spåret öppnar igen.' : 'Öppnar igen ' + narAbs(opp, t) + '.'), rad: n.s.rad };
+    }
+    // Den ordinarie stängningen: "till 22", "till 24" när spåret stänger vid midnatt, och ingen tid när det är öppet dygnet runt.
+    const till = L.ord.fran === 0 && L.ord.till === 1440 ? '' : ' till ' + mm(L.ord.till);
+    // Delar av spåret är stängda: spåret är öppet, och raden säger att det inte är hela.
+    if (dl) return { klass: 'delvis', oppet: true, rubrik: 'Delvis öppet' + till, text: under, rad: urad };
+    return { klass: 'oppet', oppet: true, rubrik: till ? 'Öppet' + till : 'Öppet dygnet runt', text: under, rad: urad };
+  }
+
+  return { MIN, TIM, DYGN, RESERV, RAD_MAX, FORVARNA_MS, DAGAR, KORT, ORSAKER, sv, svTid, minPaDygnet, dagarEmellan, ur, ordOppet, hel, galler, stangdAv, delvisAv, arSasong, sasongAv, aktiv,
+    oppetVid, nastaOrdOppning, nastaOppning, nastaStangning, kommande, krock, mm, kl, klKort, ordText, datum, narAbs, datKort, idagOrd, oppnarOrd, spann, mening, status };
+})();
+/* RAKNINGEN-SLUTAR */
+
+/* ---------- öppettider och stängningar (förslag 9, byggt 13 december) ----------
+   Administratören stänger spåret under Admin → Anslagstavlan, i stället för
+   att skriva ett meddelande om det. De ordinarie tiderna och stängningarna
+   ligger i den publika delen (publikt/oppet), där Spårkartan läser dem.
+   Besluten står i docs/forslag-oppettider.md.
+   - Bara administratörer (farStanga, och reglerna). Den som får mäta
+     skriver meddelanden men stänger inte spåret, och korten finns inte i
+     Efter passet.
+   - Aldrig vem som stängde: det som står här kan vem som helst läsa.
+   - Raden "Spåret just nu" räknas av Oppettid, samma räkning som på
+     Spårkartan. Går den publika delen inte att läsa står det att läget är
+     okänt, aldrig "Öppet".
+   - Öppnas spåret i förtid sätts stängningens sluttid till nu, så att den
+     ligger kvar som historik. Bara en stängning som inte har börjat går
+     att ta bort; ett misstag tas tillbaka med Ångra den närmaste minuten.
+   - I ?demo ändras bara det som står på skärmen.
+   Inget här kan styra anläggningen. */
+const OP_NOTIS_PA=false;   // notisen när en stängning börjar är inte byggd än; till dess syns inte valet
+const OP_ID=/^[A-Za-z0-9_-]{1,40}$/, OP_ANGRA_MS=60e3, OP_LANGST_MS=365*864e5;
+const farStanga=()=>farSkriva()&&isAdmin;
+const opTom=()=>({blad:'',f:null,ord:null,msg:'',err:false,angra:null,tidigare:false,sparar:false});
+let op=opTom();
+// I ?demo: ett påhittat exempel, som i skissen. Snöproduktion i kväll och två dygn, och ett evenemang på delar av spåret om en vecka.
+const DEMO_OPPET=()=>{const O=Oppettid, g=O.sv(Date.now()).dygn; return {ord:{fran:360,till:1320,t:1},stangning:{
+  exempel1:{orsak:'sno',omf:'hela',fran:O.svTid(g,1200),till:O.svTid(g+2,360),t:1},
+  exempel2:{orsak:'even',omf:'delar',fran:O.svTid(g+6,600),till:O.svTid(g+6,840),rad:'Följ skyltarna vid starten.',t:1}}};};
+// Exemplet ligger för sig, inte i pub: det ska stå kvar när appen tömmer det den läst (pistRensa), och det sparas aldrig.
+let opDemo=DEMO?DEMO_OPPET():null;
+// Är den publika delen läst? Innan dess är läget okänt, och ingenting går att ändra.
+const opKlar=()=>!real||pub.laddad;
+// Läget att räkna på. Bara stängningar med en nyckel som reglerna släpper in.
+function opL(){const L=Oppettid.ur(real?pub.oppet:opDemo); L.stang=L.stang.filter(s=>OP_ID.test(s.id)); return L;}
+// Läget som det blir om stängningen k läggs in eller byts ut: för förhandsvisningen och texterna efteråt.
+const opMed=(L,k)=>({ord:L.ord,satt:L.satt,stang:L.stang.filter(s=>s.id!==k.id).concat([k]).sort((a,b)=>a.fran-b.fran)});
+// Det som sparas om en stängning. Aldrig vem som stängde. Tiden t sätts av databasen.
+function opData(k){
+  const d={orsak:k.orsak,omf:k.omf,fran:Math.round(k.fran),t:{'.sv':'timestamp'}};
+  if(k.till!=null)d.till=Math.round(k.till);
+  if(k.rad)d.rad=k.rad;
+  if(k.notis===false)d.notis=false;
+  return d;
+}
+function opSkriv(adress,data){
+  if(!real){   // ?demo: bara det som står på skärmen ändras
+    const o=opDemo=Object.assign({},opDemo), id=adress.split('/')[1], v=data&&Object.assign({},data,{t:Date.now()});
+    if(adress==='ord'){if(v)o.ord=v; else delete o.ord;}
+    else{o.stangning=Object.assign({},o.stangning); if(v)o.stangning[id]=v; else delete o.stangning[id];}
+    return Promise.resolve();
+  }
+  if(!window.pubSkriv)return Promise.reject(new Error('Inte inloggad'));
+  return window.pubSkriv('oppet/'+adress,data);
+}
+// Det som sägs efter en ändring. I ?demo når ingenting gästerna, och då sägs det i stället.
+const opSer=t=>real?' '+t:'';
+const opDemoText=()=>real?'':' I ?demo sparas ingenting: ändringen syns bara här.';
+function opRita(){
+  const k=document.getElementById('op_kort'); if(k)k.innerHTML=opKortHTML();
+  if(op.blad)opBladVisa();
+}
+// Ett besked i kortet. angra = {adress, data}: det som skrivs tillbaka om man ångrar sig den närmaste minuten.
+function opSag(t,err,angra){op.msg=t; op.err=!!err; op.angra=angra?Object.assign({till:Date.now()+OP_ANGRA_MS},angra):null; opRita();}
+// Ett fel i rutan som är öppen, annars i kortet.
+function opFel(t){const m=op.blad==='ord'?op.ord:op.f; if(m){m.fel=t; opBladVisa();} else opSag(t,true);}
+const opStHTML=st=>`<div class="op-st ${st.klass}"><i></i><div><b>${esc(st.rubrik)}</b>${st.text?`<span>${esc(st.text)}</span>`:''}${st.rad?`<span class="egen">${esc(st.rad)}</span>`:''}</div></div>`;
+function opPostHTML(s,nu){
+  const O=Oppettid, slut=s.till!=null&&s.till<=nu, pagar=!slut&&s.fran<=nu, id=jsArg(s.id);
+  return `<div class="op-post${slut?' forbi':''}"><div class="op-topp"><b>${esc(O.ORSAKER[s.orsak].namn)}</b>${slut?'':`<span class="op-marke ${pagar?'pagar':'kommer'}">${pagar?'Pågår':'Kommer'}</span>`}</div>
+    <div class="op-tid">${O.hel(s)?'Hela spåret':'Delar av spåret'} · ${esc(O.spann(s))}</div>${s.rad?`<div class="op-txt">${esc(s.rad)}</div>`:''}
+    ${slut?'':`<div class="row" style="margin-top:8px"><button class="linkbtn" onclick="opOppna('andra',${id})">Ändra</button><button class="linkbtn" onclick="opDela(${id})">Dela</button></div>`}</div>`;
+}
+// De tre korten överst i Admin → Anslagstavlan: läget, stängningarna och de ordinarie tiderna.
+function opKortHTML(){
+  if(!farStanga())return '';
+  const rubrik=`<h3>${icon('clock','#7dd3fc',15)} Spåret just nu ${hjalpKnapp('opstatus')}</h3>`;
+  if(!opKlar())return `<div class="card" id="opstatus">${rubrik}<p class="muted small" style="margin:8px 0 0;line-height:1.5">${pub.nekad?'Den publika delen går inte att läsa just nu. Läget är okänt, och spåret går inte att stänga härifrån förrän den går att läsa.':'Läser …'}</p></div>`;
+  const O=Oppettid, L=opL(), nu=Date.now(), st=O.status(L,nu), akt=O.aktiv(L,nu), idagNr=O.sv(nu).dygn;
+  // En stängning som börjar senare i dag: då är det den man vill ändra, inte lägga in en ny ovanpå.
+  const idag=akt?null:L.stang.find(s=>s.fran>nu&&O.sv(s.fran).dygn===idagNr)||null;
+  let kn;
+  if(akt){
+    const oppna=O.arSasong(akt)?'Öppna spåret igen':!O.ordOppet(L,nu)?'Avsluta stängningen':O.hel(akt)?'Öppna nu':'Öppna hela nu', arm=armad('op:oppna');
+    kn=`<button class="linkbtn"${arm?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="opOppnaNu()">${arm?'Tryck igen':oppna}</button>`+
+      (O.arSasong(akt)?'':`<button class="linkbtn fram" onclick="opOppna('forlang',${jsArg(akt.id)})">${akt.till==null?'Sätt öppningstid':'Förläng'}</button>`);
+  }else if(idag)kn=`<button class="linkbtn" onclick="opOppna('andra',${jsArg(idag.id)})">Ändra stängningen</button>`;
+  else kn=`<button class="linkbtn fram" onclick="opOppna('ny')">Stäng spåret</button>`;
+  const angra=op.angra&&nu<op.angra.till;
+  const aktuella=L.stang.filter(s=>s.till==null||s.till>nu), tidigare=L.stang.filter(s=>s.till!=null&&s.till<=nu).sort((a,b)=>b.fran-a.fran);
+  return `<div class="card" id="opstatus">${rubrik}${opStHTML(st)}
+      <div class="row" style="margin-top:12px">${kn}</div>
+      ${op.msg?`<p class="mt-msg ${op.err?'fel':''}" role="status">${esc(op.msg)}${angra?' <button class="linkbtn" style="margin-left:6px" onclick="opAngra()">Ångra</button>':''}</p>`:''}</div>
+    <div class="card" style="margin-top:14px" id="opstang"><h3>${icon('cal','#7dd3fc',15)} Stängningar ${hjalpKnapp('opstang')}</h3>
+      ${aktuella.length?aktuella.map(s=>opPostHTML(s,nu)).join(''):'<p class="muted small" style="margin:8px 0 0;line-height:1.5">Inga stängningar är inlagda. Spåret följer de ordinarie tiderna.</p>'}
+      ${akt||idag?`<div class="row" style="margin-top:10px"><button class="linkbtn" onclick="opOppna('ny')">Lägg in en stängning till</button></div>`:''}
+      ${tidigare.length?`<div class="row" style="margin-top:10px"><button class="linkbtn" onclick="opTidigare()">${op.tidigare?'Dölj':'Visa'} tidigare (${tidigare.length})</button></div>${op.tidigare?tidigare.slice(0,30).map(s=>opPostHTML(s,nu)).join(''):''}`:''}</div>
+    <div class="card" style="margin-top:14px" id="opord"><h3>${icon('clock','#7dd3fc',15)} Ordinarie öppettider ${hjalpKnapp('opord')}</h3>
+      <div class="row" style="margin-top:8px;justify-content:space-between;flex-wrap:nowrap"><b style="min-width:0;overflow-wrap:anywhere">Alla dagar ${esc(O.ordText(L))}</b><button class="linkbtn" style="flex:0 0 auto" onclick="opOrdBlad()">Ändra</button></div></div>`;
+}
+function opTidigare(){op.tidigare=!op.tidigare; opRita();}
+
+/* Rutan nerifrån: Stäng spåret (också Ändra och Förläng) och de ordinarie
+   tiderna. Det man valt hålls i op.f och op.ord, så att rutan kan ritas om. */
+function opBladVisa(ny){
+  let el=document.getElementById('opSheet');
+  if(!el){el=document.createElement('div'); el.id='opSheet'; el.className='sheet-bg';
+    el.onclick=e=>{if(e.target===el)opStang();}; document.body.appendChild(el);}
+  if(ny){document.addEventListener('keydown',opKey); arkIn();}
+  const forr=el.querySelector&&el.querySelector('.sheet'), sc=forr?forr.scrollTop:0;
+  el.innerHTML=`<div class="sheet dam-ctrl op-ark" role="dialog" aria-modal="true">${opBladHTML()}</div>`;
+  const nu=el.querySelector&&el.querySelector('.sheet'); if(nu)nu.scrollTop=sc;
+}
+function opKey(e){if(e.key==='Escape'&&!document.getElementById('hjalpSheet'))opStang();}
+function opStang(){
+  if(!op.blad)return;
+  op.blad=''; op.f=null; op.ord=null;
+  document.removeEventListener('keydown',opKey);
+  const el=document.getElementById('opSheet'); if(el)el.remove();
+  arkUt();
+}
+// Nästa hela eller halva timme, svensk tid.
+function opRundaUpp(t){const p=Oppettid.sv(t); return Oppettid.svTid(p.dygn,Math.ceil((p.min+1)/30)*30);}
+const opFranTid=nu=>{const f=op.f; return f.startad||f.start!=='nu'?f.fran:nu;};
+// Förvalet för öppningen: nästa ordinarie öppning efter stängningen, och aldrig en tid som redan varit.
+const opForvalTill=nu=>Oppettid.nastaOrdOppning(opL(),Math.max(opFranTid(nu),nu));
+// Öppningen följer med när stängningen flyttas, tills man själv har valt en.
+function opFoljMed(nu){const f=op.f; if(!f.rortSlut||f.till<=opFranTid(nu))f.till=opForvalTill(nu);}
+function opOppna(lage,id){
+  if(!farStanga()||!opKlar())return;
+  const nu=Date.now(), s=id?opL().stang.find(x=>x.id===String(id)):null, ny=!op.blad;
+  if(id?!s||(lage!=='andra'&&lage!=='forlang'):lage!=='ny')return;
+  op.f=s?{lage,id:s.id,orsak:s.orsak,omf:s.omf,startad:s.fran<=nu,start:'tid',fran:s.fran,slut:s.till==null?'vetinte':'tid',till:s.till,rad:s.rad,notis:s.notis,rortSlut:true,fel:''}
+    :{lage:'ny',id:'',orsak:'',omf:'hela',startad:false,start:'nu',fran:opRundaUpp(nu),slut:'tid',till:null,rad:'',notis:true,rortSlut:false,fel:''};
+  if(op.f.till==null||op.f.till<=nu)op.f.till=opForvalTill(nu);
+  // Den som trycker Sätt öppningstid vill sätta en tid.
+  if(lage==='forlang')op.f.slut='tid';
+  op.ord=null; op.blad='stang'; op.msg=''; op.angra=null;
+  opBladVisa(ny);
+}
+// Stängningen som rutan beskriver just nu. Pistning och säsongens slut gäller alltid hela spåret.
+function opKandidat(nu){
+  const f=op.f, O=Oppettid, o=O.ORSAKER[f.orsak];
+  return {id:f.id,orsak:f.orsak,omf:o&&o.baraHela?'hela':f.omf,fran:opFranTid(nu),till:f.orsak==='sasong'||f.slut==='vetinte'?null:f.till,rad:String(f.rad||'').trim().slice(0,O.RAD_MAX),notis:f.notis!==false};
+}
+function opValidera(L,k,nu){
+  const f=op.f;
+  if(!Object.hasOwn(Oppettid.ORSAKER,k.orsak))return 'Välj en anledning.';
+  if(!f.startad&&f.start==='tid'&&k.fran<nu)return 'Tiden då stängningen börjar har redan varit. Välj Nu.';
+  if(k.till!=null&&k.till<=k.fran)return 'Spåret måste öppna efter att det har stängt.';
+  if(k.till!=null&&k.till<=nu)return 'Tiden då spåret öppnar har redan varit.';
+  if(k.fran-nu>OP_LANGST_MS||(k.till!=null&&k.till-nu>OP_LANGST_MS))return 'En stängning kan läggas in högst ett år fram.';
+  if(Oppettid.krock(L,k,nu))return 'Det finns redan en stängning under den tiden. Ändra den i stället.';
+  return '';
+}
+// Dagen: i dag och två veckor fram, räknat i svensk tid. Kort nog för en smal telefon: "i dag 13/12", "tis 15/12".
+function opDagVal(falt,vald,nu){
+  const O=Oppettid, d0=O.sv(nu).dygn, v=O.sv(vald).dygn, dagar=[];
+  for(let i=0;i<15;i++)dagar.push(d0+i);
+  if(!dagar.includes(v)){dagar.push(v);dagar.sort((a,b)=>a-b);}
+  return `<select aria-label="Dag" onchange="opSatt('${falt}dag',this.value)">${dagar.map(g=>{const p=O.sv(O.svTid(g,720)), dd=g-d0;
+    return `<option value="${g}"${g===v?' selected':''}>${dd===0?'i dag':dd===1?'i morgon':O.KORT[p.vd]} ${p.dag}/${p.man}</option>`;}).join('')}</select>`;
+}
+// Klockslaget i halvtimmar. sista: 00:30–24:00, för när spåret stänger.
+function opTidVal(anrop,valdMin,sista,id){
+  const tider=[]; for(let m=0;m<1440;m+=30)tider.push(m);
+  if(sista){tider.shift();tider.push(1440);}
+  if(!tider.includes(valdMin)){tider.push(valdMin);tider.sort((a,b)=>a-b);}
+  const tva=n=>String(n).padStart(2,'0');
+  return `<select${id?` id="${id}"`:''} aria-label="Klockslag" onchange="${anrop}">${tider.map(m=>`<option value="${m}"${m===valdMin?' selected':''}>${tva(Math.floor(m/60))}:${tva(m%60)}</option>`).join('')}</select>`;
+}
+// Ett val i rutan. Bara kända fält och värden tas emot.
+function opSatt(k,v){
+  const f=op.f, O=Oppettid, nu=Date.now(); if(!f||op.blad!=='stang')return;
+  const heltal=Number.isInteger(+v)&&String(v).trim()!=='';
+  const flytta=(t,dygn,min)=>{const p=O.sv(t); return O.svTid(dygn==null?p.dygn:dygn,min==null?p.min:min);};
+  if(k==='orsak'&&Object.hasOwn(O.ORSAKER,v)&&f.lage!=='forlang'){
+    f.orsak=v;
+    // Vid snöbrist vet man sällan när det öppnar: förvalet blir "Vet inte än".
+    if(!f.rortSlut)f.slut=v==='brist'?'vetinte':'tid';
+  }
+  else if(k==='omf'&&(v==='hela'||v==='delar'))f.omf=v;
+  else if(k==='start'&&(v==='nu'||v==='tid')&&!f.startad){f.start=v; opFoljMed(nu);}
+  else if(k==='slut'&&(v==='tid'||v==='vetinte')){f.slut=v; f.rortSlut=true; if(f.till<=opFranTid(nu))f.till=opForvalTill(nu);}
+  else if(k==='frandag'&&heltal&&!f.startad){f.fran=flytta(f.fran,+v,null); opFoljMed(nu);}
+  else if(k==='frantid'&&heltal&&!f.startad){f.fran=flytta(f.fran,null,+v); opFoljMed(nu);}
+  else if(k==='tilldag'&&heltal){f.till=flytta(f.till,+v,null); f.rortSlut=true;}
+  else if(k==='tilltid'&&heltal){f.till=flytta(f.till,null,+v); f.rortSlut=true;}
+  else if(k==='plus'&&(v===1||v===2)){const p=O.sv(f.till); f.till=O.svTid(p.dygn+v,p.min); f.rortSlut=true;}
+  else if(k==='notis')f.notis=v===true;
+  else return;
+  f.fel=''; opBladVisa();
+}
+// Den egna raden skrivs utan att rutan ritas om: bara förhandsvisningen byts.
+function opRad(v){
+  if(!op.f)return;
+  op.f.rad=String(v||'').slice(0,Oppettid.RAD_MAX);
+  const el=document.getElementById('op_fh'); if(el)el.innerHTML=opForhandsHTML();
+}
+// Det gästerna kommer att se: appens text, och raden före och under stängningen.
+function opForhandsHTML(){
+  if(!op.f)return '';
+  const O=Oppettid, nu=Date.now(), k=opKandidat(nu);
+  if(!Object.hasOwn(O.ORSAKER,k.orsak))return '<span class="muted small">Välj en anledning, så skriver appen texten.</span>';
+  if(k.till!=null&&k.till<=k.fran)return '<span class="muted small">Välj en tid för öppningen som ligger efter stängningen.</span>';
+  const L=opMed(opL(),k);
+  let h=`<q>${esc(O.mening(L,k,nu))}${k.rad?' '+esc(k.rad):''}</q>`;
+  if(k.fran>nu)h+=`<small>På Spårkartan fram till ${esc(O.narAbs(k.fran,nu))}</small>${opStHTML(O.status(L,nu))}<small>${O.hel(k)?'Medan det är stängt':'Medan delar är stängda'}</small>${opStHTML(O.status(L,k.fran))}`;
+  else h+=`<small>På Spårkartan, direkt</small>${opStHTML(O.status(L,nu))}`;
+  return h;
+}
+function opBladHTML(){
+  const stang='<button class="linkbtn" onclick="opStang()" aria-label="Stäng">Stäng</button>';
+  if(op.blad==='ord'&&op.ord){
+    const o=op.ord;
+    return `<div class="sheet-head"><h3>Ordinarie öppettider</h3>${stang}</div>
+      <p class="muted small" style="margin:8px 0 0;line-height:1.5">Gäller alla dagar, tills du ändrar dem.</p>
+      <div class="op-rad2 lika"><div><label for="op_ofran">Öppnar</label>${opTidVal("opOrdSatt('fran',this.value)",o.fran,false,'op_ofran')}</div>
+        <div><label for="op_otill">Stänger</label>${opTidVal("opOrdSatt('till',this.value)",o.till,true,'op_otill')}</div></div>
+      ${o.fel?`<p class="mt-msg fel" role="alert">${esc(o.fel)}</p>`:''}
+      <div class="row" style="margin-top:14px"><button class="linkbtn fram" onclick="opOrdSpara()"${op.sparar?' disabled':''}>Spara</button></div>`;
+  }
+  const f=op.f; if(op.blad!=='stang'||!f)return '';
+  const O=Oppettid, L=opL(), nu=Date.now(), ny=f.lage==='ny', forl=f.lage==='forlang', k=opKandidat(nu), del=k.omf==='delar', sas=f.orsak==='sasong';
+  const gammal=L.stang.find(s=>s.id===f.id);
+  const seg=(falt,vald,par)=>`<div class="seg op-seg">${par.map(([v,t])=>`<button class="${vald===v?'on':''}" onclick="opSatt('${falt}','${v}')">${t}</button>`).join('')}</div>`;
+  let h=`<div class="sheet-head"><h3>${ny?'Stäng spåret':forl?(gammal&&gammal.till==null?'Sätt öppningstid':'Förläng stängningen'):'Ändra stängningen'}</h3>${stang}</div>`;
+  if(forl)h+=`<p class="muted small" style="margin:8px 0 0;line-height:1.5">${esc(O.ORSAKER[f.orsak].namn)} · ${del?'delar stängda':'stängt'} sedan ${esc(O.narAbs(f.fran,nu))}</p>`;
+  else{
+    h+=`<div class="op-etik">Anledning</div><div class="op-chips">${Object.keys(O.ORSAKER).map(o=>`<button class="op-chip${f.orsak===o?' on':''}" onclick="opSatt('orsak','${o}')">${esc(O.ORSAKER[o].namn)}</button>`).join('')}</div>`;
+    // Hela spåret eller delar av det. Pistning och säsongens slut gäller alltid hela.
+    if(k.orsak&&O.ORSAKER[k.orsak].baraHela)h+=`<div class="op-etik">Gäller</div><div class="op-fast"><span>Hela spåret</span>${sas?'':hjalpKnapp('oppist')}</div>`;
+    else h+=`<div class="op-etik">Gäller ${hjalpKnapp('ophela')}</div>`+seg('omf',del?'delar':'hela',[['hela','Hela spåret'],['delar','Delar av spåret']]);
+    h+='<div class="op-etik">Stänger</div>';
+    if(f.startad)h+=`<div class="op-fast"><span>${del?'Delar stängda sedan ':'Stängde '}${esc(O.narAbs(f.fran,nu))}</span></div>`;
+    else h+=seg('start',f.start,[['nu','Nu'],['tid','Senare']])+(f.start==='tid'?`<div class="op-rad2">${opDagVal('fran',f.fran,nu)}${opTidVal("opSatt('frantid',this.value)",O.sv(f.fran).min)}</div>`:'');
+  }
+  // Säsongen är slut har ingen öppningstid att välja.
+  if(sas)h+=`<div class="op-etik">Öppnar igen</div><div class="op-fast"><span>När någon öppnar spåret igen</span>${hjalpKnapp('opsasong')}</div>`;
+  else h+=`<div class="op-etik">${del?'Hela spåret öppet igen':'Öppnar igen'} ${hjalpKnapp('opoppnar')}</div>`+seg('slut',f.slut,[['tid','Dag och tid'],['vetinte','Vet inte än']]);
+  if(!sas&&f.slut==='tid'){
+    h+=`<div class="op-rad2">${opDagVal('till',f.till,nu)}${opTidVal("opSatt('tilltid',this.value)",O.sv(f.till).min)}</div>`;
+    if(forl)h+='<div class="op-chips" style="margin-top:8px"><button class="op-chip" onclick="opSatt(\'plus\',1)">+ 1 dygn</button><button class="op-chip" onclick="opSatt(\'plus\',2)">+ 2 dygn</button></div>';
+    if(k.till>k.fran&&!O.ordOppet(L,k.till))h+=`<p class="muted small" style="margin:7px 0 0;line-height:1.5">Det är natt då. Spåret öppnar vid nästa ordinarie öppning, ${O.mm(L.ord.fran)}.</p>`;
+  }
+  h+=`<div class="op-etik"><label for="op_rad">Egen rad (frivilligt)</label>${hjalpKnapp('oprad')}</div>
+    <input type="text" id="op_rad" maxlength="${O.RAD_MAX}" value="${esc(f.rad)}" placeholder="Till exempel: Parkeringen är öppen som vanligt." autocomplete="off" oninput="opRad(this.value)">
+    <div class="op-etik">Det här ser gästerna</div><div class="op-fh" id="op_fh">${opForhandsHTML()}</div>`;
+  if(OP_NOTIS_PA)h+=`<div class="op-val"><label><input type="checkbox"${f.notis?' checked':''} onchange="opSatt('notis',this.checked)"><span>Skicka notis till gästerna</span></label>${hjalpKnapp('opnotis')}</div>`;
+  if(f.fel)h+=`<p class="mt-msg fel" role="alert">${esc(f.fel)}</p>`;
+  const bort=armad('op:bort');
+  h+=`<div class="row" style="margin-top:14px"><button class="linkbtn fram" onclick="opSpara()"${op.sparar?' disabled':''}>${ny?(f.start==='nu'?(sas?'Avsluta säsongen nu':del?'Stäng delar av spåret nu':'Stäng spåret nu'):'Lägg in stängningen'):'Spara'}</button>${
+    f.lage==='andra'&&!f.startad?`<button class="linkbtn" style="border-color:var(--alarm);color:var(--alarm)" onclick="opTaBort()">${bort?'Tryck igen för att ta bort':'Ta bort stängningen'}</button>`:''}</div>`;
+  return h;
+}
+async function opSpara(){
+  const f=op.f; if(!f||op.blad!=='stang'||op.sparar)return;
+  if(!farStanga())return opFel('Bara administratörer stänger spåret.');
+  if(!opKlar())return opFel('Den publika delen går inte att läsa just nu. Försök igen om en stund.');
+  const O=Oppettid, nu=Date.now(), L=opL(), k=opKandidat(nu), fel=opValidera(L,k,nu);
+  if(fel)return opFel(fel);
+  const gammal=k.id?L.stang.find(s=>s.id===k.id)||null:null;
+  // Ändras en stängning behåller den sin plats. En ny får ett eget id.
+  k.id=gammal?gammal.id:'s'+nu.toString(36)+Math.random().toString(36).slice(2,6);
+  // En notis när spåret stängs, inte när stängningen läggs in (Kristian, 13 december 2026).
+  const not=!OP_NOTIS_PA||!k.notis||!real?'':k.fran>nu?' Notisen till gästerna går när stängningen börjar.':' En notis går ut till gästerna.';
+  op.sparar=true;
+  try{
+    await opSkriv('stangning/'+k.id,opData(k));
+    op.sparar=false; opStang();
+    opSag((gammal?'Sparat.'+opSer('Gästerna ser ändringen direkt.'):(k.fran>nu?'Stängningen är inlagd.':O.arSasong(k)?'Säsongen är avslutad.':O.hel(k)?'Spåret är stängt.':'Delar av spåret är stängda.')+opSer('Gästerna ser det direkt.'))+not+opDemoText(),
+      false,{adress:'stangning/'+k.id,data:gammal?opData(gammal):null});
+  }catch(e){op.sparar=false; opFel('Kunde inte spara: '+felText(e));}
+}
+// Ta bort en stängning som inte har börjat. Två tryck.
+async function opTaBort(){
+  const f=op.f; if(!f||f.lage!=='andra'||!farStanga()||op.sparar)return;
+  const s=opL().stang.find(x=>x.id===f.id); if(!s)return opStang();
+  if(s.fran<=Date.now())return opFel('Stängningen har börjat och går inte att ta bort. Öppna spåret i stället.');
+  if(!tvaTryck('op:bort',opRita))return opBladVisa();
+  op.sparar=true;
+  try{
+    await opSkriv('stangning/'+s.id,null);
+    op.sparar=false; opStang();
+    opSag('Stängningen är borttagen.'+opDemoText(),false,{adress:'stangning/'+s.id,data:opData(s)});
+  }catch(e){op.sparar=false; opFel('Kunde inte ta bort: '+felText(e));}
+}
+/* Öppna nu: stängningen som gäller får sin sluttid satt till nu, och ligger
+   kvar som historik. Två tryck. Utanför de ordinarie tiderna öppnar spåret
+   ändå först vid nästa ordinarie öppning. */
+async function opOppnaNu(){
+  if(!farStanga()||!opKlar()||op.sparar)return;
+  const O=Oppettid, nu=Date.now(), L=opL(), s=O.aktiv(L,nu); if(!s)return;
+  if(!tvaTryck('op:oppna',opRita)){op.msg=''; op.angra=null; return opRita();}
+  const ny=Object.assign({},s,{till:Math.max(nu,s.fran+1)}), L2=opMed(L,ny);
+  op.sparar=true;
+  try{
+    await opSkriv('stangning/'+s.id,opData(ny));
+    const opp=O.nastaOppning(L2,nu);
+    opSag((O.oppetVid(L2,nu)?(O.hel(s)?'Spåret är öppet igen.':'Hela spåret är öppet igen.')+opSer('Gästerna ser det direkt.')+(OP_NOTIS_PA&&s.notis&&real?' En notis går ut till gästerna.':'')
+      :opp!=null&&!O.stangdAv(L2,nu)?'Stängningen är avslutad. Spåret öppnar '+O.oppnarOrd(opp,nu)+' som vanligt.':'Stängningen är avslutad.')+opDemoText(),
+      false,{adress:'stangning/'+s.id,data:opData(s)});
+  }catch(e){opSag('Kunde inte öppna: '+felText(e),true);}
+  finally{op.sparar=false;}
+}
+// Ångra det senaste, den närmaste minuten: det som stod förut skrivs tillbaka.
+async function opAngra(){
+  const a=op.angra; if(!a||!farStanga()||op.sparar)return;
+  if(Date.now()>a.till)return opSag('',false);
+  op.sparar=true;
+  try{await opSkriv(a.adress,a.data); opSag('Ångrat.'+opDemoText());}
+  catch(e){opSag('Kunde inte ångra: '+felText(e),true);}
+  finally{op.sparar=false;}
+}
+function opOrdBlad(){
+  if(!farStanga()||!opKlar())return;
+  const L=opL(), ny=!op.blad;
+  op.ord={fran:L.ord.fran,till:L.ord.till,fel:''}; op.f=null; op.blad='ord'; op.msg=''; op.angra=null;
+  opBladVisa(ny);
+}
+function opOrdSatt(k,v){
+  const o=op.ord; if(!o||op.blad!=='ord'||(k!=='fran'&&k!=='till')||!Number.isInteger(+v)||String(v).trim()==='')return;
+  o[k]=+v; o.fel=''; opBladVisa();
+}
+async function opOrdSpara(){
+  const o=op.ord; if(!o||op.blad!=='ord'||op.sparar)return;
+  if(!farStanga())return opFel('Bara administratörer ändrar de ordinarie öppettiderna.');
+  if(!(o.fran>=0&&o.fran<=1439&&o.till>=1&&o.till<=1440))return opFel('Välj tider inom dygnet.');
+  if(o.till<=o.fran)return opFel('Spåret måste stänga efter att det har öppnat.');
+  const L=opL(), sv={'.sv':'timestamp'};
+  op.sparar=true;
+  try{
+    await opSkriv('ord',{fran:o.fran,till:o.till,t:sv});
+    op.sparar=false; opStang();
+    opSag('Ordinarie öppettider är nu '+Oppettid.mm(o.fran)+'–'+Oppettid.mm(o.till)+', alla dagar.'+opDemoText(),false,{adress:'ord',data:L.satt?{fran:L.ord.fran,till:L.ord.till,t:sv}:null});
+  }catch(e){op.sparar=false; opFel('Kunde inte spara: '+felText(e));}
+}
+/* Dela en stängning till Facebook: appens text och den egna raden, i samma
+   ruta som för meddelandena (delaHTML, längre ner i vyn). */
+function opDela(id){
+  if(!isAdmin||!opKlar())return;
+  const L=opL(), s=L.stang.find(x=>x.id===String(id)); if(!s)return;
+  delaRensaBild();
+  dela={id:'',text:delaText(Oppettid.mening(L,s,Date.now())+(s.rad?' '+s.rad:'')),blob:null,url:'',b:0,h:0,kopierad:false,laddar:false,msg:'',err:false};
+  delaRita();
+  const el=document.getElementById('dela_ruta'); if(el&&el.scrollIntoView)el.scrollIntoView({block:'start',behavior:'smooth'});
 }
 
 /* ---------- en spårning inskriven för hand ----------
@@ -5729,7 +6298,7 @@ function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?
 function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(pistVy())pistRita(); if(LKARTA(current)){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
 function applyPistNat(b){pist.nat=!!b; if(b){pistSand();pubStrackSand();} if(pistVy())pistRita();}
 // Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
-function pistRensa(){pist=pistTom();pistKo=[];efter=efterTom();pub=pubTom();anslagForm=anslagTom();}
+function pistRensa(){pist=pistTom();pistKo=[];efter=efterTom();pub=pubTom();anslagForm=anslagTom();opStang();op=opTom();}
 
 /* ---------- administratören: maskinen och vilka som får mäta ---------- */
 const talTeck=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.').replace('−','-');return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN;};
@@ -6138,6 +6707,8 @@ function pistRita(){
   if(c)c.innerHTML=pubHTML();
   if(d)d.innerHTML=snotempListaHTML();
   const an=document.getElementById('pist_anslag'); if(an)an.innerHTML=anslagListaHTML();
+  const ok=document.getElementById('op_kort'); if(ok)ok.innerHTML=opKortHTML();
+  const fh=document.getElementById('op_fh'); if(fh&&op.blad==='stang')fh.innerHTML=opForhandsHTML();
 }
 /* Vyerna som delar på mätningens tillstånd (9 december). Korten låg förut alla
    i den gamla vyn Pist. Nu mäter man i förarpanelen (som ritar sig själv,
@@ -6191,7 +6762,9 @@ function vPistInst(){
 /* Admin. Raden står i AVD.admin.rad; nästa steg (roller) lägger Ansökningar
    och Åtkomst först där, med var sin vy här. Medlemmar är vMembers. */
 function vAnslag(){
-  return topbar('Admin','Anslagstavlan')+`<div class="view"><div class="card dam-ctrl" id="pistanslag">${anslagHTML()}</div></div>`;
+  // Öppettiderna och stängningarna står överst, bara här: i Efter passet, där den som får mäta skriver meddelanden, finns de inte.
+  const st=farStanga();
+  return topbar('Admin','Anslagstavlan')+`<div class="view">${st?`<div id="op_kort">${opKortHTML()}</div>`:''}<div class="card dam-ctrl"${st?' style="margin-top:14px"':''} id="pistanslag">${anslagHTML()}</div></div>`;
 }
 function vMaskin(){
   return topbar('Admin','Pistmaskinen')+`<div class="view"><div class="card dam-ctrl" id="pistadmin">${pistAdminHTML()}</div></div>`;
@@ -6532,6 +7105,34 @@ function vStart(){
    (hjalp) för hela appen. Texterna står här och kommer aldrig från data.
    ============================================================ */
 const HJALP={
+  opstatus:{t:'Spåret just nu',p:[
+    'Det här är raden som gästerna ser överst på Spårkartan, ord för ord.',
+    'Den räknas fram ur de ordinarie öppettiderna och stängningarna. Ingen behöver skriva om den, och den ändras av sig själv när klockan går.']},
+  opstang:{t:'Stängningar',p:[
+    'En stängning är en avvikelse från de ordinarie tiderna: en anledning, när spåret stänger och när det öppnar igen. Den går ut av sig själv när tiden är inne.',
+    'Ändras planen finns <b>Öppna nu</b> och <b>Förläng</b> i kortet Spåret just nu. En stängning som inte har börjat går att ta bort under Ändra. De som varit ligger kvar under Tidigare.',
+    'Bara administratörer stänger spåret. Vem som stängde sparas inte: det som står här kan vem som helst läsa.']},
+  opord:{t:'Ordinarie öppettider',p:[
+    'Ställs in en gång och gäller alla dagar tills någon ändrar dem. Är inget inställt gäller 06–22.',
+    'Bara administratörer ändrar dem.']},
+  ophela:{t:'Hela eller delar av spåret',p:[
+    '<b>Hela spåret:</b> spåret står som stängt på Spårkartan.',
+    '<b>Delar av spåret:</b> spåret står som öppet, med en rad om att delar är stängda. Vilka delar behöver du inte ange. Vill du säga det skriver du det i den egna raden.']},
+  oppist:{t:'Pistning',p:[
+    'Pistning gäller alltid hela spåret.',
+    'Den görs nästan alltid efter stängning och behöver då inte läggas in. Det här är för de gånger pistmaskinen måste ut medan spåret annars skulle vara öppet.']},
+  opsasong:{t:'Säsongen är slut',p:[
+    'Spåret står som "Stängt för säsongen" tills någon öppnar det igen. Ingen öppningstid behövs.']},
+  opoppnar:{t:'Öppnar igen',p:[
+    'Välj dag och klockslag, eller <b>Vet inte än</b>. Då står det "Stängt tills vidare" tills någon öppnar spåret eller sätter en tid.',
+    'Ligger tiden på natten öppnar spåret vid nästa ordinarie öppning, och det är den tiden gästerna ser.',
+    'Är bara delar stängda är det tiden då hela spåret är öppet igen.']},
+  oprad:{t:'Egen rad',p:[
+    'Appen skriver själv att spåret är stängt, varför och när det öppnar. Den egna raden läggs efter, för sådant bara du vet.',
+    'Till exempel vilken del som ändå går att åka, eller var man kan parkera. Högst 120 tecken. Den kan läsas av vem som helst.']},
+  opnotis:{t:'Notis till gästerna',p:[
+    'Gäster som slagit på notiser på Spårkartan får appens text som en notis när spåret stängs, alltså när stängningen börjar, och igen om öppningstiden ändras medan det är stängt eller spåret öppnas i förtid.',
+    'Vill du upplysa i förväg skriver du ett vanligt meddelande på anslagstavlan.']},
   bas:{t:'Basstationen',p:[
     'Basen står vid brunn 7 och sänder korrektioner till pucken och pistmaskinen. Den sänder från ett <b>låst läge</b>, en uppställning: latitud, longitud och höjd i en bestämd ram och epok.',
     '<b>Basen just nu</b> är det basen själv senast skrev: om den sänder, från vilket läge och hur långt i sidled mottagarens eget läge ligger från det låsta (Avstånd till låst läge). Har den inte hörts på fem minuter står det Tyst, och då är läget nu okänt.',
@@ -8747,12 +9348,13 @@ window.pistNu = (maskin, data) => {
 /* Den publika delen (/publikt): det enda som går att läsa utan inloggning.
    Reglerna avgör vem som får skriva: bara konton som får mäta. Adresserna
    kontrolleras också här, så att inget annat än maskinens ställe, sträckornas
-   tider, snötemperaturen och anslagen kan hamna där härifrån. */
+   tider, snötemperaturen, anslagen och öppettiderna kan hamna där härifrån.
+   Öppettiderna och stängningarna (oppet) skriver bara administratörer. */
 window.pubSkriv = (path, data) => {
   if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
   // Allt som står som spårat kan tas bort på en gång (reglerna låter bara en administratör göra det), men aldrig skrivas så.
   if (path === 'strack') return data === null ? fb.dbm.remove(fb.dbm.ref(fb.db, 'publikt/strack')) : Promise.reject(new Error('Ogiltig adress'));
-  if (!/^(maskin\/[a-z0-9-]{1,20}|snotemp\/([1-9]|1[0-9]|20)|anslag\/[A-Za-z0-9_-]{1,40})$/.test(path)) return Promise.reject(new Error('Ogiltig adress'));
+  if (!/^(maskin\/[a-z0-9-]{1,20}|snotemp\/([1-9]|1[0-9]|20)|anslag\/[A-Za-z0-9_-]{1,40}|oppet\/ord|oppet\/stangning\/[A-Za-z0-9_-]{1,40})$/.test(path)) return Promise.reject(new Error('Ogiltig adress'));
   const r = fb.dbm.ref(fb.db, 'publikt/' + path);
   return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
 };

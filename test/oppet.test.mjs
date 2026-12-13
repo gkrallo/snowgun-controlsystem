@@ -188,3 +188,27 @@ test('öppettider: krockar, och anledningarna som i reglerna', () => {
   assert.deepEqual(regler['.validate'].match(/matches\(\/\^\(([a-z|]+)\)\$\/\)\)$/)[1].split('|').sort(), Object.keys(O.ORSAKER).filter(x => O.ORSAKER[x].baraHela).sort());
   assert.equal(+regler.rad['.validate'].match(/length <= (\d+)/)[1], O.RAD_MAX);
 });
+
+/* Räkningen står på flera ställen, eftersom appen är en fil utan bygge och
+   funktionerna inte kan läsa ur den. Kopiorna ska vara lika, tecken för
+   tecken: annars säger Snökoll en sak och Spårkartan en annan. Ändra i
+   functions/oppet.js och kopiera därifrån. */
+test('öppettider: räkningen i appen är samma som i functions/oppet.js, tecken för tecken', () => {
+  const lf = s => s.replace(/\r\n/g, '\n');
+  const kalla = lf(las('functions/oppet.js')), a = kalla.indexOf('const Oppettid = (() => {'), b = kalla.indexOf('\n})();', a);
+  assert.ok(a > 0 && b > a, 'provet hittar inte räkningen i functions/oppet.js');
+  const rakning = kalla.slice(a, b + '\n})();'.length);
+  assert.ok(rakning.length > 8000 && /function status\(L, t\)/.test(rakning));
+  const KOPIOR = { 'app/index.html': /\/\* RAKNINGEN-BORJAR \*\/\n([\s\S]*?)\n\/\* RAKNINGEN-SLUTAR \*\// };
+  for (const [fil, monster] of Object.entries(KOPIOR)) {
+    const m = monster.exec(lf(las(fil)));
+    assert.ok(m, fil + ': hittar inte kopian av räkningen');
+    assert.equal(m[1], rakning, fil + ': kopian av räkningen skiljer sig från functions/oppet.js');
+    assert.equal(lf(las(fil)).split('const Oppettid = (() => {').length, 2, fil + ': räkningen står mer än en gång');
+  }
+  // Kopian i appen räknar likadant också när den körs där: samma rad som originalet, i skissens lägen.
+  const app = {}; vm.createContext(app);
+  vm.runInContext(KOPIOR['app/index.html'].exec(lf(las('app/index.html')))[1] + '\nthis.O = Oppettid;', app);
+  const L = O.ur(exempel()), L2 = app.O.ur(exempel());
+  for (let t = d(4, 0); t < d(22, 0); t += 3600e3) assert.deepEqual(JSON.parse(JSON.stringify(app.O.status(L2, t))), O.status(L, t));
+});

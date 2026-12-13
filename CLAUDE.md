@@ -544,10 +544,26 @@ kodgranskningen" nedan.
   efter varje senare beslut samma dag, kontrollerat utifrån: samma filer
   som i repot, och Snökoll orört. Inte sett i en riktig telefon.
   **Kristian godkände förslaget 13 december och bygget har börjat**, i
-  etapper som läggs ut var för sig: (1) reglerna för `/publikt/oppet`
-  och (2) räkningen i `functions/oppet.js` finns i repot med prov, men
-  **inget är utlagt**; kvar är (3) Snökoll (Admin → Anslagstavlan), (4)
-  Spårkartan och (5) notiserna och påminnelsen. Räkningen ska stå lika,
+  etapper: (1) reglerna för `/publikt/oppet`, (2) räkningen i
+  `functions/oppet.js` och (3) Snökoll finns i repot med prov, men
+  **inget är utlagt**; kvar är (4) Spårkartan och (5) notiserna och
+  påminnelsen. **Etapp 3 ska inte läggas ut före etapp 4**: appen säger
+  "Gästerna ser det direkt", och det stämmer först när Spårkartan läser
+  stängningarna. I Snökoll står tre kort överst i Admin → Anslagstavlan
+  (Spåret just nu, Stängningar, Ordinarie öppettider; `opKortHTML`), och
+  rutan Stäng spåret (`opOppna`, `opBladHTML`, `opSpara`). Bara
+  administratörer (`farStanga`); korten finns inte i Efter passet. Öppna
+  nu sätter stängningens sluttid till nu (två tryck), bara en stängning
+  som inte har börjat går att ta bort, och Ångra skriver tillbaka det
+  som stod förut den närmaste minuten. Går den publika delen inte att
+  läsa är läget okänt och inget går att ändra. Valet om notis ligger
+  bakom `OP_NOTIS_PA`, som är `false` tills etapp 5 är byggd. Räkningen
+  står i appen mellan `RAKNINGEN-BORJAR` och `RAKNINGEN-SLUTAR`,
+  kopierad ur `functions/oppet.js`: ändra där och kopiera hit (ett prov
+  jämför). `?demo=admin` har ett påhittat exempel (`opDemo`) som bara
+  ändras på skärmen. Provat med prov (också appens skrivningar mot
+  reglerna, och baklänges) och i förhandsvisningen i telefonbredderna i
+  `?demo=admin`; inte inloggad och inte på en telefon. Räkningen ska stå lika,
   tecken för tecken, där den används (appen, Spårkartan, funktionerna),
   och räknar alltid i svensk tid, aldrig med datorns egen klocka. Skissen
   i `forslag/` är facit: ett prov jämför den riktiga räkningen med
@@ -1064,7 +1080,8 @@ main`).
   `functions/gast.js` är samma sak för gästernas notiser (`gastvakt`).
 - `functions/oppet.js` — räkningen för öppettider och stängningar (det
   som står överst på Spårkartan), utan Firebase; prov i
-  `test/oppet.test.mjs`. Inte kopplad till något än.
+  `test/oppet.test.mjs`. Originalet: appen har en kopia, och ett prov
+  håller dem lika. Ingen funktion använder den än.
 - `functions/atkomst.js` — roller och vilka telefoner som får larmen;
   `functions/ansokan.js` — notisen om en ansökan;
   `functions/rensning.js` — rensningen. Utan Firebase, med prov, som
