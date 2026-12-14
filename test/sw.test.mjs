@@ -309,7 +309,12 @@ test('integritetssidan har de två delarna, och adresserna som står hos Meta', 
   assert.match(html, /href="mailto:info@pettersson\.app"/);
   assert.match(html, /Integritetsskyddsmyndigheten/);
   // Det som är bestämt (Kristian, 8 december): numret är frivilligt och bara det egna, och tolv månader.
-  for (const ord of [/Frivilligt/, /bara ditt eget nummer/, /tolv månader/, /Belgien/]) assert.match(html, ord);
+  // Sedan 14 december vill snögruppen gärna ha det (bemanningen), men det är fortfarande inget krav,
+  // och det syns fortfarande bara för personen själv och administratörerna.
+  for (const ord of [/Mobilnummer, om du vill/, /Snögruppen vill gärna ha det, för att kunna nå dig om ett pass, men det är inget krav\./, /bara ditt eget nummer/, /Appen fungerar lika bra utan\./, /tolv månader/, /Belgien/]) assert.match(html, ord);
+  assert.match(html, /<li>Mobilnumret ser bara du och administratörerna\.<\/li>/);
+  assert.match(html, /<dt>Mobilnumret<\/dt>\s*<dd>Du själv och administratörerna\. Det visas aldrig för andra och står aldrig i en notis\.<\/dd>/);
+  assert.match(html, /För att kunna nå dig om ett pass, under snötillverkning eller ett arrangemang: om någon saknas, om planerna ändras eller om något händer\./);
   // E-post och lösenord (Kristian, 13 december): texten säger vad som sparas, var lösenordet ligger och vilka mejl som skickas.
   assert.match(html, /Skapar du ett konto med e-post och lösenord är det namnet och adressen du själv skriver\./);
   assert.match(html, /Ditt lösenord får Snökoll aldrig: det ligger hos Google, som sköter inloggningen, och ingen i snögruppen kan se det\./);
@@ -716,5 +721,5 @@ test('besök: integritetssidan säger det som görs, med meningen Kristian godk�
   assert.match(sida, /if\(besokForsta&&besokMark\)o\.k=besokMark;/);
   // Inget annat ur adressen följer med: det som skickas är de fem fälten, och k är bara ordet.
   assert.match(sida, /o=\{y:'karta',d:'karta',r,a\};/);
-  assert.match(html, /Senast ändrad 13 december 2026/);
+  assert.match(html, /Senast ändrad 14 december 2026/);
 });

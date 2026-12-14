@@ -686,7 +686,9 @@ kodgranskningen" nedan.
   bara in med Google och står bara i `/members`**. Medlemslistan gäller
   först, och dess regler är oförändrade. Den som saknar åtkomst får sidan
   Sök behörighet (`/ansokan/{uid}`), och en administratör godkänner
-  under Admin → Ansökningar. Mobilnummer (frivilligt, bara det egna)
+  under Admin → Ansökningar. Mobilnummer (önskat sedan 14 december, för
+  bemanningen, men inget krav; bara det egna; vilka fler som ska se
+  numren är inte bestämt, se `docs/roller-och-atkomst.md`, "Mobilnumren")
   ligger under `/kontakt/{uid}`: numret läses bara av personen själv och
   administratörerna och får aldrig stå under `/publikt`, i en notistext,
   i en logg eller i `app/index.html`. Larmen är ett val per telefon

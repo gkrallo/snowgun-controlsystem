@@ -5349,13 +5349,20 @@ test('roller: bara administratören når ansökningarna, och #admin öppnar dem'
   assert.match(appHtml, /if \(adm && !stopAdm\.length\) stopAdm = \[\['ansokan', 'ans'\], \['atkomst', 'atk'\], \['kontakt', 'kon'\]\]/);
 });
 
-test('roller: mobilnumret är frivilligt, det egna, och går att ta bort', async () => {
+test('roller: mobilnumret är önskat men inget krav, det egna, och går att ta bort', async () => {
   const app = somVolontar();
   app.kor('applyKontakt')(null);
   let html = app.visa('profil');
   // Korten står mellan "Du" och "Den här telefonen".
   assert.deepEqual([...html.matchAll(/<div class="card[^"]*"(?: style="[^"]*")? id="(\w+)"/g)].map(m => m[1]), ['profildu', 'profiltel', 'profilnotis', 'profiluppg', 'piststart']);
-  assert.match(html, /id="profiltel">[\s\S]*Mobilnummer <button class="hj-knapp" onclick="hjalp\('mobil'\)"[\s\S]*<label for="pf_tel">Frivilligt\. Bara du och administratörerna ser det\.<\/label>/);
+  assert.match(html, /id="profiltel">[\s\S]*Mobilnummer <button class="hj-knapp" onclick="hjalp\('mobil'\)"[\s\S]*<label for="pf_tel">Fyll gärna i ditt nummer, så att vi kan nå dig om ett pass\. Bara du och administratörerna ser det\.<\/label>/);
+  // Rutan bakom frågetecknet (Kristian, 14 december: numret behövs för bemanningen). Den säger varför,
+  // att det inte är ett krav, och vilka som ser det: bara personen själv och administratörerna, som reglerna säger.
+  const ruta = app.kor("hjalpHTML('mobil')");
+  assert.match(ruta, /Vi vill gärna ha ditt nummer\. Det används för att kunna nå dig om ett pass: om någon saknas, om planerna ändras eller om något händer vid anläggningen\./);
+  assert.match(ruta, /Det är inget krav, och du fyller bara i ditt eget\. Appen fungerar lika bra utan\./);
+  assert.match(ruta, /Bara du och administratörerna ser det\./);
+  assert.doesNotMatch(ruta + html, /frivillig/i);
   // Det som inte är ett nummer sparas inte.
   for (const fel of ['', 'ring mig', '12345', '070-174 06 05 hemma', '<img src=x>', '0'.repeat(21)]) {
     app.kor('telForm.tel=' + JSON.stringify(fel));

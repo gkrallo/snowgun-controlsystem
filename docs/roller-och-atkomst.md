@@ -288,7 +288,23 @@ tar det nya intyget direkt efter bekräftelsen gick bra i Kristians prov
 
 ## Mobilnumren
 
-- **Frivilligt, och bara det egna numret.** Ingen anhörigs.
+- **Önskat, men inget krav, och bara det egna numret.** Ingen anhörigs.
+  Till 14 december stod det "Frivilligt" i Min profil. Kristian samma dag:
+  numret "kommer vara önskvärt för alla då alla kommer vara inbjudna att
+  vara med i bemanning", för att kunna ringa den som saknas på ett pass,
+  informera dem som kommer eller fråga dem som varit, och av säkerhetsskäl.
+  Texten i Min profil, bakom frågetecknet och på integritetssidan säger nu
+  det. **Vilka som ser numret är inte ändrat** (nästa punkter gäller).
+- **Inte bestämt: vilka fler som ska se numren.** Två vägar (Kristian,
+  14 december): den försiktiga, där numret syns för dem som står på samma
+  pass (väntande och bekräftade), och den offensiva, en förteckning som
+  alla ser. Den första går att bygga först när bemanningen finns
+  (`docs/forslag-bemanning.md`). Kristian 14 december: alla som har lämnat
+  sitt nummer har redan sina nummer utlagda på andra ställen och är med på
+  att löftet "Bara du och administratörerna ser det" ändras. När det
+  ändras ska reglerna för `/kontakt`, texten i Min profil och
+  integritetssidan (med datum) ändras i samma utgåva: texten får aldrig
+  lova mindre än reglerna släpper.
 - Ligger under `/kontakt/{kontots id}`: numret och när det sparades. Inte i
   medlemslistan, inte under `/atkomst`, aldrig under `/publikt`, aldrig i en
   notistext, aldrig i loggar och aldrig i appens fil.

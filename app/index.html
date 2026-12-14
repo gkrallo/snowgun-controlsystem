@@ -7230,8 +7230,9 @@ const HJALP={
     'Har du glömt lösenordet väljer du <b>Glömt lösenordet</b> och får en länk för att välja ett nytt.',
     'Logga in på samma sätt varje gång. Har du fått behörighet med Google ska du fortsätta med Google.']},
   mobil:{t:'Mobilnummer',p:[
-    'Numret är frivilligt, och du fyller bara i ditt eget. Appen fungerar lika bra utan.',
-    'Bara du och administratörerna ser det. Det används för att kunna nå dig när det gäller anläggningen.',
+    'Vi vill gärna ha ditt nummer. Det används för att kunna nå dig om ett pass: om någon saknas, om planerna ändras eller om något händer vid anläggningen.',
+    'Det är inget krav, och du fyller bara i ditt eget. Appen fungerar lika bra utan.',
+    'Bara du och administratörerna ser det.',
     'Du tar bort det när du vill med <b>Ta bort mitt nummer</b>.']},
   notisval:{t:'Notiser',p:[
     'Valen gäller <b>den här telefonen</b>. Har du flera telefoner ställer du in dem var för sig.',
@@ -8961,8 +8962,9 @@ function vAtkomst(){
 /* ============================================================
    MIN PROFIL: mobilnummer, notiser och de egna uppgifterna
    ============================================================ */
-/* Mobilnumret (/kontakt/{uid}): frivilligt, bara det egna. Bara personen
-   själv och administratörerna kan läsa det. Det får aldrig hamna under
+/* Mobilnumret (/kontakt/{uid}): önskat men inget krav (Kristian,
+   14 december: det behövs för bemanningen), och bara det egna. Bara personen
+   själv och administratörerna kan läsa det; texten får inte lova något annat. Det får aldrig hamna under
    /publikt, i en notistext eller i den här filen. */
 let kontaktMin=undefined;   // undefined = inte hämtat än, null = inget nummer sparat
 const telTom=()=>({tel:'',andra:false,msg:'',err:false,sparar:false});
@@ -8996,7 +8998,7 @@ function profilTelHTML(){
   return `<h3>${icon('user','#7dd3fc',15)} Mobilnummer ${hjalpKnapp('mobil')}</h3>`+
     (k&&!f.andra?`<div class="pf-rad"><span>Ditt nummer</span><b>${esc(k.tel)}</b></div>
       <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="linkbtn" style="flex:0 0 auto" onclick="telAndra()">Ändra</button><button class="linkbtn" style="flex:0 0 auto" onclick="telBort()">Ta bort mitt nummer</button></div>`
-    :`<label for="pf_tel">Frivilligt. Bara du och administratörerna ser det.</label>
+    :`<label for="pf_tel">Fyll gärna i ditt nummer, så att vi kan nå dig om ett pass. Bara du och administratörerna ser det.</label>
       <input id="pf_tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(f.tel)}" placeholder="070-174 06 05" oninput="telForm.tel=this.value">
       <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="linkbtn fram" style="flex:0 0 auto" onclick="telSpara()"${f.sparar?' disabled':''}>${f.sparar?'Sparar …':'Spara numret'}</button>${f.andra?'<button class="linkbtn" style="flex:0 0 auto" onclick="telForm=telTom();render()">Avbryt</button>':''}</div>`)+
     (f.msg?`<p class="mt-msg ${f.err?'fel':''}">${esc(f.msg)}</p>`:'');
