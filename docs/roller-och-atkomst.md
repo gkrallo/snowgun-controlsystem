@@ -67,6 +67,7 @@ lösenord och når ingenting av det nya.
 | `/kontakt` | mobilnumren | administratörer; var och en sitt eget |
 | `/notis` | telefonernas notisadresser och val | bara kontot självt |
 | `/ansokanlage`, `/rensningslage` | molnfunktionernas egna anteckningar | ingen |
+| `/prognosLogg` | yr:s, SMHI:s och Open-Meteos prognoser för spåret (`docs/prognoslogg.md`) | ingen |
 
 ## Så går en ansökan till
 

@@ -294,6 +294,34 @@ exports.gastvakt = onSchedule({
   if (!k.framme) logger.warn('Gästnotiserna gick inte fram och provas igen om fem minuter', { notiser: k.ko.map(s => s.titel) });
 });
 
+/* ---------- prognosloggen: yr, SMHI och Open-Meteo en gång i timmen ----------
+   Sparar de tre prognoserna för spåret under /prognosLogg, så att
+   våttemperaturen kan jämföras mot kanonerna efter några veckor (beslutat av
+   Kristian 14 december 2026). Vad som sparas står i prognoslogg.js. En egen
+   funktion, skild från larmen: går en vädertjänst inte påverkas inget annat.
+   Tjugo över varje hel timme. yr:s anrop bär avsändaren som yr kräver; de
+   andra går utan. */
+const prognoslogg = require('./prognoslogg.js');
+exports.prognoslogg = onSchedule({
+  schedule: '20 * * * *',
+  timeZone: 'Europe/Stockholm',
+  region: 'europe-west1',
+  maxInstances: 1,
+  retryCount: 0,
+  memory: '256MiB',
+  timeoutSeconds: 120
+}, async () => {
+  const r = await prognoslogg.korningLogg({
+    hamta: async (url, rubriker) => {
+      const svar = await fetch(url, { headers: rubriker, signal: AbortSignal.timeout(20000) });
+      if (!svar.ok) throw new Error('svar ' + svar.status);
+      return svar.json();
+    },
+    skriv: upd => admin.database().ref().update(upd)
+  }, Date.now());
+  if (Object.keys(r.fel).length) logger.warn('Prognosloggen: några källor gick inte', r.fel);
+});
+
 /* ---------- besöksräkningen ----------
    Projektets enda funktion som går att nå från nätet. Sidorna anmäler ett
    besök till sin egen adress (/api/hej), och Hosting leder anropet hit

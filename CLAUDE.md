@@ -871,6 +871,20 @@ kodgranskningen" nedan.
   spärrlistan i svaret, inga fel i konsolen, Snökoll orörd). Kristian slog
   på notiserna samma eftermiddag på en Android och en iPhone, och båda
   adresserna sparades. Ingen notis har gått ut från vakten än.
+- **Prognosloggen** (14 december, `docs/prognoslogg.md`): jämförelsen av
+  våttemperaturen samma dag (`snowgun-forecast/matdata/vattemp-jamforelse/rapport.md`,
+  inte i git) visade att Snöprognos i median bara är 0,16 °C för varm vid
+  spåret men 1–2 grader fel vissa timmar, mest för att spåret är kallare än
+  stan. **Kristian avböjde att rätta prognosen mot kanonernas nuläge och att
+  visa "osäkert" vid startgränsen**; i stället sparas yr, SMHI och
+  Open-Meteo några veckor. Molnfunktionen `prognoslogg`
+  (`functions/prognoslogg.js`) går tjugo över varje timme och sparar de
+  första 48 timmarna (luft, fukt, tryck och när prognosen gjordes) under
+  `/prognosLogg/{källa}/{timme}`, som ingen regel öppnar. yr:s anrop bär
+  avsändaren `Snokoll https://snow.pettersson.app`, de andra inget. Runt
+  10 MB per säsong. Provad med prov (också baklänges) och mot riktiga svar
+  från yr och SMHI; **inte utlagd** (kräver `firebase deploy --only
+  functions` och Kristians ja).
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 
@@ -1016,7 +1030,7 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   första trycket (`bak.rort`) byts posten därför bara ut, och ett hopp
   bakåt följs av `replaceState`, inte `pushState`. Ett prov räknar
   ställena där en ny post läggs.
-- `npm test` i `functions/` kör åtta filer, också `index.test.js`, som
+- `npm test` i `functions/` kör tio filer, också `index.test.js`, som
   provar kopplingen med en låtsas-Firebase.
 - **Prov före varje incheckning**, från repots rot:
 
@@ -1258,6 +1272,9 @@ main`).
   `gast.js` och `paminn.js` använder den.
 - `functions/paminn.js` — påminnelsen till administratörerna om en
   stängning utan öppningstid (`oppetvakt`), utan Firebase, med prov.
+- `functions/prognoslogg.js` — prognosloggen (`prognoslogg`): yr, SMHI och
+  Open-Meteo en gång i timmen under `/prognosLogg`, utan Firebase och nät,
+  med prov. Se `docs/prognoslogg.md`.
 - `functions/atkomst.js` — roller och vilka telefoner som får larmen;
   `functions/ansokan.js` — notisen om en ansökan;
   `functions/rensning.js` — rensningen. Utan Firebase, med prov, som

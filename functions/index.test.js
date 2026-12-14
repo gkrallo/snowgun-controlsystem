@@ -362,3 +362,36 @@ test('besök: natten tar bort gårdagens avtryck och sparar bara antalet aktiva 
   assert.strictEqual(Object.keys(las('atkomst')).length, 3);
   assert.deepStrictEqual(skickat, []);
 });
+
+test('prognosloggen: hämtar de tre källorna och sparar dem under /prognosLogg, utan att röra något annat', async () => {
+  snogruppen();
+  const fore = JSON.stringify(trad);
+  nu = Date.UTC(2026, 11, 14, 19, 20);
+  const h0 = Date.UTC(2026, 11, 14, 19), iso = t => new Date(t).toISOString();
+  const steg = n => Array.from({ length: n }, (_, i) => h0 + i * 3600e3);
+  const svar = {
+    yr: { properties: { meta: { updated_at: iso(h0) }, timeseries: steg(50).map(t => ({ time: iso(t), data: { instant: { details: { air_temperature: -3, relative_humidity: 90, air_pressure_at_sea_level: 1018 } } } })) } },
+    om: { hourly: { time: steg(50).map(t => t / 1000), temperature_2m: steg(50).map(() => -3), relative_humidity_2m: steg(50).map(() => 90), surface_pressure: steg(50).map(() => 1007) } },
+    meta: { last_run_initialisation_time: (h0 - 4 * 3600e3) / 1000 }
+  };
+  const anrop = [], riktigFetch = global.fetch;
+  global.fetch = async (url, opt) => {
+    anrop.push({ url, ua: opt && opt.headers && opt.headers['User-Agent'] });
+    const j = url.includes('api.met.no') ? svar.yr : url.includes('smhi.se') ? null : url.includes('meta.json') ? svar.meta : svar.om;
+    return j ? { ok: true, status: 200, json: async () => j } : { ok: false, status: 503, json: async () => ({}) };
+  };
+  try { await idx.prognoslogg(); } finally { global.fetch = riktigFetch; }
+  assert.strictEqual(idx.prognoslogg.opt.schedule, '20 * * * *');
+  assert.strictEqual(anrop.length, 4);
+  assert.deepStrictEqual(anrop.filter(a => a.ua).map(a => a.url.split('/')[2]), ['api.met.no']);
+  // SMHI svarade 503: yr och Open-Meteo sparas ändå, och felet står i senast och i loggen.
+  assert.deepStrictEqual(Object.keys(las('prognosLogg')).sort(), ['openmeteo', 'senast', 'yr']);
+  assert.strictEqual(las('prognosLogg/yr/2026121419').t.length, 48);
+  assert.strictEqual(las('prognosLogg/openmeteo/2026121419').gjord, h0 - 4 * 3600e3);
+  assert.deepStrictEqual(las('prognosLogg/senast'), { ts: nu, fel: { smhi: 'svar 503' } });
+  assert.match(JSON.stringify(logg), /Prognosloggen: några källor gick inte/);
+  // Allt annat i databasen är orört, och inga notiser gick.
+  const efter = JSON.parse(JSON.stringify(trad)); delete efter.prognosLogg;
+  assert.strictEqual(JSON.stringify(efter), fore);
+  assert.deepStrictEqual(skickat, []);
+});

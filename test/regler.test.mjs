@@ -1247,7 +1247,7 @@ async function saBas() {
 
 const DRIFT = ['live', 'hist', 'vattenTimme', 'larmlage', 'damm', 'pist/kontroll', 'pist/maskiner', 'pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/passdata',
   'bas/aktiv', 'bas/uppst', 'bas/inmatning', 'bas/status', 'bas/forslag', 'bas/kalib'];
-const STANGT = ['', 'members', 'atkomst', 'ansokan', 'kontakt', 'notis', 'publikNotis', 'pist', 'pist/konton', 'ansokanlage', 'rensningslage', 'gastlage', 'gastlage/stang', 'oppetlage', 'oppetlage/pamind', 'besok', 'besok/dag', 'besok/konton', 'besokRa', 'besokRa/nyckel', 'besokRa/avtryck',
+const STANGT = ['', 'members', 'atkomst', 'ansokan', 'kontakt', 'notis', 'publikNotis', 'pist', 'pist/konton', 'ansokanlage', 'rensningslage', 'prognosLogg', 'gastlage', 'gastlage/stang', 'oppetlage', 'oppetlage/pamind', 'besok', 'besok/dag', 'besok/konton', 'besokRa', 'besokRa/nyckel', 'besokRa/avtryck',
   'bas', 'bas/konton', 'bas/konton/uid-bas1'];
 // Allt någon kan tänkas vilja skriva som inte är ens eget. uid är den som försöker.
 const skrivForsok = uid => [
@@ -1269,7 +1269,7 @@ const skrivForsok = uid => [
   ['på anslagstavlan', 'publikt/anslag/v1', anslag()],
   ['en stängning av spåret', 'publikt/oppet/stangning/v1', stangning()], ['de ordinarie öppettiderna', 'publikt/oppet/ord', ordtid()],
   ['någon annans ansökan', 'ansokan/uid-ny', ansok('google.com')], ['någon annans nummer', 'kontakt/uid-ny', kont()], ['någon annans telefon', 'notis/uid-ny/' + TEL, telefon()],
-  ['funktionernas läge', 'ansokanlage/sedd/x', 1], ['rensningens läge', 'rensningslage/ts', 1], ['gästnotisernas läge', 'gastlage/sparaT', 1], ['stängningarnas minne', 'gastlage/stang/s1', { till: 0, sagt: true }], ['påminnelsens läge', 'oppetlage/pamind/s1', 1], ['en gästadress', 'publikNotis/' + uid, prenum()],
+  ['funktionernas läge', 'ansokanlage/sedd/x', 1], ['rensningens läge', 'rensningslage/ts', 1], ['prognosloggen', 'prognosLogg/yr/2026121419', { h: 1, fran: 1, t: [-2], rh: [90], p: [1018] }], ['gästnotisernas läge', 'gastlage/sparaT', 1], ['stängningarnas minne', 'gastlage/stang/s1', { till: 0, sagt: true }], ['påminnelsens läge', 'oppetlage/pamind/s1', 1], ['en gästadress', 'publikNotis/' + uid, prenum()],
   ['besökens dagssumma', 'besok/dag/2026-12-09/n', 99], ['antalet aktiva konton', 'besok/konton/2026-12-09', { alla: 1, d1: 1, d7: 1, d30: 1, ts: 1 }],
   ['ett avtryck', 'besokRa/avtryck/2026-12-09/abcdefghijklmnopqrstuv', { karta: 1 }], ['dygnets nyckel', 'besokRa/nyckel/2026-12-09', 'x'.repeat(44)],
   ['ett baskonto', 'bas/konton/' + uid, 'bas1'], ['basens uppställning', 'bas/uppst/bas1/u9', uppst(uid)], ['vilken uppställning som gäller', 'bas/aktiv/bas1', 'u1'],

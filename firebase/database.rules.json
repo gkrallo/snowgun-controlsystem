@@ -441,6 +441,10 @@
       ".read": false,
       ".write": false
     },
+    "prognosLogg": {
+      ".read": false,
+      ".write": false
+    },
     "besok": {
       ".read": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
       ".write": false
