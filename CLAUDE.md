@@ -726,8 +726,19 @@ kodgranskningen" nedan.
   Firebase-konsolen såg Kristian samma kväll att Enable create (sign-up)
   är ibockad, och bland kontona fanns tre med lösenord: bryggans, basens
   (`.invalid`-adress, kan aldrig bekräftas) och ett från 16 november som
-  aldrig loggat in. **Ingen riktig inloggning med e-post är gjord, och
-  inget mejl har gått ut.**
+  aldrig loggat in. **Provat på riktigt 14 december** (Kristian): skapa
+  konto, mejlet, bekräftelsen, ansökan, godkännandet och inloggningen
+  fungerar, och provkontot står i Åtkomst som medlem med vägen "E-post
+  och lösenord". Det första mejlet hamnade i Gmails skräppost, så mejlen
+  skickas sedan 14 december från `pettersson.app` med avsändarnamnet
+  Snökoll (Firebase-konsolen → Authentication → Templates → Customize
+  domain; raderna ligger hos Cloudflare). **Domänen har en enda SPF-rad
+  som täcker både Cloudflare Email Routing och Firebase: lägg aldrig in
+  en andra `v=spf1`-rad, lägg till i den som finns.** Ingen DMARC-rad
+  finns. Inte sett: var ett mejl från den nya avsändaren hamnar hos en
+  ny mottagare. Inte provat: Glömt lösenordet, iPhone, Messenger och att
+  ta bort ett lösenordskonto. Se `docs/roller-och-atkomst.md`,
+  "Avsändaren för mejlen".
   Facebook-knappen ligger kvar bakom `FACEBOOK_PA`, som är `false`:
   Metas krav för att öppna appen för alla (verifiering av klubben och
   granskning) var för tunga, se `docs/meta-app-facebook.md`. Meta-appen

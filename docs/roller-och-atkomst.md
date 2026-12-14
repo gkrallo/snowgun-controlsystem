@@ -151,16 +151,24 @@ hjärtslag gick framåt, `vakt` gick varje minut utan fel efter
 funktionerna, och de utlagda filerna är samma som i repot på
 `snow.pettersson.app` och `snoprognos.web.app`. Inloggningssidan visar
 knappen och formuläret. `snoprognos.firebaseapp.com` gick inte att nå från
-datorn den kvällen och är inte sedd. **Ingen riktig inloggning med e-post
-är gjord, och inget mejl har gått ut**; se "Inte provat" nedan.
+datorn den kvällen och är inte sedd.
+
+**Provat på riktigt 14 december 2026**, av Kristian: skapa konto, mejlet
+med länken, bekräftelsen, ansökan, godkännandet och inloggningen fungerar.
+Ett provkonto står i Admin → Åtkomst som medlem med vägen "E-post och
+lösenord", och det kunde spara sitt mobilnummer. Det första mejlet hamnade
+i Gmails skräppost och kallade appen "project-726097160825"; se
+"Avsändaren för mejlen" nedan. Det som inte är provat står under "Inte
+provat".
 
 ### Så går det till för den som loggar in
 
 1. På inloggningssidan, under Google-knappen: **Logga in med e-post**. Där
    finns Logga in, **Skapa konto** och **Glömt lösenordet**.
 2. Skapa konto: namn, e-postadress och ett lösenord på minst åtta tecken.
-   Ett mejl med en länk går till adressen (från Firebase, avsändaren
-   `noreply@snoprognos.firebaseapp.com`; det kan hamna i skräpposten).
+   Ett mejl med en länk går till adressen (från Firebase, sedan
+   14 december med avsändarnamnet Snökoll och en adress på
+   `pettersson.app`; det kan ändå hamna i skräpposten).
 3. Sidan **Bekräfta din e-postadress** visas tills länken är tryckt. Länken
    öppnas i telefonens webbläsare; när man kommer tillbaka till Snökoll ser
    sidan efter själv, och knappen **Jag har tryckt på länken** gör detsamma.
@@ -228,17 +236,55 @@ appen.
 3. Authentication → Settings → Authorized domains: `snow.pettersson.app`
    ska stå där (den gör det för Google-inloggningen), annars skickas mejlet
    utan vägen tillbaka till appen.
-4. Authentication → Templates: avsändarnamn och text för mejlen, om de ska
-   ändras. Appen ber om svenska mejl (`languageCode`).
+4. Authentication → Templates: avsändarnamn, avsändardomän och text för
+   mejlen (se "Avsändaren för mejlen"). Appen ber om svenska mejl
+   (`languageCode`).
 5. Authentication → Users: se efter om något lösenordskonto för
    pistmaskinen finns, och om dess adress står som bekräftad (se ovan).
 
+### Avsändaren för mejlen (14 december 2026)
+
+Firebases förval är avsändaren `noreply@snoprognos.firebaseapp.com`. Det
+första provmejlet hamnade i Gmails skräppost (Gmails skäl: tidigare mejl
+från `firebaseapp.bounces.google.com` har märkts som skräp), och ett till
+en jobbadress syntes inte alls. Kristian satte därför upp en egen
+avsändardomän, `pettersson.app`:
+
+- Firebase-konsolen → Authentication → Templates → pennan → **Customize
+  domain**. Firebase visar fyra DNS-rader, som läggs in hos Cloudflare
+  (pettersson.app → DNS → Records), inte i Firebase.
+- **Domänen har en enda SPF-rad, och den täcker två avsändare**: Cloudflare
+  Email Routing, som fanns förut, och Firebase:
+  `v=spf1 include:_spf.mx.cloudflare.net include:_spf.firebasemail.com ~all`.
+  Lägg aldrig in en andra rad som börjar med `v=spf1`; då gäller ingen av
+  dem. En ny avsändare läggs till i samma rad.
+- TXT `firebase=snoprognos` på domänen, och två CNAME-rader,
+  `firebase1._domainkey` och `firebase2._domainkey`, mot
+  `mail-pettersson-app.dkim1…` och `…dkim2._domainkey.firebasemail.com`,
+  med grått moln (DNS only).
+- Firebase godkände domänen samma dag, och raderna är avlästa utifrån på
+  två namnservrar. Avsändarnamnet är Snökoll. I fältet From står bara
+  delen före `@`.
+- Domänen har ingen DMARC-rad (`_dmarc.pettersson.app` finns inte). Det är
+  nästa steg om mejlen fortsätter att hamna i skräpposten.
+- Namnet i mejlets text (`%APP_NAME%`) kommer från Project settings →
+  General → **Public-facing name**. Det är inte sett om det är ändrat från
+  "project-726097160825".
+- Länken i mejlet går fortfarande till
+  `snoprognos.firebaseapp.com/__/auth/action` och leder sedan tillbaka
+  till `snow.pettersson.app`. Den går att byta under Customize action URL;
+  det är inte gjort.
+
+**Inte sett:** var ett mejl från den nya avsändaren hamnar hos en adress
+som aldrig fått mejl från Snökoll förut.
+
 ### Inte provat
 
-En riktig inloggning med e-post, mejlen (att de kommer, på svenska, och att
-länken leder tillbaka), installerad app på en iPhone, inifrån Messenger,
-och att databasen tar det nya intyget direkt efter bekräftelsen (appen
-tvingar fram det; går det ändå snett hjälper Logga ut och in igen).
+Glömt lösenordet, installerad app på en iPhone, Safari på en iPhone,
+inifrån Messenger, att ta bort ett lösenordskonto, och hur det går när
+samma adress finns hos både Google och lösenordet (se ovan). Att databasen
+tar det nya intyget direkt efter bekräftelsen gick bra i Kristians prov
+14 december; går det ändå snett någon gång hjälper Logga ut och in igen.
 
 ## Mobilnumren
 
