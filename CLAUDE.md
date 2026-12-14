@@ -883,8 +883,13 @@ kodgranskningen" nedan.
   `/prognosLogg/{källa}/{timme}`, som ingen regel öppnar. yr:s anrop bär
   avsändaren `Snokoll https://snow.pettersson.app`, de andra inget. Runt
   10 MB per säsong. Provad med prov (också baklänges) och mot riktiga svar
-  från yr och SMHI; **inte utlagd** (kräver `firebase deploy --only
-  functions` och Kristians ja).
+  från yr och SMHI. **Utlagd 14 december 21:39** (Kristian, `firebase
+  deploy --only functions`; regeln för grenen följer med nästa utläggning
+  av reglerna, den ändrar inget i sak). Kontrollerat: första körningen
+  22:20 sparade alla tre (48 timmar var, runt 840 byte per rad, inga fel i
+  `senast` eller i loggen), och larmvakten gick varje minut efter
+  utläggningen. Open-Meteos rad var då gjord 16:00 svensk tid: körningen
+  kl. 18 UTC kom aldrig in den kvällen.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

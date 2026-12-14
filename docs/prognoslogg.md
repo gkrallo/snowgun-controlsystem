@@ -78,3 +78,9 @@ nästa gång reglerna läggs ut.
 
 Kontrollera efteråt att `/prognosLogg/senast` har en tid efter tjugo över
 nästa hela timme, och att funktionens logg inte har några fel.
+
+**Utlagd 14 december 2026 kl. 21:39.** Första körningen 22:20 svensk tid
+sparade alla tre källorna, 48 timmar var och runt 840 byte per rad, utan
+fel. yr:s prognos var gjord 21:27 och SMHI:s 21:45, men Open-Meteos 16:00:
+MET Nordics körning kl. 18 UTC kom aldrig in hos Open-Meteo den kvällen, så
+Snöprognos visade då en sex timmar gammal prognos.
