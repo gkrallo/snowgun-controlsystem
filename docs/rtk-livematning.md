@@ -660,6 +660,33 @@ gränsen till 5 m skulle ta bort det framräknade mellan de flesta av
 spårningens linjer för att vinna någon centimeter. Prövas den igen bör det
 vara mot ett pass där linjerna ligger 5–8 m isär och mellanrummet mätts
 för sig.
+
+**Lådan med pucken och maskinens mått i appen (14 december).** Pucken ska
+sitta i en låda vid hyttens bakre högra hörn. Kristian återkommer med
+lådans läge som X, Y, Z mot origo i maskinens centrumlinje, i höjd med
+betongplattan, vid hyttens bakkant (referenslinjen i Kässbohrers ritning):
+X åt höger, Y framåt, Z uppåt. Förslaget är X +0,80–0,85 m, Y −0,05 till
+−0,15 m och Z 2,60–2,70 m. Pucken hamnar då fortfarande över höger band
+(0,45–1,40 m från mitten), och fräsen räcker cirka 2,4 m till vänster och
+0,75 m till höger om pucken. När lådan sitter: mät in antennhöjden i
+Admin → Pistmaskinen och pröva `FP_VAND_SIDLED_M` mot de första passen.
+
+Ur Kässbohrers ritning av PB100 (sidovyn, 11,3 mm per bildpunkt, räknat
+från hyttens bakkant): bladets spets 3,2 m framför, bandets ände 2,6 m
+bakom, fräsens hus 2,9–4,0 m bakom (valsen runt 3,3 m; måttet 7 700 mm
+slutar vid rillmattans bakkant), spårslädarna 4,8–5,7 m bakom (måttet
+8 930 mm). Måttet 5 750 mm börjar inte vid bladets spets, och 2 300 mm i
+frontvyn är inte ritat skalenligt; Kristians uppmätta band går före.
+Ritningen ligger i `PB100/` och är inte incheckad (den är tillverkarens).
+
+**Inte byggt, väntar på lådans mått:** förarpanelens maskin är en symbol
+med fast storlek, centrerad på pucken, och inte skalenlig (banden för
+smala, fräsen smalare än banden, för kort). Tanken är att rita den i
+rätt storlek med pucken där lådan sitter, med en minsta storlek när
+kartan visar tre brunnar eller hela spåret, och att visa bladet och
+fräsen som en rad i profilen. Måtten ska stå på ett ställe i koden. Att
+färga hela fräsens bredd bakom maskinen är det ensamma draget ovan och
+väntar på Kristians beslut.
 - Inte provat med riktiga mätningar i appen (ingen kan logga in åt
   Kristian), bara med appens räkning på passens filer och med `?demo`,
   där exemplet nu är två drag med omätt yta emellan. Mätt i telefonbredd
