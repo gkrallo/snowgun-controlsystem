@@ -611,7 +611,8 @@ ligger mer än tio sekunder efter, är läget gammalt (`puckLage` blir
 `tyst`), "Pucken ligger efter". Ställs klockan rätt medan appen är
 öppen gäller puckens tid. Utan svar från databasen (offline) avgörs
 inget. Provat med prov (också baklänges) och i telefonbredderna; inte
-med plattan eller pucken.
+med plattan eller pucken. Utlagt 16 december runt 07:55 (Kristians ja),
+kontrollerat utifrån: samma fil som i repot på alla tre adresserna.
 
 **Ytan mellan dragen räknas fram** (byggt 7 december, `snoFyll`).
 Kristian: pucken sitter ungefär rakt över maskinens högra band, men två

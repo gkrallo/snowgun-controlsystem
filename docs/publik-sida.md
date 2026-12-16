@@ -163,6 +163,9 @@ sträcka i sju dygn: 15 december spårades brunn 4–7, men varvet från
 11 december stod kvar, och raden överst sa 0,9 km när rutan sa 0,5. Ett
 kort pass som bara rättar till en bit gör nu resten grått: skriv då in
 resten i Snökoll ("Samma som sist" eller från brunn till brunn).
+Utlagt 16 december runt 07:55 (Kristians ja), kontrollerat utifrån:
+samma filer som i arbetskopian på båda adresserna, och sidan sa "0,5 av
+2,3 km är spårat" överst, som i rutan, utan fel i konsolen.
 
 Efter **sju dygn** utan spårning (`SPARAT_MAX_MS`) vet sidan inte längre,
 och allt blir grått. Det är en gissning om hur länge ett spår håller: vid

@@ -513,7 +513,9 @@ kodgranskningen" nedan.
   enhetens klocka mer än en minut fel mäts och skickas inget** (16 december,
   `klockLage`: databasens `.info/serverTimeOffset` och GGA-radens
   GPS-tid; plattan i maskinen gick troligen 8½ minut före 15 december), och
-  ligger pucken mer än tio sekunder efter är läget gammalt. Se
+  ligger pucken mer än tio sekunder efter är läget gammalt. Utlagt
+  16 december runt 07:55 (Kristians ja), kontrollerat utifrån: samma fil
+  som i repot på alla tre adresserna. Se
   `docs/rtk-livematning.md`, "Kvällspasset 15 december". Markera finns inte i
   panelen. Uppspelning av .pos i `?demo` är inte byggd. Provat med
   låtsaspuck och i telefonbredderna; inte med riktig puck, RTK-fix eller i
@@ -840,7 +842,8 @@ kodgranskningen" nedan.
   `publik/`, gjord ur förslag 5 (spårkartan). Karta, höjdprofil, var
   pistmaskinen är, vad som är spårat (blått på kartan, mot hela
   anläggningen i grått; bara den senaste omgången står som spårad, i
-  högst sju dygn (Kristian, 16 december); är inget spårat står
+  högst sju dygn (Kristian, 16 december; utlagt samma morgon, och sidan
+  sa då "0,5 av 2,3 km är spårat" som "Senast spårat"); är inget spårat står
   det "Inget är spårat just nu" och inte "Öppettid"), väder och
   snötemperatur. Pistningen redovisas inte för gästerna (Kristian,
   1 december). Den
