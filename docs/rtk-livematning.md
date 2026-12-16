@@ -564,6 +564,37 @@ rutorna 1–2 m från brunnen på 27–31 cm (borrat 26 cm 6 december).
 Inte jämfört med det som skickades live samma kväll (det kräver
 inloggning), och passet är inte inläst i appen.
 
+**Kvällspasset 15 december** (efterberäknat 16 december mot LIDK dygn
+349, i Snöprognos `matdata/ppk-2026-12-15-spar/pass.pos`): fri himmel
+bara 21:15–21:35 svensk tid, brunn 4–7, 97 % fix. Framåt- och
+bakåtberäkningen har fix på var sin sida om 21:21:30 och skiljer 3 cm i
+median där båda finns. Appens egen inläsning med antennen 2,59 m (som
+6 och 9 december) ger 819 rutor, varav 135 utan barmark, och median
+77 cm. Per brunn inom 10 m: 4 27 cm (34 rutor), 5 81 (31), 6 79 (38) och
+7 41 cm (bara 5 rutor; 43 cm inom 20 m). Mot 9 december i 407 gemensamma
+rutor ligger ytan 27 cm högre i median: närmast brunn 4 +19, 5 +31,
+6 +55 och 7 +22 cm. Snö har alltså tillverkats sedan dess, mest vid
+brunn 6.
+
+**Pucken har troligen inte flyttats i höjd.** Flyttas den upp eller ner
+flyttas alla rutor lika mycket åt andra hållet, och där ingen snö kommit
+till ska ytan stå still. Norr om brunn 7 ligger ytan +2 cm mot
+9 december (20 rutor, hälften mellan −1 och +4 cm), och de 108 rutor som
+ändrats mindre än 15 cm har median +4 cm. Ett flyttat fäste i sidled syns
+inte i höjderna och är inte prövat.
+
+**Det som markerades live ligger 8½ minut för sent.** Den publika
+delen har 45 sträckor spårade 21:36:31–21:41:27 (sträcka 41–63 och
+114–135), en tid per sträcka, alltså live. Puckens logg slutar 21:35:08
+med 41 satelliter (loggen stängdes, himlen var fri). Ordningen är samma
+varv som efterberäkningen har 21:28–21:34, och där maskinen kör sträckan
+en gång (115–133) ligger live 502–507 sekunder efter. Ett andra varv
+hade inte hållit samma fart på sekunden. Antingen går maskintelefonens
+klocka 8½ minut före, eller så läste appen puckens ström 8½ minut efter.
+Det andra vore allvarligt: förarpanelen hade då visat ett gammalt läge
+som nytt. Mätningarna live (`pist/yta`) är inte lästa (kräver
+inloggning), och passet är inte inläst i appen.
+
 **Ytan mellan dragen räknas fram** (byggt 7 december, `snoFyll`).
 Kristian: pucken sitter ungefär rakt över maskinens högra band, men två
 drag fräser och slätar ut hela bredden till en plan yta. De omätta rutorna
