@@ -509,7 +509,12 @@ kodgranskningen" nedan.
   vänder inte kartan, en vändning gör det. Pucken sitter över höger band,
   och vändningar på stället känns igen på att pucken svänger ut åt
   vänster: flyttas pucken måste `FP_VAND_SIDLED_M` ses över. Se
-  `docs/rtk-livematning.md`, "Kartans håll i förarpanelen". Markera finns inte i
+  `docs/rtk-livematning.md`, "Kartans håll i förarpanelen". **Går
+  enhetens klocka mer än en minut fel mäts och skickas inget** (16 december,
+  `klockLage`: databasens `.info/serverTimeOffset` och GGA-radens
+  GPS-tid; plattan i maskinen gick troligen 8½ minut före 15 december), och
+  ligger pucken mer än tio sekunder efter är läget gammalt. Se
+  `docs/rtk-livematning.md`, "Kvällspasset 15 december". Markera finns inte i
   panelen. Uppspelning av .pos i `?demo` är inte byggd. Provat med
   låtsaspuck och i telefonbredderna; inte med riktig puck, RTK-fix eller i
   maskinen. Se `docs/forslag-forarvy.md`, "Byggd som provvy i Snökoll".
@@ -834,7 +839,8 @@ kodgranskningen" nedan.
   utifrån). Så här är den gjord:
   `publik/`, gjord ur förslag 5 (spårkartan). Karta, höjdprofil, var
   pistmaskinen är, vad som är spårat (blått på kartan, mot hela
-  anläggningen i grått; en spårning gäller i sju dygn; är inget spårat står
+  anläggningen i grått; bara den senaste omgången står som spårad, i
+  högst sju dygn (Kristian, 16 december); är inget spårat står
   det "Inget är spårat just nu" och inte "Öppettid"), väder och
   snötemperatur. Pistningen redovisas inte för gästerna (Kristian,
   1 december). Den

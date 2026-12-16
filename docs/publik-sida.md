@@ -153,11 +153,21 @@ bara spårningen: rutan "Senast pistat" är borttagen.
   före det (se "Öppettider och stängningar").
 - **Åkaren** följer hela varvet, så den visas bara när hela varvet är spårat.
 
-En sträcka räknas som spårad i **sju dygn** efter att den senast spårades
-(`SPARAT_MAX_MS`). Sedan vet sidan inte längre, och sträckan blir grå. Det
-är en gissning om hur länge ett spår håller: vid töväder ligger det kvar
-som spårat fast det är borta, och i kyla faller det bort fast det ligger
-kvar. Sidan vet bara det förarvyn skrivit.
+**Bara den senaste omgången står som spårad** (16 december, Kristian:
+"det som inte körs skall inte vara markerat … om ett nytt pass körts").
+Varvet spåras alltid helt, så det som inte kördes i det senaste passet är
+inte spårat längre. En omgång är det som gjordes inom sex timmar före den
+senaste sträckan (`OMGANG_MS`), samma som rutan "Senast spårat", och
+raden överst och rutan säger därför samma längd. Förut räknades varje
+sträcka i sju dygn: 15 december spårades brunn 4–7, men varvet från
+11 december stod kvar, och raden överst sa 0,9 km när rutan sa 0,5. Ett
+kort pass som bara rättar till en bit gör nu resten grått: skriv då in
+resten i Snökoll ("Samma som sist" eller från brunn till brunn).
+
+Efter **sju dygn** utan spårning (`SPARAT_MAX_MS`) vet sidan inte längre,
+och allt blir grått. Det är en gissning om hur länge ett spår håller: vid
+töväder ligger det kvar som spårat fast det är borta, och i kyla faller
+det bort fast det ligger kvar. Sidan vet bara det förarvyn skrivit.
 
 **Två vägar in.** Det som är spårat kommer antingen ur ett pass som körs
 med förarvyn igång och uppdraget Spåra, eller skrivs in för hand i
@@ -540,7 +550,8 @@ Kvar, inte gjort:
 - **Om sidan ska få bäddas in** på klubbens sida. Nu tillåts bara den egna
   adressen (`frame-ancestors 'self'` i `firebase.publik.json`).
 - **Vilken snötemperatur som visas** när flera finns: nu den senast mätta.
-- **Hur länge en spårning gäller.** Nu sju dygn.
+- **Hur länge en spårning gäller.** Nu sju dygn, och bara den senaste
+  omgången (16 december).
 - **Vem som får skriva på anslagstavlan.** Nu administratörer.
 
 ## Inte provat

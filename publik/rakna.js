@@ -418,18 +418,23 @@ const okandRuta=()=>({varde:'Okänt', under:'Uppgiften gick inte att hämta.', g
    Kartan visar hela anläggningen, men allt är inte spårat från första dagen
    (Kristian, 1 december: vid premiären kanske en kilometer, sedan mer för
    varje kallperiod). Det som är spårat ritas starkt, resten svagt, och
-   sidan säger hur mycket det är. En sträcka räknas som spårad i sju dygn
-   efter att den senast spårades: sedan vet sidan inte längre. */
+   sidan säger hur mycket det är. Bara den senaste omgången räknas: varvet
+   spåras alltid helt, så det som inte kördes i det senaste passet är inte
+   spårat längre (Kristian, 16 december; förut stod en sträcka som spårad i
+   sju dygn, och det gamla blev kvar bredvid det nya). En omgång är det som
+   gjordes inom sex timmar före den senaste sträckan, som "Senast spårat"
+   (senastUr). Efter sju dygn vet sidan inte längre, och inget är spårat. */
 const SPARAT_MAX_MS=7*DYGN;
 const segLangd=i=>Math.min(SPAR_L,(i+1)*SEG_M)-i*SEG_M;
 // S[i] = om sträcka i är spårad, m = meter spårat, t = senaste tiden, hela = om det är hela varvet.
 function sparatUr(strack,nu){
-  const S=new Array(ANTAL_SEG).fill(false); let m=0, t=null;
+  const S=new Array(ANTAL_SEG).fill(false), T=[]; let m=0, t=null;
   for(const [k,v] of Object.entries(strack&&typeof strack==='object'?strack:{})){
     const x=v&&v.spara;
     if(!/^[0-9]{1,4}$/.test(k)||+k>=ANTAL_SEG||!Number.isFinite(x)||x>nu+KLOCKFEL_MS||nu-x>SPARAT_MAX_MS)continue;
-    S[+k]=true; m+=segLangd(+k); if(t==null||x>t)t=x;
+    T.push([+k,x]); if(t==null||x>t)t=x;
   }
+  for(const [k,x] of T)if(x>t-OMGANG_MS){S[k]=true; m+=segLangd(k);}
   return {S, m, t, hela:m>=SPAR_L*.95};
 }
 // De sammanhängande spårade bitarna längs spårlinjen, som [från, till] i meter.

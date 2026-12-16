@@ -593,7 +593,25 @@ hade inte hållit samma fart på sekunden. Antingen går maskintelefonens
 klocka 8½ minut före, eller så läste appen puckens ström 8½ minut efter.
 Det andra vore allvarligt: förarpanelen hade då visat ett gammalt läge
 som nytt. Mätningarna live (`pist/yta`) är inte lästa (kräver
-inloggning), och passet är inte inläst i appen.
+inloggning). Kristian läste in .pos-filen 16 december: efter det har
+den publika delen spårat 15 december på 52 sträckor (38–140), också
+38–39 och 136–140 som bara efterberäkningen har. Meddelandet "Passet
+ligger i kön" stod kvar fast allt kommit fram; det följer nu kön
+(`efterKoText`) och säger "Passet är skickat och sparat".
+
+Plattan i maskinen (Zebra ET40, nyinstallerad) hade troligen inte fått
+rätt tid (Kristian, 16 december). **Skyddet mot fel klocka** (byggt
+16 december, `klockLage`): databasen säger hur enhetens klocka skiljer
+sig från serverns (`.info/serverTimeOffset`), och varje GGA-rad har
+GPS:ens klockslag. Går klockan mer än en minut fel (reglernas marginal)
+mäts, markeras och startas inget, snötemperaturen sparas inte, och
+panelen säger "Klockan går 8 min 25 s före" med vad man gör (ställ in
+tiden automatiskt och öppna appen igen). Stämmer klockan men pucken
+ligger mer än tio sekunder efter, är läget gammalt (`puckLage` blir
+`tyst`), "Pucken ligger efter". Ställs klockan rätt medan appen är
+öppen gäller puckens tid. Utan svar från databasen (offline) avgörs
+inget. Provat med prov (också baklänges) och i telefonbredderna; inte
+med plattan eller pucken.
 
 **Ytan mellan dragen räknas fram** (byggt 7 december, `snoFyll`).
 Kristian: pucken sitter ungefär rakt över maskinens högra band, men två

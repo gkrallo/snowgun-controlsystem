@@ -4314,8 +4314,73 @@ function nmeaDeg(v,hemi){
   const g=+v.slice(0,d)+ +v.slice(d)/60;
   return hemi==='S'||hemi==='W'?-g:g;
 }
-const puckTom=()=>({dev:null,vill:false,bruten:false,buf:'',gga:null,gst:null,kvar:null,at:0,fel:'',las:null,demo:0,aterT:0,forsok:0});
+const puckTom=()=>({dev:null,vill:false,bruten:false,buf:'',gga:null,gst:null,kvar:null,at:0,fel:'',las:null,demo:0,aterT:0,forsok:0,tid:null});
 let puck=puckTom();
+/* ---------- klockan ----------
+   Allt som sparas bär enhetens egen tid. 15 december gick en nyinstallerad
+   platta i maskinen troligen 8½ minut före: det som markerades som spårat
+   fick tider 8½ minut efter puckens egen logg, och ett läge med en tid i
+   framtiden ser färskt ut för länge. Två saker avslöjar det:
+   - databasen säger hur mycket enhetens klocka skiljer sig från serverns
+     (.info/serverTimeOffset, när appen anslutit), klock.server = enhetens
+     tid minus serverns;
+   - varje GGA-rad från pucken har GPS:ens klockslag (UTC), puck.tid =
+     enhetens tid när den senaste raden kom minus GPS-tiden. Den
+     senaste och inte ett medel: en rad som kommer sent är gammal.
+   Stämmer databasen men pucken ligger efter, är det pucken som läses sent:
+   då är läget gammalt (puckLage blir 'tyst'). Går klockan fel mer än en
+   minut (samma gräns som reglerna har för rutornas tid) mäts och skickas
+   inget, och föraren får veta varför. Utan databasens svar avgörs inget:
+   offline, och i proven, är allt som förut. Ställs klockan rätt utan att
+   appen öppnas igen är databasens svar inaktuellt; puckens tid avgör då. */
+const KLOCK_MAX_MS=60000, PUCK_SEN_MS=10000, KLOCK_LIKA_MS=30000;
+let klock={server:null};
+function applyKlock(off){
+  klock.server=Number.isFinite(off)?-off:null;
+  if(pistVy())pistRita();
+}
+// GGA-radens klockslag (hhmmss.ss, UTC) som ms, den dag som ligger närmast enhetens tid nu.
+function ggaTid(kl,nu){
+  const m=/^(\d{2})(\d{2})(\d{2}(?:\.\d+)?)$/.exec(String(kl||'')); if(!m)return null;
+  const d=new Date(nu), dag=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+  let t=dag+((+m[1])*3600+(+m[2])*60+ +m[3])*1000;
+  if(t-nu>432e5)t-=864e5; else if(nu-t>432e5)t+=864e5;
+  return t;
+}
+function klockPuck(){
+  return !puck.gga||puck.tid==null||Date.now()-puck.at>PUCK_TYST_MS?null:puck.tid;
+}
+// null när tiden går att lita på, annars {typ: 'klocka', 'puck' eller 'okand', ms}.
+function klockLage(){
+  const a=klock.server; if(!real||a==null)return null;
+  const r=klockPuck();
+  if(r==null)return Math.abs(a)>KLOCK_MAX_MS?{typ:'klocka',ms:a}:null;
+  if(Math.abs(a)<=PUCK_SEN_MS)return r-a>PUCK_SEN_MS?{typ:'puck',ms:r-a}:Math.abs(r)>KLOCK_MAX_MS?{typ:'okand',ms:r}:null;
+  if(Math.abs(r)<=KLOCK_MAX_MS)return null;   // pucken och klockan är överens: klockan har ställts rätt sedan
+  return {typ:Math.abs(r-a)<=KLOCK_LIKA_MS?'klocka':'okand',ms:r};
+}
+function klockTid(ms){
+  const s=Math.round(Math.abs(ms)/1000);
+  if(s<90)return s+' s';
+  if(s<3600){const m=Math.floor(s/60), r=s%60; return m+' min'+(r?' '+r+' s':'');}
+  return Math.floor(s/3600)+' tim '+Math.floor(s%3600/60)+' min';
+}
+function klockText(K){
+  if(!K)return '';
+  const t=klockTid(K.ms), stall='ställ in tiden automatiskt i enhetens inställningar och öppna appen igen';
+  return K.typ==='klocka'?`Klockan i den här enheten går ${t} ${K.ms>0?'före':'efter'}. Inget mäts eller skickas förrän den går rätt: ${stall}.`
+    :K.typ==='puck'?`Pucken ligger ${t} efter, så läget är gammalt. Inget mäts eller skickas: ladda om sidan och anslut pucken igen.`
+    :`Klockan i den här enheten och pucken skiljer ${t}. Inget mäts eller skickas: ${stall}.`;
+}
+/* Förarpanelens ruta före start rymmer inte hela texten (mätt 16 december:
+   klippt i 320 och i liggande telefon). Där står det korta, och vad man gör
+   i liten stil under. */
+function klockKort(K){
+  const t=klockTid(K.ms);
+  return K.typ==='klocka'?`Klockan går ${t} ${K.ms>0?'före':'efter'}`:K.typ==='puck'?`Pucken ligger ${t} efter`:`Klockan och pucken skiljer ${t}`;
+}
+const klockGor=K=>K.typ==='puck'?'Läget är gammalt. Ladda om sidan och anslut pucken igen.'
+  :'Ställ in tiden automatiskt i enhetens inställningar och öppna appen igen.';
 const MAT_S=30, MAT_MIN=20, MAT_SDU=0.05, MAT_ROR=0.05;
 const matTom=(msg,err)=>({pa:false,start:0,prov:[],res:null,msg:msg||'',err:!!err,sparar:false});
 let mat=matTom();
@@ -4342,7 +4407,9 @@ function puckMata(text){
         h:alt+sep, kalder:Number.isFinite(ald)?ald:null, sdu:puck.gst&&puck.gst.tag===f[1]?puck.gst.sdu:null, sdh:puck.gst&&puck.gst.tag===f[1]?puck.gst.sdh:null, t:Date.now()};
       if(![g.lat,g.lon,g.h].every(Number.isFinite))g.q=0;
       puck.gga=g; puck.at=g.t; puck.bruten=false;
-      if(mat.pa)mat.prov.push(g);
+      // GPS-tiden mot enhetens klocka (se klockLage). Bara när läget gäller: utan det kan klockslaget vara puckens egen gissning.
+      if(g.q){const tg=ggaTid(f[1],g.t); if(tg!=null)puck.tid=g.t-tg;}
+      if(mat.pa&&!klockLage())mat.prov.push(g);
       /* Förarvyn får värdet först när höjdens osäkerhet är känd. GST-raden
          kommer oftast efter GGA-raden: värdet väntar på den, eller på nästa
          GGA om pucken inte skickar GST alls. */
@@ -4369,6 +4436,8 @@ function puckLage(){
   if(puck.bruten)return 'bruten';
   if(!puck.gga)return 'vantar';
   if(Date.now()-puck.at>PUCK_TYST_MS)return 'tyst';
+  // Läses pucken sent är läget gammalt, hur nytt det än ser ut.
+  const K=klockLage(); if(K&&K.typ==='puck')return 'tyst';
   const q=puck.gga.q;
   if(q!==0&&puckOsaker(puck.gga))return 'osaker';
   return q===4?'fix':q===5?'float':q===0?'utan':'grov';
@@ -4400,7 +4469,7 @@ async function puckVaken(){
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;
   if(puck.dev)puckVaken();
-  else if(current==='panel'&&!fpHinder()){puckAuto=true;puckTystSist=0;puckTyst();}
+  else if(current==='panel'&&!fpHinder(true)){puckAuto=true;puckTystSist=0;puckTyst();}
 });
 /* Bluetooth föll bort utan att någon bad om det. Samma puck provas igen några
    gånger utan nytt tryck; går det inte får man ansluta på nytt. (Inte provat
@@ -4675,6 +4744,7 @@ function rtkStatusHTML(){
   const fix={fix:lampa(true,'RTK-fix'),float:lampa(null,'RTK float'),grov:lampa(false,'Ingen korrektion'),utan:lampa(false,'Ingen position'),osaker:lampa(false,'Osäkert läge'),
     vantar:lampa(null,'Väntar på position'),tyst:lampa(null,'Tyst i '+Math.round((Date.now()-puck.at)/1000)+' s')}[l]||'';
   let h=`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px">${bt}${fix}</div>`;
+  const K=klockLage(); if(K)h+=`<p class="mt-msg fel">${esc(klockText(K))}</p>`;
   if(g&&['fix','float','grov','osaker','utan','tyst'].includes(l)){
     // Gamla värden får inte se färska ut: nedtonade, och texten säger det.
     h+=`<div class="readout${l==='tyst'?' rtk-gammal':''}">
@@ -4958,7 +5028,7 @@ function pistRatta(g){
 }
 // Varje mätvärde från pucken medan ett pass går. Bara fix med säker höjd blir en ruta.
 function pistProv(g){
-  if(!pist.gar||!pist.pass||!pistConf()||!matBra(g))return;
+  if(!pist.gar||!pist.pass||!pistConf()||!matBra(g)||klockLage())return;
   const p=pistRatta(g);
   if(sparAvst(p.lat,p.lon)>PIST_NARA_M)return;   // inte på anläggningen
   const [x,y]=barXY(p.lat,p.lon), k=Math.floor(x)+','+Math.floor(y), a=pist.rutor.get(k);
@@ -5160,6 +5230,7 @@ const snotempSag=(t,err)=>{pist.st.msg=t;pist.st.err=!!err;if(pistVy())render();
 async function snotempSpara(){
   const f=pist.st, c=talTeck(f.c), b=+(f.brunn||snotempNara()), k=pistConf();
   if(real&&(pist.konto!=='ja'||!k||k.aktiv!==true))return snotempSag('Det här kontot får inte rapportera.',true);
+  if(klockLage())return snotempSag(klockText(klockLage()),true);
   if(!Number.isFinite(c))return snotempSag('Skriv temperaturen i grader, till exempel -4,5.',true);
   if(c>SNOTEMP_VARM)return snotempSag('Snö blir inte varmare än noll grader. Skriv '+num(-c,1)+' om du menade minus.',true);
   if(c<SNOTEMP_KALL)return snotempSag('Så kallt blir det inte här. Kontrollera siffran.',true);
@@ -6050,6 +6121,8 @@ function sparHandHTML(){
    för remsan framför maskinen, borttagen 12 december. */
 function pistSparLage(g){
   if(!g.q||!Number.isFinite(g.lat)){return;}
+  // Går klockan fel får inget markeras: tiden skulle bli fel.
+  if(klockLage()){pist.s=null;return;}
   // Ett osäkert läge (mer än PIST_OSAKER_M i sidled) räknas inte: inget markeras.
   if(puckOsaker(g)){pist.s=null;return;}
   const p=pistRatta(g), n=sparNarmast(p.lat,p.lon,pistBen()), [x,y]=barXY(p.lat,p.lon);
@@ -6077,6 +6150,8 @@ async function pistStarta(){
   if(pist.konto!=='ja'||!c||c.aktiv!==true)return nej('Den här telefonen får inte mäta än.');
   if(pist.annans)return nej('Det ligger osända mätningar från ett annat konto i telefonen. Logga in med det kontot, eller släng dem.');
   if(!puck.dev){await puckAnslut(); if(!puck.dev){pistRita();return;}}
+  // Passets id och start är enhetens tid: går klockan fel startar inget.
+  const K=klockLage(); if(K)return nej(klockText(K));
   if(!pist.pass){
     const nu=Date.now(), d=new Date(nu), p2=n=>String(n).padStart(2,'0');
     const id=d.getUTCFullYear()+p2(d.getUTCMonth()+1)+p2(d.getUTCDate())+'T'+p2(d.getUTCHours())+p2(d.getUTCMinutes())+p2(d.getUTCSeconds());
@@ -6149,7 +6224,7 @@ const EFTER_BUNT=400;      // rutor per sändning
    varningar: passet går att spara ändå. */
 const EFTER_DJUP_MEDIAN=1.5, EFTER_DJUP_HOGST=3;
 const KLOCKSLAG=/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/;
-const efterTom=()=>({fil:'',rader:null,fel:'',fran:'',till:'',antenn:'',uppdrag:'pista',msg:'',err:false});
+const efterTom=()=>({fil:'',rader:null,fel:'',fran:'',till:'',antenn:'',uppdrag:'pista',msg:'',err:false,ko:0});
 let efter=efterTom();
 /* RTKLIB:s .pos: datum, klockslag, latitud, longitud, höjd, Q, satelliter,
    sdn, sde, sdu … Q=1 är fix. Rader utan höjdosäkerhet tas inte med: utan
@@ -6285,7 +6360,8 @@ function efterSpara(){
   if(!real)return sag('I ?demo sparas ingenting. Det hade blivit '+B.length+' sändningar.');
   for(const p of B)pistKo.push({p});
   koSpara();
-  sag('Passet ligger i kön: '+B.length+' sändningar. Håll sidan öppen tills de är skickade.');
+  // Meddelandet följer kön (efterKoText), så att det syns när passet kommit fram.
+  efter.ko=B.length; if(pistVy())render();
   pistSand();
   // Det allmänheten ser: sträckorna som spårades eller pistades, med mätningens tid.
   for(const [seg,t] of R.pub)pubMarkera(seg,uppdrag,t);
@@ -6294,6 +6370,17 @@ function efterSpara(){
 function efterAvbryt(){efter=efterTom(); if(pistVy())render();}
 function efterUppdrag(u){if(!PIST_UPPDRAG[u])return; efter.uppdrag=u; if(pistVy())render();}
 function efterRita(){const e=document.getElementById('efter_res'); if(e)e.innerHTML=efterResHTML();}
+/* Efter Spara: hur det går med sändningarna. Förut stod "Passet ligger i
+   kön" kvar också när allt kommit fram (Kristian, 16 december). Kön kan
+   också ha mätningar från ett pass i maskinen; räknat är allt som väntar. */
+function efterKoText(){
+  if(!efter.ko)return null;
+  if(pist.nekad)return {t:'Databasen tog inte emot passet. Det ligger kvar i telefonen. Säg till en administratör.',err:true};
+  const n=pistKo.length;
+  if(!n)return {t:'Passet är skickat och sparat.',err:false};
+  return {t:'Passet skickas: '+n+(n===1?' sändning':' sändningar')+' kvar.'+(pist.nat===false?' Inget nät just nu.':'')+' Håll sidan öppen tills det står att passet är sparat.',err:false};
+}
+function efterKoHTML(){const k=efterKoText(); return k?`<p class="mt-msg ${k.err?'fel':''}" id="efter_ko">${esc(k.t)}</p>`:'';}
 // Det som blir av filen med tiderna och antennhöjden som står i fälten, innan något sparas.
 function efterResHTML(){
   const A=efter.rader; if(!A||!A.length)return '';
@@ -6335,7 +6422,7 @@ function efterHTML(){
       <div id="efter_res">${efterResHTML()}</div>
       <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px"><button class="linkbtn fram"${armad('efter')?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="efterSpara()">${armad('efter')?'Tryck igen för att spara':'Spara passet'}</button><button class="linkbtn" onclick="efterAvbryt()">Avbryt</button></div>`;
   if(efter.msg)h+=`<p class="mt-msg ${efter.err?'fel':''}">${esc(efter.msg)}</p>`;
-  return h;
+  return h+efterKoHTML();
 }
 
 /* ---------- det databasen säger ---------- */
@@ -6762,6 +6849,7 @@ function pistRita(){
   const an=document.getElementById('pist_anslag'); if(an)an.innerHTML=anslagListaHTML();
   const ok=document.getElementById('op_kort'); if(ok)ok.innerHTML=opKortHTML();
   const fh=document.getElementById('op_fh'); if(fh&&op.blad==='stang')fh.innerHTML=opForhandsHTML();
+  const ek=document.getElementById('efter_ko'); if(ek)ek.outerHTML=efterKoHTML();
 }
 /* Vyerna som delar på mätningens tillstånd (9 december). Korten låg förut alla
    i den gamla vyn Pist. Nu mäter man i förarpanelen (som ritar sig själv,
@@ -7643,21 +7731,25 @@ function fpProv(s){
 const fpFarg=p=>p.gammal?djupTona(djupFarg(p.d)):djupFarg(p.d);
 
 /* ---------- överst: lampan och temperaturen ---------- */
-function fpHinder(){
+/* utanKlocka: pucken får ansluta fast klockan går fel, för det är puckens
+   tid som visar när klockan ställts rätt. */
+function fpHinder(utanKlocka){
   if(!real)return '';
-  const c=pistConf();
+  const c=pistConf(), K=utanKlocka?null:klockLage();
   return pist.konto==='vantar'?'Kontrollerar om den här telefonen får mäta …'
     :pist.konto==='nekad'?'Databasen svarar nej. Du kan se kartan men inte mäta.'
     :pist.konto==='nej'?'Den här telefonen är inte upplagd för att mäta.'
     :!c?'Maskinen är inte upplagd än.'
     :c.aktiv!==true?'Maskinen är avstängd av en administratör.'
-    :pist.annans?'Osända mätningar från ett annat konto ligger i telefonen. Se Inställningar.':'';
+    :pist.annans?'Osända mätningar från ett annat konto ligger i telefonen. Se Inställningar.'
+    :K?klockKort(K):'';
 }
 /* Lampan säger det viktigaste felet, annars "RTK-fix". Pucken som inte
    svarar är rött: det är ofta något föraren kan göra något åt (pucken på
    taket, strömmen). */
 function fpStatus(){
-  const l=puckLage(), P=fpLage(), ko=real?pistKo.length:0;
+  const l=puckLage(), P=fpLage(), ko=real?pistKo.length:0, K=klockLage();
+  if(K)return {k:'rod',t:K.typ==='puck'?'Pucken ligger efter':'Klockan går fel'};
   if(pist.gar){
     if(['ingen','bruten','vantar','tyst'].includes(l))return {k:'rod',t:'Pucken svarar inte'};
     if(l==='utan')return {k:'rod',t:'Ingen position'};
@@ -8178,7 +8270,8 @@ function fpUppHTML(){
   }).join('');
 }
 function fpHintHTML(){
-  const h=fpHinder(); if(h)return esc(h);
+  const h=fpHinder(), K=klockLage();
+  if(h)return esc(h)+(K&&h===klockKort(K)?'<small>'+esc(klockGor(K))+'</small>':'');
   if(pist.pass&&!pist.gar)return 'Passet är pausat<small>Tryck Fortsätt för att mäta vidare</small>';
   // Puckens batteri går inte att läsa över Bluetooth (se BATT_LAG), så föraren påminns före start.
   return 'Välj uppdrag för att starta<small>Ett tryck startar passet'+(puck.dev?'':' och ansluter pucken')+'</small><small class="batt">Titta först på puckens skärm att batteriet räcker</small>';
@@ -8281,7 +8374,8 @@ function fpLamporHTML(){
   const passRad=Pa?fpLampa(pist.gar?'':'gul',PIST_UPPDRAG[Pa.uppdrag]+(pist.gar?'':' · pausat'),'Sedan '+hhmm(new Date(Pa.start))+'.'+spar,pistRutorAntal().toLocaleString('sv-SE')+' rutor'):'';
   // Säger databasen nej till det publika mäts det ändå, men gästerna ser inte maskinen.
   const publ=real&&pist.pubNekad?fpLampa('gul','Spårkartan uppdateras inte','Databasen tar inte emot det publika just nu. Mätningen påverkas inte. Säg till en administratör.',''):'';
-  return fpHuvud('Pucken, RTK och nätet','','lampa')+`<div class="fp-lampor">${puckRad}${fpLampa(...lage)}${borta}${nat}${publ}${tel}${passRad}
+  const K=klockLage(), klockRad=K?fpLampa('rod',K.typ==='puck'?'Pucken ligger efter':'Klockan går fel',esc(klockText(K)),klockTid(K.ms)):'';
+  return fpHuvud('Pucken, RTK och nätet','','lampa')+`<div class="fp-lampor">${klockRad}${puckRad}${fpLampa(...lage)}${borta}${nat}${publ}${tel}${passRad}
     ${fpLampa(fp.fel?'rod':'gra','Kartans snödjup',yta,C.size?C.size.toLocaleString('sv-SE')+' rutor':'')}</div>`;
 }
 function fpLampor(){fpArk('lampor',fpLamporHTML());}
@@ -8412,7 +8506,7 @@ function vPanel(){
   if(!fp.oppen){fp.oppen=true;fpLas(true);fpHamta();}
   const hinder=fpHinder();
   // Telefonen som får mäta letar själv efter pucken den känner (puckTyst).
-  if(!hinder)puckTyst();
+  if(!fpHinder(true))puckTyst();
   fp.ritat={}; fp.P=fpLage();
   const S=fpStatus(), T=fpTemp(), M=fpMatare(), visa=fp.toast&&Date.now()<=fp.toast.till;
   return `<div class="fp${fp.natt?' natt':''}" id="fp" data-niva="${fpNivaVisad()}"><div class="fp-skarm">
@@ -10050,6 +10144,8 @@ window.atkomstInne = (inne, vem) => {
       // Det allmänheten ser: maskinens ställe, sträckornas tider, snötemperaturen och anslagen, drygt 10 kB.
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'publikt'), s => window.applyPub(s.val()), () => window.applyPub(null, true)),
       fb.dbm.onValue(fb.dbm.ref(fb.db, '.info/connected'), s => window.applyPistNat(s.val() === true)),
+      // Hur mycket enhetens klocka skiljer sig från serverns (klockLage).
+      fb.dbm.onValue(fb.dbm.ref(fb.db, '.info/serverTimeOffset'), s => window.applyKlock(s.val())),
       // Basens uppställning som gäller, och alla uppställningar: följer med kontrollpunkter och pass. Några små poster.
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'bas/aktiv/' + BAS_STATION), s => window.applyBas('aktiv', s.val()), () => window.applyBas('aktiv', null, true)),
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'bas/uppst/' + BAS_STATION), s => window.applyBas('uppst', s.val()), () => window.applyBas('uppst', null, true))

@@ -428,7 +428,7 @@ test('den publika sidan: läser bara, kör inget skript i själva sidan, och exe
 
 /* ---------- vad som är spårat, mot hela anläggningen ---------- */
 
-test('spårat: en sträcka räknas i sju dygn, och sidan vet hur många meter det är', () => {
+test('spårat: bara den senaste omgången räknas, i högst sju dygn, och sidan vet hur många meter det är', () => {
   const s = sida(), H = 3600000, D = 24 * H, nu = vinter(12, 0), antal = s.kor('ANTAL_SEG'), L = s.kor('SPAR_L');
   const ur = strack => s.varde(`(()=>{const r=sparatUr(${JSON.stringify(strack)},${nu});return {m:r.m,t:r.t,hela:r.hela,ja:r.S.map((x,i)=>x?i:-1).filter(i=>i>=0),antal:r.S.length};})()`);
   // Hundra sträckor spårade i morse: en kilometer av varvet.
@@ -446,6 +446,23 @@ test('spårat: en sträcka räknas i sju dygn, och sidan vet hur många meter de
   assert.deepEqual(ur({ 5: { pista: nu - H }, 6: { spara: nu + H }, [antal]: { spara: nu }, x: { spara: nu }, 7: { spara: 'nyss' }, 8: null }).ja, []);
   assert.deepEqual(ur({ 5: { spara: nu + 60000 } }).ja, [5], 'besökarens klocka får gå en minut efter');
   for (const tom of [null, {}, 'x']) assert.deepEqual([ur(tom).m, ur(tom).t, ur(tom).hela], [0, null, false]);
+  /* Bara den senaste omgången (16 december, Kristian: varvet spåras alltid
+     helt, så det som inte kördes i det senaste passet är inte spårat).
+     11 december spårades hela varvet, 15 december bara brunn 4-7: förut
+     stod hela varvet som spårat i sju dygn. */
+  const gammal = Object.fromEntries(Array.from({ length: antal }, (_, i) => [i, { spara: nu - 4 * D }]));
+  const ny = Object.assign({}, gammal, Object.fromEntries(Array.from({ length: 50 }, (_, i) => [45 + i, { spara: nu - 15 * H + i * 6000 }])));
+  const r2 = ur(ny);
+  assert.deepEqual([r2.m, r2.hela, r2.ja[0], r2.ja.length], [500, false, 45, 50], 'det äldre varvet är inte spårat längre');
+  assert.equal(r2.t, nu - 15 * H + 49 * 6000);
+  // En omgång är sex timmar före den senaste sträckan, som "Senast spårat": ett pass i två delar räknas helt.
+  const tva = Object.assign({}, ny, { 5: { spara: nu - 15 * H - 5 * H } });
+  assert.deepEqual(ur(tva).ja.length, 51);
+  assert.deepEqual(ur(Object.assign({}, ny, { 5: { spara: nu - 15 * H - 7 * H } })).ja.length, 50);
+  // Samma antal som "Senast spårat" säger (senastUr), så att raden överst och rutan inte går isär.
+  for (const x of [ny, tva, del, alla]) assert.equal(ur(x).ja.length, s.varde(`senastUr(${JSON.stringify(x)},'spara',${nu})`).n);
+  // Pistat räknas inte: en pistning efter spårningen gör inte det spårade ospårat.
+  assert.equal(ur(Object.assign({}, ny, { 200: { spara: nu - 4 * D, pista: nu - H } })).ja.length, 50);
   // Nästan hela varvet räknas som hela, men inte två tredjedelar.
   const utan = n => Object.fromEntries(Array.from({ length: antal - n }, (_, i) => [i, { spara: nu - H }]));
   assert.deepEqual([ur(utan(5)).hela, ur(utan(80)).hela], [true, false]);

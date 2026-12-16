@@ -1829,7 +1829,9 @@ test('efterberäknat: en .pos-fil blir snöytan i barmarkens system, med mätnin
   assert.deepEqual(str[0][1], { d: 310, min: 310, n: 1, t: T });
   assert.ok(T < app.nu() / 1000 - 3600);
   assert.deepEqual(app.ko(), [], 'kön är tom när databasen tagit emot allt');
-  assert.match(app.visa('efter'), /Passet ligger i kön: 2 sändningar/);
+  // Meddelandet följer kön: förut stod "Passet ligger i kön" kvar också när allt kommit fram (16 december).
+  assert.match(app.visa('efter'), /Passet är skickat och sparat\./);
+  assert.doesNotMatch(app.visa('efter'), /kvar\./);
   assert.deepEqual(utanNat(app.fel), []);
 });
 
@@ -7303,4 +7305,117 @@ test('öppettider: valet om notis, och kvittensen lovar bara de notiser vakten s
     }
   assert.deepEqual(utanNat(pag.fel.concat(pist.fel)), []);
   assert.deepEqual(utanNat(app.fel.concat(med.fel)), []);
+});
+
+/* ---------- Klockan (16 december) ----------
+   15 december gick plattan i maskinen troligen 8½ minut före: spårningen fick
+   tider 8½ minut efter puckens logg. Databasen säger hur enhetens klocka
+   skiljer sig från serverns, och pucken har GPS:ens klockslag i varje rad. */
+const klKl = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + '.00'; };
+// Ett mätvärde vid brunn 4, med enhetens klocka `fore` ms före GPS-tiden (negativt: efter).
+function klProv(app, fore = 0, { yta = 130.9 } = {}) {
+  app.fram(1 / 60);
+  const kl = klKl(app.nu() - fore);
+  mata(app, [gga(Object.assign({ kl, q: 4, alt: yta + 3 + 0.05 - 35.2 }, app.vid(0.4, 0.6))), gst(kl, 0.012)]);
+}
+
+test('klockan: GPS-tiden läses ur raden, också över midnatt', () => {
+  const app = medPuck();
+  const t = (kl, nu) => app.kor('ggaTid')(kl, nu);
+  assert.equal(t('120000.00', Date.UTC(2026, 11, 16, 12, 0, 3)), Date.UTC(2026, 11, 16, 12, 0, 0));
+  assert.equal(t('235959.50', Date.UTC(2026, 11, 16, 0, 0, 1)), Date.UTC(2026, 11, 15, 23, 59, 59, 500), 'enheten har passerat midnatt, pucken inte');
+  assert.equal(t('000001.00', Date.UTC(2026, 11, 15, 23, 59, 58)), Date.UTC(2026, 11, 16, 0, 0, 1), 'pucken har passerat midnatt, enheten inte');
+  assert.equal(t('', Date.UTC(2026, 11, 16)), null);
+  assert.equal(t('12:00', Date.UTC(2026, 11, 16)), null);
+});
+
+test('klockan: rätt tid mäter som förut, och utan databasens svar avgörs inget', async () => {
+  const app = medPist();
+  klProv(app, -3600000);   // pucken en timme fel, men databasen har inte svarat (offline): inget hinder
+  assert.equal(app.kor('klockLage()'), null);
+  app.kor('applyKlock')(-400);   // servern 0,4 s efter enheten
+  for (let i = 0; i < 3; i++) klProv(app, 300);
+  assert.equal(app.kor('klockLage()'), null);
+  assert.equal(app.kor('fpHinder()'), '');
+  await app.kor('pistStarta()');
+  assert.ok(app.kor('pist.gar'));
+  for (let i = 0; i < 3; i++) klProv(app, 300);
+  assert.ok(app.kor('pist.passRutor.size') > 0, 'rutor mäts');
+  assert.ok(app.kor('pist.pubVantar.size') > 0, 'sträckan markeras som spårad');
+});
+
+test('klockan: går enheten 8½ minut före mäts, markeras och startas inget, och föraren får veta det', async () => {
+  const app = medPist();
+  app.kor('applyKlock')(-505000);   // servern ligger 505 s efter enheten
+  klProv(app, 505000);              // och pucken håller med servern
+  assert.deepEqual(app.varde('klockLage()'), { typ: 'klocka', ms: 505000 });
+  const h = app.kor('fpHinder()');
+  assert.equal(h, 'Klockan går 8 min 25 s före');
+  assert.match(app.kor('fpHintHTML()'), /^Klockan går 8 min 25 s före<small>Ställ in tiden automatiskt/);
+  assert.equal(app.kor('fpHinder(true)'), '', 'pucken får ansluta: dess tid visar när klockan ställts rätt');
+  assert.deepEqual(app.varde('fpStatus()'), { k: 'rod', t: 'Klockan går fel' });
+  assert.equal(lampa(app, 'Klockan går fel').farg, 'rod');
+  assert.match(app.visa('rtk'), /Klockan i den här enheten går 8 min 25 s före/);
+  assert.match(app.kor('fpUppHTML()'), /disabled/, 'uppdragen går inte att trycka på');
+  await app.kor('pistStarta()');
+  assert.equal(app.kor('pist.gar'), false, 'passet startar inte');
+  assert.match(app.kor('pist.msg'), /8 min 25 s före/);
+  // Ett pass som redan går (klockan rättades av servern mitt i): inget mäts eller markeras.
+  app.kor('applyKlock')(0); for (let i = 0; i < 3; i++) klProv(app, 0);
+  await app.kor('pistStarta()'); assert.ok(app.kor('pist.gar'));
+  const forr = app.kor('pist.passRutor.size'), pub = app.kor('pist.pubVantar.size');
+  app.kor('applyKlock')(-505000);
+  for (let i = 0; i < 3; i++) klProv(app, 505000, { yta: 131.5 });
+  assert.equal(app.kor('pist.passRutor.size'), forr);
+  assert.equal(app.kor('pist.pubVantar.size'), pub);
+  assert.ok(app.varde('[...pist.rutor.values()].every(a=>Math.abs(a.sum/a.n-130.9)<0.01)'), 'rutorna har bara mätningarna från när klockan gick rätt');
+  // Snötemperaturen sparas inte heller: den bär enhetens tid.
+  app.kor("pist.st.c='-4'; pist.st.brunn='4'");
+  await app.kor('snotempSpara()');
+  assert.ok(!app.pubSkrivet.some(([p]) => p.startsWith('snotemp/')));
+});
+
+test('klockan: databasen ensam räcker för att stoppa, och 2 minuter efter sägs som efter', () => {
+  const app = medPist();
+  app.kor('applyKlock')(120000);    // servern ligger två minuter före enheten
+  assert.deepEqual(app.varde('klockLage()'), { typ: 'klocka', ms: -120000 });
+  assert.equal(app.kor('fpHinder()'), 'Klockan går 2 min efter');
+  app.kor('applyKlock')(-59000);    // under en minut: reglernas marginal räcker
+  assert.equal(app.kor('klockLage()'), null);
+});
+
+test('klockan: ligger pucken efter är läget gammalt, inte färskt', () => {
+  const app = medPist();
+  app.kor('applyKlock')(0);
+  klProv(app, 30000);               // raden kommer 30 s efter GPS-tiden: pucken läses sent
+  assert.equal(app.varde('klockLage()').typ, 'puck');
+  assert.equal(app.kor('puckLage()'), 'tyst');
+  assert.equal(app.kor('fpHinder()'), 'Pucken ligger 30 s efter');
+  assert.match(app.kor('fpHintHTML()'), /<small>Läget är gammalt\./);
+  assert.match(lampa(app, 'Pucken ligger efter').text, /Pucken ligger 30 s efter, så läget är gammalt/);
+  assert.deepEqual(app.varde('fpStatus()'), { k: 'rod', t: 'Pucken ligger efter' });
+  for (let i = 0; i < 3; i++) klProv(app, 0);   // pucken i fas igen
+  assert.equal(app.kor('klockLage()'), null);
+  assert.equal(app.kor('puckLage()'), 'fix');
+});
+
+test('klockan: ställs klockan rätt medan appen är öppen gäller puckens tid', () => {
+  const app = medPist();
+  app.kor('applyKlock')(-505000);
+  klProv(app, 505000);
+  assert.equal(app.varde('klockLage()').typ, 'klocka');
+  // Klockan ställs rätt: databasens svar är kvar från anslutningen, men pucken och enheten är överens.
+  for (let i = 0; i < 5; i++) klProv(app, 0);
+  assert.equal(app.kor('klockLage()'), null);
+  // Pucken och databasen säger olika: det går inte att veta vilken, men inget mäts.
+  for (let i = 0; i < 5; i++) klProv(app, 200000);
+  assert.equal(app.varde('klockLage()').typ, 'okand');
+  assert.match(app.kor('fpHinder()'), /skiljer 3 min 20 s/);
+});
+
+test('klockan: ?demo bryr sig inte om klockan', () => {
+  const app = laddaApp({ search: '?demo' });
+  app.kor('applyKlock')(-505000);
+  assert.equal(app.kor('klockLage()'), null);
+  assert.equal(app.kor('fpHinder()'), '');
 });
