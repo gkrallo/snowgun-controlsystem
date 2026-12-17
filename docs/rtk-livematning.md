@@ -551,6 +551,16 @@ står nu vad det senaste tysta försöket stannade på (`puckSenast`), utlagt
 17 december 23:07. Utan flaggan ansluter Välj puck direkt, en gång efter
 varje omstart.
 
+**Svaret samma kväll:** raden sa "Webbläsaren minns ingen puck". Edge på
+plattan har ingen flagga för Bluetooth och ingen sida för sparade
+Bluetooth-enheter (`edge://settings/content/bluetoothDevices` finns inte),
+så lovet till pucken gäller bara så länge Edge är igång. Efter en omstart
+av Edge eller plattan behövs väljaren en gång (ett uppdrag eller Välj
+puck); efter viloläge ska den tysta anslutningen räcka (inte provat).
+Chrome med flaggan "Use the new permissions backend for Web Bluetooth" är
+en möjlig väg, inte provad; om flaggan finns i dagens Chrome är inte
+kontrollerat.
+
 Inte provat: på plattan, med den riktiga pucken, och om Edge på Windows
 lämnar helskärm när Bluetooth-väljaren visas.
 
