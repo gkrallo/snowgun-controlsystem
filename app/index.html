@@ -726,6 +726,16 @@ canvas{max-width:100%}
 .fp-hint{position:absolute;inset:4px 0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
   border:1px dashed #67e8f966;border-radius:16px;color:#bae6fd;font-weight:700;font-size:1rem;line-height:1.25;padding:0 10px;overflow:hidden}
 .fp-hint small{color:var(--fp-muted);font-weight:600;font-size:.8rem;overflow-wrap:anywhere}
+/* Batteriet (16 december): räcker det inte till ett pass till står det i
+   gult där "Välj uppdrag" annars står, och i en stor ruta överst i menyn. */
+.fp-hint b.varn{color:#fde68a;font-size:1.12rem}
+.fp-hint small.batt-rad{color:#cbd5e1}
+.fp-battbox{display:grid;gap:5px;margin:0 0 12px;padding:14px 16px;border-radius:16px;border:1px solid var(--fp-kant2);background:#0e1a2c}
+.fp-battbox b{font-family:var(--fp-num);font-size:2.4rem;font-weight:700;line-height:1}
+.fp-battbox span{color:var(--fp-muted);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.fp-battbox.varn{border-color:#fbbf24;background:#2a1d06}
+.fp-battbox.varn b,.fp-battbox span.varn{color:#fde68a}
+.fp-battvarn{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#2a1d06;border:1px solid #fbbf24;color:#fde68a;font-weight:700;line-height:1.35}
 .fp-upp{grid-area:upp;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:4px;align-content:start}
 .fp-upp button{height:60px;border-radius:15px;border:1px solid var(--fp-kant2);background:#0e1a2c;cursor:pointer;min-width:0;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 3px;transition:background-color .2s}
@@ -854,6 +864,25 @@ canvas{max-width:100%}
   .fp-upp button b{font-size:1.02rem}
   .fp-upp button svg{width:26px;height:26px}
   .fp-fram{font-size:1rem}
+}
+/* Plattan på högkant (17 december): ET80 står så i hytten, 12 tum, runt
+   960 × 1440 punkter med Windows skalning på 150 %. Telefonens mått blev för
+   små att läsa och trycka på en armlängds avstånd. */
+@media (orientation:portrait) and (min-width:700px) and (min-height:1000px){
+  .fp-panel{grid-template-columns:230px minmax(0,1fr);gap:10px 16px;padding-left:16px;padding-right:16px}
+  .fp-matare,.fp-profil{height:220px}
+  .fp-hint{font-size:1.35rem;gap:10px}
+  .fp-hint small{font-size:1.02rem}
+  .fp-hint b.varn{font-size:1.45rem}
+  .fp-upp{gap:12px}
+  .fp-upp button{height:88px;border-radius:18px}
+  .fp-upp button b{font-size:1.1rem}
+  .fp-upp button svg{width:30px;height:30px}
+  .fp-klocka,.fp-vader b{font-size:2.6rem}
+  .fp-status{height:40px;font-size:1.05rem}
+  .fp-rund{width:62px;height:62px}
+  .fp-zoom button{width:66px;height:62px}
+  .fp-fram{font-size:1.05rem}
 }
 /* Smal telefon: lite tätare. */
 @media (max-width:370px){
@@ -1800,7 +1829,7 @@ function go(id){id=vyRatt(id);
   // Ett hopp bakåt i historiken är på väg: vyn byts när det är framme.
   if(bak.vantar){bak.efter=id;return;}
   bakNav(id);vyByt(id);}
-function vyByt(id){if(id==='panel'&&current!==id){puckAuto=true;puckTystSist=0;}
+function vyByt(id){if(id==='panel'&&current!==id)puckLetOm();
   // Beskedet efter en ändring i Admin hör till vyn det gjordes i.
   if(current!==id){adm.msg='';adm.arm='';}
   current=id;safeRender();if(window.innerWidth<=860)window.scrollTo(0,0)}
@@ -4461,15 +4490,27 @@ function puckNer(){
   if(d&&d.gatt&&d.gatt.connected){try{d.gatt.disconnect();}catch(e){}}
   if(mat.pa)mat=matTom('Pucken kopplades från under mätningen.',true);
 }
-// Skärmen hålls tänd medan pucken är ansluten. Låset släpps av sig självt när
-// sidan göms och tas om när den kommer fram igen.
+/* Skärmen hålls tänd medan pucken är ansluten och ett pass går, eller medan
+   enheten laddar. Efter passet på batteri släpps låset (16 december), så att
+   Windows kan låta plattan somna efter tio minuter: den laddas bara inomhus
+   och ska klara flera pass. Är batteriet okänt (iPhone) hålls skärmen tänd
+   som förut. Låset släpps av sig självt när sidan göms och tas om när den
+   kommer fram igen. Anropas när pucken ansluts, när ett pass startar eller
+   slutar och när laddningen ändras. */
+const vakenBehov=()=>!!puck.dev&&!document.hidden&&(!!pist.pass||!battPaBatteri());
+let vakenBegar=false;
 async function puckVaken(){
-  try{if(navigator.wakeLock&&puck.dev&&!document.hidden)puck.las=await navigator.wakeLock.request('screen');}catch(e){}
+  if(!vakenBehov()){if(puck.las){try{puck.las.release();}catch(e){} puck.las=null;} return;}
+  if(vakenBegar||(puck.las&&!puck.las.released))return;
+  vakenBegar=true;
+  try{if(navigator.wakeLock)puck.las=await navigator.wakeLock.request('screen');}catch(e){}
+  finally{vakenBegar=false;}
+  if(!vakenBehov()&&puck.las){try{puck.las.release();}catch(e){} puck.las=null;}   // passet slutade medan låset begärdes
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)return;
   if(puck.dev)puckVaken();
-  else if(current==='panel'&&!fpHinder(true)){puckAuto=true;puckTystSist=0;puckTyst();}
+  else if(current==='panel'&&!fpHinder(true)){puckLetOm();puckTyst();}
 });
 /* Bluetooth föll bort utan att någon bad om det. Samma puck provas igen några
    gånger utan nytt tryck; går det inte får man ansluta på nytt. (Inte provat
@@ -4495,7 +4536,7 @@ function puckTappad(){
    bara den här sidan och säger inget om var någon är. */
 const PUCK_NYCKEL='snokollPuck';
 function puckIgang(dev){
-  puck.dev=dev; puck.vill=true; puck.fel=''; puck.forsok=0;
+  puck.dev=dev; puck.vill=true; puck.fel=''; puck.forsok=0; puckKand=true; puckLetFran=0;
   dev.addEventListener('gattserverdisconnected',puckTappad);
   try{if(dev.id)localStorage.setItem(PUCK_NYCKEL,String(dev.id));}catch(e){}
   puckVaken();
@@ -4506,42 +4547,92 @@ function puckIgang(dev){
    finns i alla Chrome-versioner; finns den inte händer ingenting, och Starta
    visar väljaren som förut. Inte provat med en riktig puck. Efter Stoppa
    eller Koppla från ansluter den inte själv förrän vyn öppnas på nytt eller
-   skärmen tänds igen. */
-const PUCK_TYST_VANTA_MS=20000, PUCK_TYST_GRANS_MS=8000;
-let puckAuto=true, puckTystSist=0, puckTystP=null;
-function puckTyst(){
+   skärmen tänds igen.
+   17 december, efter första starten på plattan i maskinen: förut gjordes ett
+   enda tyst försök när vyn öppnades. Var pucken inte på då, eller trycktes
+   ett uppdrag inom 20 sekunder, gick trycket rakt till Edges väljare, och
+   föraren fick välja pucken varje gång. Nu letar panelen var 20:e sekund
+   så länge den står öppen utan puck (fpTick), och ett tryck i panelen visar
+   aldrig väljaren för en puck som enheten redan känner: då står det i
+   stället att pucken inte hittas (puckBortaText). Väljaren kommer bara
+   första gången och med Välj puck i menyn.
+   - Där watchAdvertisements finns (i Chromium på Windows bara bakom en
+     experimentflagga) väntas först en kort stund på att pucken hörs, så att
+     anslutningen görs mot en puck som är i närheten. Utan den går det med
+     enbart getDevices och connect med tidsgräns.
+   - Går tiden ut avbryts anslutningen (gatt.disconnect), så att ett gammalt
+     försök inte ligger kvar och hänger. */
+const PUCK_TYST_VANTA_MS=20000, PUCK_TYST_GRANS_MS=8000, PUCK_ANNONS_MS=5000, PUCK_BORTA_MS=25000;
+/* puckKand: om enheten har tillstånd till en puck (svar från getDevices),
+   null tills den frågat. puckLetFran: när panelen började leta. */
+let puckAuto=true, puckTystSist=0, puckTystP=null, puckKand=null, puckLetFran=0;
+// Panelen öppnas eller vaknar: leta på nytt, med en ny frist innan texten om att pucken inte hittas.
+function puckLetOm(){puckAuto=true;puckTystSist=0;puckLetFran=0;}
+// En kort stund för puckens egen annons, där webbläsaren kan lyssna efter den.
+async function puckHor(dev){
+  if(typeof dev.watchAdvertisements!=='function')return;
+  const ac=typeof AbortController==='function'?new AbortController():null;
+  try{
+    await new Promise(ja=>{
+      const T=setTimeout(ja,PUCK_ANNONS_MS);
+      const klar=()=>{clearTimeout(T);ja();};
+      try{dev.addEventListener('advertisementreceived',klar,{once:true});}catch(e){}
+      Promise.resolve().then(()=>dev.watchAdvertisements(ac?{signal:ac.signal}:undefined)).catch(klar);
+    });
+  }finally{if(ac)try{ac.abort();}catch(e){}}
+}
+// tvinga: ett tryck får försöka direkt, utan att vänta ut de 20 sekunderna.
+function puckTyst(tvinga){
   if(puckTystP)return puckTystP;
   if(!real||puck.dev||!puckAuto||!navigator.bluetooth||typeof navigator.bluetooth.getDevices!=='function')return Promise.resolve(false);
-  if(Date.now()-puckTystSist<PUCK_TYST_VANTA_MS)return Promise.resolve(false);
-  puckTystSist=Date.now();
+  if(!tvinga&&Date.now()-puckTystSist<PUCK_TYST_VANTA_MS)return Promise.resolve(false);
+  puckTystSist=Date.now(); if(!puckLetFran)puckLetFran=puckTystSist;
   let id=null; try{id=localStorage.getItem(PUCK_NYCKEL);}catch(e){}
   puckTystP=(async()=>{
+    let dev=null;
     try{
       const alla=(await navigator.bluetooth.getDevices())||[];
-      const dev=alla.find(d=>id&&d.id===id)||(alla.filter(d=>/^Facet/.test(d.name||'')).length===1?alla.find(d=>/^Facet/.test(d.name||'')):null);
+      dev=alla.find(d=>id&&d.id===id)||(alla.filter(d=>/^Facet/.test(d.name||'')).length===1?alla.find(d=>/^Facet/.test(d.name||'')):null);
+      puckKand=!!dev;
       if(!dev)return false;
+      await puckHor(dev);
+      if(puck.dev||!puckAuto)return false;
       let T; const grans=new Promise((_,nej)=>{T=setTimeout(()=>nej(new Error('tid')),PUCK_TYST_GRANS_MS);});
       try{await Promise.race([puckKoppla(dev),grans]);}finally{clearTimeout(T);}
       if(puck.dev||!puckAuto)return false;   // ansluten på annat sätt under tiden, eller frånkopplad
       puckIgang(dev);
       return true;
-    }catch(e){return false;}
+    }catch(e){
+      if(dev&&puck.dev!==dev&&dev.gatt){try{dev.gatt.disconnect();}catch(x){}}
+      return false;
+    }
     finally{puckTystP=null; puckRita();}
   })();
   return puckTystP;
 }
-async function puckAnslut(){
-  if(puck.dev){puckAuto=false;puckNer();puckRita();return;}
-  if(!real){puckDemo();puckRita();return;}
+// Texten när en känd puck inte svarar. Ingen väljare: pucken är oftast bara avstängd.
+const puckBortaText=()=>'Pucken hittas inte – är den påslagen? Starta den så ansluter '+battEnhet()+' av sig själv.';
+// Panelen har letat förgäves en stund efter en puck som enheten känner.
+const puckBorta=()=>real&&!puck.dev&&puckAuto&&puckKand===true&&!!puckLetFran&&Date.now()-puckLetFran>=PUCK_BORTA_MS;
+/* hur: utelämnat = knappen i Mätprov (först tyst, sedan väljaren, som förut);
+   'panel' = ett tryck i förarpanelen, som aldrig visar väljaren för en puck
+   som enheten känner; 'valj' = Välj puck, väljaren direkt. */
+async function puckAnslut(hur){
+  if(puck.dev&&hur!=='valj'){puckAuto=false;puckNer();puckRita();return;}
+  if(!real){if(!puck.dev)puckDemo();puckRita();return;}
   if(!navigator.bluetooth){puck.fel='Den här webbläsaren kan inte Bluetooth. Det fungerar i Chrome på Android och på dator, inte på iPhone.';puckRita();return;}
+  if(puck.dev)puckNer();   // Välj puck med en puck ansluten: byt
   puckAuto=true;
   /* Först pucken som telefonen redan känner (pågår en tyst anslutning väntar
      knappen på den). Väljaren visas bara om det inte gick. Tog försöket så
      lång tid att Chrome inte längre räknar det som ett tryck, säger väljaren
-     nej, och då står det "Tryck på knappen igen"; nästa tryck går direkt
-     till väljaren, eftersom ett nytt tyst försök får vänta 20 sekunder. */
-  puck.fel='Ansluter …'; puckRita();
-  if(await puckTyst()){puckRita();return;}
+     nej, och då står det "Tryck på knappen igen". Välj puck går direkt till
+     väljaren, så att trycket gäller. */
+  if(hur!=='valj'){
+    puck.fel='Ansluter …'; puckRita();
+    if(await puckTyst(true)){puckRita();return;}
+    if(hur==='panel'&&puckKand){puck.fel=puckBortaText();puckRita();return;}
+  }
   puck.fel='';
   try{
     const dev=await navigator.bluetooth.requestDevice({filters:[{services:[NUS_SERVICE]},{namePrefix:'Facet'}],optionalServices:[NUS_SERVICE]});
@@ -4943,9 +5034,12 @@ const pistTom=()=>Object.assign({konto:'vantar',maskin:null,maskiner:{},konton:n
   // Rutan för en spårning inskriven för hand.
   sh:{hela:false,sist:false,fran:'',till:'',nar:'',msg:'',err:false},
   // Sträckorna som det här passet märkt för gästerna, för att kunna säga det till föraren.
-  pubSegs:new Set()},
-  // ?demo: en låtsasmaskin som alltid får mäta, och som inte skickar något.
-  real?{}:{konto:'ja',maskin:'demo',maskiner:{demo:{namn:'Låtsasmaskin',antenn:3,dh:0,dn:0,de:0,aktiv:true}}});
+  pubSegs:new Set(),
+  // Var plattan i maskinen senast var (pist/enheter): bara administratörer läser det.
+  enheter:{}},
+  // ?demo: en låtsasmaskin som alltid får mäta, och som inte skickar något. Plattan i exemplet sågs för fyra minuter sedan, med Windows gissning.
+  real?{}:{konto:'ja',maskin:'demo',maskiner:{demo:{namn:'Låtsasmaskin',antenn:3,dh:0,dn:0,de:0,aktiv:true}},
+    enheter:{demo:{ts:Date.now()-4*60e3,lat:58.5061,lon:13.0853,acc:1200,kalla:'enhet',pt:Date.now()-5*60e3,batt:84,laddar:true}}});
 let pist=pistTom(), pistKo=[];
 const pistUid=()=>(dammJag()||{}).uid||'';
 const pistConf=()=>{const c=pist.maskin&&pist.maskiner[pist.maskin];return c&&typeof c==='object'&&Number.isFinite(c.antenn)?c:null;};
@@ -6149,7 +6243,7 @@ async function pistStarta(){
   const nej=t=>{pist.msg=t;pist.err=true;pistRita();};
   if(pist.konto!=='ja'||!c||c.aktiv!==true)return nej('Den här telefonen får inte mäta än.');
   if(pist.annans)return nej('Det ligger osända mätningar från ett annat konto i telefonen. Logga in med det kontot, eller släng dem.');
-  if(!puck.dev){await puckAnslut(); if(!puck.dev){pistRita();return;}}
+  if(!puck.dev){await puckAnslut('panel'); if(!puck.dev){pistRita();return;}}
   // Passets id och start är enhetens tid: går klockan fel startar inget.
   const K=klockLage(); if(K)return nej(klockText(K));
   if(!pist.pass){
@@ -6167,7 +6261,7 @@ async function pistStarta(){
   pist.gar=true; pist.tick=0; pist.nekad=false; pist.svarFor=null; pist.msg=''; pist.err=false;
   pist.pubNekad=false; pist.pubNej=0; pist.pubSist=null;
   pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.pubSegs.clear(); pist.s=pist.ben=null;
-  pistPassSpara();
+  pistPassSpara(); battPassBorjar(); puckVaken();
   if(pistVy())render();
 }
 /* behallPuck: förarpanelens byte av uppdrag avslutar passet på samma sätt men
@@ -6183,7 +6277,7 @@ function pistStoppa(behallPuck){
   pubStopp();
   pist.svarFor={id:P.id,rutor:pistRutorAntal()};
   pist.pass=null; pist.gar=false; pist.rutor.clear(); pist.andrade.clear(); pist.passRutor.clear(); pist.seg.clear(); pist.pubSegs.clear();
-  pistPassSpara(); if(behallPuck!==true){puckAuto=false; puckNer();}
+  pistPassSpara(); if(behallPuck!==true){puckAuto=false; puckNer(); battPassSlut();}
   if(pistVy())render();
 }
 function pistSvar(v){
@@ -6430,15 +6524,15 @@ function applyPistKonto(v,nekad){
   if(!real)return;
   pist.konto=nekad?'nekad':typeof v==='string'&&PIST_ID.test(v)?'ja':'nej';
   pist.maskin=pist.konto==='ja'?v:null;
-  if(pist.konto==='ja'){pist.nekad=false;pistAterta();pistSand();}
+  if(pist.konto==='ja'){pist.nekad=false;pistAterta();pistSand();enhSkicka(false);}
   if(pistVy())liveRefresh();
 }
 function applyPistMaskiner(v){if(!real)return; pist.maskiner=v&&typeof v==='object'?v:{}; pist.nekad=false; pist.pubNekad=false; pist.pubNej=0; if(pistVy())liveRefresh();}
 function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?v:{}; if(pistVy())liveRefresh();}
 function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(pistVy())pistRita(); if(LKARTA(current)){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
-function applyPistNat(b){pist.nat=!!b; if(b){pistSand();pubStrackSand();} if(pistVy())pistRita();}
+function applyPistNat(b){pist.nat=!!b; if(b){pistSand();pubStrackSand();enhSkicka(false);} if(pistVy())pistRita();}
 // Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
-function pistRensa(){pist=pistTom();pistKo=[];efter=efterTom();pub=pubTom();anslagForm=anslagTom();opStang();op=opTom();}
+function pistRensa(){pist=pistTom();pistKo=[];enh=enhTom();enhVisaM=null;efter=efterTom();pub=pubTom();anslagForm=anslagTom();opStang();op=opTom();}
 
 /* ---------- administratören: maskinen och vilka som får mäta ---------- */
 const talTeck=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.').replace('−','-');return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN;};
@@ -6513,9 +6607,263 @@ let batt=null, battStartad=false;
 function battStart(){
   if(battStartad||!navigator.getBattery)return; battStartad=true;
   Promise.resolve().then(()=>navigator.getBattery()).then(b=>{
-    const upd=()=>{batt={niva:b.level,laddar:!!b.charging}; fpRita();};
+    const upd=()=>{batt={niva:b.level,laddar:!!b.charging}; battMat(); puckVaken(); fpRita();};
     upd(); b.addEventListener('levelchange',upd); b.addEventListener('chargingchange',upd);
   }).catch(()=>{});
+}
+/* ---------- hur länge batteriet räcker (16 december) ----------
+   Plattan i maskinen laddas bara inomhus (att ladda den kall skadar
+   batteriet), så den ska klara ett till fyra pass på en laddning.
+   Webbläsaren ger nivån och om den laddar, men dischargingTime går inte att
+   lita på i Chromium på Windows (ofta Infinity, eller den hoppar). Ingen
+   batteritemperatur finns. Förbrukningen räknas därför här, i
+   procentenheter per timme, ur hur nivån sjunker medan enheten går på
+   batteri och är vaken, och sparas i enhetens minne (BATT_NYCKEL). Tills en
+   egen mätning finns antas BATT_ANTAG.
+   - En mätning är en sträcka utan laddning, utan sömn och med sidan synlig.
+     Den räknas när den är minst BATT_MAT_MS lång och nivån sjunkit minst
+     BATT_MAT_PROC; sedan börjar nästa. Viloläge mitt i en sträcka skulle
+     annars ge för låg förbrukning: står timrarna still längre än
+     BATT_SOMN_MS börjar den om.
+   - Den sparade förbrukningen är ett glidande medel, en tredjedel ny.
+   - Passens längd (de fem senaste av minst tio minuter, median) ger
+     "räcker till ungefär N pass". Ett byte av uppdrag är samma pass här.
+   - Under BATT_VARNA_H timmar kvar, på batteri och utan pass, står det i
+     panelen att plattan ska in och laddas. Det stoppar ingenting.
+   25 %/h och två timmar är förslag till Kristian (16 december). */
+const BATT_ANTAG=25, BATT_VARNA_H=2, BATT_MAT_MS=20*60e3, BATT_MAT_PROC=3, BATT_SOMN_MS=3*60e3;
+const BATT_NYCKEL='snokollBatteri';
+let battMatt={start:null,sist:0}, battPassStart=0;
+function battLas(){
+  try{const o=JSON.parse(localStorage.getItem(BATT_NYCKEL)||'null')||{};
+    return {r:Number.isFinite(o.r)&&o.r>=1&&o.r<=200?o.r:null,n:Number.isInteger(o.n)&&o.n>=0?o.n:0,
+      p:Array.isArray(o.p)?o.p.filter(x=>Number.isFinite(x)&&x>=10&&x<=1440).slice(-5):[]};}
+  catch(e){return {r:null,n:0,p:[]};}
+}
+function battSpara(o){try{localStorage.setItem(BATT_NYCKEL,JSON.stringify(o));}catch(e){}}
+const battForbr=()=>battLas().r||BATT_ANTAG;
+const battPaBatteri=()=>!!batt&&Number.isFinite(batt.niva)&&!batt.laddar;
+// Timmar kvar, eller null när enheten laddar eller batteriet är okänt.
+const battKvarH=()=>battPaBatteri()?batt.niva*100/battForbr():null;
+function battMat(){
+  const nu=Date.now(), vaken=battPaBatteri()&&!document.hidden;
+  if(!vaken||(battMatt.sist&&nu-battMatt.sist>BATT_SOMN_MS)||!battMatt.start||batt.niva>battMatt.start.niva){
+    battMatt={start:vaken?{t:nu,niva:batt.niva}:null,sist:nu}; return;}
+  battMatt.sist=nu;
+  const S=battMatt.start, dt=nu-S.t, fall=(S.niva-batt.niva)*100;
+  if(dt<BATT_MAT_MS||fall<BATT_MAT_PROC)return;
+  const r=Math.max(2,Math.min(150,fall/(dt/36e5))), o=battLas();
+  o.r=Math.round((o.r?(o.r*2+r)/3:r)*10)/10; o.n++;
+  battSpara(o); battMatt.start={t:nu,niva:batt.niva};
+}
+setInterval(battMat,60e3);
+function battPassBorjar(){if(!battPassStart)battPassStart=Date.now();}
+function battPassSlut(){
+  const t=battPassStart; battPassStart=0; if(!t)return;
+  const m=Math.round((Date.now()-t)/60e3); if(m<10||m>1440)return;
+  const o=battLas(); o.p=o.p.concat(m).slice(-5); battSpara(o);
+}
+// Passens längd i timmar: medianen av de senaste.
+function battPassH(){
+  const p=battLas().p.slice().sort((a,b)=>a-b), n=p.length; if(!n)return null;
+  return (n%2?p[(n-1)/2]:(p[n/2-1]+p[n/2])/2)/60;
+}
+// Avrundat nedåt, till tio minuter och halvtimmar: hellre för lite kvar än för mycket.
+const battTid=h=>h<1?'ca '+Math.max(10,Math.floor(h*6)*10)+' min':'ca '+num(Math.floor(h*2)/2,Math.floor(h*2)%2?1:0)+' h';
+function battPassText(){
+  const h=battKvarH(), ph=battPassH(); if(h==null||!ph)return '';
+  const n=Math.floor(h/ph);
+  return n<1?'räcker inte till ett helt pass':'räcker till ungefär '+n+' pass';
+}
+const battEnhet=()=>enhPa()?'plattan':'telefonen';
+const battVarnar=()=>{const h=battKvarH(); return h!=null&&h<BATT_VARNA_H&&!pist.gar;};
+// Den stora rutan överst i panelens meny, när inget pass går.
+function battBoxHTML(){
+  if(pist.gar||!batt||!Number.isFinite(batt.niva))return '';
+  const b=Math.round(batt.niva*100), h=battKvarH(), pt=battPassText(), v=battVarnar(), E=battEnhet();
+  const rad2=batt.laddar?'Laddar':(h!=null?battTid(h)+' kvar':'')+(pt?' · '+pt:'');
+  const somn=enhPa()&&battPaBatteri()&&!pist.pass?'Plattan somnar om ca 10 min om ingen rör skärmen.':'';
+  return `<div class="fp-battbox${v?' varn':''}"><b>${b} %</b><span>${rad2}</span>${batt.laddar?'':`<span>Laddar inte${battLas().r?'':' · tiden bygger på ett antaget värde'}</span>`}
+    ${v?`<span class="varn">Ta in ${E} och ladda den inomhus före nästa pass.</span>`:''}${somn?`<span>${somn}</span>`:''}</div>`;
+}
+/* ---------- plattan i maskinen (16 december) ----------
+   Den lånade plattan (Zebra ET80) sitter i pistmaskinen hela säsongen. Är
+   den här enheten markerad som maskinens platta skriver den var den är till
+   pist/enheter/{maskin} medan appen är igång och har nät: direkt, och sedan
+   högst var femte minut. Bara administratörer läser det (Admin →
+   Pistmaskinen och en prick på kartan). Det är ett komplement till det
+   fysiska stöldskyddet: en platta som är avstängd eller saknar nät syns inte.
+
+   - Markeringen är ett val per enhet (ENH_NYCKEL), aldrig per konto: en
+     medlems egen telefon som får mäta ska aldrig skicka var den är.
+   - Platsen tas från pucken när den har ett läge, annars från enheten själv
+     (navigator.geolocation). ET80 har ingen GPS, så Windows gissar ur
+     wifinät och IP-adress: räkna med hundratals meter till kilometer fel.
+   - Enheten frågar bara om lov att läsa platsen när någon trycker på
+     knappen i Inställningar, aldrig av sig själv: föraren ska aldrig få en
+     ruta. Saknas lovet skickas ändå att plattan hörs, och varför platsen
+     saknas (utan).
+   - Läget bär sin egen tid (pt, rättad mot serverns klocka), och reglerna
+     nekar ett läge äldre än en kvart. Firebase skickar en skrivning som
+     gjordes utan nät när nätet kommer tillbaka, och då skulle ett gammalt
+     läge se färskt ut. Utan nät försöker appen inte alls.
+   - Inget namn, inget uid och ingen historik: posten skrivs över varje gång.
+   - Rapporten kräver inte att maskinen är aktiv. Försvinner plattan stänger
+     administratören av maskinen, och då ska plattan fortfarande synas. Tas
+     kontot bort under /pist/konton slutar den däremot rapportera. */
+const ENH_NYCKEL='snokollPlatta';
+const ENH_MS=5*60e3;            // högst så här ofta
+const ENH_PLATS_MAX_MS=10*60e3; // en plats från Windows som är äldre än så skickas inte
+const ENH_GAMMAL_MS=15*60e3;    // tre uteblivna rapporter: plattan hörs inte längre
+const ENH_KALLA={puck:'pucken',enhet:'plattan själv'};
+const ENH_UTAN={fragas:'Plattan har inte fått lov att läsa platsen än.',nekad:'Plattan får inte läsa platsen.',
+  av:'Plattan har ingen plats just nu. Platstjänster kan vara avstängda i Windows.',ingen:'Webbläsaren kan inte läsa platsen.'};
+const enhTom=()=>({senast:0,skickar:false,svar:0,fel:'',sist:null,demoPa:false});
+let enh=enhTom(), enhVisaM=null;
+function enhPa(){if(!real)return enh.demoPa; try{return localStorage.getItem(ENH_NYCKEL)==='1';}catch(e){return false;}}
+// Får den här enheten skicka nu? Kontot ska få mäta åt en maskin, och databasen ska vara nådd.
+const enhKan=()=>real&&enhPa()&&pist.konto==='ja'&&!!pist.maskin&&pist.nat===true&&!!window.pistEnhet;
+// Enhetens tid rättad mot serverns (klock.server = enhetens tid minus serverns).
+const enhServertid=t=>Math.round(t-(klock.server||0));
+const enhAcc=m=>Math.min(100000,Math.max(0.01,m<10?Math.round(m*100)/100:Math.round(m)));
+async function enhPlats(){
+  if(['fix','float','grov'].includes(puckLage())){
+    const g=puck.gga, s=puckSdh(g);
+    return {lat:+g.lat.toFixed(7),lon:+g.lon.toFixed(7),acc:enhAcc(s!=null?s:Number.isFinite(g.hdop)?g.hdop*3:10),kalla:'puck',pt:enhServertid(g.t)};
+  }
+  const geo=navigator.geolocation; if(!geo)return {utan:'ingen'};
+  // Utan lov frågas aldrig: det skulle ge föraren en ruta. Lovet ges med knappen i Inställningar.
+  let st='';
+  try{st=navigator.permissions&&navigator.permissions.query?(await navigator.permissions.query({name:'geolocation'})).state:'';}catch(e){st='';}
+  if(st==='denied')return {utan:'nekad'};
+  if(st!=='granted')return {utan:'fragas'};
+  const p=await new Promise(r=>{try{geo.getCurrentPosition(r,e=>r({fel:e}),{enableHighAccuracy:false,maximumAge:ENH_MS,timeout:20000});}catch(e){r({fel:e});}});
+  const c=p&&p.coords;
+  if(!c||![c.latitude,c.longitude,c.accuracy].every(Number.isFinite))return {utan:p&&p.fel&&p.fel.code===1?'nekad':'av'};
+  const t=Number.isFinite(p.timestamp)?p.timestamp:Date.now();
+  if(Date.now()-t>ENH_PLATS_MAX_MS)return {utan:'av'};
+  return {lat:+c.latitude.toFixed(7),lon:+c.longitude.toFixed(7),acc:enhAcc(c.accuracy),kalla:'enhet',pt:enhServertid(t)};
+}
+async function enhBatteri(){
+  if(!batt&&navigator.getBattery){try{const b=await navigator.getBattery(); if(!batt)batt={niva:b.level,laddar:!!b.charging};}catch(e){}}
+  battStart();
+  return batt&&Number.isFinite(batt.niva)?{batt:Math.max(0,Math.min(100,Math.round(batt.niva*100))),laddar:!!batt.laddar}:{};
+}
+// Skickar om det gått fem minuter sedan förra försöket (eller med tvinga, efter ett tryck).
+async function enhSkicka(tvinga){
+  if(!enhKan()||enh.skickar)return;
+  const nu=Date.now();
+  if(!tvinga&&enh.senast&&nu-enh.senast<ENH_MS)return;
+  enh.skickar=true; enh.senast=nu;
+  try{
+    const d=Object.assign({ts:{'.sv':'timestamp'}},await enhPlats(),await enhBatteri());
+    if(!enhKan())return;   // nätet eller kontot försvann medan platsen lästes
+    const m=pist.maskin;
+    await window.pistEnhet(m,d);
+    enh.svar=Date.now(); enh.fel=''; enh.sist=Object.assign({},d,{maskin:m});
+  }catch(e){enh.fel=felText(e);}
+  finally{enh.skickar=false; enhRitaKort();}
+}
+function enhRitaKort(){
+  const a=document.getElementById('pistplatta'); if(a&&current==='pistinst')a.innerHTML=enhKortHTML();
+  const b=document.getElementById('pistplattaadm'); if(b&&current==='maskin')b.innerHTML=enhAdminHTML();
+}
+setInterval(()=>{enhSkicka(false); if(current==='maskin')enhRitaKort();},30000);
+// Knappen i Inställningar: frågar om lov att läsa platsen (då, och bara då, får webbläsaren visa sin ruta) och skickar direkt.
+function enhFraga(){
+  const klar=()=>enhSkicka(true);
+  if(!real||!navigator.geolocation)return klar();
+  try{navigator.geolocation.getCurrentPosition(klar,klar,{enableHighAccuracy:false,maximumAge:ENH_MS,timeout:20000});}catch(e){klar();}
+}
+function enhSatt(pa){
+  if(!pa&&!tvaTryck('enhav',()=>{}))return enhRitaKort();
+  if(real){try{if(pa)localStorage.setItem(ENH_NYCKEL,'1');else localStorage.removeItem(ENH_NYCKEL);}catch(e){}}
+  else enh.demoPa=!!pa;
+  enh.senast=0; enh.fel='';
+  if(pa)enhFraga();
+  enhRitaKort();
+}
+// Klockslag med dag när det inte är i dag.
+const enhNar=t=>{const d=new Date(t); return d.toDateString()===new Date().toDateString()?'kl '+hhmm(d):dm(d);};
+const enhAccText=m=>m<10?'±'+num(m,m<1?2:1)+' m':m<1000?'±'+Math.round(m)+' m':'±'+num(m/1000,m<10000?1:0)+' km';
+/* Var platsen ligger i förhållande till spåret. Ryms avståndet inom
+   osäkerheten (Windows gissning, ofta en kilometer) går det inte att säga
+   närmare än att plattan är vid anläggningen. */
+function enhVar(lat,lon,acc){
+  const d=sparAvst(lat,lon);
+  if(acc>=100&&d<=acc)return 'vid anläggningen, så långt det går att säga';
+  return d<60?pistVar(lat,lon):d<1000?Math.round(d)+' m från spåret':num(d/1000,d<10000?1:0)+' km från spåret';
+}
+function enhPlatsText(e){
+  if(Number.isFinite(e.lat)&&Number.isFinite(e.lon))return `Platsen från ${ENH_KALLA[e.kalla]||'okänd källa'}, ${enhAccText(e.acc)}: ${esc(enhVar(e.lat,e.lon,e.acc))}.`;
+  return ENH_UTAN[e.utan]||'Ingen plats.';
+}
+const enhBattText=e=>Number.isFinite(e.batt)?`Batteri ${e.batt} %, ${e.laddar?'laddar':'<b style="color:#fbbf24">laddar inte</b>'}.`:'';
+// Rutan på plattan, under Pistmaskin → Inställningar.
+function enhKortHTML(){
+  const pa=enhPa(), s=enh.sist;
+  let h=`<h3>${icon('map','#7dd3fc',15)} Plattan i maskinen ${hjalpKnapp('platta')}</h3>`;
+  if(!pa)return h+`<p class="muted small" style="margin:8px 0 0;line-height:1.5">Sitter den här enheten fast i pistmaskinen? Då kan administratörerna se var den senast var och hur batteriet står.</p>
+    <div class="row" style="margin-top:12px"><button class="linkbtn fram" style="flex:0 0 auto" onclick="enhSatt(true)">Det här är maskinens platta</button></div>`;
+  h+=`<p class="muted small" style="margin:8px 0 0;line-height:1.5">Skickar var den är var femte minut medan appen är igång och har nät. Bara administratörerna ser det.</p>`;
+  if(!real)h+=`<p class="muted small" style="margin:8px 0 0">Exempel: ingenting skickas.</p>`;
+  else if(pist.konto!=='ja')h+=`<p class="mt-msg fel">Kontot får inte mäta åt någon maskin, så inget skickas.</p>`;
+  else if(pist.nat!==true)h+=`<p class="muted small" style="margin:8px 0 0">Inget nät just nu. Skickas när nätet kommer tillbaka.</p>`;
+  if(s&&enh.svar)h+=`<p class="small" style="margin:8px 0 0;line-height:1.5">Skickat ${enhNar(enh.svar)}. ${enhPlatsText(s)} ${enhBattText(s)}</p>`;
+  if(enh.fel)h+=`<p class="mt-msg fel">Kunde inte skicka: ${enh.fel}</p>`;
+  const lov=s&&(s.utan==='fragas'||s.utan==='nekad');
+  return h+`<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:10px">${lov?`<button class="linkbtn fram" style="flex:0 0 auto" onclick="enhFraga()">Ge lov att läsa platsen</button>`:''}<button class="linkbtn" style="flex:0 0 auto${armad('enhav')?';border-color:var(--alarm);color:var(--alarm)':''}" onclick="enhSatt(false)">${armad('enhav')?'Tryck igen för att sluta':'Sluta skicka'}</button></div>`;
+}
+/* ---------- administratören: var plattan senast var ---------- */
+function applyPistEnheter(v){
+  if(!real)return;
+  pist.enheter=v&&typeof v==='object'?v:{};
+  enhRitaKort();
+  if(LKARTA(current))drawMapMaskiner();
+}
+const enhLista=()=>Object.entries(pist.enheter||{}).filter(([m,e])=>PIST_ID.test(m)&&e&&typeof e==='object'&&Number.isFinite(e.ts))
+  .map(([m,e])=>Object.assign({},e,{maskin:m,namn:(pist.maskiner[m]&&typeof pist.maskiner[m].namn==='string'?pist.maskiner[m].namn:m),
+    harPlats:Number.isFinite(e.lat)&&Number.isFinite(e.lon)&&Math.abs(e.lat)<=90&&Math.abs(e.lon)<=180,gammal:Date.now()-e.ts>ENH_GAMMAL_MS}));
+function enhAdminHTML(){
+  const E=enhLista();
+  let h=`<h3>${icon('map','#7dd3fc',15)} Plattan i maskinen ${hjalpKnapp('platta')}</h3>`;
+  if(!E.length)return h+`<p class="muted small" style="margin:8px 0 0;line-height:1.5">Ingen platta har hörts av än. Tryck på Det här är maskinens platta under Pistmaskin → Inställningar på plattan.</p>`;
+  for(const e of E){
+    h+=`<p style="margin:10px 0 0;line-height:1.5"><b>Plattan i ${esc(e.namn)}</b> sågs senast ${enhNar(e.ts)} <span class="muted">(${ago(e.ts)})</span>${e.gammal?' · <b style="color:#fbbf24">hörs inte nu</b>':''}</p>
+      <p class="muted small" style="margin:4px 0 0;line-height:1.5">${enhPlatsText(e)} ${enhBattText(e)}</p>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:10px">${e.harPlats?`<button class="linkbtn" style="flex:0 0 auto" onclick="enhVisa(${jsArg(e.maskin)})">Visa på kartan</button>`:''}<button class="linkbtn" style="flex:0 0 auto${armad('enhbort:'+e.maskin)?';border-color:var(--alarm);color:var(--alarm)':''}" onclick="enhBort(${jsArg(e.maskin)})">${armad('enhbort:'+e.maskin)?'Tryck igen för att ta bort':'Ta bort'}</button></div>`;
+  }
+  if(enh.fel&&current==='maskin')h+=`<p class="mt-msg fel">${enh.fel}</p>`;
+  return h;
+}
+function enhVisa(m){if(!PIST_ID.test(String(m)))return; enhVisaM=m; go('map');}
+async function enhBort(m){
+  if(!PIST_ID.test(String(m)))return;
+  if(!tvaTryck('enhbort:'+m,()=>enhRitaKort()))return enhRitaKort();
+  if(!real){delete pist.enheter[m]; return enhRitaKort();}
+  try{await window.pistEnhet(m,null); enh.fel='';}catch(e){enh.fel='Kunde inte ta bort: '+felText(e);}
+  enhRitaKort();
+}
+// Plattan på kartan, bara för administratörer: en lila prick, och Windows osäkerhet som en streckad ring.
+function drawMapEnheter(lager){
+  if(!isAdmin)return;
+  for(const e of enhLista()){
+    if(!e.harPlats)continue;
+    const p=[e.lat,e.lon], op=e.gammal?.5:1;
+    const ring=e.acc>=15&&e.acc<=5000?L.circle(p,{radius:e.acc,color:'#a78bfa',weight:1,dashArray:'4 6',fill:false,opacity:op*.8,interactive:false}).addTo(lager):null;
+    const mk=L.circleMarker(p,{radius:7,color:'#fff',weight:2,fillColor:e.gammal?'#6b7b92':'#a78bfa',fillOpacity:op,opacity:op}).addTo(lager)
+      .bindPopup(`<b>Plattan i ${esc(e.namn)}</b><br>Sågs senast ${enhNar(e.ts)} (${ago(e.ts)})<br>${enhPlatsText(e)}${Number.isFinite(e.batt)?'<br>'+enhBattText(e):''}`);
+    if(enhVisaM===e.maskin){
+      enhVisaM=null;
+      /* Spåret, plattan och ringen ska synas. Efter initMap, som passar in
+         spåret en gång till 60 ms efter att kartan skapats, och utan
+         animation, så att rutan öppnas när kartan stått still och får plats. */
+      const kart=mapInst;
+      setTimeout(()=>{if(mapInst!==kart)return;
+        try{const b=L.latLngBounds(TRACK.pts).extend(p); if(ring)b.extend(ring.getBounds()); kart.fitBounds(b,{padding:[30,30],maxZoom:17,animate:false});}catch(x){}
+        mk.openPopup();},150);
+    }
+  }
 }
 /* ---------- snödjupet och maskinen på kartan ----------
    Kartan läser sammanfattningen per sträcka (pist/strack) och läget
@@ -6547,13 +6895,14 @@ function snoSammanfattning(){
 }
 let snoLager=null, maskinLager=null;
 function snoLegendHTML(){
-  const s=snoSammanfattning(), M=snoMaskiner();
+  const s=snoSammanfattning(), M=snoMaskiner(), P=isAdmin&&enhLista().some(e=>e.harPlats);
+  const plattan=P?`<span class="row"><i style="background:#a78bfa;border:1px solid #0a111e"></i><span class="muted small">Plattan i maskinen</span></span>`:'';
   // Under Snöplanering är linjen hela vyn: där sägs det när inget finns att rita.
-  if(!s&&!M.length)return current==='snodjup'?`<span class="muted small">${real?'Inget snödjup är mätt än. Linjen ritas när pistmaskinen har mätt ett pass.':'I ?demo finns inget mätt snödjup att visa.'}</span>`:'';
+  if(!s&&!M.length)return plattan||(current==='snodjup'?`<span class="muted small">${real?'Inget snödjup är mätt än. Linjen ritas när pistmaskinen har mätt ett pass.':'I ?demo finns inget mätt snödjup att visa.'}</span>`:'');
   const lg=(c,t)=>`<span class="row"><i style="background:${c};border:1px solid #0a111e"></i><span class="muted small">${t}</span></span>`;
   return (s?djupLegend(lg)
       +`<span class="muted small" style="flex-basis:100%">Snödjupet är pistmaskinens senaste mätning, per tio meter: ${s.n} av ${s.antal} sträckor, median ${num(s.d*100,0)} cm, tunnast ${num(s.tunnast*100,0)} cm ${esc(s.var)}. Senast mätt ${narKort(s.nyast)}.${s.gamla?' Streckat är äldre än ett dygn.':''}</span>`:'')
-    +(M.length?lg('#34d399','Pistmaskin'):'');
+    +(M.length?lg('#34d399','Pistmaskin'):'')+plattan;
 }
 function drawMapSno(){
   const leg=document.getElementById('snoLegend'); if(leg)leg.innerHTML=snoLegendHTML();
@@ -6575,6 +6924,7 @@ function drawMapMaskiner(){
     L.circleMarker(m.lage,{radius:9,color:'#fff',weight:2,fillColor:m.gammal?'#6b7b92':m.q===4?'#34d399':'#fbbf24',fillOpacity:m.gammal?.5:1,opacity:m.gammal?.5:1}).addTo(maskinLager)
      .bindPopup(`<b>${esc(m.namn)}</b>${m.uppdrag?' · '+m.uppdrag.toLowerCase():''}<br>${lage}${m.djup!=null?' · '+num(m.djup*100,0)+' cm snö':''}<br>${sekSedan(m.ts)}${m.gammal?' · <b style="color:#fbbf24">gammalt läge</b>':''}`);
   }
+  drawMapEnheter(maskinLager);
 }
 // Maskinens läge åldras också när inget nytt kommer.
 setInterval(()=>{if(LKARTA(current)&&Object.keys(pist.nu||{}).length)drawMapMaskiner();},5000);
@@ -6892,6 +7242,7 @@ function vPistInst(){
    ${hinder?`<div class="card" style="margin-top:14px" id="pisthinder"><h3>${icon('track','#7dd3fc',15)} Mätningen</h3>
      <p class="muted small" style="margin:8px 0 0;line-height:1.6;overflow-wrap:anywhere">${hinder}</p></div>`:''}
    ${pistKoHTML()}
+   ${!real||pist.konto==='ja'?`<div class="card dam-ctrl" style="margin-top:14px" id="pistplatta">${enhKortHTML()}</div>`:''}
    <div class="card" style="margin-top:14px" id="pistmatprov"><h3>${icon('track','#7dd3fc',15)} Mätprov</h3>
      <p class="muted small" style="margin:8px 0 0;line-height:1.5">Jämför pucken med barmarken och spara kontrollpunkter.</p>
      <div class="row" style="margin-top:12px"><button class="linkbtn" style="flex:0 0 auto" onclick="go('rtk')">Öppna Mätprov</button></div></div>
@@ -6908,7 +7259,7 @@ function vAnslag(){
   return topbar('Admin','Anslagstavlan')+`<div class="view">${st?`<div id="op_kort">${opKortHTML()}</div>`:''}<div class="card dam-ctrl"${st?' style="margin-top:14px"':''} id="pistanslag">${anslagHTML()}</div></div>`;
 }
 function vMaskin(){
-  return topbar('Admin','Pistmaskinen')+`<div class="view"><div class="card dam-ctrl" id="pistadmin">${pistAdminHTML()}</div></div>`;
+  return topbar('Admin','Pistmaskinen')+`<div class="view"><div class="card dam-ctrl" id="pistplattaadm">${enhAdminHTML()}</div><div class="card dam-ctrl" style="margin-top:14px" id="pistadmin">${pistAdminHTML()}</div></div>`;
 }
 
 /* ============================================================
@@ -7345,6 +7696,12 @@ const HJALP={
     '<b>Efter passet:</b> skriv in en spårning för hand, snötemperaturen, och läs in ett efterberäknat pass. Där står också det allmänheten ser just nu.',
     '<b>Inställningar:</b> vilken vy telefonen öppnar appen i, och Mätprov. Får telefonen inte mäta står skälet där.',
     'Raden längst ner byter mellan dem. Meny uppe till vänster leder tillbaka till startmenyn.']},
+  platta:{t:'Plattan i maskinen',p:[
+    'Plattan som sitter i pistmaskinen skickar var den är och hur batteriet står, direkt när appen startar och sedan var femte minut, så länge appen är igång och har nät. Bara administratörerna ser det, under Admin → Pistmaskinen och som en lila prick på kartan.',
+    'Platsen kommer från pucken när den är ansluten och har ett läge. Annars gissar Windows ur wifinät och nätadress, eftersom plattan saknar GPS: den kan vara hundratals meter eller flera kilometer fel. Den streckade ringen på kartan är hur fel den kan vara.',
+    'Inget namn och inget konto sparas, bara den senaste rapporten. En platta som är avstängd eller saknar nät syns inte: den visar var den senast var. Ta in plattan efter passet.',
+    'Försvinner plattan: stäng av maskinen under Admin → Pistmaskinen (Maskinen får mäta). Plattan fortsätter då att rapportera, men kan inte mäta. Ta inte bort kontot: då slutar den rapportera.',
+    'Det är ett val per enhet, under Pistmaskin → Inställningar på plattan. En egen telefon som får mäta skickar aldrig var den är.']},
   publikt:{t:'Det allmänheten ser',p:[
     'Det här går att läsa utan inloggning, på spårkartan: var på spåret maskinen är medan ett pass går, när det senast spårades och pistades, snötemperaturen och anslagen.',
     'Maskinens ställe visas per tio meter, och bara medan ett pass går. Var telefonen är annars skickas aldrig. Inga namn visas.',
@@ -7373,6 +7730,9 @@ const HJALP={
     '<b>Profilen</b> visar de närmaste 100 metrarna framåt, ur det som är mätt. När du schaktar visar den 50 meter bakåt och 50 framåt.',
     '<b>Uppdragen</b> är knapparna längst ner. Ett tryck startar passet. Att byta uppdrag eller stoppa kräver två tryck inom tre sekunder. Ett byte avslutar passet och startar ett nytt.',
     '<b>Lampan</b> överst säger RTK-fix när allt fungerar, och vad som är fel när något inte gör det. Tryck på den för pucken, nätet och batteriet. Tryck på temperaturen för vädret och snötemperaturen.',
+    '<b>Batteriet:</b> plattan laddas inomhus, inte i maskinen. Menyn visar hur länge batteriet räcker, räknat ur hur fort det brukar sjunka på just den här enheten (tills det är mätt antas 25 % i timmen). Räcker det mindre än två timmar står det i panelen att plattan ska in och laddas. Efter passet släpper panelen skärmen, så att plattan somnar efter tio minuter utan tryck och sparar batteri.',
+    '<b>Pucken</b> ansluts av sig själv: panelen letar efter pucken den känner så länge den står öppen. Hittas den inte står det, och då räcker det att slå på pucken. Välj puck i menyn behövs bara första gången, eller för att byta till en annan puck.',
+    '<b>Helskärm:</b> på maskinens platta går panelen över i helskärm vid första trycket, och igen om den lämnats. Helskärm i menyn stänger av det.',
     'Knapparna till höger väljer hur mycket av spåret kartan visar: hela spåret, så långt fram som tre brunnar (3) eller som en brunn (1). Innan maskinen har ett läge visas hela spåret, och ditt val är inringat. Kompassen vänder kartan om den står åt fel håll.']},
   lampa:{t:'Pucken, RTK och nätet',p:[
     '<b>RTK-fix</b> betyder att pucken får korrektioner och vet höjden på centimetern. Bara då mäts snödjupet.',
@@ -8273,8 +8633,15 @@ function fpHintHTML(){
   const h=fpHinder(), K=klockLage();
   if(h)return esc(h)+(K&&h===klockKort(K)?'<small>'+esc(klockGor(K))+'</small>':'');
   if(pist.pass&&!pist.gar)return 'Passet är pausat<small>Tryck Fortsätt för att mäta vidare</small>';
+  // Räcker batteriet inte till ett pass till står det i stället. Det stoppar inget: uppdragen går att trycka på.
+  if(battVarnar())return `<b class="varn">Batteriet räcker ${battTid(battKvarH())}</b><small>Ta in ${battEnhet()} och ladda den inomhus före nästa pass.</small>`;
+  /* En känd puck som inte hittas: säg det, ingen väljare. Efter batteriet:
+     båda får inte plats i 320 punkters bredd, och ska plattan in och laddas
+     spelar pucken mindre roll. */
+  if(puckBorta())return `<b class="varn">Pucken hittas inte</b><small>Är den påslagen? Starta den så ansluter ${battEnhet()} av sig själv.</small>`;
+  const bh=battKvarH(), br=bh!=null?`<small class="batt-rad">${battEnhet()==='plattan'?'Plattan':'Telefonen'} ${Math.round(batt.niva*100)} % · ${battTid(bh)} kvar</small>`:'';
   // Puckens batteri går inte att läsa över Bluetooth (se BATT_LAG), så föraren påminns före start.
-  return 'Välj uppdrag för att starta<small>Ett tryck startar passet'+(puck.dev?'':' och ansluter pucken')+'</small><small class="batt">Titta först på puckens skärm att batteriet räcker</small>';
+  return 'Välj uppdrag för att starta<small>Ett tryck startar passet'+(puck.dev?'':' och ansluter pucken')+'</small>'+br+'<small class="batt">Titta först på puckens skärm att batteriet räcker</small>';
 }
 // Efter ett startförsök: säg att passet går, eller varför det inte gör det.
 function fpEfterStart(u){
@@ -8325,7 +8692,8 @@ async function fpByt(u){
 // Frågan efter passet. Frivillig: arket går undan av sig självt efter tjugo sekunder.
 function fpBetyg(){
   const s=pist.svarFor; if(!s)return;
-  fpArk('betyg',fpHuvud('Hur blev det?',s.rutor.toLocaleString('sv-SE')+' rutor mätta')+`<div class="fp-nedrakning"><i></i></div>
+  const bv=battVarnar()?`<p class="fp-battvarn">Batteriet räcker ${battTid(battKvarH())}. Ta in ${battEnhet()} och ladda den inomhus före nästa pass.</p>`:'';
+  fpArk('betyg',fpHuvud('Hur blev det?',s.rutor.toLocaleString('sv-SE')+' rutor mätta')+bv+`<div class="fp-nedrakning"><i></i></div>
     <div class="fp-betyg">${Object.entries(PIST_SVAR).map(([k,t])=>`<button onclick="fpSvar('${k}')">${t}</button>`).join('')}</div>`,20);
 }
 function fpSvar(v){
@@ -8367,7 +8735,8 @@ function fpLamporHTML(){
     :pist.nat===false?fpLampa('rod','Inget nät','Mätningarna väntar i telefonen.',vantar)
     :fpLampa(pist.fel?'gul':'','Nät',pist.fel?esc(pist.fel):pist.senast?'Skickat '+narKort(pist.senast,true)+'.':'Inget skickat än.',vantar);
   const b=batt&&Number.isFinite(batt.niva)?Math.round(batt.niva*100):null;
-  const tel=b==null?'':fpLampa(batt.laddar?'':b<BATT_LAG?'rod':'gul','Telefonen',batt.laddar?'Laddar.':b<BATT_LAG?'Laddar inte. Ladda nu.':'Laddar inte.',b+' %');
+  const bh=battKvarH(), bt=bh!=null?' '+battTid(bh).replace(/^ca/,'Ca')+' kvar.':'';
+  const tel=b==null?'':fpLampa(batt.laddar?'':b<BATT_LAG||battVarnar()?'rod':'gul',battEnhet()==='plattan'?'Plattan':'Telefonen',batt.laddar?'Laddar.':b<BATT_LAG?'Laddar inte. Ladda nu.':'Laddar inte.'+bt,b+' %');
   const C=fpCeller().C, yta=fp.hamtar?'Hämtar …':fp.fel?esc(fp.fel):real&&!bar.rutor?(bar.fel?'Barmarken gick inte att hämta.':'Väntar på barmarken …'):C.size?'Hämtat när vyn öppnades.':'Ingen snö är mätt än.';
   // Det gästerna får veta om det här passet: hur långt som står som spårat. Det kräver ingen fix.
   const spar=real&&Pa&&Pa.uppdrag==='spara'&&pist.pubSegs.size?' Står som spårat för gästerna: '+num(pist.pubSegs.size*SEG_M/1000,2)+' km.':'';
@@ -8418,21 +8787,50 @@ function fpNatt(){
   if(fp.klar&&fp.map)fp.map.setPaintProperty('flyg','raster-brightness-max',fp.natt?.38:.55);
   fpMeny();
 }
+/* Helskärm på plattan (17 december). Edge startas med --app och
+   --start-fullscreen från maskinens autostart, men titelraden och Windows
+   list syntes ändå. Edges kioskläge går inte: det körs InPrivate och
+   tappar inloggningen. Webbläsaren låter en sida gå i helskärm bara vid ett
+   tryck, så panelen tar helskärm vid förarens första tryck, och igen vid
+   nästa tryck om den lämnats (Esc, svep). Bara på en enhet som är
+   maskinens platta eller öppnar i förarpanelen, aldrig på någons telefon.
+   Manifestets display gäller bara en installerad app, inte Edge med --app,
+   och "fullscreen" där skulle gälla alla telefoner.
+   Knappen Helskärm i menyn stänger av den här (helAv) tills den trycks igen.
+   Välj puck tar inte helskärm: Bluetooth-väljaren behöver själva trycket,
+   och i Chromium kan requestFullscreen förbruka det. Av samma skäl inte ett
+   uppdrag som kan visa väljaren (första gången, ingen puck med tillstånd):
+   helskärmen kommer då vid nästa tryck. pointerup, inte pointerdown: på en
+   pekskärm ger webbläsaren tillåtelsen först när fingret lyfts. */
+let helAv=false, helBegar=false;
+const helVill=()=>current==='panel'&&!helAv&&(enhPa()||startVy()==='panel');
+function helTa(e){
+  if(!helVill()||document.fullscreenElement||helBegar||!document.documentElement||typeof document.documentElement.requestFullscreen!=='function')return;
+  const m=e&&e.target, nara=s=>!!(m&&typeof m.closest==='function'&&m.closest(s));
+  if(nara('[data-valjare]'))return;
+  // Ett uppdrag utan ansluten puck kan visa väljaren, men bara om ingen puck har tillstånd än.
+  if(nara('#fp_upp')&&!puck.dev&&puckKand!==true)return;
+  helBegar=true;
+  try{Promise.resolve(document.documentElement.requestFullscreen()).catch(()=>{}).then(()=>{helBegar=false;});}catch(x){helBegar=false;}
+}
+document.addEventListener('pointerup',helTa,true);
 function fpHelskarm(){
   fpArkStang();
   try{
-    if(document.fullscreenElement){if(document.exitFullscreen)document.exitFullscreen().catch(()=>{});}
-    else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+    if(document.fullscreenElement){helAv=true; if(document.exitFullscreen)document.exitFullscreen().catch(()=>{});}
+    else{helAv=false; if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});}
   }catch(e){}
 }
+// Välj puck: Edges väljare, också när en känd puck inte hittas eller en annan ska användas.
+function fpValjPuck(){fpArkStang(); puckAnslut('valj');}
 function fpMeny(){
   const k=(f,t,kl)=>`<button${kl?' class="pa"':''} onclick="${f}">${t}</button>`;
-  fpArk('meny',fpHuvud('Meny','','panel')+`<div class="fp-menygrid">
+  fpArk('meny',fpHuvud('Meny','','panel')+battBoxHTML()+`<div class="fp-menygrid">
     ${k('fpSnotemp()','Snötemperatur')}${k('fpLampor()','Lamporna')}
-    ${k('fpNatt()','Nattläge <small>'+(fp.natt?'på':'av')+'</small>',fp.natt)}${k('fpHelskarm()','Helskärm')}
+    ${k('fpNatt()','Nattläge <small>'+(fp.natt?'på':'av')+'</small>',fp.natt)}${k('fpHelskarm()','Helskärm <small>'+(document.fullscreenElement?'på':'av')+'</small>',!!document.fullscreenElement)}
     ${k("go('sno3d')",'Snödjupet i 3D')}${k("go('efter')",'Efter passet')}
     ${k("go('pistinst')",'Inställningar')}${k("go('start')",'Till Snökoll')}
-    ${pist.pass&&!pist.gar?k('fpStoppa()','Avsluta passet <small>pausat</small>'):''}${!real&&pist.gar?k('fpDemoTyst()','Prov: pucken '+(fp.demoTyst?'svarar':'tyst'),fp.demoTyst):''}
+    ${pist.gar?'':'<button data-valjare onclick="fpValjPuck()">Välj puck</button>'}${pist.pass&&!pist.gar?k('fpStoppa()','Avsluta passet <small>pausat</small>'):''}${!real&&pist.gar?k('fpDemoTyst()','Prov: pucken '+(fp.demoTyst?'svarar':'tyst'),fp.demoTyst):''}
   </div>`);
 }
 function fpToast(t){
@@ -8478,8 +8876,21 @@ function fpRita(){
 }
 const FP_ZOOM=[['hela','Hela spåret',0],['tre','Tre brunnar',3],['en','En brunn',1]];
 const fpZoomHTML=()=>{const v=fpNivaVisad(); return FP_ZOOM.map(([k,t,p])=>`<button class="${v===k?'pa':fp.niva===k?'vald':''}" onclick="fpNiva('${k}')" aria-label="${t}${v!==k&&fp.niva===k?', vald':''}"><b>${p?p:'Hela'}</b>${p?`<span class="prickar">${'<i></i>'.repeat(p)}</span>`:''}</button>`).join('');};
+/* Efter viloläge (timrarna har stått still i över en minut) letar panelen
+   efter pucken igen, som när skärmen tänds. Windows säger inte alltid till
+   med visibilitychange när plattan vaknar. Under ett pass sköter puckTappad
+   återanslutningen. */
+let fpSistTick=0;
+function fpVaknade(){
+  if(current==='panel'&&!puck.dev&&!fpHinder(true)){puckLetOm();puckTyst();}
+  battMat(); puckVaken();
+}
 function fpTick(){
+  const nu0=Date.now(), sov=fpSistTick&&nu0-fpSistTick>60e3; fpSistTick=nu0;
+  if(sov)fpVaknade();
   if(current!=='panel')return;
+  // Utan puck letar panelen vidare var 20:e sekund (puckTyst väntar själv ut tiden).
+  if(real&&!puck.dev&&puckAuto&&!fpHinder(true))puckTyst();
   fpTelVakt(); fpEgnaTa();
   const P=fp.P=fpLage(), forr=fp.kalla;
   fpHall(P);
@@ -9572,7 +9983,7 @@ const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 // inget om varför.
 const INAPP = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|; wv\)/i.test(navigator.userAgent);
 let stopMember = null, stopMeta = null, stopHist = null, stopMembers = null, stopDamm = null, stopVatten = null, curRoll = 'Snögruppen';
-let stopLarm = null, stopNotis = null, stopKontroll = null, stopPist = [], stopPistKonton = null, stopBasAdm = [];
+let stopLarm = null, stopNotis = null, stopKontroll = null, stopPist = [], stopPistKonton = null, stopPistEnheter = null, stopBasAdm = [];
 // Åtkomsten (det egna kontots rad och ansökan), det egna numret, och administratörens listor.
 let stopAtk = [], stopKontakt = null, stopAdm = [], dataIgang = false, viaNu = '';
 function stopData() {
@@ -9582,6 +9993,7 @@ function stopData() {
   if (stopKontroll) { stopKontroll(); stopKontroll = null; }
   stopPist.forEach(f => f()); stopPist = [];
   if (stopPistKonton) { stopPistKonton(); stopPistKonton = null; }
+  if (stopPistEnheter) { stopPistEnheter(); stopPistEnheter = null; }
   stopBasAdm.forEach(f => f()); stopBasAdm = [];
   if (stopLarm) { stopLarm(); stopLarm = null; }
   if (stopNotis) { stopNotis(); stopNotis = null; }
@@ -9630,6 +10042,15 @@ window.pistSkicka = paths => {
 window.pistYtaHamta = () => {
   if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
   return fb.dbm.get(fb.dbm.ref(fb.db, 'pist/yta')).then(s => s.val());
+};
+/* Plattan i maskinen (pist/enheter): var den senast var, för administratörerna.
+   Reglerna avgör vem som skriver: bara ett konto som får mäta, och bara åt
+   sin egen maskin. Bara administratörer läser och tar bort. */
+window.pistEnhet = (maskin, data) => {
+  if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
+  if (!/^[a-z0-9-]{1,20}$/.test(maskin)) return Promise.reject(new Error('Ogiltig adress'));
+  const r = fb.dbm.ref(fb.db, 'pist/enheter/' + maskin);
+  return data === null ? fb.dbm.remove(r) : fb.dbm.set(r, data);
 };
 window.pistNu = (maskin, data) => {
   if (!fb || !fb.auth.currentUser) return Promise.reject(new Error('Inte inloggad'));
@@ -10095,6 +10516,10 @@ window.atkomstInne = (inne, vem) => {
     if (adm && !stopPistKonton) stopPistKonton = fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/konton'),
       s => window.applyPistKonton(s.val()), () => window.applyPistKonton(null));
     if (!adm && stopPistKonton) { stopPistKonton(); stopPistKonton = null; window.applyPistKonton(null); }
+    // Var plattan i maskinen senast var: bara administratörer får läsa det. En post per maskin.
+    if (adm && !stopPistEnheter) stopPistEnheter = fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/enheter'),
+      s => window.applyPistEnheter(s.val()), () => window.applyPistEnheter(null));
+    if (!adm && stopPistEnheter) { stopPistEnheter(); stopPistEnheter = null; window.applyPistEnheter(null); }
     // Ansökningarna, åtkomstlistan och numren: bara administratörer får läsa dem.
     if (adm && !stopAdm.length) stopAdm = [['ansokan', 'ans'], ['atkomst', 'atk'], ['kontakt', 'kon']].map(([gren, vad]) =>
       fb.dbm.onValue(fb.dbm.ref(fb.db, gren), s => window.applyAdm(vad, s.val()), () => window.applyAdm(vad, null, true)));

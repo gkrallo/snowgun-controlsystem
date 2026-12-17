@@ -527,11 +527,86 @@ test('förarvyn: det appen skickar under ett pass godtas av reglerna', async () 
 
 test('maskinens grenar: utan inloggning eller medlemskap går ingenting att läsa', async () => {
   await saMaskiner();
-  for (const p of ['pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/passdata', 'pist/maskiner', 'pist/konton']) {
+  for (const p of ['pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/passdata', 'pist/maskiner', 'pist/konton', 'pist/enheter']) {
     await nekas(las(p, null), 'läsa /' + p + ' utan inloggning');
     await nekas(las(p, UTANFOR), 'läsa /' + p + ' som utomstående');
     await nekas(las(p, OKANT), 'läsa /' + p + ' med ett okänt lösenordskonto');
   }
+});
+
+/* Plattan i maskinen (pist/enheter, 16 december): var den senast var, för
+   administratörerna. Skrivs av ett konto som får mäta, bara åt sin maskin,
+   och bara med serverns klocka och en färsk plats. */
+const platta = (x = {}) => Object.assign({ ts: SV, lat: 58.5061, lon: 13.0853, acc: 1200, kalla: 'enhet', pt: Date.now() - 60000, batt: 84, laddar: true }, x);
+
+test('plattan: maskinens konto skriver, bara administratörer läser och tar bort', async () => {
+  await saMaskiner();
+  await far(satt('pist/enheter/pb100', MASKIN, platta()), 'plattan med Windows plats');
+  await far(satt('pist/enheter/pb100', MASKIN, platta({ kalla: 'puck', acc: 0.014 })), 'plattan med puckens läge');
+  await far(satt('pist/enheter/pb100', MASKIN, { ts: SV, utan: 'fragas' }), 'utan plats och utan batteri');
+  const e = (await far(las('pist/enheter', ADMIN), 'administratören läser')).val.pb100;
+  assert.ok(Math.abs(e.ts - Date.now()) < 60000 && e.utan === 'fragas');
+  for (const [vem, tok] of [['maskinen', MASKIN], ['en medlem', MEDLEM], ['den andra maskinen', MASKIN2], ['bryggan', BRYGGAN], ['en utomstående', UTANFOR], ['ingen inloggning', null]])
+    await nekas(las('pist/enheter', tok), vem + ' läser plattans plats');
+  await nekas(las('pist/enheter/pb100', MASKIN), 'maskinen läser sin egen post');
+  // Bara åt sin egen maskin, och bara konton som får mäta.
+  for (const [vem, tok] of [['den andra maskinen', MASKIN2], ['ett okänt konto', OKANT], ['en medlem som inte är tillagd', MEDLEM], ['en administratör', ADMIN], ['bryggan', BRYGGAN], ['en utomstående', UTANFOR]])
+    await nekas(satt('pist/enheter/pb100', tok, platta()), vem + ' skriver plattans plats');
+  await far(satt('pist/konton/uid-medlem', ADMIN, 'pb100'), 'administratören låter medlemmen mäta');
+  await far(satt('pist/enheter/pb100', MEDLEM, platta()), 'en medlem som får mäta skriver');
+  await nekas(satt('pist/enheter/pb2', MEDLEM, platta()), 'men inte åt den andra maskinen');
+  // Avstängd maskin: plattan ska fortfarande synas, om den försvunnit.
+  await far(satt('pist/maskiner/pb100/aktiv', ADMIN, false), 'administratören stänger av maskinen');
+  await far(satt('pist/enheter/pb100', MASKIN, platta()), 'avstängd maskin rapporterar ändå');
+  await nekas(satt('pist/nu/pb100', MASKIN, laget()), 'men kan inte mäta');
+  // Tas kontot bort slutar den.
+  await far(tabort('pist/konton/uid-pb100', ADMIN), 'administratören tar bort kontot');
+  await nekas(satt('pist/enheter/pb100', MASKIN, platta()), 'borttaget konto rapporterar');
+  // Bara administratören tar bort posten.
+  await nekas(tabort('pist/enheter/pb100', MEDLEM), 'medlemmen tar bort posten');
+  await far(tabort('pist/enheter/pb100', ADMIN), 'administratören tar bort posten');
+  assert.equal((await las('pist/enheter/pb100', ADMIN)).val, null);
+});
+
+test('plattan: serverns klocka, en färsk plats och inga okända fält', async () => {
+  await saMaskiner();
+  const fel = { 'egen klocka': { ts: Date.now() }, 'plats äldre än en kvart': { pt: Date.now() - 16 * 60e3 }, 'plats i framtiden': { pt: Date.now() + 5 * 60e3 },
+    'okänd källa': { kalla: 'gps' }, 'okänt skäl': { utan: 'trasig' }, 'batteri 101': { batt: 101 }, 'batteri 50,5': { batt: 50.5 }, 'laddar som text': { laddar: 'ja' },
+    'latitud 580': { lat: 580 }, 'osäkerhet 200 km': { acc: 200000 }, 'ett namn': { namn: 'Kalle' }, 'ett uid': { uid: 'uid-pb100' } };
+  for (const [vad, x] of Object.entries(fel)) await nekas(satt('pist/enheter/pb100', MASKIN, platta(x)), vad);
+  // Platsen kommer hel eller inte alls.
+  for (const k of ['lat', 'lon', 'acc', 'kalla', 'pt']) { const d = platta(); delete d[k]; await nekas(satt('pist/enheter/pb100', MASKIN, d), 'plats utan ' + k); }
+  await nekas(satt('pist/enheter/pb100', MASKIN, { lat: 58.5, lon: 13.1, acc: 10, kalla: 'enhet', pt: Date.now() }), 'utan ts');
+  await nekas(satt('pist/enheter/pb100', MASKIN, { ts: SV, acc: 10 }), 'osäkerhet utan plats');
+  await far(satt('pist/enheter/pb100', MASKIN, platta({ pt: Date.now() - 14 * 60e3 })), 'plats från för fjorton minuter sedan');
+});
+
+test('plattan: det appen skickar godtas av reglerna', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  await saMaskiner();
+  const app = laddaApp({ lagrat: { snokollPlatta: '1' } }), sant = [];
+  app.ctx.dammMe = () => ({ uid: 'uid-pb100', namn: 'Maskinen' });
+  app.ctx.pistEnhet = (m, d) => { sant.push([m, d && JSON.parse(JSON.stringify(d))]); return Promise.resolve(); };
+  app.ctx.navigator.getBattery = () => Promise.resolve({ level: 0.5, charging: true, addEventListener() { } });
+  app.ctx.navigator.permissions = { query: () => Promise.resolve({ state: 'granted' }) };
+  app.ctx.navigator.geolocation = { getCurrentPosition: ok => ok({ coords: { latitude: 58.5061, longitude: 13.0853, accuracy: 812.3 }, timestamp: Date.now() - 2000 }) };
+  app.kor('applyPistMaskiner')((await las('pist/maskiner', MASKIN)).val);
+  app.kor('applyPistKonto')((await las('pist/konton/uid-pb100', MASKIN)).val);
+  const andas = () => new Promise(r => setImmediate(r));
+  app.kor('applyPistNat')(true); for (let i = 0; i < 4; i++) await andas();
+  // Pucken med fix: nästa rapport tas därifrån.
+  const nmea = s => { let x = 0; for (const c of s) x ^= c.charCodeAt(0); return '$' + s + '*' + x.toString(16).toUpperCase().padStart(2, '0') + '\r\n'; };
+  app.kor('puck.dev={gatt:{}};puck.vill=true');
+  const kl = new Date().toISOString().slice(11, 19).replace(/:/g, '') + '.00';
+  app.kor('puckMata')(nmea(`GNGGA,${kl},5830.1233,N,01305.2882,E,4,24,0.6,98.750,M,35.200,M,1.0,0000`) + nmea(`GNGST,${kl},0.9,,,,0.008,0.008,0.012`));
+  await app.kor('enhSkicka(true)');
+  // Och utan lov att läsa platsen.
+  app.kor('puckNer()'); app.ctx.navigator.permissions = { query: () => Promise.resolve({ state: 'prompt' }) };
+  await app.kor('enhSkicka(true)');
+  assert.deepEqual(sant.map(([m, d]) => [m, d.kalla || d.utan]), [['pb100', 'enhet'], ['pb100', 'puck'], ['pb100', 'fragas']]);
+  for (const [m, d] of sant) await far(satt('pist/enheter/' + m, MASKIN, d), 'plattan: ' + (d.kalla || d.utan));
+  await nekas(satt('pist/enheter/pb100', MASKIN2, sant[0][1]), 'samma sak från den andra maskinen');
+  assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
 });
 
 test('efterberäknat pass: det appen skickar ur en .pos-fil godtas av reglerna, också flera dygn efteråt', async () => {

@@ -3006,7 +3006,7 @@ test('pist: telefonens batteri syns bland lamporna, och puckens sägs finnas på
   assert.deepEqual(tel(), ['', '82 %', 'Laddar.']);
   // Telefonen i maskinen ska sitta på laddning: laddar den inte är lampan gul, och under 20 % röd.
   b.charging = false; lyss.chargingchange();
-  assert.deepEqual(tel(), ['gul', '82 %', 'Laddar inte.']);
+  assert.deepEqual(tel(), ['gul', '82 %', 'Laddar inte. Ca 3 h kvar.']);   // 82 % med antagna 25 % i timmen, nedåt till halvtimme
   b.level = 0.19; lyss.levelchange();
   assert.deepEqual(tel(), ['rod', '19 %', 'Laddar inte. Ladda nu.']);
   b.charging = true; lyss.chargingchange();
@@ -4344,13 +4344,13 @@ test('meny: korten från gamla Pist finns kvar, i den vy de hör hemma', async (
   /* Korten delades upp 9 december, och gamla Pist togs bort 12 december: mätningen görs i förarpanelen,
      "Det allmänheten ser" står i Efter passet, och "Var du är" och "Det medlemmarna ser" finns inte längre. */
   assert.deepEqual(kort('efter'), ['pistsparhand', 'pistsnotemp', 'pistefter', 'pistanslag', 'pistpub']);
-  assert.deepEqual(kort('pistinst'), ['piststart', 'pistmatprov', 'pistmaskinlank']);
+  assert.deepEqual(kort('pistinst'), ['piststart', 'pistplatta', 'pistmatprov', 'pistmaskinlank']);   // plattan i maskinen sedan 16 december
   assert.deepEqual(kort('anslag'), ['opstatus', 'opstang', 'opord', 'pistanslag']);   // öppettiderna står överst sedan 13 december
-  assert.deepEqual(kort('maskin'), ['pistadmin']);
+  assert.deepEqual(kort('maskin'), ['pistplattaadm', 'pistadmin']);
   assert.deepEqual(kort('profil'), ['profildu', 'profiltel', 'profilnotis', 'profiluppg', 'piststart']);
   // Rubrikerna, så att ett kort inte står kvar tomt. Ett frågetecken efter rubriken räknas inte.
   const RUBRIK = { efter: ['Skriv in en spårning', 'Snötemperatur', 'Läs in ett efterberäknat pass', 'Anslagstavlan', 'Det allmänheten ser'],
-    pistinst: ['Den här telefonen', 'Mätprov', 'Maskinen och vilka som får mäta'], anslag: ['Spåret just nu', 'Stängningar', 'Ordinarie öppettider', 'Anslagstavlan'], maskin: ['Maskinen och vilka som får mäta'] };
+    pistinst: ['Den här telefonen', 'Plattan i maskinen', 'Mätprov', 'Maskinen och vilka som får mäta'], anslag: ['Spåret just nu', 'Stängningar', 'Ordinarie öppettider', 'Anslagstavlan'], maskin: ['Plattan i maskinen', 'Maskinen och vilka som får mäta'] };
   for (const [vy, rubriker] of Object.entries(RUBRIK))
     assert.deepEqual([...app.visa(vy).matchAll(/<h3>(?:<svg[\s\S]*?<\/svg>)? ?([^<]*)(?:<button class="hj-knapp"[\s\S]*?<\/button>)?<\/h3>/g)].map(m => m[1].trim()), rubriker, vy);
   // Det som bara fräschas upp på plats har kvar sina fästen.
@@ -4369,6 +4369,7 @@ test('meny: korten från gamla Pist finns kvar, i den vy de hör hemma', async (
   assert.doesNotMatch(efter, /id="pistsparhand"|id="pistsnotemp"|id="pistefter"|id="pistanslag"/);
   assert.match(efter, /id="pistpub"/);
   assert.match(inte.visa('pistinst'), /id="piststart"[\s\S]*id="pisthinder"/, 'startvyn går att ställa in ändå, och skälet står under');
+  assert.doesNotMatch(inte.visa('pistinst'), /id="pistplatta"/, 'en enhet som inte får mäta kan inte bli maskinens platta');
   assert.deepEqual(utanNat(app.fel), []);
 });
 
@@ -7418,4 +7419,441 @@ test('klockan: ?demo bryr sig inte om klockan', () => {
   app.kor('applyKlock')(-505000);
   assert.equal(app.kor('klockLage()'), null);
   assert.equal(app.kor('fpHinder()'), '');
+});
+
+/* ---------- Plattan i maskinen (16 december) ----------
+   Den markerade enheten skriver var den är till pist/enheter/{maskin}: direkt,
+   sedan högst var femte minut, och bara med nät. Platsen från pucken när den
+   har ett läge, annars från enheten, och då bara med lov som redan getts. */
+
+// En telefon som får mäta åt pb100, där det som skickas om plattan antecknas.
+function medPlatta(val, { markerad = true, nav = {} } = {}) {
+  const app = medPist(val), skickat = [];
+  app.ctx.pistEnhet = (m, d) => { skickat.push([m, d && JSON.parse(JSON.stringify(d))]); return Promise.resolve(); };
+  Object.assign(app.ctx.navigator, nav);
+  if (markerad) app.lager.set('snokollPlatta', '1');
+  return Object.assign(app, { skickat });
+}
+// Webbläsarens plats: lovet som det står, och vad getCurrentPosition svarar. Anropen räknas.
+function plats(lov, svar) {
+  const fragor = [];
+  return { fragor, nav: {
+    permissions: { query: q => Promise.resolve({ state: lov, q }) },
+    geolocation: { getCurrentPosition: (ok, fel, o) => { fragor.push(o); const s = svar(); if (s.fel) fel(s.fel); else ok(s); } } } };
+}
+
+test('plattan: skickar bara från en markerad enhet med nät, direkt och sedan var femte minut', async () => {
+  // Inte markerad: en medlems egen telefon som får mäta skickar aldrig var den är.
+  const egen = medPlatta(undefined, { markerad: false });
+  egen.kor('applyPistNat')(true); egen.fram(6); egen.tick(); await vanta();
+  assert.deepEqual(egen.skickat, []);
+
+  const app = medPlatta(undefined, { nav: { getBattery: () => Promise.resolve({ level: 0.84, charging: false, addEventListener() { } }) } });
+  app.kor('applyPistNat')(true); await vanta(); await vanta();
+  assert.equal(app.skickat.length, 1, 'direkt när nätet och kontot är kända');
+  let [m, d] = app.skickat[0];
+  // Ingen puck och ingen plats i webbläsaren: att plattan hörs, varför platsen saknas, och batteriet. Inget namn eller id.
+  assert.deepEqual([m, d], ['pb100', { ts: { '.sv': 'timestamp' }, utan: 'ingen', batt: 84, laddar: false }]);
+  // Inom fem minuter skickas inget mer, inte heller när nätet kommer och går.
+  app.fram(4); app.tick(); app.kor('applyPistNat')(true); await vanta();
+  assert.equal(app.skickat.length, 1);
+  // Pucken har fix: platsen tas därifrån, med osäkerheten i sidled och mätningens tid.
+  app.fram(1.1); app.prov(); app.tick(); await vanta(); await vanta();
+  assert.equal(app.skickat.length, 2);
+  d = app.skickat[1][1];
+  assert.equal(d.kalla, 'puck');
+  assert.ok(Math.abs(d.lat - (58.5020553 + 0.4 / app.M.lat)) < 1e-6 && Math.abs(d.lon - (13.0881364 + 0.6 / app.M.lon)) < 1e-6, JSON.stringify(d));
+  assert.equal(d.acc, 0.01);   // GST: 0,008 m norr och öster
+  assert.equal(d.pt, app.nu());
+  assert.equal(d.utan, undefined);
+  // Utan nät försöker den inte: Firebase skulle skicka det senare, och då ser det färskt ut.
+  app.kor('applyPistNat')(false); app.fram(6); app.tick(); await vanta();
+  assert.equal(app.skickat.length, 2);
+  app.kor('applyPistNat')(true); await vanta(); await vanta();
+  assert.equal(app.skickat.length, 3, 'direkt när nätet är tillbaka');
+  // Ett konto som inte får mäta skickar inte, och inte heller ?demo.
+  app.kor('applyPistKonto')(null); app.fram(6); app.tick(); await vanta();
+  assert.equal(app.skickat.length, 3);
+  // Integritetssidan säger det som görs: plattan skickar, en egen telefon aldrig.
+  const integritet = fs.readFileSync(new URL('../app/integritet.html', import.meta.url), 'utf8');
+  assert.match(integritet, /Plattan som sitter fast i pistmaskinen skickar var den är[^<]*aldrig från en egen telefon\./);
+  assert.doesNotMatch(integritet, /telefonens egen plats skickas aldrig/);
+  const demo = laddaApp({ search: '?demo', lagrat: { snokollPlatta: '1' } }); let n = 0;
+  demo.ctx.pistEnhet = () => { n++; return Promise.resolve(); };
+  demo.kor('enhSatt(true)'); demo.tick(); await vanta();
+  assert.equal(n, 0);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('plattan: platsen från Windows bara med lov som redan getts, och aldrig en fråga utan tryck', async () => {
+  let svar = () => ({ coords: { latitude: 58.53, longitude: 13.09, accuracy: 1543.7 }, timestamp: Date.UTC(2026, 10, 28, 10, 58, 0) });
+  const P = plats('prompt', () => svar());
+  const app = medPlatta(undefined, { nav: P.nav });
+  app.kor('applyKlock')(-5000);   // servern går fem sekunder efter enheten
+  app.kor('applyPistNat')(true); await vanta(); await vanta();
+  // Inte tillfrågad: webbläsaren frågas inte, för då skulle föraren få en ruta.
+  assert.equal(P.fragor.length, 0);
+  assert.equal(app.skickat[0][1].utan, 'fragas');
+  assert.match(app.visa('pistinst'), /Plattan har inte fått lov att läsa platsen än\.[\s\S]*onclick="enhFraga\(\)">Ge lov att läsa platsen</);
+  // Knappen frågar (då får webbläsaren visa sin ruta) och skickar direkt.
+  P.nav.permissions.query = () => Promise.resolve({ state: 'granted' });
+  app.kor('enhFraga()'); await vanta(); await vanta(); await vanta();
+  assert.ok(P.fragor.length >= 1);
+  const d = app.skickat.at(-1)[1];
+  assert.deepEqual([d.kalla, d.lat, d.lon, d.acc, d.pt], ['enhet', 58.53, 13.09, 1544, Date.UTC(2026, 10, 28, 10, 58, 0) - 5000]);
+  assert.match(app.visa('pistinst'), /Platsen från plattan själv, ±1,5 km: 2,5 km från spåret\./);
+  // En gammal plats skickas inte, och ett nej sägs som ett nej.
+  svar = () => ({ coords: { latitude: 58.51, longitude: 13.09, accuracy: 30 }, timestamp: app.nu() - 11 * 60e3 });
+  app.fram(5.1); app.tick(); await vanta(); await vanta(); await vanta();
+  assert.equal(app.skickat.at(-1)[1].utan, 'av');
+  assert.equal(app.skickat.at(-1)[1].lat, undefined);
+  svar = () => ({ fel: { code: 1 } });
+  app.fram(5.1); app.tick(); await vanta(); await vanta(); await vanta();
+  assert.equal(app.skickat.at(-1)[1].utan, 'nekad');
+  P.nav.permissions.query = () => Promise.resolve({ state: 'denied' });
+  const fore = P.fragor.length;
+  app.fram(5.1); app.tick(); await vanta(); await vanta(); await vanta();
+  assert.equal(app.skickat.at(-1)[1].utan, 'nekad');
+  assert.equal(P.fragor.length, fore, 'nekat: webbläsaren frågas inte');
+  // Sluta skicka kräver två tryck.
+  app.visa('pistinst');
+  app.kor('enhSatt(false)');
+  assert.equal(app.lager.get('snokollPlatta'), '1');
+  app.kor('enhSatt(false)');
+  assert.equal(app.lager.has('snokollPlatta'), false);
+  assert.match(app.visa('pistinst'), /onclick="enhSatt\(true\)">Det här är maskinens platta</);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('plattan: administratören ser när den sågs senast och var, och prickens knapp', async () => {
+  const app = medAdmin();
+  const nu = app.nu();
+  assert.match(app.visa('maskin'), /Ingen platta har hörts av än/);
+  app.kor('applyPistEnheter')({
+    pb100: { ts: nu - 4 * 60e3, lat: 58.53, lon: 13.0881, acc: 1200, kalla: 'enhet', pt: nu - 5 * 60e3, batt: 84, laddar: false },
+    "x');alert(1);//": { ts: nu, utan: 'av' } });
+  let html = app.visa('maskin');
+  assert.match(html, /<b>Plattan i PistenBully 100<\/b> sågs senast kl 11:56 <span class="muted">\(för 4 min sedan\)<\/span>/);
+  assert.match(html, /Platsen från plattan själv, ±1,2 km: 2,5 km från spåret\. Batteri 84 %, <b[^>]*>laddar inte<\/b>\./);
+  assert.doesNotMatch(html, /alert|hörs inte nu/, 'en okänd nyckel visas inte');
+  const kn = onclick(html).filter(k => /^enh/.test(k));
+  assert.deepEqual(kn.map(k => korOnclick(k, ['enhVisa', 'enhBort']).anrop), [[['enhVisa', 'pb100']], [['enhBort', 'pb100']]]);
+  // Ryms avståndet inom osäkerheten sägs inget närmare än att den är vid anläggningen.
+  app.kor('applyPistEnheter')({ pb100: { ts: nu - 60e3, lat: 58.5061, lon: 13.0853, acc: 1200, kalla: 'enhet', pt: nu - 60e3 } });
+  assert.match(app.visa('maskin'), /Platsen från plattan själv, ±1,2 km: vid anläggningen, så långt det går att säga\./);
+  app.kor('applyPistEnheter')({ pb100: { ts: nu - 60e3, lat: 58.5020553, lon: 13.0881364, acc: 0.02, kalla: 'puck', pt: nu - 60e3 } });
+  assert.match(app.visa('maskin'), /Platsen från pucken, ±0,02 m: vid brunn 4\./);
+  app.kor('applyPistEnheter')({ pb100: { ts: nu - 4 * 60e3, lat: 58.53, lon: 13.0881, acc: 1200, kalla: 'enhet', pt: nu - 5 * 60e3, batt: 84, laddar: false } });
+  // Kartans förklaring har plattan, bara för administratörer.
+  assert.match(app.kor('snoLegendHTML()'), /Plattan i maskinen/);
+  // Efter en kvart utan rapport hörs den inte längre. Utan plats står varför, och knappen Visa på kartan finns inte.
+  app.fram(12);
+  app.kor('applyPistEnheter')({ pb100: { ts: nu - 4 * 60e3, utan: 'nekad', batt: 50, laddar: true } });
+  html = app.visa('maskin');
+  assert.match(html, /sågs senast kl 11:56 <span class="muted">\(för 16 min sedan\)<\/span> · <b[^>]*>hörs inte nu<\/b>/);
+  assert.match(html, /Plattan får inte läsa platsen\. Batteri 50 %, laddar\./);
+  assert.doesNotMatch(html, /enhVisa/);
+  // Ta bort kräver två tryck.
+  const bort = []; app.ctx.pistEnhet = (m, d) => { bort.push([m, d]); return Promise.resolve(); };
+  await app.kor("enhBort('pb100')"); assert.deepEqual(bort, []);
+  await app.kor("enhBort('pb100')"); assert.deepEqual(bort, [['pb100', null]]);
+  // En medlem ser ingen platta, och ingen förklaring på kartan.
+  const medlem = medPist();
+  medlem.kor('applyPistEnheter')({ pb100: { ts: nu, lat: 58.5, lon: 13.08, acc: 30, kalla: 'enhet', pt: nu } });
+  assert.doesNotMatch(medlem.kor('snoLegendHTML()'), /Plattan/);
+  // ?demo=admin visar ett exempel.
+  const demo = laddaApp({ search: '?demo=admin' });
+  assert.match(demo.visa('maskin'), /Plattan i Låtsasmaskin<\/b> sågs senast/);
+  assert.deepEqual(utanNat(app.fel), []);
+  assert.deepEqual(demo.fel, []);
+});
+
+/* ---------- Batteriet i förarpanelen (16 december) ----------
+   Plattan laddas bara inomhus och ska klara flera pass. Förbrukningen räknas
+   ur nivån över tid, tiden kvar och varningen följer den, och skärmen släpps
+   efter passet så att Windows kan låta plattan somna. */
+
+// Ett batteri som provet styr: nivå, laddning och händelserna appen lyssnar på.
+function medBatteri(app, niva = 0.9, laddar = false) {
+  const lyss = {}, b = { level: niva, charging: laddar, addEventListener: (t, f) => { lyss[t] = f; } };
+  app.ctx.navigator.getBattery = () => Promise.resolve(b);
+  return { b, satt(n, l = b.charging) { const ladd = l !== b.charging; b.level = n; b.charging = l; (ladd ? lyss.chargingchange : lyss.levelchange)(); } };
+}
+// Skärmlåset: hur många gånger det begärts, och om något hålls nu.
+function medLas(app) {
+  const L = { begart: 0, sista: null, halls: () => !!(L.sista && !L.sista.released) };
+  app.ctx.navigator.wakeLock = { request: () => { L.begart++; L.sista = { released: false, release() { this.released = true; } }; return Promise.resolve(L.sista); } };
+  return L;
+}
+
+test('batteriet: förbrukningen räknas ur nivån medan enheten är vaken, och sparas', async () => {
+  const app = medPist(), B = medBatteri(app, 0.9);
+  app.visa('panel'); await vanta(); await vanta();
+  // Ingen egen mätning än: 25 % i timmen antas. 90 % räcker 3,6 h, nedåt till halvtimme.
+  assert.equal(app.kor('battForbr()'), 25);
+  assert.match(app.kor('fpHintHTML()'), /<small class="batt-rad">Telefonen 90 % · ca 3,5 h kvar<\/small>/);
+  // En halv procent i minuten är 30 % i timmen. En mätning räknas efter tjugo minuter.
+  const minut = (n, fall) => { for (let i = 0; i < n; i++) { app.fram(0.5); app.tick(); app.fram(0.5); B.satt(B.b.level - fall); app.tick(); } };
+  minut(19, 0.005);
+  assert.equal(app.lager.get('snokollBatteri'), undefined, 'inte efter nitton minuter');
+  minut(2, 0.005);
+  assert.deepEqual(JSON.parse(app.lager.get('snokollBatteri')), { r: 30, n: 1, p: [] });
+  // Viloläge: timrarna står still en halvtimme, och nivån sjunker bara en procent. Det räknas inte.
+  app.fram(30); B.satt(B.b.level - 0.01); app.tick();
+  minut(10, 0.005);
+  assert.equal(JSON.parse(app.lager.get('snokollBatteri')).n, 1, 'sömnen börjar om mätningen');
+  // Laddning börjar också om. Sedan 60 % i timmen i tjugo minuter: medlet blir (2 × 30 + 60) / 3 = 40.
+  B.satt(B.b.level + 0.05, true); app.tick(); B.satt(0.8, false); app.tick();
+  minut(21, 0.01);
+  assert.deepEqual(JSON.parse(app.lager.get('snokollBatteri')), { r: 40, n: 2, p: [] });
+  // Tiden kvar följer den egna förbrukningen: 59 % / 40 = 1,5 h, under två timmar.
+  assert.ok(Math.abs(app.kor('battKvarH()') - 1.475) < 0.01, String(app.kor('battKvarH()')));
+  assert.match(app.kor('fpHintHTML()'), /^<b class="varn">Batteriet räcker ca 1 h<\/b><small>Ta in telefonen och ladda den inomhus före nästa pass\.<\/small>$/);
+  // Ett trasigt värde i minnet ger det antagna.
+  app.lager.set('snokollBatteri', '{"r":"mycket"}');
+  assert.equal(app.kor('battForbr()'), 25);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('batteriet: efter passet släpps skärmen, och räcker det inte står det att plattan ska in', async () => {
+  const app = medPist(), B = medBatteri(app, 0.45), L = medLas(app);
+  app.lager.set('snokollPlatta', '1');
+  app.visa('panel'); await vanta(); await vanta();
+  // Pucken ansluten, inget pass, på batteri: skärmen hålls inte tänd.
+  await app.kor('puckVaken()');
+  assert.equal(L.begart, 0);
+  // Passet startar: skärmen hålls tänd. Under passet sägs inget om batteriet i rutan.
+  await app.kor("fpUpp('pista')"); await vanta();
+  assert.ok(L.halls(), 'låset under passet');
+  assert.equal(app.kor('battVarnar()'), false);
+  for (let i = 0; i < 40; i++) { app.fram(1); app.prov(); app.tick(); }
+  // Stopp: låset släpps, frågan efter passet säger det om batteriet, och rutan före start likaså. Inget stoppas.
+  await app.kor("fpUpp('pista')"); await app.kor("fpUpp('pista')"); await vanta();
+  assert.equal(app.kor('pist.pass'), null);
+  assert.equal(L.halls(), false, 'låset släpps efter passet');
+  assert.match(app.kor('fp.arkHtml'), /Hur blev det\?[\s\S]*<p class="fp-battvarn">Batteriet räcker ca 1,5 h\. Ta in plattan och ladda den inomhus före nästa pass\.<\/p>/);
+  assert.match(app.kor('fpHintHTML()'), /<b class="varn">Batteriet räcker ca 1,5 h<\/b>/);
+  assert.doesNotMatch(app.kor('fpUppHTML()'), /disabled/, 'uppdragen går att trycka på ändå');
+  // Passets längd sparas, och menyn har den stora rutan.
+  assert.deepEqual(JSON.parse(app.lager.get('snokollBatteri')).p, [40]);
+  app.kor('fpMeny()');
+  const meny = app.kor('fp.arkHtml');
+  assert.match(meny, /<div class="fp-battbox varn"><b>45 %<\/b><span>ca 1,5 h kvar · räcker till ungefär 2 pass<\/span><span>Laddar inte · tiden bygger på ett antaget värde<\/span>/);
+  assert.match(meny, /<span class="varn">Ta in plattan och ladda den inomhus före nästa pass\.<\/span><span>Plattan somnar om ca 10 min om ingen rör skärmen\.<\/span>/);
+  // Laddar: inget om att somna, ingen varning, och med pucken ansluten hålls skärmen tänd.
+  B.satt(0.45, true); await vanta();
+  assert.equal(app.kor('battVarnar()'), false);
+  assert.match(app.kor('battBoxHTML()'), /<div class="fp-battbox"><b>45 %<\/b><span>Laddar<\/span>/);
+  app.kor('puck.dev={gatt:{}}'); await app.kor('puckVaken()');
+  assert.ok(L.halls(), 'laddar: tänd');
+  B.satt(0.45, false); await vanta();
+  assert.equal(L.halls(), false, 'urkopplad: släpps');
+  // En telefon som inte är plattan: "telefonen", och inget om att somna om tio minuter.
+  app.lager.delete('snokollPlatta');
+  assert.doesNotMatch(app.kor('battBoxHTML()'), /somnar/);
+  assert.match(app.kor('fpHintHTML()'), /Ta in telefonen/);
+  // Utan batteri (iPhone): skärmen hålls tänd medan pucken är ansluten, som förut, och ingen ruta.
+  const iph = medPist(), L2 = medLas(iph);
+  iph.visa('panel'); await iph.kor('puckVaken()');
+  assert.ok(L2.halls());
+  assert.equal(iph.kor('battBoxHTML()'), '');
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('batteriet: efter viloläge letar panelen efter pucken igen', async () => {
+  const app = medPist();
+  let fragor = 0;
+  app.ctx.navigator.bluetooth = { getDevices: () => { fragor++; return Promise.resolve([]); } };
+  app.visa('panel'); await vanta();
+  app.kor('puckNer(); puckAuto=false');   // som efter ett stopp
+  app.tick(); await vanta();
+  const fore = fragor;
+  app.fram(0.5); app.tick(); await vanta();
+  assert.equal(fragor, fore, 'utan sömn: inget nytt försök');
+  app.fram(25); app.tick(); await vanta();   // timrarna har stått still i 25 minuter
+  assert.equal(fragor, fore + 1, 'efter sömnen: getDevices igen');
+  assert.equal(app.kor('puckAuto'), true);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+/* ---------- plattan i maskinen: pucken utan väljaren och helskärm (17 december) ---------- */
+
+// Timrar som provet själv låter gå ut (ramen kör annars aldrig setTimeout).
+function medTimrar(app) {
+  const timrar = [];
+  app.ctx.setTimeout = (f, ms) => { timrar.push({ f, ms }); return timrar.length; };
+  return { ga: ms => { for (const t of timrar.splice(0)) if (t.ms === ms) t.f(); else timrar.push(t); } };
+}
+// En puck som svarar, för att byta ut en som inte gjorde det.
+const svarande = d => () => { d.gatt.connected = true; d.kopplingar++;
+  return Promise.resolve({ getPrimaryService: () => Promise.resolve({ getCharacteristic: () => Promise.resolve({ addEventListener() { }, startNotifications: () => Promise.resolve() }) }) }); };
+
+test('pucken: en puck som enheten känner ger aldrig väljaren i panelen, och letas efter tills den hörs', async () => {
+  const app = medPist();
+  app.kor('puckNer()'); app.lager.set('snokollPuck', 'p1');
+  const T = medTimrar(app);
+  const bt = bluetooth(app, { kanda: true, svarar: false });
+  let avbrutna = 0; const d0 = bt.dev.gatt.disconnect; bt.dev.gatt.disconnect = () => { avbrutna++; d0(); };
+  app.visa('map'); app.kor("go('panel')"); await vanta(); await vanta();
+  assert.equal(bt.dev.kopplingar, 1, 'ett tyst försök när panelen öppnas');
+  // Föraren trycker på ett uppdrag medan försöket hänger: trycket väntar på det, och ingen väljare kommer.
+  const tryck = app.kor("fpUpp('pista')");
+  T.ga(8000); await vanta(); await vanta(); await vanta();
+  assert.equal(bt.valt.length, 0, 'ingen väljare');   // före await: med väljaren skulle anslutningen hänga
+  await tryck; await vanta();
+  assert.equal(avbrutna, 1, 'anslutningen som hängde avbryts');
+  assert.equal(app.kor('pist.gar'), false);
+  assert.equal(app.kor('fp.toast.t'), 'Pucken hittas inte – är den påslagen? Starta den så ansluter telefonen av sig själv.');
+  // Rådet byts först efter en stund, så att det inte blinkar till medan pucken startar.
+  assert.doesNotMatch(app.kor('fpHintHTML()'), /hittas inte/);
+  app.fram(0.5); app.tick(); await vanta(); T.ga(8000); await vanta(); await vanta();
+  assert.equal(app.kor('fpHintHTML()'), '<b class="varn">Pucken hittas inte</b><small>Är den påslagen? Starta den så ansluter telefonen av sig själv.</small>');
+  assert.equal(app.kor('fpHinder()'), '', 'uppdragen går fortfarande att trycka på');
+  // Räcker inte batteriet går det före: båda får inte plats, och då ska enheten in och laddas.
+  app.kor('batt={niva:0.3,laddar:false}');
+  assert.match(app.kor('fpHintHTML()'), /^<b class="varn">Batteriet räcker/);
+  app.kor('batt=null');
+  // Den markerade plattan säger plattan.
+  app.kor('enh.demoPa=true; real=false');
+  assert.match(app.kor('puckBortaText()'), /ansluter plattan av sig själv/);
+  app.kor('real=true');
+  // Panelen letar vidare var 20:e sekund, utan tryck.
+  const fore = bt.dev.kopplingar;
+  app.fram(0.1); app.tick(); await vanta(); await vanta();
+  assert.equal(bt.dev.kopplingar, fore, 'inte förrän 20 sekunder gått');
+  bt.dev.gatt.connect = svarande(bt.dev);   // föraren slår på pucken
+  app.fram(0.4); app.tick(); await vanta(); await vanta(); await vanta();
+  assert.equal(app.kor('puck.dev'), bt.dev, 'ansluten av sig själv');
+  assert.equal(bt.valt.length, 0);
+  assert.doesNotMatch(app.kor('fpHintHTML()'), /hittas inte/);
+  // Nästa tryck startar passet direkt.
+  await app.kor("fpUpp('pista')"); await vanta();
+  assert.equal(app.kor('pist.gar'), true);
+  assert.equal(bt.valt.length, 0);
+  // Under passet syns inte texten om att pucken saknas: där gäller lampan och puckTappad.
+  assert.match(app.visa('panel'), /<div class="fp-hint" id="fp_hint" hidden>/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pucken: väljaren första gången och med Välj puck, och watchAdvertisements där den finns', async () => {
+  // Ingen puck har fått tillstånd än: trycket visar väljaren som förut.
+  const ny = medPist();
+  ny.kor('puckNer()');
+  const b1 = bluetooth(ny, { kanda: [] });
+  ny.visa('panel'); await vanta();
+  await ny.kor("fpUpp('pista')"); await vanta();
+  assert.equal(b1.valt.length, 1);
+  assert.equal(ny.kor('pist.gar'), true);
+  // Välj puck i menyn: väljaren direkt, utan att fråga getDevices först (trycket ska gälla för väljaren).
+  const app = medPist();
+  app.kor('puckNer()'); app.lager.set('snokollPuck', 'p1');
+  const bt = bluetooth(app, { kanda: true });
+  let fragor = 0; const g0 = app.ctx.navigator.bluetooth.getDevices;
+  app.ctx.navigator.bluetooth.getDevices = () => { fragor++; return g0(); };
+  app.visa('panel'); await vanta(); await vanta();
+  assert.equal(app.kor('puck.dev'), bt.dev);
+  app.kor('fpMeny()');
+  assert.match(app.kor('fp.arkHtml'), /<button data-valjare onclick="fpValjPuck\(\)">Välj puck<\/button>/);
+  const f0 = fragor;
+  await app.kor('fpValjPuck()'); await vanta();
+  assert.equal(bt.valt.length, 1, 'väljaren');
+  assert.equal(fragor, f0, 'ingen getDevices före väljaren');
+  assert.equal(app.kor('puck.dev'), bt.dev);
+  // Medan passet går finns ingen Välj puck: det skulle koppla från pucken mitt i.
+  await app.kor("fpUpp('pista')"); await vanta();
+  app.kor('fpMeny()');
+  assert.doesNotMatch(app.kor('fp.arkHtml'), /Välj puck/);
+  // Med watchAdvertisements: anslutningen väntar på att pucken hörs.
+  const ann = medPist();
+  ann.kor('puckNer()'); ann.lager.set('snokollPuck', 'p1');
+  const T = medTimrar(ann);
+  const b3 = bluetooth(ann, { kanda: true });
+  const lyss = {}; let tittar = 0;
+  b3.dev.addEventListener = (t, f) => { lyss[t] = f; };
+  b3.dev.watchAdvertisements = () => { tittar++; return Promise.resolve(); };
+  ann.visa('panel'); await vanta(); await vanta();
+  assert.equal(tittar, 1);
+  assert.equal(b3.dev.kopplingar, 0, 'ingen anslutning innan pucken hörts');
+  lyss.advertisementreceived(); await vanta(); await vanta(); await vanta();
+  assert.equal(ann.kor('puck.dev'), b3.dev);
+  // Hörs den inte på fem sekunder görs anslutningen ändå (annonserna kan saknas fast pucken är på).
+  const tyst = medPist();
+  tyst.kor('puckNer()'); tyst.lager.set('snokollPuck', 'p1');
+  const T2 = medTimrar(tyst);
+  const b4 = bluetooth(tyst, { kanda: true });
+  b4.dev.watchAdvertisements = () => Promise.resolve();
+  tyst.visa('panel'); await vanta(); await vanta();
+  assert.equal(b4.dev.kopplingar, 0);
+  T2.ga(5000); await vanta(); await vanta(); await vanta();
+  assert.equal(tyst.kor('puck.dev'), b4.dev);
+  // Utan flaggan kastar watchAdvertisements: då ansluts den direkt.
+  const utan = medPist();
+  utan.kor('puckNer()'); utan.lager.set('snokollPuck', 'p1');
+  const b5 = bluetooth(utan, { kanda: true });
+  b5.dev.watchAdvertisements = () => Promise.reject(new Error('inte påslaget'));
+  utan.visa('panel'); await vanta(); await vanta(); await vanta();
+  assert.equal(utan.kor('puck.dev'), b5.dev);
+  void T;
+  assert.deepEqual(utanNat([...app.fel, ...ann.fel, ...tyst.fel, ...utan.fel, ...ny.fel]), []);
+});
+
+test('helskärm: plattan går i helskärm vid första trycket i panelen, aldrig en vanlig telefon', async () => {
+  const app = medPist();
+  const doc = app.ctx.document; let begar = 0;
+  const de = { requestFullscreen() { begar++; doc.fullscreenElement = de; return Promise.resolve(); } };
+  doc.documentElement = de; doc.fullscreenElement = null;
+  doc.exitFullscreen = () => { doc.fullscreenElement = null; return Promise.resolve(); };
+  app.visa('panel');
+  // En telefon som inte valt förarpanelen och inte är maskinens platta.
+  app.kor('helTa({})'); await vanta();
+  assert.equal(begar, 0);
+  // Startvyn Förarpanelen: första trycket tar helskärm, och inte igen medan den står.
+  app.lager.set('snokollStart', 'panel');
+  app.kor('helTa({})'); await vanta();
+  assert.equal(begar, 1);
+  app.kor('helTa({})'); await vanta();
+  assert.equal(begar, 1);
+  // Esc eller svep: nästa tryck tar tillbaka den.
+  doc.fullscreenElement = null;
+  app.kor('helTa({})'); await vanta();
+  assert.equal(begar, 2);
+  // Menyn visar läget, och knappen tar den ur. Då kommer den inte tillbaka vid nästa tryck.
+  app.kor('fpMeny()');
+  assert.match(app.kor('fp.arkHtml'), /<button class="pa" onclick="fpHelskarm\(\)">Helskärm <small>på<\/small><\/button>/);
+  app.kor('fpHelskarm()');
+  assert.equal(doc.fullscreenElement, null);
+  app.kor('helTa({})'); await vanta();
+  assert.equal(begar, 2);
+  app.kor('fpHelskarm()');
+  assert.equal(begar, 3, 'knappen tar den tillbaka');
+  // Välj puck tar inte helskärm: Bluetooth-väljaren behöver trycket.
+  doc.fullscreenElement = null;
+  app.kor('helTa')({ target: { closest: s => s === '[data-valjare]' ? {} : null } }); await vanta();
+  assert.equal(begar, 3);
+  // Ett uppdrag som kan visa väljaren (ingen puck med tillstånd än) tar inte heller helskärm, men väl när pucken är känd.
+  const upp = { target: { closest: s => s === '#fp_upp' ? {} : null } };
+  app.kor('puckNer(); puckKand=null');
+  app.kor('helTa')(upp); await vanta();
+  assert.equal(begar, 3);
+  app.kor('puckKand=true');
+  app.kor('helTa')(upp); await vanta();
+  assert.equal(begar, 4);
+  doc.fullscreenElement = null;
+  // Bara i panelen.
+  app.visa('map');
+  app.kor('helTa({})'); await vanta();
+  assert.equal(begar, 4);
+  // Maskinens platta, utan startvyn.
+  app.lager.delete('snokollStart'); app.lager.set('snokollPlatta', '1');
+  app.visa('panel');
+  app.kor('helTa({})'); await vanta();
+  assert.equal(begar, 5);
+  // Plattan står på högkant i hytten: panelen blir större där, inte på en telefon (smalare än 700 punkter).
+  assert.match(appHtml, /@media \(orientation:portrait\) and \(min-width:700px\) and \(min-height:1000px\)\{[^}]*\.fp-panel\{[^}]*\}[\s\S]*?\.fp-upp button\{height:88px/);
+  // Utan Fullscreen API (iPhone) händer ingenting, och inget fel.
+  const ios = medPist();
+  ios.lager.set('snokollStart', 'panel');
+  ios.ctx.document.documentElement = {};
+  ios.visa('panel'); ios.kor('helTa({})');
+  assert.deepEqual(utanNat([...app.fel, ...ios.fel]), []);
 });

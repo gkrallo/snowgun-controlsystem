@@ -456,6 +456,95 @@ Det som rör mätningen:
 Inte provat: den riktiga pucken, RTK-fix, maskinen, riktiga rutor på
 kartan och telefonens GPS i hytten. Se listan i `docs/forslag-forarvy.md`.
 
+### Batteriet i plattan (16 december, utlagt 17 december)
+
+Kristian: plattan i maskinen laddas bara inomhus, aldrig i maskinen (att
+ladda den kall skadar batteriet), så den ska klara ett till fyra pass på en
+laddning. Föraren ska se hur länge den räcker och få veta när den ska in.
+
+- **Tid kvar** räknas i appen, inte ur `dischargingTime`, som Chromium på
+  Windows ofta ger som Infinity eller låter hoppa. Förbrukningen (procent
+  per timme) mäts medan enheten går på batteri med sidan synlig: en sträcka
+  räknas när den är minst 20 minuter lång och nivån sjunkit minst 3 %.
+  Laddning, en dold sida eller viloläge (timrarna står still mer än tre
+  minuter, `BATT_SOMN_MS`) börjar om sträckan. Sparas i enhetens minne
+  (`snokollBatteri`) som ett glidande medel, en tredjedel ny mätning, och
+  hålls mellan 2 och 150 %/h. **Tills en egen mätning finns antas 25 %/h**
+  (`BATT_ANTAG`), och rutan säger att tiden bygger på ett antaget värde.
+  Tiden avrundas nedåt, till halvtimmar och under en timme till tio minuter.
+- **"Räcker till ungefär N pass"**: medianen av de fem senaste passens längd
+  (minst tio minuter). Ett byte av uppdrag är samma pass.
+- **Varningen**: under **två timmar kvar** (`BATT_VARNA_H`), på batteri och
+  utan pass, står "Batteriet räcker ca X h. Ta in plattan och ladda den
+  inomhus före nästa pass." i gult i stället för tipset före start, under
+  betyget efter passet och i batterirutan. Batterilampan blir röd. Det
+  stoppar ingenting.
+- **Batterirutan** överst i menyn när inget pass går: procent, tid kvar,
+  antal pass, om den laddar.
+- **Skärmlåset** (wakeLock) hålls bara under ett pass, eller medan enheten
+  laddar. Efter passet på batteri släpps det, så att Windows kan släcka
+  skärmen och somna (menyn säger "Plattan somnar om ca 10 min"; de tio
+  minuterna är Windows egen inställning, inte appens). Det tas igen när ett
+  pass startar.
+- **Efter viloläge** märker panelen att klockan hoppat mer än en minut
+  (`fpVaknade`) och letar efter pucken igen (`puckTyst`, samma väg som när
+  skärmen tänds), mäter batteriet och tar skärmlåset om det behövs.
+- 25 %/h och två timmar är förslag. Kristian justerar.
+
+Inte provat: den riktiga plattan, hur snabbt ET80 faktiskt tappar i kyla,
+och om Windows vaknar med Bluetooth igång så att pucken hittas.
+
+### Pucken och helskärm på plattan (utlagt 17 december)
+
+Första starten på ET80 (Edge med `--app=https://snow.pettersson.app/
+--start-fullscreen --no-first-run` från maskinens autostart): Snökoll
+öppnade inloggad i förarpanelen, men inte i helskärm, och föraren fick
+välja pucken i Edges väljare.
+
+- **Varför väljaren kom:** appen gjorde ett enda tyst försök
+  (`getDevices` och `gatt.connect`, åtta sekunder) när panelen öppnades,
+  och inget mer förrän panelen öppnades igen. Var pucken inte på just då,
+  eller trycktes ett uppdrag inom 20 sekunder efter försöket, gick trycket
+  rakt till `requestDevice`. Försöket krävde inget tryck. Om `getDevices`
+  alls gav pucken i Edge före flaggan "Use the new permissions backend for
+  Web Bluetooth" är inte provat.
+- **Nu:** panelen letar var 20:e sekund så länge den står öppen utan puck
+  (`fpTick` → `puckTyst`). Ett tryck på ett uppdrag försöker direkt
+  (`puckAnslut('panel')`) och visar **aldrig** väljaren för en puck som
+  enheten redan har tillstånd till. Då står det i stället "Pucken hittas
+  inte – är den påslagen? Starta den så ansluter plattan av sig själv.", som
+  ruta direkt och i rådet före start efter 25 sekunders letande
+  (`PUCK_BORTA_MS`), där batterivarningen går före om båda gäller (båda får
+  inte plats i 320 punkters bredd). Väljaren kommer bara första gången (ingen puck med
+  tillstånd) och med **Välj puck** i menyn, som går direkt till väljaren så
+  att trycket gäller. Knappen Anslut pucken i Mätprov gör som förut.
+- Där `watchAdvertisements` finns väntar appen upp till fem sekunder på att
+  pucken hörs innan den ansluter. I Chromium på Windows ligger den bakom en
+  experimentflagga; utan den räcker `getDevices` och `connect` med
+  tidsgräns. En anslutning som inte blivit klar på åtta sekunder avbryts
+  med `gatt.disconnect()`.
+- **Helskärm:** webbläsaren tillåter `requestFullscreen` bara vid ett tryck.
+  Panelen tar helskärm vid förarens första tryck och igen vid nästa tryck
+  om den lämnats (Esc, svep), bara på en enhet som är maskinens platta
+  eller öppnar i förarpanelen (`helVill`). Helskärm i menyn visar på/av och
+  tar den ur, och då kommer den inte tillbaka förrän knappen trycks igen.
+  Välj puck tar inte helskärm (`data-valjare`), eftersom väljaren behöver
+  trycket. Manifestets `display` gäller bara en installerad app, inte Edge
+  med `--app`, och "fullscreen" där skulle gälla alla telefoner.
+- Edges kioskläge går inte: det körs InPrivate och tappar inloggningen.
+- Ett uppdrag som kan visa väljaren (ingen puck med tillstånd än) tar inte
+  helskärm heller, eftersom `requestFullscreen` i Chromium kan förbruka
+  trycket som väljaren behöver. Helskärmen tas på `pointerup`, inte
+  `pointerdown`: på en pekskärm ger webbläsaren lov först när fingret lyfts.
+- **På högkant** (ET80 står så i hytten, runt 960 × 1440 punkter vid 150 %
+  skalning) var panelen ritad i telefonens mått. Nu blir mätaren, profilen,
+  rutan och knapparna större från 700 punkters bredd och 1000 punkters höjd
+  (uppdragsknapparna 88 i stället för 60). Granskat i 960 × 1440 och
+  720 × 1080 i förhandsvisningen, inte på plattan.
+
+Inte provat: på plattan, med den riktiga pucken, och om Edge på Windows
+lämnar helskärm när Bluetooth-väljaren visas.
+
 ## Premiären 2 december, och det som ändrades efter den
 
 Pucken loggade hela kvällen (`SFE_Facet_261202_192158.ubx` i Snöprognos

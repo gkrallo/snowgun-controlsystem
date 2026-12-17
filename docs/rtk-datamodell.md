@@ -18,6 +18,7 @@ isär.
 | `strack/{nr}` | Sammanfattning per sträcka av spåret | Maskinen, skrivs över | Medlemmar och maskiner |
 | `pass/{maskin}/{pass}` | Ett pass: start, slut, uppdrag, hur det blev | Maskinen, i två dygn (sedan bara oförändrat) | Medlemmar och maskiner |
 | `passdata/{maskin}/{pass}/{n}` | Passets mätvärden, bit för bit | Maskinen, bara nya bitar | Medlemmar |
+| `enheter/{maskin}` | Var plattan i maskinen senast var (16 december) | Maskinen, skrivs över; administratörer tar bort | Administratörer |
 
 ### Vad som står var
 
@@ -25,7 +26,7 @@ isär.
   antennens höjd över snöytan i meter. `dh`, `dn` och `de` är den fasta
   rättningen ur Mätprov (höjd, norr, öst, i meter). Den sätts av en
   administratör först när Kristian bestämt den; utan den är den noll. Med
-  `aktiv: false` får kontot inte skriva något alls.
+  `aktiv: false` får kontot inte skriva något alls, utom `enheter` (nedan).
 - **`nu/pb100`**: `{ ts, lat, lon, kurs, q, sdu, djup, uppdrag, pass }`. `ts`
   måste vara molnets egen klocka (reglerna kräver det), så att åldern på
   läget går att lita på. `q` är puckens kvalitet (4 = RTK-fix), `djup` är
@@ -300,6 +301,53 @@ står under Usage i Firebase-konsolen.
   ladda ner.
 - Lägg inte till fält per ruta utan att räkna om: varje byte per ruta är
   20 kB på rutnätet.
+
+## Plattan i maskinen, `/pist/enheter`
+
+16 december 2026, utlagt 17 december 22:06. Den lånade plattan (Zebra ET80, Windows 11 Pro, troligen
+utan GPS) sitter i pistmaskinen resten av säsongen. Rapporten är ett
+komplement till det fysiska stöldskyddet: den visar var plattan senast var
+när den var igång och hade nät. En platta som är avstängd eller saknar nät
+syns inte. Bakgrunden står i anteckningen om Zebra ET80 från 16 december.
+
+- **`enheter/pb100`**: `{ ts, lat, lon, acc, kalla, pt, utan, batt, laddar }`.
+  En post per maskin, som skrivs över: ingen historik. `ts` är molnets
+  klocka. `lat`, `lon`, `acc` (osäkerheten i meter), `kalla` (`puck` eller
+  `enhet`) och `pt` (när platsen togs, rättad mot serverns klocka) kommer
+  alla fem eller ingen. `utan` säger varför platsen saknas: `fragas` (inget
+  lov än), `nekad`, `av` (ingen plats, till exempel Platstjänster avstängda
+  i Windows) eller `ingen` (webbläsaren kan inte). `batt` (hela procent)
+  och `laddar` när webbläsaren ger dem. Inget namn och inget uid.
+- **Vem skriver:** ett konto under `konton` som pekar på maskinen, med
+  samma inloggningskrav som `nu`. **Inte** kravet att maskinen är aktiv:
+  försvinner plattan stänger administratören av maskinen, och då ska den
+  fortfarande synas. Tas kontot bort slutar den rapportera.
+  Administratörer tar bort posten, ingen annan.
+- **Vem läser:** bara administratörer. Appen lyssnar på grenen bara i
+  administratörens telefon.
+- **`pt` får vara högst en kvart gammal** (och högst två minuter i
+  framtiden). Firebase lägger en skrivning som görs utan nät i kö och
+  skickar den när nätet kommer tillbaka; `ts` blir då ankomsttiden och ett
+  gammalt läge skulle se färskt ut. Appen skriver dessutom bara när
+  `.info/connected` är sant.
+- **I appen** (`enhSkicka`, `enhPlats`): en enhet skickar bara om den är
+  markerad som maskinens platta under Pistmaskin → Inställningar
+  (`snokollPlatta` i telefonens minne), aldrig för att kontot får mäta: en
+  medlems egen telefon ska aldrig skicka var den är. Direkt när kontot och
+  nätet är kända, sedan högst var femte minut. Platsen tas från pucken när
+  den har ett läge (fix, float eller utan korrektioner), annars från
+  `navigator.geolocation`, och då bara om lovet redan getts
+  (`navigator.permissions`): föraren ska aldrig få en ruta. Lovet ges med
+  knappen i Inställningar. Utan GPS gissar Windows ur wifinät och
+  nätadress, hundratals meter till kilometer fel.
+- **Administratören** ser "Plattan i … sågs senast …" under Admin →
+  Pistmaskinen, och plattan som en lila prick på kartan med osäkerheten som
+  streckad ring. Efter en kvart utan rapport står "hörs inte nu".
+- **Batteriet** (`batt`, `laddar`) är det enda av batteriövervakningen som
+  lämnar enheten. Förbrukningen och passens längd ligger i enhetens eget
+  minne (`snokollBatteri`); se "Batteriet i plattan" i
+  `docs/rtk-livematning.md`.
+- **Inget larm är byggt.** Förslaget till gränser väntar på Kristian.
 
 ## Basstationen, `/bas`
 

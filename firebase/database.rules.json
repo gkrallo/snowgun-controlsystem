@@ -151,6 +151,23 @@
           "$annat":  { ".validate": false }
         }
       },
+      "enheter": {
+        ".read": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
+        "$maskin": {
+          ".write": "auth != null && ((newData.exists() && root.child('pist').child('konton').child(auth.uid).val() === $maskin && ((auth.token.firebase.sign_in_provider === 'password' && auth.token.email_verified != true) || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) || ((auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || (auth.token.firebase.sign_in_provider === 'password' && auth.token.email_verified == true)) && root.child('atkomst').child(auth.uid).child('roll').val() === 'medlem'))) || (!newData.exists() && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'))",
+          ".validate": "$maskin.matches(/^[a-z0-9-]{1,20}$/) && newData.hasChild('ts') && (newData.hasChildren(['lat', 'lon', 'acc', 'kalla', 'pt']) || !(newData.hasChild('lat') || newData.hasChild('lon') || newData.hasChild('acc') || newData.hasChild('kalla') || newData.hasChild('pt')))",
+          "ts":     { ".validate": "newData.isNumber() && newData.val() === now" },
+          "lat":    { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+          "lon":    { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+          "acc":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "kalla":  { ".validate": "newData.isString() && newData.val().matches(/^(puck|enhet)$/)" },
+          "pt":     { ".validate": "newData.isNumber() && newData.val() > now - 900000 && newData.val() < now + 120000" },
+          "utan":   { ".validate": "newData.isString() && newData.val().matches(/^(fragas|nekad|av|ingen)$/)" },
+          "batt":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && newData.val() % 1 === 0" },
+          "laddar": { ".validate": "newData.isBoolean()" },
+          "$annat": { ".validate": false }
+        }
+      },
       "yta": {
         ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'password' && auth.token.email_verified != true && root.child('pist').child('konton').child(auth.uid).exists()) || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) || ((auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || (auth.token.firebase.sign_in_provider === 'password' && auth.token.email_verified == true)) && root.child('atkomst').child(auth.uid).exists()))",
         ".write": "!newData.exists() && auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",

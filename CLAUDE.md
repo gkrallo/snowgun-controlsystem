@@ -899,6 +899,51 @@ kodgranskningen" nedan.
   `senast` eller i loggen), och larmvakten gick varje minut efter
   utläggningen. Open-Meteos rad var då gjord 16:00 svensk tid: körningen
   kl. 18 UTC kom aldrig in den kvällen.
+- **Plattan i maskinen** (16 december, `docs/rtk-datamodell.md`,
+  "Plattan i maskinen"): den lånade Zebra ET80 i pistmaskinen skriver
+  var den är till `/pist/enheter/{maskin}`, direkt och sedan högst var
+  femte minut medan appen är igång och har nät (`enhSkicka`). Bara en
+  enhet som markerats som maskinens platta under Pistmaskin →
+  Inställningar (`snokollPlatta` i telefonens minne) skickar, aldrig en
+  medlems egen telefon för att kontot får mäta. Platsen från pucken när
+  den har ett läge, annars från `navigator.geolocation`, och då bara med
+  lov som redan getts: appen frågar aldrig av sig själv, så att föraren
+  aldrig får en ruta. ET80 har troligen ingen GPS, så Windows plats är en
+  gissning ur wifi och IP. Batteriet följer med. Bara administratörer
+  läser (Admin → Pistmaskinen och en lila prick på kartan). Reglerna
+  kräver **inte** att maskinen är aktiv: försvinner plattan stängs
+  maskinen av och plattan syns ändå; tas kontot bort slutar den. `pt`
+  (platsens tid) får vara högst en kvart gammal, så att en skrivning som
+  Firebase köat utan nät inte ser färsk ut. Integritetssidan säger det
+  sedan samma dag. **Inget larm är byggt**: gränserna (avstånd, tystnad)
+  väntar på Kristians beslut. Provat med prov (också baklänges) och i
+  emulatorn; inte på plattan. Utlagt 17 december 22:06 (regler och app).
+- **Batteriet i plattan** (16 december, `docs/rtk-livematning.md`,
+  "Batteriet i plattan"): plattan laddas bara inomhus och ska klara ett
+  till fyra pass. Appen räknar själv förbrukningen i %/h (`battMat`, minst
+  20 minuter och 3 %, börjar om vid laddning, dold sida och viloläge) i
+  stället för att lita på `dischargingTime`, och antar 25 %/h
+  (`BATT_ANTAG`) tills en egen mätning finns. Under två timmar kvar
+  (`BATT_VARNA_H`), på batteri och utan pass, säger panelen att plattan ska
+  in och laddas; det stoppar ingenting. Batterirutan överst i menyn visar
+  tid kvar och ungefär hur många pass. Skärmlåset hålls bara under pass
+  eller vid laddning (`vakenBehov`), så att plattan somnar efter passet;
+  efter viloläge letar panelen efter pucken igen (`fpVaknade`). 25 %/h och
+  två timmar är förslag till Kristian. Provat med prov (också baklänges)
+  och i telefonbredd; inte på plattan. Utlagt 17 december 22:06.
+- **Pucken och helskärm på plattan** (17 december, `docs/rtk-livematning.md`,
+  "Pucken och helskärm på plattan"): väljaren kom förut för att appen bara
+  gjorde ett tyst försök när panelen öppnades, och ett tryck inom 20 s
+  eller efter ett misslyckat försök gick rakt till `requestDevice`. Nu
+  letar panelen var 20:e sekund (`fpTick` → `puckTyst`), och ett tryck i
+  panelen (`puckAnslut('panel')`) visar aldrig väljaren för en puck som
+  enheten känner (`puckKand`): då står det att pucken inte hittas
+  (`puckBortaText`, i rådet efter 25 s). Väljaren bara första gången och
+  med Välj puck i menyn. `watchAdvertisements` används där den finns.
+  Helskärm tas vid första trycket i panelen och igen efter Esc, bara på
+  maskinens platta eller med startvyn Förarpanelen (`helVill`, `helTa`);
+  knappen i menyn tar den ur för gott (`helAv`). Provat med prov (också
+  baklänges); inte på plattan. Utlagt 17 december 22:06.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 
@@ -963,6 +1008,9 @@ I korthet:
    inmatningen och kalibreringen; basens eget lösenordskonto läser bara
    sin station och skriver bara sitt läge och nya förslag. Medlemmar läser
    allt utom `bas/konton`.
+   `/pist/enheter` (16 december): plattan i maskinen skriver var den
+   senast var, som ett konto som får mäta, bara åt sin maskin; bara
+   administratörer läser. Inget namn, ingen historik.
    `/publikt/oppet` (13 december, utlagt samma dag): de ordinarie
    öppettiderna och stängningarna av spåret. Bara administratörer skriver,
    inte de som får mäta, och aldrig vem som stängde.
