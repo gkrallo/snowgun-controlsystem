@@ -7704,6 +7704,8 @@ test('pucken: en puck som enheten känner ger aldrig väljaren i panelen, och le
   assert.equal(avbrutna, 1, 'anslutningen som hängde avbryts');
   assert.equal(app.kor('pist.gar'), false);
   assert.equal(app.kor('fp.toast.t'), 'Pucken hittas inte – är den påslagen? Starta den så ansluter telefonen av sig själv.');
+  // Lamporna säger vilket steg som stannade, så att det går att se på plattan.
+  assert.match(lampa(app, 'Pucken').text, /^Inte ansluten\. Den ansluts när du väljer uppdrag\.<br>Senaste försöket kl \d\d:\d\d: Webbläsaren kan inte lyssna efter pucken \(watchAdvertisements saknas\)\. Pucken svarade inte på åtta sekunder\. Välj puck i menyn ansluter den direkt\.$/);
   // Rådet byts först efter en stund, så att det inte blinkar till medan pucken startar.
   assert.doesNotMatch(app.kor('fpHintHTML()'), /hittas inte/);
   app.fram(0.5); app.tick(); await vanta(); T.ga(8000); await vanta(); await vanta();
@@ -7725,6 +7727,7 @@ test('pucken: en puck som enheten känner ger aldrig väljaren i panelen, och le
   app.fram(0.4); app.tick(); await vanta(); await vanta(); await vanta();
   assert.equal(app.kor('puck.dev'), bt.dev, 'ansluten av sig själv');
   assert.equal(bt.valt.length, 0);
+  assert.equal(app.kor('puckSenast'), null, 'ansluten: inget fel kvar');
   assert.doesNotMatch(app.kor('fpHintHTML()'), /hittas inte/);
   // Nästa tryck startar passet direkt.
   await app.kor("fpUpp('pista')"); await vanta();
@@ -7856,4 +7859,30 @@ test('helskärm: plattan går i helskärm vid första trycket i panelen, aldrig 
   ios.ctx.document.documentElement = {};
   ios.visa('panel'); ios.kor('helTa({})');
   assert.deepEqual(utanNat([...app.fel, ...ios.fel]), []);
+});
+
+test('pucken: lamporna säger varför den tysta anslutningen misslyckades', async () => {
+  // Felet från connect (som Chromium ger när en ihågkommen puck inte har hörts sedan omstarten).
+  const app = medPist();
+  app.kor('puckNer()'); app.lager.set('snokollPuck', 'p1');
+  const bt = bluetooth(app, { kanda: true });
+  bt.dev.gatt.connect = () => Promise.reject(Object.assign(new Error('Bluetooth Device is no longer in range.'), { name: 'NetworkError' }));
+  const lyss = {};
+  bt.dev.addEventListener = (t, f) => { lyss[t] = f; };
+  bt.dev.watchAdvertisements = () => Promise.reject(new Error('inte påslaget'));
+  app.visa('panel'); await vanta(); await vanta(); await vanta();
+  assert.equal(app.kor('puckSenast.text'), 'Webbläsaren fick inte lyssna efter pucken. Anslutningen misslyckades (NetworkError: Bluetooth Device is no longer in range.).');
+  // Ingen puck ihågkommen.
+  const tom = medPist();
+  tom.kor('puckNer()');
+  bluetooth(tom, { kanda: [] });
+  tom.visa('panel'); await vanta(); await vanta();
+  assert.equal(tom.kor('puckSenast.text'), 'Webbläsaren minns ingen puck.');
+  // Texten från webbläsaren går genom esc innan den blir HTML.
+  app.kor("puckSenast={t:Date.now(),text:'<img src=x>'}");
+  assert.doesNotMatch(lampor(app), /<img src=x>/);
+  // I ?demo visas inget sådant.
+  const demo = medKlocka(undefined, { search: '?demo' });
+  assert.doesNotMatch(String(demo.kor("puckSenast={t:Date.now(),text:'x'}; fpLamporHTML()")), /Senaste försöket/);
+  assert.deepEqual(utanNat([...app.fel, ...tom.fel]), []);
 });

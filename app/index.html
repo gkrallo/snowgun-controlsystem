@@ -4569,18 +4569,25 @@ let puckAuto=true, puckTystSist=0, puckTystP=null, puckKand=null, puckLetFran=0;
 // Panelen öppnas eller vaknar: leta på nytt, med en ny frist innan texten om att pucken inte hittas.
 function puckLetOm(){puckAuto=true;puckTystSist=0;puckLetFran=0;}
 // En kort stund för puckens egen annons, där webbläsaren kan lyssna efter den.
+// Svarar 'hord', 'tyst' (ingen annons), 'kan' (lyssnandet nekades) eller 'saknas' (finns inte).
 async function puckHor(dev){
-  if(typeof dev.watchAdvertisements!=='function')return;
+  if(typeof dev.watchAdvertisements!=='function')return 'saknas';
   const ac=typeof AbortController==='function'?new AbortController():null;
   try{
-    await new Promise(ja=>{
-      const T=setTimeout(ja,PUCK_ANNONS_MS);
-      const klar=()=>{clearTimeout(T);ja();};
-      try{dev.addEventListener('advertisementreceived',klar,{once:true});}catch(e){}
-      Promise.resolve().then(()=>dev.watchAdvertisements(ac?{signal:ac.signal}:undefined)).catch(klar);
+    return await new Promise(ja=>{
+      const T=setTimeout(()=>ja('tyst'),PUCK_ANNONS_MS);
+      const klar=s=>{clearTimeout(T);ja(s);};
+      try{dev.addEventListener('advertisementreceived',()=>klar('hord'),{once:true});}catch(e){}
+      Promise.resolve().then(()=>dev.watchAdvertisements(ac?{signal:ac.signal}:undefined)).catch(()=>klar('kan'));
     });
   }finally{if(ac)try{ac.abort();}catch(e){}}
 }
+/* Vad det senaste tysta försöket stannade på (17 december). Efter en omstart
+   av Edge på plattan hittades inte pucken fast den var på, och det går inte
+   att se härifrån vilket steg som felar. Lamporna visar det. */
+let puckSenast=null;
+const PUCK_HOR_TEXT={hord:'Pucken hördes.',tyst:'Pucken hördes inte på fem sekunder.',
+  kan:'Webbläsaren fick inte lyssna efter pucken.',saknas:'Webbläsaren kan inte lyssna efter pucken (watchAdvertisements saknas).'};
 // tvinga: ett tryck får försöka direkt, utan att vänta ut de 20 sekunderna.
 function puckTyst(tvinga){
   if(puckTystP)return puckTystP;
@@ -4589,21 +4596,24 @@ function puckTyst(tvinga){
   puckTystSist=Date.now(); if(!puckLetFran)puckLetFran=puckTystSist;
   let id=null; try{id=localStorage.getItem(PUCK_NYCKEL);}catch(e){}
   puckTystP=(async()=>{
-    let dev=null;
+    let dev=null, hor='';
     try{
       const alla=(await navigator.bluetooth.getDevices())||[];
       dev=alla.find(d=>id&&d.id===id)||(alla.filter(d=>/^Facet/.test(d.name||'')).length===1?alla.find(d=>/^Facet/.test(d.name||'')):null);
       puckKand=!!dev;
-      if(!dev)return false;
-      await puckHor(dev);
+      if(!dev){puckSenast={t:Date.now(),text:alla.length?'Webbläsaren minns '+alla.length+' enheter men ingen puck den kan välja.':'Webbläsaren minns ingen puck.'};return false;}
+      hor=await puckHor(dev);
       if(puck.dev||!puckAuto)return false;
       let T; const grans=new Promise((_,nej)=>{T=setTimeout(()=>nej(new Error('tid')),PUCK_TYST_GRANS_MS);});
       try{await Promise.race([puckKoppla(dev),grans]);}finally{clearTimeout(T);}
       if(puck.dev||!puckAuto)return false;   // ansluten på annat sätt under tiden, eller frånkopplad
-      puckIgang(dev);
+      puckIgang(dev); puckSenast=null;
       return true;
     }catch(e){
       if(dev&&puck.dev!==dev&&dev.gatt){try{dev.gatt.disconnect();}catch(x){}}
+      const vad=e&&e.message==='tid'?'Pucken svarade inte på åtta sekunder.'
+        :'Anslutningen misslyckades ('+String((e&&e.name)||'fel')+(e&&e.message?': '+e.message:'')+').';
+      puckSenast={t:Date.now(),text:(hor?PUCK_HOR_TEXT[hor]+' ':'')+vad};
       return false;
     }
     finally{puckTystP=null; puckRita();}
@@ -8717,7 +8727,8 @@ const fpHuvud=(t,u,hj)=>`<div class="fp-arkhuv"><div><b>${t}</b>${u?`<small>${u}
 const fpLampa=(k,t,u,v)=>`<div class="fp-lampa"><i class="${k}"></i><span><b>${t}</b>${u?`<small>${u}</small>`:''}</span><span class="v">${v||''}</span></div>`;
 function fpLamporHTML(){
   const l=puckLage(), g=puck.gga, P=fpLage(), Pa=pist.pass, namn=real?'Pucken':'Låtsaspucken', ko=real?pistKo.length:0, vantar=ko?ko+' väntar':'';
-  const puckRad=l==='ingen'?fpLampa('gra',namn,puckTystP?'Letar efter pucken …':'Inte ansluten. Den ansluts när du väljer uppdrag.','')
+  const sen=l==='ingen'&&real&&puckSenast?'<br>Senaste försöket kl '+hhmm(new Date(puckSenast.t))+': '+esc(puckSenast.text)+' Välj puck i menyn ansluter den direkt.':'';
+  const puckRad=l==='ingen'?fpLampa('gra',namn,(puckTystP?'Letar efter pucken …':'Inte ansluten. Den ansluts när du väljer uppdrag.')+sen,'')
     :['bruten','tyst','vantar'].includes(l)?fpLampa(l==='vantar'?'gul':'rod','Pucken svarar inte',l==='vantar'?'Väntar på första värdet.':esc(puck.fel)||'Inga värden kommer. Panelen byter tillbaka själv när pucken hörs.','')
     :fpLampa('',namn,'Ansluten med Bluetooth'+(g&&g.sats?' · '+g.sats+' satelliter':''),'');
   const pm=v=>v!=null&&Number.isFinite(v)?'±'+num(v,v<10?1:0)+' m':'';

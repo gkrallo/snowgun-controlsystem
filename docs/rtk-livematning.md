@@ -542,6 +542,15 @@ välja pucken i Edges väljare.
   (uppdragsknapparna 88 i stället för 60). Granskat i 960 × 1440 och
   720 × 1080 i förhandsvisningen, inte på plattan.
 
+Efter en omstart av Edge sa plattan att pucken inte hittades fast den var
+på (17 december kväll): Edge mindes pucken men anslutningen misslyckades.
+Troligen räknar Chromium en ihågkommen puck som borta tills den hört den
+sända, och `watchAdvertisements` kräver i Edge på Windows flaggan
+Experimental Web Platform features (inte bekräftat). Under Meny → Lamporna
+står nu vad det senaste tysta försöket stannade på (`puckSenast`), utlagt
+17 december 23:07. Utan flaggan ansluter Välj puck direkt, en gång efter
+varje omstart.
+
 Inte provat: på plattan, med den riktiga pucken, och om Edge på Windows
 lämnar helskärm när Bluetooth-väljaren visas.
 
