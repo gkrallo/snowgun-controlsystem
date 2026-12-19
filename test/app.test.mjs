@@ -7886,3 +7886,31 @@ test('pucken: lamporna säger varför den tysta anslutningen misslyckades', asyn
   assert.doesNotMatch(String(demo.kor("puckSenast={t:Date.now(),text:'x'}; fpLamporHTML()")), /Senaste försöket/);
   assert.deepEqual(utanNat([...app.fel, ...tom.fel]), []);
 });
+
+test('mätprov: höjden mot brunnslocket från brunnsrundan 15 november', () => {
+  const app = medKlocka();
+  const W = no => app.varde(`WELLS.find(w=>w.no===${no})`);
+  const k = (no, dh, flytt = 0) => { const w = W(no); return app.varde(`kontrollRakna({brunn:${no},lat:${w.lat + flytt / 111320},lon:${w.lon},h:LOCK_H[${no}]+${dh}})`); };
+  // Pucken 3,2 cm över lockets höjd vid brunn 14.
+  assert.ok(Math.abs(k(14, 0.032).dlock - 0.032) < 1e-9);
+  assert.ok(Math.abs(k(14, -0.05).dlock + 0.05) < 1e-9);
+  // Brunnar utan säker lockhöjd ger ingen jämförelse, och inte heller fem meter bort (fel brunn).
+  assert.equal(k(5, 0).dlock, null);
+  assert.equal(k(13, 0).dlock, null);
+  assert.equal(k(14, 0, 6).dlock, null);
+  // En meter i sidled (fel ram hos onocoy) ändrar inte höjden mot locket.
+  assert.ok(Math.abs(k(14, 0.01, 1).dlock - 0.01) < 1e-9);
+  // Talen är brunnsrundans.
+  assert.deepEqual(app.varde('LOCK_H'), { 2: 130.489, 4: 127.644, 9: 126.693, 14: 123.167, 16: 119.128, 18: 111.419, 19: 115.289 });
+  // Texten efter en mätning, och valet av brunn.
+  app.kor('rtkForm.brunn="14"');
+  const w = W(14);
+  app.kor(`mat.res={lat:${w.lat},lon:${w.lon},h:LOCK_H[14]+0.032,n:30,sd:0.004,ror:0,bort:0}`);
+  assert.match(app.kor('rtkMatHTML()'), /Mot brunnslocket: pucken visar <b style="color:var\(--text\)">3,2 cm över lockets höjd<\/b> från brunnsrundan 15 november/);
+  assert.match(app.visa('rtk'), /<option value="14" selected>Brunn 14, hörnet mot spåret \(lockets höjd känd\)<\/option>/);
+  assert.match(app.main(), /<option value="5">Brunn 5, hörnet mot spåret \(osäkert inmätt\)<\/option>/);
+  // En sparad punkt vid brunnen visar skillnaden i listan.
+  app.kor('applyKontroll')({ '-Oa': { ts: app.nu(), brunn: 14, lat: w.lat, lon: w.lon, h: 123.167 - 0.021, n: 30, sd: 0.004, uid: 'x', namn: 'Prov' } });
+  assert.match(app.kor('kontrollHTML()'), /mot locket −2,1 cm/);
+  assert.deepEqual(utanNat(app.fel), []);
+});

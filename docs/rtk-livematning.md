@@ -224,6 +224,12 @@ basen; 125,605. Tjäle kan ha lyft ett lock någon centimeter sedan
 november, så använd flera brunnar och medianen; avviker en brunn mycket
 mot de andra har locket rört sig eller pucken legat på fel ställe.
 
+**I Mätprov** (utlagt 19 december 23:47): väljs en av de sju brunnarna
+("lockets höjd känd") visar resultatet först skillnaden mot locket
+(`LOCK_H`, `kontrollRakna` → `dlock`), och listan över kontrollpunkter har
+den under höjden. Inte längre bort än fem meter från brunnen. Ingen
+rättning läggs på av sig själv.
+
 ## Mätprov (byggt och utlagt 28 november, provat med pucken utan korrektioner)
 
 Vyn `rtk` i `app/index.html`, nås från sidomenyn och från Översikt.

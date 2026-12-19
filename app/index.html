@@ -4783,6 +4783,15 @@ function kontrollSkriv(id,data){
 // Brunnar som fick fix bara åt ena hållet när de mättes in 15 november och
 // kan ligga upp till en meter fel. De duger för höjden, inte i sidled.
 const BRUNN_OSAKER=[3,5,6,8,10,11,12];
+/* Lockets höjd i hörnet där slangen kommer upp, över ellipsoiden mot LIDK
+   (barmarkens system), med pucken liggande plant: ur brunnsrundan 15
+   november, räknat 19 december (docs/rtk-livematning.md, "Brunnslockens
+   höjd"). Bara brunnar där minst tre efterberäkningar stämmer på 1–2 cm.
+   Med snö på marken är locken det enda som går att jämföra höjden med när
+   korrektionerna kommer från en annan station än LIDK. Tjäle kan ha lyft
+   ett lock någon centimeter: mät flera. */
+const LOCK_H={2:130.489,4:127.644,9:126.693,14:123.167,16:119.128,18:111.419,19:115.289};
+const lockTxt=d=>Math.abs(d)<0.0005?'på samma höjd som locket':cmAbs(d)+(d>0?' över':' under')+' lockets höjd';
 /* Punkten mot barmarken och mot brunnen. dh = puckens höjd minus barmarken
    (plus = pucken visar högre). dn och de = meter norr och öster om brunnens
    inmätta läge. langt = mer än fem meter från brunnen: troligen fel brunn
@@ -4794,8 +4803,10 @@ const BRUNN_OSAKER=[3,5,6,8,10,11,12];
    ruta (avst 0) räknas i höjdens median. */
 function kontrollRakna(p){
   const b=barVid(p.lat,p.lon), w=Number.isInteger(p.brunn)?WELLS.find(x=>x.no===p.brunn&&!x.spare):null;
-  const ut={dh:b?p.h-b.h:null, avst:b?b.avst:null, dn:null, de:null, osaker:false, langt:false};
-  if(w){ut.dn=(p.lat-w.lat)*BAR_M.lat; ut.de=(p.lon-w.lon)*BAR_M.lon; ut.osaker=BRUNN_OSAKER.includes(w.no); ut.langt=Math.hypot(ut.dn,ut.de)>5;}
+  const ut={dh:b?p.h-b.h:null, avst:b?b.avst:null, dn:null, de:null, osaker:false, langt:false, dlock:null};
+  if(w){ut.dn=(p.lat-w.lat)*BAR_M.lat; ut.de=(p.lon-w.lon)*BAR_M.lon; ut.osaker=BRUNN_OSAKER.includes(w.no); ut.langt=Math.hypot(ut.dn,ut.de)>5;
+    // Mot locket bara nära brunnen: fem meter bort är det fel brunn.
+    if(Object.hasOwn(LOCK_H,w.no)&&!ut.langt&&Number.isFinite(p.h))ut.dlock=p.h-LOCK_H[w.no];}
   return ut;
 }
 function kontrollSumma(L=kontrollList()){
@@ -4883,6 +4894,8 @@ function rtkMatHTML(){
   if(mat.res){
     const r=mat.res, b=+rtkForm.brunn, k=kontrollRakna(Object.assign({},r,{brunn:Number.isInteger(b)&&b>=1?b:null}));
     const rader=[];
+    // Vid ett lock med känd höjd är det jämförelsen som gäller: locket står över marken bredvid.
+    if(k.dlock!=null)rader.push(`Mot brunnslocket: pucken visar <b style="color:var(--text)">${lockTxt(k.dlock)}</b> från brunnsrundan 15 november, om den ligger plant i hörnet där slangen kommer upp.`);
     if(k.dh!=null)rader.push(`Pucken visar <b style="color:var(--text)">${hojdTxt(k.dh)}</b>`+(k.avst>0?` i närmaste mätta ruta, ${num(k.avst,1)} m bort. Så långt ifrån räknas höjden inte in: lägg pucken på mätt mark för höjden.`:'.'));
     else rader.push(bar.rutor||!real?'Punkten ligger utanför den mätta barmarken, så höjden går inte att jämföra här.':'Barmarken är inte hämtad, så höjden jämförs först när den finns.');
     if(k.dn!=null)rader.push(`Den ligger <b style="color:var(--text)">${sidTxt(k.dn,k.de)}</b> brunn ${b} som den mättes in 15 november`+(k.osaker?' (den brunnen är osäkert inmätt)':'')+'.'+(k.langt?' <b style="color:#f87171">Det är långt — är rätt brunn vald?</b>':''));
@@ -4923,7 +4936,8 @@ function kontrollHTML(){
   h+=`<div style="overflow-x:auto"><table class="kron-tab mt-tab"><tr><th>När</th><th>Var</th><th class="r">Höjd mot barmarken</th><th class="r">I sidled mot brunnen</th><th>Vem</th><th></th></tr>`;
   for(const p of L){
     const k=kontrollRakna(p), var_=Number.isInteger(p.brunn)?'Brunn '+p.brunn:'Annan punkt';
-    const hojd=k.dh!=null?(k.avst>0?`${cmTeck(k.dh)}<br><span class="muted small">ruta ${num(k.avst,1)} m bort, räknas inte</span>`:`<b>${cmTeck(k.dh)}</b>`):'<span class="muted small">'+(bar.rutor||!real?'utanför barmarken':'barmarken saknas')+'</span>';
+    const hojd=(k.dh!=null?(k.avst>0?`${cmTeck(k.dh)}<br><span class="muted small">ruta ${num(k.avst,1)} m bort, räknas inte</span>`:`<b>${cmTeck(k.dh)}</b>`):'<span class="muted small">'+(bar.rutor||!real?'utanför barmarken':'barmarken saknas')+'</span>')
+      +(k.dlock!=null?`<br><span class="muted small">mot locket ${cmTeck(k.dlock)}</span>`:'');
     const sid=k.dn!=null?`${cmTeck(k.dn)} N, ${cmTeck(k.de)} Ö`+(k.langt?'<br><span class="muted small">långt från brunnen, räknas inte</span>':k.osaker?'<br><span class="muted small">osäkert inmätt brunn</span>':''):'–';
     const knapp=dammFarAndra(p)?`<button class="linkbtn"${armad('kp:'+p.id)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="kontrollTaBort(${jsArg(p.id)})">${armad('kp:'+p.id)?'Tryck igen':'Ta bort'}</button>`:'';
     h+=`<tr><td>${fmtDT(p.ts)}</td><td>${var_}${typeof p.text==='string'&&p.text?'<br><span class="muted small">'+esc(p.text)+'</span>':''}</td><td class="r">${hojd}</td><td class="r">${sid}</td><td>${esc(p.namn)}</td><td class="r">${knapp}</td></tr>`;
@@ -4949,7 +4963,7 @@ function vRtk(){
        <label for="rtk_brunn">Var ligger pucken?</label>
        <select id="rtk_brunn" onchange="rtkForm.brunn=this.value;rtkRita()">
          <option value="">Annan punkt på mätt mark</option>
-         ${WELLS.filter(w=>!w.spare).map(w=>`<option value="${w.no}"${+rtkForm.brunn===w.no?' selected':''}>Brunn ${w.no}, hörnet mot spåret${BRUNN_OSAKER.includes(w.no)?' (osäkert inmätt)':''}</option>`).join('')}
+         ${WELLS.filter(w=>!w.spare).map(w=>`<option value="${w.no}"${+rtkForm.brunn===w.no?' selected':''}>Brunn ${w.no}, hörnet mot spåret${BRUNN_OSAKER.includes(w.no)?' (osäkert inmätt)':Object.hasOwn(LOCK_H,w.no)?' (lockets höjd känd)':''}</option>`).join('')}
        </select>
        <label for="rtk_text">Anteckning</label>
        <input type="text" id="rtk_text" maxlength="120" value="${esc(rtkForm.text)}" placeholder="till exempel: på gruset, fri himmel" oninput="rtkForm.text=this.value">
