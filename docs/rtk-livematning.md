@@ -195,6 +195,35 @@ på någon sekund. Tappar pucken nätet försöker den igen med växande
 väntetid (15 s, 30 s, 1 min, 2 min, sedan fem minuter i taget), som mest
 30 gånger.
 
+## Brunnslockens höjd, ur brunnsrundan 15 november
+
+Räknat 19 december ur Snöprognos `matdata/ppk-2026-11-15-spar` (inte i
+git): fixepoker inom 20 cm från brunnens valda läge, median per
+efterberäkning (framåt och bakåt, continuous, 20° mask, GPS+Galileo), och
+medianen av dem. Höjd över ellipsoiden mot LIDK, samma system som
+barmarken, med pucken **liggande plant i hörnet där slangen kommer upp**.
+Mätprov visar samma storhet ("höjd över ellipsoiden"), så skillnaden mot
+tabellen är korrektionernas höjdfel, om pucken ligger på samma ställe.
+
+Säkrast (minst tre beräkningar som stämmer på 1–2 cm):
+
+| Brunn | Höjd (m) | Beräkningar | Spridning |
+|---|---|---|---|
+| 2 | 130,489 | 6 | ±1 cm |
+| 4 | 127,644 | 6 | ±0,6 cm |
+| 9 | 126,693 | 3 | ±0,2 cm |
+| 14 | 123,167 | 7 | ±0,4 cm |
+| 16 | 119,128 | 7 | ±0,5 cm |
+| 18 | 111,419 | 7 | −1/+2 cm |
+| 19 | 115,289 | 5 | ±1 cm |
+
+Sämre: 1 (131,014; en beräkning 6 cm högre), 6 (126,584), 15 (121,825),
+17 (113,933; ±2–3 cm), 13 (123,926; en beräkning 3 m fel). Bara åt ett
+håll, inte oberoende: 3, 5, 8, 10, 11, 12. Brunn 7 bär väderstationen och
+basen; 125,605. Tjäle kan ha lyft ett lock någon centimeter sedan
+november, så använd flera brunnar och medianen; avviker en brunn mycket
+mot de andra har locket rört sig eller pucken legat på fel ställe.
+
 ## Mätprov (byggt och utlagt 28 november, provat med pucken utan korrektioner)
 
 Vyn `rtk` i `app/index.html`, nås från sidomenyn och från Översikt.
