@@ -599,6 +599,39 @@ kontrollerat.
 Inte provat: på plattan, med den riktiga pucken, och om Edge på Windows
 lämnar helskärm när Bluetooth-väljaren visas.
 
+### Stoppa och starta igen utan väljaren (21 december, inte utlagt)
+
+Felrapport från 20 december: efter Stoppa gick det inte att starta ett nytt
+uppdrag förrän pucken valts med Meny → Välj puck. Oklart om det var i Edge
+eller Chrome.
+
+- **Stoppa kopplar från med flit**, och nästa start gick helt via
+  `getDevices()`. Byte av uppdrag rör inte anslutningen, inte heller medan
+  Bluetooth är brutet (prov finns).
+- **Troligaste orsaken, inte bekräftad på plattan:** `getDevices()` gav
+  pucken, men anslutningen misslyckades eller tog mer än åtta sekunder. Då
+  säger panelen att pucken inte hittas och visar aldrig väljaren. Bara Välj
+  puck, som inte har någon tidsgräns, hjälper. Hade listan varit tom skulle
+  väljaren ha kommit direkt vid trycket på uppdraget.
+- **I Chromiums källkod** (main, läst 21 december; Edge kan skilja sig): utan
+  den nya behörighetsmodellen svarar `getDevices()` bara med enheter som
+  datorn just då känner till, och `connect()` kräver att pucken finns i samma
+  lista. På Windows rensas listan inte efter en viss tid, men den försvinner
+  när sidan laddas om. På Android rensas den efter tre minuter. Där kan
+  också ett sparat objekt sluta fungera.
+- **Nu** behåller sidan pucken som objekt (`puckObj`) och ansluter direkt till
+  den, utan `getDevices()`, med 15 sekunders gräns (`PUCK_DIREKT_GRANS_MS`,
+  valt och inte mätt). Efter en omladdning eller omstart är objektet borta
+  och väljaren kan behövas en gång. Appen laddar om sig själv när en ny
+  version lagts ut och den kommer fram på skärmen.
+- **Anslutningen ligger inte kvar efter Stoppa.** Plattan har kraschat i
+  strömsparläge av okänd orsak, och hur en öppen anslutning påverkar vilan
+  är inte provat.
+- **Senaste avbrottet** sparas i enheten (`snokollPuckAvbrott`) och står
+  under Meny → Lamporna: när, varför, hur många försök som misslyckades,
+  det senaste felet och hur pucken kom tillbaka. Händer felet igen är det
+  den raden som ska läsas av.
+
 ## Premiären 2 december, och det som ändrades efter den
 
 Pucken loggade hela kvällen (`SFE_Facet_261202_192158.ubx` i Snöprognos

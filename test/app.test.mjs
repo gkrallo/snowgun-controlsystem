@@ -7914,3 +7914,134 @@ test('mätprov: höjden mot brunnslocket från brunnsrundan 15 november', () => 
   assert.match(app.kor('kontrollHTML()'), /mot locket −2,1 cm/);
   assert.deepEqual(utanNat(app.fel), []);
 });
+
+/* ---------- stoppa och starta igen utan väljaren (21 december) ---------- */
+
+test('pucken: Stoppa och ett nytt uppdrag ansluter direkt till samma puck, utan väljaren fast getDevices är tom', async () => {
+  const app = medPist();
+  app.kor('puckNer()');
+  const bt = bluetooth(app, { kanda: [] });   // som Edge på plattan: getDevices finns men minns ingenting
+  let fragor = 0; const g0 = bt.dev && app.ctx.navigator.bluetooth.getDevices;
+  app.ctx.navigator.bluetooth.getDevices = () => { fragor++; return g0(); };
+  let franslagen = 0; const d0 = bt.dev.gatt.disconnect; bt.dev.gatt.disconnect = () => { franslagen++; d0(); };
+  app.visa('panel'); await vanta(); await vanta();
+  await app.kor("fpUpp('pista')"); await vanta();
+  assert.equal(bt.valt.length, 1, 'väljaren första gången');
+  assert.equal(app.kor('pist.gar'), true);
+  // Stoppa (två tryck): pucken kopplas från, och låset för skärmen följer med.
+  app.fram(1);
+  await app.kor("fpUpp('pista')"); await app.kor("fpUpp('pista')"); await vanta();
+  assert.equal(app.kor('pist.pass'), null);
+  assert.equal(app.kor('puck.dev'), null);
+  assert.equal(franslagen, 1);
+  assert.equal(app.kor('vakenBehov()'), false);
+  // Medan panelen står öppen ansluter den inte själv efter ett stopp.
+  const k0 = bt.dev.kopplingar;
+  app.fram(0.5); app.tick(); await vanta(); await vanta();
+  assert.equal(bt.dev.kopplingar, k0);
+  // Ett nytt uppdrag: samma puck, ingen väljare och ingen fråga till getDevices.
+  const f0 = fragor;
+  await app.kor("fpUpp('spara')"); await vanta();
+  assert.equal(bt.valt.length, 1, 'ingen ny väljare');
+  assert.equal(fragor, f0);
+  assert.equal(app.kor('puck.dev'), bt.dev);
+  assert.equal(app.kor('pist.gar'), true);
+  assert.equal(app.kor('pist.pass.uppdrag'), 'spara');
+  // Raderna kommer fram en gång, trots två anslutningar till samma puck.
+  app.kor('puckMata=(f=>t=>{globalThis.matat=(globalThis.matat||0)+1;f(t);})(puckMata)');
+  bt.fyr(gga({ kl: '120000.00', q: 1 }) + '\r\n');
+  assert.equal(app.kor('globalThis.matat'), 1);
+  // Också där getDevices inte finns alls (äldre Chrome).
+  delete app.ctx.navigator.bluetooth.getDevices;
+  app.fram(1); app.kor('pistStoppa()');
+  await app.kor("fpUpp('pista')"); await vanta();
+  assert.equal(app.kor('pist.gar'), true);
+  assert.equal(bt.valt.length, 1);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pucken: byte av uppdrag rör inte anslutningen, heller inte när getDevices är tom', async () => {
+  const app = medPist();
+  app.kor('puckNer()');
+  const bt = bluetooth(app, { kanda: [] });
+  let franslagen = 0; const d0 = bt.dev.gatt.disconnect; bt.dev.gatt.disconnect = () => { franslagen++; d0(); };
+  app.visa('panel'); await vanta(); await vanta();
+  await app.kor("fpUpp('pista')"); await vanta();
+  const k0 = bt.dev.kopplingar, avb0 = app.kor('JSON.stringify(puckAvb)');
+  app.fram(1);
+  await app.kor("fpUpp('spara')"); await app.kor("fpUpp('spara')"); await vanta();
+  assert.equal(app.kor('pist.pass.uppdrag'), 'spara');
+  assert.equal(app.kor('puck.dev'), bt.dev);
+  assert.deepEqual([bt.valt.length, bt.dev.kopplingar, franslagen], [1, k0, 0]);
+  assert.equal(app.kor('JSON.stringify(puckAvb)'), avb0, 'ett byte är inget avbrott');
+  // Byts uppdraget medan Bluetooth är brutet behålls pucken också, och letandet fortsätter.
+  app.kor('puckTappad()'); app.fram(1);
+  await app.kor("fpUpp('pista')"); await app.kor("fpUpp('pista')"); await vanta();
+  assert.equal(app.kor('pist.pass.uppdrag'), 'pista');
+  assert.equal(app.kor('puck.dev'), bt.dev);
+  assert.equal(app.kor('puckLage()'), 'bruten');
+  assert.equal(bt.valt.length, 1);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pucken: svarar den inte efter Stoppa står det varför, väljaren kommer inte, och panelen letar vidare', async () => {
+  const app = medPist();
+  app.kor('puckNer()');
+  const T = medTimrar(app);
+  const bt = bluetooth(app, { kanda: [] });
+  app.visa('panel'); await vanta(); await vanta();
+  await app.kor("fpUpp('pista')"); await vanta();
+  app.fram(1); app.kor('pistStoppa()');
+  const bra = bt.dev.gatt.connect; bt.dev.gatt.connect = () => new Promise(() => { });
+  const tryck = app.kor("fpUpp('pista')"); await vanta();
+  T.ga(8000); await vanta(); await vanta();
+  assert.notEqual(app.kor('puckTystP'), null, 'den nyss anslutna pucken får längre tid än åtta sekunder');
+  T.ga(15000); await vanta(); await vanta(); await vanta();
+  assert.equal(bt.valt.length, 1, 'ingen väljare');
+  await tryck;
+  assert.equal(app.kor('pist.gar'), false);
+  assert.match(app.kor('fp.toast.t'), /^Pucken hittas inte/);
+  assert.equal(app.kor('puckSenast.text'), 'Pucken svarade inte på 15 sekunder.');
+  // Pucken svarar igen: panelen ansluter själv, och raden säger vad som hände.
+  bt.dev.gatt.connect = bra;
+  app.fram(0.5); app.tick(); await vanta(); await vanta(); await vanta();
+  assert.equal(app.kor('puck.dev'), bt.dev);
+  assert.match(lampor(app), /Senaste avbrottet [^:]+:\d\d: Passet stoppades\. 1 försök misslyckades, senast: Pucken svarade inte på 15 sekunder\. Ansluten igen [^:]+:\d\d utan väljaren\./);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('pucken: senaste avbrottet sparas i enheten med tid och orsak', async () => {
+  const sparat = a => JSON.parse(a.lager.get('snokollPuckAvbrott') || 'null');
+  const app = medPist();
+  await app.kor('pistStarta()'); await vanta();
+  const t0 = app.nu();
+  app.kor('puckTappad()'); app.fram(1); app.kor('puckTappad()');
+  assert.equal(sparat(app).vad, 'Bluetooth bröts under passet');
+  assert.equal(sparat(app).t, t0, 'tiden är när det bröts, inte det senaste försöket');
+  app.kor('pistStoppa()');
+  assert.equal(sparat(app).vad, 'Passet stoppades, medan Bluetooth redan var brutet');
+  // Raden finns kvar när sidan laddats om.
+  const ny = medPist({ lagrat: Object.fromEntries(app.lager) });
+  assert.match(lampor(ny), /Senaste avbrottet [^<]*Passet stoppades, medan Bluetooth redan var brutet\./);
+  // Omladdningen själv räknas, men bara med en puck ansluten.
+  assert.match(appHtml, /window\.addEventListener\('pagehide',\(\)=>\{if\(puck\.dev\)puckAvbrott\('Sidan stängdes eller laddades om'\);\}\);/);
+  // Koppla från och Välj puck skiljs åt från ett riktigt avbrott.
+  await ny.kor('puckAnslut()');
+  assert.equal(sparat(ny).vad, 'Koppla från trycktes');
+  const bt = bluetooth(ny, { kanda: [] });
+  await ny.kor("puckAnslut('valj')"); await vanta();
+  assert.equal(sparat(ny).hur, 'med väljaren');
+  assert.equal(bt.valt.length, 1);
+  await ny.kor("puckAnslut('valj')"); await vanta();
+  assert.equal(sparat(ny).vad, 'Välj puck trycktes');
+  // Trasigt innehåll i enheten stoppar inget, och texten går genom esc.
+  assert.equal(medPist({ lagrat: { snokollPuckAvbrott: '{trasigt' } }).kor('puckAvb'), null);
+  assert.equal(medPist({ lagrat: { snokollPuckAvbrott: '{"t":"x"}' } }).kor('puckAvb'), null);
+  ny.kor("puckAvb={t:Date.now(),vad:'<img src=x>'}");
+  assert.doesNotMatch(lampor(ny), /<img src=x>/);
+  // ?demo skriver ingenting.
+  const demo = medKlocka(undefined, { search: '?demo' });
+  await demo.kor('puckAnslut()'); await demo.kor('puckAnslut()');
+  assert.equal(demo.lager.get('snokollPuckAvbrott'), undefined);
+  assert.deepEqual(utanNat([...app.fel, ...ny.fel]), []);
+});
