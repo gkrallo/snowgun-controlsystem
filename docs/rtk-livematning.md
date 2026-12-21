@@ -599,7 +599,7 @@ kontrollerat.
 Inte provat: på plattan, med den riktiga pucken, och om Edge på Windows
 lämnar helskärm när Bluetooth-väljaren visas.
 
-### Stoppa och starta igen utan väljaren (21 december, inte utlagt)
+### Stoppa och starta igen utan väljaren (utlagt 21 december 23:11)
 
 Felrapport från 20 december: efter Stoppa gick det inte att starta ett nytt
 uppdrag förrän pucken valts med Meny → Välj puck. Oklart om det var i Edge
