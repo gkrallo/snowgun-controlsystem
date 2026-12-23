@@ -15,6 +15,27 @@
    Google Cloud. ?demo slår aldrig på något. */
 (() => {
   'use strict';
+  /* Notiserna som syns stängs när sidan visas (23 december). På Android
+     följer bollen med siffran på ikonen de notiser som ligger kvar i
+     telefonens lista, så den stod kvar när gästen öppnade sidan från ikonen
+     i stället för att trycka på notisen. Nu räcker det att öppna sidan:
+     varje notis från den här sidan stängs, och brickan nollas där
+     webbläsaren har en (iPhone). getRegistration hör bara till den här
+     adressen, så Snökolls notiser rörs aldrig, och utan service worker
+     finns inget att stänga. */
+  async function stangNotiser() {
+    if (document.hidden || !('serviceWorker' in navigator)) return;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('./');
+      if (reg && reg.getNotifications) for (const n of await reg.getNotifications()) n.close();
+    } catch (e) { /* ingen notis att stänga */ }
+    try { if (navigator.clearAppBadge) await navigator.clearAppBadge(); } catch (e) { /* ingen bricka */ }
+  }
+  // pageshow kommer när sidan öppnas och när den tas fram ur webbläsarens
+  // minne, visibilitychange när appen kommer fram på skärmen igen.
+  document.addEventListener('visibilitychange', stangNotiser);
+  window.addEventListener('pageshow', stangNotiser);
+
   const el = document.getElementById('notis');
   if (!el) return;
   const NYCKEL = 'AIzaSyC0TZQEb2f3ihslleOBK9KfJFMCsI4DoQQ';

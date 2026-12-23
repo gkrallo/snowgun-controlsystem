@@ -8045,3 +8045,35 @@ test('pucken: senaste avbrottet sparas i enheten med tid och orsak', async () =>
   assert.equal(demo.lager.get('snokollPuckAvbrott'), undefined);
   assert.deepEqual(utanNat([...app.fel, ...ny.fel]), []);
 });
+
+// 23 december: bollen med siffran på ikonen stod kvar när Snökoll öppnades
+// från ikonen. Appen stänger sina notiser när den visas, men först efter
+// inloggningen: på inloggningssidan har ingen sett larmen.
+test('notiser: Snökoll stänger notiserna som syns när appen visas, inte på inloggningssidan', async () => {
+  const a = laddaApp();
+  const stangda = [], nollad = [];
+  const oppna = ['kanon-5', 'ansokan'].map(tag => ({ tag, close() { stangda.push(tag); } }));
+  a.ctx.navigator.serviceWorker = { getRegistration: async () => ({ getNotifications: async () => oppna.filter(n => !stangda.includes(n.tag)) }) };
+  a.ctx.navigator.clearAppBadge = async () => { nollad.push(1); };
+  const vanta = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+  await a.kor('notiserStang()');
+  assert.deepEqual([stangda, nollad.length], [[], 0], 'inloggningssidan stänger inget');
+  a.visa();
+  await vanta();
+  assert.deepEqual([stangda, nollad.length], [['kanon-5', 'ansokan'], 1]);
+  // Dold app stänger inget.
+  oppna.push({ tag: 'ny', close() { stangda.push('ny'); } });
+  a.ctx.document.hidden = true;
+  await a.kor('notiserStang()');
+  assert.equal(stangda.length, 2);
+  a.ctx.document.hidden = false;
+  await a.kor('notiserStang()');
+  assert.deepEqual(stangda, ['kanon-5', 'ansokan', 'ny']);
+  // Utan service worker (vanlig webbläsare utan stöd) blir det inget fel.
+  delete a.ctx.navigator.serviceWorker; delete a.ctx.navigator.clearAppBadge;
+  await a.kor('notiserStang()');
+  assert.deepEqual(a.fel, []);
+  // Lyssnarna finns för när appen kommer fram på skärmen igen.
+  assert.match(appKod, /document\.addEventListener\('visibilitychange',notiserStang\);\s*window\.addEventListener\('pageshow',notiserStang\);/);
+  assert.match(appKod, /besokAnmal\(\);notiserStang\(\)\}/);
+});

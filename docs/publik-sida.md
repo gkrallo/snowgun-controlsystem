@@ -309,6 +309,24 @@ Så går det till:
    som i larmvakten. En adress som notistjänsten säger inte finns längre
    tas bort.
 4. `sw.js` visar notisen, och ett tryck öppnar sidan.
+5. **Att öppna sidan stänger notiserna som syns** (23 december,
+   `stangNotiser` i `notis.js`). På Android följer bollen med siffran på
+   ikonen de notiser som ligger kvar i telefonens lista, så den stod kvar
+   när gästen öppnade sidan från ikonen i stället för att trycka på
+   notisen (Kristian). Nu stängs sidans egna notiser när sidan öppnas och
+   när den kommer fram på skärmen igen (`pageshow`, `visibilitychange`),
+   och brickan nollas med `navigator.clearAppBadge` där den finns
+   (iPhone). Ingen bekräftelse behövs. Varje adress har sin egen service
+   worker, så Snökolls notiser rörs aldrig, och
+   `skidspar.pettersson.app` och `karta.sparbankssparet.se` stänger bara
+   var sina. Snökoll gör detsamma, men först efter inloggningen.
+6. **Den lilla notisikonen** (`badge`) är `skidakare-notis-96.png`
+   (23 december): åkaren i vitt på genomskinlig botten. Android ritar
+   ikonen i statusraden och på notisen bara ur det som inte är
+   genomskinligt, så sidans vanliga ikon, med blå botten, blev en vit
+   fyrkant. Den ritas av `test/ikoner.mjs` med de andra, och ett prov
+   kräver att den är genomskinlig i hörnen. Den stora ikonen på notisen
+   är fortfarande `skidakare-192.png`.
 
 Vädret hämtas från Open-Meteo för samma punkt som sidans väder, och kan det
 inte hämtas går notisen ändå, utan väder. Exempel:

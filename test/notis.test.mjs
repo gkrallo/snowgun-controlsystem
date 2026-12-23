@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { laddaApp } from './app-ram.mjs';
 
@@ -17,16 +18,19 @@ const vanta = async (n = 20) => { for (let i = 0; i < n; i++) await new Promise(
 const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/abc:APA91b';
 
 // En låtsaswebbläsare. lov = vad telefonen svarar när sidan frågar om notiser.
-function sida({ search = '', lov = 'granted', tillstand = 'default', lagrat = {}, stod = true, ua = 'Mozilla/5.0 (Linux; Android 14)', hemskarm = false, prenum = null, svara = null } = {}) {
+function sida({ search = '', lov = 'granted', tillstand = 'default', lagrat = {}, stod = true, ua = 'Mozilla/5.0 (Linux; Android 14)', hemskarm = false, prenum = null, svara = null, notiser = [], bricka = false } = {}) {
   const lager = new Map(Object.entries(lagrat)), anrop = [], reg = [], h = { avslutad: 0, subOpt: null };
   const el = { hidden: true, delar: [], replaceChildren(...d) { this.delar = d; } };
   const element = tag => ({ tag, textContent: '', className: '', type: '', lyss: {}, addEventListener(t, f) { this.lyss[t] = f; } });
   let sub = prenum;
   const nySub = () => ({ endpoint: ENDPOINT, toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'B' + 'x'.repeat(86), auth: 'a'.repeat(22) } }; }, unsubscribe: async () => { h.avslutad++; sub = null; return true; } });
-  const registrering = { pushManager: { getSubscription: async () => sub, subscribe: async o => { h.subOpt = o; sub = nySub(); return sub; } } };
+  const lyss = { doc: {}, win: {} }, stangda = [], nollad = [];
+  const oppna = notiser.map(tag => ({ tag, close() { stangda.push(tag); } }));
+  const registrering = { getNotifications: async () => oppna.filter(n => !stangda.includes(n.tag)), pushManager: { getSubscription: async () => sub, subscribe: async o => { h.subOpt = o; sub = nySub(); return sub; } } };
   const Notification = { permission: tillstand, requestPermission: async () => { Notification.permission = lov; return lov; } };
   const navigator = { userAgent: ua, platform: /iPhone/.test(ua) ? 'iPhone' : 'Linux', maxTouchPoints: 5, standalone: hemskarm };
-  if (stod) navigator.serviceWorker = { register: async u => { reg.push(u); return registrering; }, ready: Promise.resolve(registrering), getRegistration: async () => reg.length || sub ? registrering : undefined };
+  if (bricka) navigator.clearAppBadge = async () => { nollad.push(1); };
+  if (stod) navigator.serviceWorker = { register: async u => { reg.push(u); return registrering; }, ready: Promise.resolve(registrering), getRegistration: async () => reg.length || sub || notiser.length ? registrering : undefined };
   const svar = (url, opt) => {
     if (svara) { const s = svara(url, opt); if (s) return s; }
     if (url.includes('accounts:signUp')) return { ok: true, status: 200, json: async () => ({ localId: 'uid-gast', idToken: 'tok1', refreshToken: 'rt1' }) };
@@ -34,7 +38,8 @@ function sida({ search = '', lov = 'granted', tillstand = 'default', lagrat = {}
     return { ok: true, status: 200, json: async () => null };
   };
   const ctx = {
-    document: { getElementById: id => id === 'notis' ? el : null, createElement: element },
+    document: { hidden: false, getElementById: id => id === 'notis' ? el : null, createElement: element, addEventListener: (t, f) => { lyss.doc[t] = f; } },
+    addEventListener: (t, f) => { lyss.win[t] = f; },
     location: { search }, URLSearchParams, navigator, Notification, atob, Uint8Array, JSON, encodeURIComponent,
     matchMedia: q => ({ matches: hemskarm && /standalone/.test(q) }),
     localStorage: { getItem: k => lager.has(k) ? lager.get(k) : null, setItem: (k, v) => lager.set(k, String(v)), removeItem: k => lager.delete(k) },
@@ -46,7 +51,7 @@ function sida({ search = '', lov = 'granted', tillstand = 'default', lagrat = {}
   vm.runInContext(NOTIS, ctx, { filename: 'publik/notis.js' });
   const text = () => el.delar.map(d => d.textContent).join(' | ');
   const knapp = () => el.delar.find(d => d.tag === 'button');
-  return { el, anrop, reg, h, lager, text, knapp, ctx, tryck: async () => { knapp().lyss.click(); await vanta(); } };
+  return { el, anrop, reg, h, lager, text, knapp, ctx, lyss, stangda, nollad, tryck: async () => { knapp().lyss.click(); await vanta(); } };
 }
 
 test('notiser: ett tryck slår på, med anonym inloggning och adressen sparad under det egna id:t', async () => {
@@ -157,7 +162,7 @@ test('service workern visar notisen den får, och ett tryck öppnar sidan', asyn
   assert.deepEqual(Object.keys(lyss).sort(), ['activate', 'install', 'notificationclick', 'push'], 'ingen fetch: sidan hämtas alltid från nätet');
   const push = async d => { let p; lyss.push({ data: { json: () => { if (d instanceof Error) throw d; return d; } }, waitUntil: x => { p = x; } }); await p; };
   await push({ titel: 'Nyspårat i Sparbanksspåret', text: '0,9 km är spårat.', tag: 'sparat' });
-  assert.deepEqual(visat[0], ['Nyspårat i Sparbanksspåret', { body: '0,9 km är spårat.', tag: 'sparat', icon: './skidakare-192.png', badge: './skidakare-192.png' }]);
+  assert.deepEqual(visat[0], ['Nyspårat i Sparbanksspåret', { body: '0,9 km är spårat.', tag: 'sparat', icon: './skidakare-192.png', badge: './skidakare-notis-96.png' }]);
   // Konstigt innehåll: en notis ändå, med säkra värden.
   await push({ titel: 42, text: 'x'.repeat(500), tag: '<b>' });
   assert.deepEqual([visat[1][0], visat[1][1].body.length, visat[1][1].tag], ['Sparbanksspåret', 240, 'skidspar']);
@@ -167,4 +172,55 @@ test('service workern visar notisen den får, och ett tryck öppnar sidan', asyn
   lyss.notificationclick({ notification: { close: () => { stangd = true; } }, waitUntil: x => { p = x; } });
   await p;
   assert.deepEqual([stangd, oppnat], [true, ['./']]);
+});
+
+// 23 december: bollen med siffran på ikonen stod kvar när gästen öppnade
+// sidan från ikonen i stället för att trycka på notisen. På Android följer
+// bollen notiserna i telefonens lista, så sidan stänger sina egna när den visas.
+test('notiser: att öppna sidan stänger notiserna som syns och nollar brickan', async () => {
+  let s = sida({ notiser: ['sparat', 'anslag-a1'], bricka: true });
+  await vanta();
+  assert.deepEqual(s.stangda, [], 'inget stängs innan sidan visas');
+  s.lyss.win.pageshow({});
+  await vanta();
+  assert.deepEqual([s.stangda, s.nollad.length], [['sparat', 'anslag-a1'], 1]);
+  // En notis som kommer medan sidan ligger i bakgrunden stängs inte förrän
+  // sidan kommer fram igen.
+  s = sida({ notiser: ['oppet'] });
+  await vanta();
+  s.ctx.document.hidden = true;
+  s.lyss.doc.visibilitychange({});
+  await vanta();
+  assert.deepEqual(s.stangda, []);
+  s.ctx.document.hidden = false;
+  s.lyss.doc.visibilitychange({});
+  await vanta();
+  assert.deepEqual(s.stangda, ['oppet'], 'utan clearAppBadge stängs notiserna ändå');
+  // Utan service worker, eller utan notiser påslagna, händer inget och inget fel.
+  s = sida({ stod: false });
+  s.lyss.win.pageshow({});
+  await vanta();
+  s = sida({ bricka: true });
+  s.lyss.win.pageshow({});
+  await vanta();
+  assert.deepEqual([s.stangda, s.nollad.length], [[], 1]);
+  // Bara den här adressens service worker frågas.
+  assert.match(NOTIS, /getRegistration\('\.\/'\)\;\s*\n\s*if \(reg && reg\.getNotifications\)/);
+});
+
+// 23 december: Android ritar den lilla notisikonen bara ur det som inte är
+// genomskinligt. Med sidans vanliga ikon (blå botten) blev den en vit fyrkant.
+test('notiser: den lilla notisikonen är genomskinlig utom figuren', () => {
+  const namn = SW.match(/badge: '\.\/([\w-]+\.png)'/)[1];
+  const b = fs.readFileSync(new URL('publik/' + namn, rot));
+  assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20), b[25]], [96, 96, 6], '96 × 96 med genomskinlighet (RGBA)');
+  const d = []; for (let i = 8; i < b.length;) { const l = b.readUInt32BE(i); if (b.toString('latin1', i + 4, i + 8) === 'IDAT') d.push(b.subarray(i + 8, i + 8 + l)); i += 12 + l; }
+  const r = zlib.inflateSync(Buffer.concat(d)), rad = 96 * 4 + 1;
+  assert.ok([...Array(96)].every((_, y) => r[y * rad] === 0), 'raderna är ofiltrerade, som test/ikoner.mjs skriver dem');
+  let synligt = 0;
+  for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) if (r[y * rad + 1 + x * 4 + 3] > 128) synligt++;
+  const hornen = [[0, 0], [95, 0], [0, 95], [95, 95]].map(([x, y]) => r[y * rad + 1 + x * 4 + 3]);
+  assert.deepEqual(hornen, [0, 0, 0, 0], 'hörnen är genomskinliga');
+  assert.ok(synligt > 96 * 96 * .1 && synligt < 96 * 96 * .5, 'figuren täcker en del av rutan, inte hela: ' + synligt);
+  assert.match(las('test/ikoner.mjs'), new RegExp("NOTISIKON = \\['" + namn.replace('.', '\\.') + "'"));
 });
