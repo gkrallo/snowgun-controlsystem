@@ -8360,3 +8360,235 @@ test('pucken: minns webbläsaren ingen puck står en stor knapp där, annars ans
   b.visa('panel'); await vanta(); await vanta();
   assert.equal(b.kor('puck.dev'), bt2.dev); assert.equal(bt2.valt.length, 0);
 });
+
+/* ---------- sista varvet före parkeringen (26 december) ---------- */
+
+const VARV_L = 2332.88;
+/* Kör längs spårlinjen från s0 till s1 (meter längs varvet, kan passera
+   nollan), fem meter var tredje sekund, som maskinen gör på kvällen. */
+function medSista(val) {
+  const app = medNyPuck(undefined, val);
+  const punkt = (x, y) => app.prov({ n: (y - app.B4XY[1]) + 0.4, o: (x - app.B4XY[0]) + 0.6, yta: 130.5 });
+  app.B4XY = app.varde(`barXY(${B4.lat},${B4.lon})`);
+  app.kor('applyPub')({});
+  const kor = (s0, s1) => { const r = Math.sign(s1 - s0); for (let s = s0; r * (s1 - s) >= 0; s += 5 * r) { app.fram(3 / 60); punkt(...app.varde(`fpPunkt(${((s % VARV_L) + VARV_L) % VARV_L})`)); app.tick(); } };
+  const sta = (plats, sek) => { const [x, y] = app.varde(`barXY(SISTA_PLATS[${plats}].lat,SISTA_PLATS[${plats}].lon)`); for (let i = 0; i < sek; i += 3) { app.fram(3 / 60); punkt(x, y); } };
+  return Object.assign(app, { kor5: kor, sta, slapp: async () => { for (let i = 0; i < 12; i++) await vanta(); },
+    fraga: () => app.varde('(q=>q&&{id:q.id,m:Math.round(q.m),segs:q.segs.length,t0:q.t0,t1:q.t1})(sistaFraga())'),
+    spara: () => app.pubSant.flatMap(x => Object.entries(x)).filter(([k]) => k.endsWith('/spara')),
+    iDb: () => app.skickat.filter(p => p['fraga/pb100']).map(p => p['fraga/pb100']) });
+}
+const starta = async (app, u) => { app.visa('panel'); await app.kor(`fpUpp('${u}')`); await vanta(); };
+
+test('sista varvet: räknas bakåt till där maskinen kör om samma väg, åt vilket håll den än kör', () => {
+  const app = medPuck(), antal = app.kor('sparAntalSeg()');
+  // En logg i en sträcka var sjunde sekund: [från, till] i sträckor, ett tal = paus i sekunder.
+  const logg = (delar, u = 'pista') => { const L = []; let t = 1800000000; for (const d of delar) { if (typeof d === 'number') { t += d; continue; } const r = Math.sign(d[1] - d[0]); for (let s = d[0]; r * (d[1] - s) >= 0; s += r) { t += 7; L.push([t, ((s % antal) + antal) % antal, d[2] || u]); } } return L; };
+  const varv = L => { app.ctx.__L = L; return app.varde('(V=>V&&{n:V.segs.length,t0:V.t0,t1:V.t1})(sistaVarvet(__L))'); };
+  // Två hela varv åt samma håll: bara det sista, medsols och motsols.
+  for (const r of [1, -1]) {
+    const L = logg([[42, 42 + r * 2 * antal]]), V = varv(L);
+    assert.ok(Math.abs(V.n - antal) <= 1, `${r}: ${V.n} sträckor`);
+    assert.ok(Math.abs((V.t1 - V.t0) / 7 - antal) <= 10, 'bara det sista varvets tid');
+  }
+  // Pistning åt ett håll, spårning åt det andra, med vändningen vid garaget: som 20 december.
+  let L = logg([[42 - antal, 42], [41, 42 - antal]]), V = varv(L);
+  assert.ok(V.n >= antal - 1 && Math.abs((V.t1 - V.t0) / 7 - antal) <= 10, JSON.stringify(V));
+  // Halva varvet spåras efter ett helt pistat, med en paus vid garaget: bara halvan räknas.
+  V = varv(logg([[42, 42 + antal], 240, [42, 42 + 95]]));
+  assert.ok(V.n >= 94 && V.n <= 97, V.n + ' sträckor');
+  // Ut och tillbaka på samma sida av gatan, utan att ha varit vid garaget däremellan, är ett varv.
+  V = varv(logg([[46, 80], [79, 46]]));
+  assert.ok(V.n === 35 && (V.t1 - V.t0) / 7 >= 60, JSON.stringify(V));
+  // En paus någon annanstans på spåret delar inte varvet.
+  V = varv(logg([[42, 80], 600, [81, 120]])); assert.ok(V.n >= 78, V.n + ' sträckor');
+  // Har föraren valt Spåra under varvet finns inget att fråga om. Förra varvets Spåra räknas inte dit.
+  assert.equal(varv(logg([[42, 100], [101, 41 + antal, 'spara']])), null);
+  assert.ok(varv(logg([[42, 41 + antal, 'spara'], [42 + antal, 41 + 2 * antal]])).n > antal - 12);
+  assert.equal(varv([]), null);
+});
+
+test('sista varvet: parkerad vid garaget kommer frågan, och bara ett ja ändrar det gästerna ser', async () => {
+  const app = medSista(); await starta(app, 'pista');
+  app.kor5(440, 440 + VARV_L - 30);
+  assert.equal(app.fraga(), null, 'ingen fråga medan den kör');
+  app.sta(0, 24); assert.equal(app.fraga(), null, 'en vändning i infarten räcker inte');
+  app.sta(0, 15); await app.slapp();
+  const q = app.fraga();
+  assert.ok(q && q.m > 2100 && q.m <= 2340, JSON.stringify(q));
+  assert.equal(app.kor('fp.ark'), 'sista');
+  assert.match(app.kor('fp.arkHtml'), /Var det sista en spårning på 2,[23] km\?[\s\S]*Ja, spårat[\s\S]*Nej[\s\S]*Svara senare/);
+  assert.match(app.kor('fpSpelRad().t'), /^2,[23] km · spårning\?$/);
+  assert.deepEqual(app.spara(), [], 'inget står som spårat utan ett svar');
+  // Frågan ligger i databasen, så att någon annan kan svara.
+  assert.equal(app.iDb().length, 1);
+  assert.deepEqual([app.iDb()[0].id, app.iDb()[0].svar], [q.id, undefined]);
+  // Den flyttas till skogen mitt emot: samma varv, samma fråga.
+  app.sta(1, 60); assert.equal(app.fraga().id, q.id); assert.equal(app.iDb().length, 1);
+  // Svara senare: arket stängs men frågan finns kvar på kartan och i Efter passet.
+  app.kor('fpArkStang()'); assert.equal(app.fraga().id, q.id);
+  const html = app.visa('efter');
+  assert.match(html, /id="sistakort"[\s\S]*Var det sista en spårning på 2,[23] km\?/);
+  for (const kod of onclick(html).filter(k => /sista/.test(k))) assert.deepEqual(korOnclick(kod, ['sistaSvaraKort', 'hjalp']).intrang, [], kod);
+  app.kor(`sistaSvaraKort('${q.id}','ja')`); await app.slapp();
+  const S = app.spara();
+  assert.equal(S.length, q.segs);
+  assert.ok(S.every(([, t]) => t >= q.t0 * 1000 && t <= q.t1 * 1000), 'tiderna då det kördes, inte då någon svarade');
+  assert.equal(app.iDb().at(-1).svar, 'ja');
+  assert.equal(app.fraga(), null);
+  assert.match(app.main(), /står som spårat för gästerna/);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('sista varvet: ett nej ändrar ingenting, och samma varv ger ingen ny fråga', async () => {
+  const app = medSista(); await starta(app, 'pista');
+  app.kor5(1400, 1400 + 900); app.kor5(2300, 1390); app.sta(1, 45); await app.slapp();
+  const q = app.fraga(); assert.ok(q, 'skogsplatsen räknas också');
+  app.kor(`fpSistaSvar('${q.id}','nej')`); await app.slapp();
+  assert.deepEqual(app.spara(), []);
+  assert.equal(app.iDb().at(-1).svar, 'nej');
+  app.sta(0, 60); app.sta(1, 60); await app.slapp();
+  assert.equal(app.fraga(), null);
+  // Efter en omladdning är svaret kvar.
+  const ny = medSista({ lagrat: Object.fromEntries(app.lager) }); ny.fram(400); ny.kor('pist.aterta=false'); ny.kor('applyPistKonto')('pb100');
+  assert.equal(ny.fraga(), null); assert.equal(ny.kor('sista.svar'), 'nej');
+});
+
+test('sista varvet: stängs plattan av före frågan kommer den nästa gång appen startar, och ligger kvar tills någon svarat', async () => {
+  const app = medSista(); await starta(app, 'transport');
+  app.kor5(500, 420 + VARV_L); app.tick(); app.tick(); app.tick(); app.tick(); app.tick();
+  assert.equal(app.fraga(), null);
+  const ny = medSista({ lagrat: Object.fromEntries(app.lager) });
+  ny.fram(app.nu() / 60000 - ny.nu() / 60000 + 600); ny.kor('pist.aterta=false'); ny.kor('applyPistKonto')('pb100'); await ny.slapp();
+  const q = ny.fraga(); assert.ok(q && q.m > 2000, JSON.stringify(q));
+  // En omladdning till: samma fråga. Efter en vecka är den borta.
+  const sen = medSista({ lagrat: Object.fromEntries(ny.lager) });
+  sen.fram(ny.nu() / 60000 - sen.nu() / 60000 + 1440); sen.kor('pist.aterta=false'); sen.kor('applyPistKonto')('pb100');
+  assert.equal(sen.fraga().id, q.id);
+  sen.fram(7 * 1440); assert.equal(sen.fraga(), null);
+  // Slutade loggen mitt ute på spåret är varvet inte kört klart: ingen fråga.
+  const ute = medSista(); await starta(ute, 'pista'); ute.kor5(500, 1000); for (let i = 0; i < 5; i++) ute.tick();
+  const ut2 = medSista({ lagrat: Object.fromEntries(ute.lager) }); ut2.fram(ute.nu() / 60000 - ut2.nu() / 60000 + 600); ut2.kor('pist.aterta=false'); ut2.kor('applyPistKonto')('pb100');
+  assert.equal(ut2.fraga(), null);
+});
+
+test('sista varvet: tystnar pucken vid garaget kommer frågan ändå', async () => {
+  const app = medSista(); await starta(app, 'pista');
+  app.kor5(500, 420 + VARV_L); assert.equal(app.fraga(), null);
+  for (let i = 0; i < 14; i++) { app.fram(5 / 60); for (let j = 0; j < 5; j++) app.tick(); }
+  assert.ok(app.fraga());
+});
+
+test('sista varvet: Stoppa vid garaget frågar först om varvet och sedan hur det blev', async () => {
+  const app = medSista(); await starta(app, 'pista');
+  app.kor5(500, 420 + VARV_L);
+  await app.kor("fpUpp('pista')"); await app.kor("fpUpp('pista')"); await app.slapp();
+  assert.equal(app.kor('pist.pass'), null); assert.equal(app.kor('fp.ark'), 'sista');
+  app.kor(`fpSistaSvar('${app.fraga().id}','ja')`); await app.slapp();
+  assert.equal(app.kor('fp.ark'), 'betyg');
+  assert.ok(app.spara().length > 200);
+  // Svara senare: frågan ligger kvar, och betyget på passet kommer ändå.
+  const c = medSista(); await starta(c, 'pista'); c.kor5(500, 420 + VARV_L);
+  await c.kor("fpUpp('pista')"); await c.kor("fpUpp('pista')"); c.kor('fpSistaSenare()');
+  assert.deepEqual([c.kor('fp.ark'), !!c.fraga(), c.spara()], ['betyg', true, []]);
+  // Kör maskinen iväg igen stängs arket, men frågan finns kvar.
+  c.kor('fpArkStang();fpSista()'); c.kor5(420, 600); assert.deepEqual([c.kor('fp.ark'), !!c.fraga()], ['', true]);
+  // Mitt ute på spåret kommer bara "Hur blev det?".
+  const b = medSista(); await starta(b, 'pista'); b.kor5(500, 1000);
+  await b.kor("fpUpp('pista')"); await b.kor("fpUpp('pista')");
+  assert.deepEqual([b.kor('fp.ark'), b.fraga()], ['betyg', null]);
+});
+
+test('sista varvet: har föraren valt Spåra, eller är varvet redan inskrivet, frågas inget', async () => {
+  const app = medSista(); await starta(app, 'spara');
+  app.kor5(500, 420 + VARV_L); app.sta(0, 60); await app.slapp();
+  assert.equal(app.fraga(), null); assert.deepEqual(app.iDb(), []);
+  // Skrivet för hand medan frågan stod kvar.
+  const b = medSista(); await starta(b, 'pista'); b.kor5(500, 420 + VARV_L); b.sta(0, 45); assert.ok(b.fraga());
+  b.kor('applyPub')({ strack: Object.fromEntries(Array.from({ length: 234 }, (_, i) => [i, { spara: b.nu() }])) });
+  assert.equal(b.fraga(), null);
+});
+
+test('sista varvet: en annan telefon kan svara, och svaret når plattan', async () => {
+  const platta = medSista(); await starta(platta, 'pista'); platta.kor5(500, 420 + VARV_L); platta.sta(0, 45); await platta.slapp();
+  const post = platta.iDb()[0], tel = medSista();
+  tel.fram(platta.nu() / 60000 - tel.nu() / 60000 + 30); tel.kor('applyPub')({});
+  tel.kor('applyPistFraga')({ pb100: post });
+  assert.match(tel.visa('efter'), /Var det sista en spårning på 2,3 km\?/);
+  tel.kor(`sistaSvaraKort('${post.id}','ja')`); await tel.slapp();
+  assert.equal(tel.spara().length, post.segs.split(';').length);
+  assert.ok(tel.spara().every(([, t]) => t >= post.t0 && t <= post.t1));
+  const svar = tel.iDb().at(-1); assert.deepEqual([svar.id, svar.svar, svar.t1], [post.id, 'ja', post.t1]);
+  platta.kor('applyPistFraga')({ pb100: svar }); assert.equal(platta.fraga(), null);
+  // Skräp i databasen visas aldrig.
+  for (const fel of [{ ...post, id: "v'+alert(1)+'" }, { ...post, segs: 'x' }, { ...post, segs: '999,1800000000' }, 'hej', { ...post, svar: 'nej' }]) {
+    const t = medSista(); t.fram(platta.nu() / 60000 - t.nu() / 60000 + 30); t.kor('applyPistFraga')({ pb100: fel }); assert.equal(t.fraga(), null, JSON.stringify(fel).slice(0, 60));
+  }
+  // Ett konto som inte får mäta ser ingen fråga.
+  const annan = medSista(); annan.fram(platta.nu() / 60000 - annan.nu() / 60000 + 30); annan.kor('applyPistFraga')({ pb100: post }); assert.ok(annan.fraga());
+  annan.kor('applyPistKonto')(null); assert.equal(annan.fraga(), null);
+});
+
+test('sista varvet: utan nät, eller med ett nej från databasen, stoppas inte mätningarna och svaret kommer fram senare', async () => {
+  const app = medSista(); await starta(app, 'pista'); app.kor5(500, 420 + VARV_L);
+  app.svaraMed(() => Promise.reject(Object.assign(new Error('nej'), { code: 'PERMISSION_DENIED' })));
+  app.kor('pistKo.length=0'); app.sta(0, 45); await app.slapp();
+  assert.ok(app.fraga()); assert.equal(app.kor('pist.nekad'), false, 'kön med mätningar är inte stoppad av frågan');
+  assert.ok(!app.ko().some(b => Object.keys(b.p).some(k => k.startsWith('fraga'))), 'frågan ligger inte i kön');
+  // Ja utan nät: det ligger kvar i enheten, också efter en omladdning, tills gästernas del visar det.
+  app.kor('applyPistNat')(false); app.kor(`fpSistaSvar('${app.fraga().id}','ja')`); await app.slapp();
+  assert.deepEqual(app.spara(), []);
+  const ny = medSista({ lagrat: Object.fromEntries(app.lager) }); ny.fram(app.nu() / 60000 - ny.nu() / 60000 + 60); ny.kor('pist.aterta=false'); ny.kor('applyPistKonto')('pb100');
+  ny.kor('applyPub')({}); for (let i = 0; i < 5; i++) ny.tick(); await ny.slapp();
+  const S = ny.spara(); assert.ok(S.length > 200);
+  const strack = {}; for (const [k, t] of S) strack[k.split('/')[1]] = { spara: t };
+  const n = S.length; ny.kor('applyPub')({ strack }); for (let i = 0; i < 10; i++) ny.tick(); await ny.slapp();
+  assert.equal(ny.kor('sista.klar'), true); assert.equal(ny.spara().length, n, 'skickas inte om när det kommit fram');
+});
+
+test('sista varvet: kört utan uppdrag stannar frågan i enheten, och ett ja delar körningen', async () => {
+  const app = medSista(); app.visa('panel');
+  app.kor5(420, 420 + 450); app.kor5(860, 440);     // först en sväng söderut och tillbaka
+  app.fram(3); app.kor5(440, 420 + VARV_L);          // paus, och sedan varvet
+  app.sta(0, 45); app.tick(); await app.slapp();
+  const q = app.fraga(); assert.ok(q && q.m > 2200, JSON.stringify(q));
+  assert.deepEqual([app.skickat, app.pubSant], [[], []], 'inget om körningen lämnar enheten');
+  const m = app.kor('spel.pa.m');
+  app.kor(`fpSistaSvar('${q.id}','ja')`); await app.slapp(); await app.slapp();
+  assert.ok(app.spara().length >= q.segs - 1);
+  const p = Object.assign({}, ...app.skickat), pass = Object.entries(p).filter(([k]) => k.startsWith('pass/'));
+  assert.equal(pass.length, 1); assert.equal(pass[0][1].uppdrag, 'spara');
+  assert.ok(pass[0][1].start >= q.t0 * 1000 - 1000);
+  assert.ok(Object.values(p).every(v => !v || !v.segs), 'frågan skickas inte till databasen');
+  // Det som kördes före väntar på sin egen fråga.
+  assert.equal(app.kor('fp.ark'), 'fraga'); assert.equal(app.kor('spelMina().length'), 1);
+  const kvar = app.varde('[spelMina()[0].m,spelMina()[0].t1]'); assert.ok(kvar[0] > 400 && kvar[0] < m - 2000, kvar + ' av ' + m); assert.ok(kvar[1] <= q.t0 * 1000);
+  const tider = app.kor('spelText(spelMina()[0])').split(';').filter(Boolean).map(r => +r.split(',')[3]);
+  assert.ok(tider.length > 50 && tider.every(t => t < q.t0), tider.length + ' rutor, ' + Math.max(...tider) + ' mot ' + q.t0);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('sista varvet: ett nej om en körning utan uppdrag sparar ingenting, och körningen frågas om för sig', async () => {
+  const app = medSista(); app.visa('panel'); app.kor5(440, 420 + VARV_L); app.sta(0, 45); await app.slapp();
+  app.kor(`fpSistaSvar('${app.fraga().id}','nej')`); await app.slapp();
+  assert.deepEqual([app.skickat, app.pubSant], [[], []]);
+  app.kor('fpSpelSlut()'); assert.equal(app.kor('spelMina().length'), 1); assert.ok(app.kor('spelMina()[0].m') > 2000);
+});
+
+test('sista varvet: i ?demo ligger frågan kvar fast låtsaspucken rullar, och inget sparas eller skickas', async () => {
+  const app = medSista(); app.kor('real=false'); await starta(app, 'pista');
+  app.kor5(1000, 1080); app.kor("pist.pass&&fpStoppa()"); assert.equal(app.kor('fp.ark'), 'sista');
+  const skickat = app.skickat.length; app.kor5(1080, 1150);
+  assert.equal(app.kor('fp.ark'), 'sista');
+  app.kor(`fpSistaSvar('${app.kor('sistaFraga().id')}','ja')`); await app.slapp();
+  assert.deepEqual([app.spara(), app.iDb(), app.skickat.length, app.lager.has('snokollVarv'), app.lager.has('snokollSista')], [[], [], skickat, false, false]);
+});
+
+test('sista varvet: loggen och frågan hör till kontot, och loggen lämnar aldrig enheten', async () => {
+  const app = medSista(); await starta(app, 'pista'); app.kor5(500, 420 + VARV_L); app.sta(0, 45); await app.slapp();
+  assert.ok(app.lager.has('snokollVarv') && app.lager.has('snokollSista'));
+  const annan = medSista({ lagrat: Object.fromEntries(app.lager) }); annan.fram(app.nu() / 60000 - annan.nu() / 60000 + 30);
+  annan.ctx.dammMe = () => ({ uid: 'annan', namn: 'Annan' }); annan.kor('pist.aterta=false'); annan.kor('applyPistKonto')('pb100');
+  assert.equal(annan.fraga(), null);
+  assert.doesNotMatch(appHtml.match(/function varvSpara[\s\S]*?\n}/)[0], /pistSkicka|pubSkicka|pistKo/, 'loggen lämnar aldrig enheten');
+});

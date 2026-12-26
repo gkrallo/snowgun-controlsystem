@@ -5201,7 +5201,7 @@ function pistAterta(){
   const o=koLas();
   // En annan persons osända mätningar rörs inte och skickas inte i den här personens namn.
   if(o.uid===pistUid())pistKo=o.b; else pist.annans=o.b.length;
-  spelAterta();
+  spelAterta(); sistaAterta();
   try{
     const p=JSON.parse(localStorage.getItem(PASS_NYCKEL)||'null');
     if(p&&p.uid===pistUid()&&p.maskin===pist.maskin&&/^[0-9]{8}T[0-9]{6}$/.test(p.id)&&Number.isFinite(p.start)&&Date.now()-p.start<12*3600e3)
@@ -6355,7 +6355,7 @@ function pistSparLage(g){
   const p=pistRatta(g), n=sparNarmast(p.lat,p.lon,pistBen()), [x,y]=barXY(p.lat,p.lon);
   if(n.d>PIST_NARA_M){pist.s=null;return;}
   pist.s=n.s; pist.ben={s:n.s,t:Date.now()};
-  pistKort(g,x,y);
+  pistKort(g,x,y); varvLage(g,n,p.lat,p.lon);
   if(pist.pass&&n.d<=PUB_SPAR_M){
     pubMarkera(Math.floor(n.s/SEG_M),pist.pass.uppdrag,g.t);
     if(real&&PUB_UPPDRAG[pist.pass.uppdrag])pist.pubSegs.add(pubSegMax(Math.floor(n.s/SEG_M)));
@@ -6543,7 +6543,7 @@ function spelLage(g){
   if(!g.q||!Number.isFinite(g.lat)||!spelFar()||puckOsaker(g)||(!spel.pa&&current!=='panel'))return;
   const p=pistRatta(g), n=sparNarmast(p.lat,p.lon,pistBen()), [x,y]=barXY(p.lat,p.lon);
   if(n.d>PIST_NARA_M)return;
-  pist.ben={s:n.s,t:Date.now()}; pistKort(g,x,y);
+  pist.ben={s:n.s,t:Date.now()}; pistKort(g,x,y); varvLage(g,n,p.lat,p.lon);
   const S=spel.pa||(spel.pa=spelNy(x,y));
   if(S.x==null){S.x0=S.x=x;S.y0=S.y=y;}   // fortsätter efter en omladdning
   // Utan korrektioner vandrar läget: då räknas bara större steg.
@@ -6636,19 +6636,21 @@ function spelRakna(s,uppdrag){
   ut.pub=new Map(Object.entries(s.segs).filter(([k,t])=>/^\d{1,4}$/.test(k)&&Number.isFinite(t)).map(([k,t])=>[+k,t]));   // också där pucken saknade korrektioner
   return ut;
 }
+function spelTillPass(s,uppdrag){
+  if(!real)return;
+  const R=spelRakna(s,uppdrag);
+  for(const p of efterBuntar(R,'i'))pistKo.push({p});
+  koSpara(); pistSand();
+  for(const [seg,t] of R.pub)pubMarkera(seg,uppdrag,t);
+  pubStrackSand();
+}
 // Svaret på frågan. Sant om körningen blev ett pass.
 function spelTilldela(id,uppdrag){
   const s=spelMina().find(x=>x.id===id), c=pistConf(); if(!s||!PIST_UPPDRAG[uppdrag])return false;
   const nej=t=>{spel.msg=t;spel.err=true;return false;};
   if(real&&(pist.konto!=='ja'||!c||c.aktiv!==true))return nej('Det här kontot får inte spara mätningar.');
   if(real&&!bar.rutor)return nej('Barmarken är inte hämtad än, så djupet går inte att räkna. Försök igen om en stund.');
-  const R=spelRakna(s,uppdrag);
-  if(real){
-    for(const p of efterBuntar(R,'i'))pistKo.push({p});
-    koSpara(); pistSand();
-    for(const [seg,t] of R.pub)pubMarkera(seg,uppdrag,t);
-    pubStrackSand();
-  }
+  spelTillPass(s,uppdrag);
   spel.lista=spel.lista.filter(x=>x!==s); spelBort(s); spelIndex();
   spel.msg=spelLangd(s)+(real?' sparat som ':' hade sparats som ')+PIST_UPPDRAG[uppdrag]+'.'; spel.err=false;
   return true;
@@ -6669,6 +6671,238 @@ function spelKortHTML(){
       <div class="seg" style="margin-top:8px;flex-wrap:wrap">${Object.entries(PIST_UPPDRAG).map(([k,t])=>`<button onclick="spelSvara(${jsArg(s.id)},'${k}')">${t}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><button class="linkbtn"${armad('spel:'+s.id)?' style="border-color:var(--alarm);color:var(--alarm)"':''} onclick="spelSlangKort(${jsArg(s.id)})">${armad('spel:'+s.id)?'Tryck igen för att slänga':'Provkörning, släng den'}</button></div></div>`).join('')}
     ${spel.msg?`<p class="mt-msg${spel.err?' fel':''}">${esc(spel.msg)}</p>`:''}</div>`;
+}
+
+/* ---------- sista varvet före parkeringen ----------
+   Kvällen slutar oftast med en spårning, men föraren glömmer ibland att byta
+   uppdrag, och då står inget som spårat för gästerna (26 december). När
+   maskinen ställs vid garaget, eller i skogen mitt emot, räknas därför fram
+   vad som var sista varvet, och föraren får frågan "Var det sista en
+   spårning på X km?". Bara ett ja ändrar det gästerna ser.
+   - Loggen (varv): vilken sträcka maskinen kom till och när, och uppdraget
+     då. Den finns bara i enheten, och skickas aldrig.
+   - Parkerad är maskinen när den stått SISTA_STILL_MS minst SISTA_BREDVID_M
+     från spårlinjen, vid någon av de två platserna. Läget är sämre under
+     träden, så zonen är stor. En vändning i garageinfarten, som 9 december,
+     är för kort för att räknas.
+   - Föraren kan stänga av pucken eller plattan innan dess. Därför prövas det
+     också när ett pass stoppas vid garaget, när pucken tystnar där, och när
+     appen startar nästa gång.
+   - Har föraren själv valt Spåra under varvet ställs ingen fråga.
+   Frågan sparas i enheten och under pist/fraga i databasen, så att den som
+   får mäta kan svara från en annan telefon när plattan är avstängd. Det som
+   körts utan uppdrag följer inte med dit: det lämnar aldrig enheten utan ett
+   svar (se körningar utan uppdrag). Det finns en fråga i taget, om det
+   senaste varvet. Den går ut efter en vecka, som det gästerna ser. */
+const SISTA_PLATS=[{lat:58.50364,lon:13.08780},{lat:58.50369,lon:13.08837}];   // garaget, och skogen mitt emot (ur passen 2–20 december)
+const SISTA_ZON_M=25, SISTA_BREDVID_M=7, SISTA_STILL_MS=30e3, SISTA_NARA_M=60, SISTA_TYST_MS=60e3, SISTA_MIN_M=300;
+const SISTA_PAUS_S=90, SISTA_SAMMA_S=120, SISTA_DUBBLA=8;
+const VARV_NYCKEL='snokollVarv', SISTA_NYCKEL='snokollSista', VARV_MAX=4000, VARV_GLAPP_S=3*3600;
+const sistaMinM=()=>real?SISTA_MIN_M:40;
+const varvTom=()=>({L:[],ute:0,andrad:false,provad:0});
+let varv=varvTom(), sista=null, sistaMsg={t:'',err:false}, sistaSkickar=false;
+const sistaPlatsM=(lat,lon)=>Math.min(...SISTA_PLATS.map(p=>Math.hypot((lat-p.lat)*BAR_M.lat,(lon-p.lon)*BAR_M.lon)));
+// Sträckorna intill parkeringarna, på båda sidor av gatan.
+let sistaNaraS=null;
+function sistaNara(seg){
+  if(!sistaNaraS){sistaNaraS=new Set(); for(let i=0;i<sparAntalSeg();i++){const [la,lo]=sparBit(i)[0]; if(sistaPlatsM(la,lo)<=SISTA_NARA_M)sistaNaraS.add(i);}}
+  return sistaNaraS.has(seg);
+}
+// Varje läge från pucken vid spåret, med och utan pass. n = stället på spårlinjen (sparNarmast).
+function varvLage(g,n,lat,lon){
+  const t=Math.round(g.t/1000), L=varv.L, f=L[L.length-1];
+  if(n.d<=PUB_SPAR_M){
+    const seg=pubSegMax(Math.floor(n.s/SEG_M)), u=pist.gar&&pist.pass?pist.pass.uppdrag:'';
+    if(f&&t-f[0]>VARV_GLAPP_S)varv.L=[];   // en ny kväll
+    if(!f||f[1]!==seg||f[2]!==u||!varv.L.length){
+      varv.L.push([t,seg,u]); varv.andrad=true;
+      if(varv.L.length>VARV_MAX)varv.L.splice(0,varv.L.length-VARV_MAX);
+      if(real&&fp.ark==='sista'&&!sistaNara(seg))fpArkStang();   // maskinen kör igen: kartan behövs (låtsaspucken stannar aldrig)
+    }
+  }
+  if(n.d<SISTA_BREDVID_M-2)varv.ute=0;
+  else if(n.d>=SISTA_BREDVID_M&&sistaPlatsM(lat,lon)<=SISTA_ZON_M&&!varv.ute)varv.ute=g.t;
+  if(varv.ute&&g.t-varv.ute>=SISTA_STILL_MS)sistaProva();
+}
+/* Sista varvet ur loggen, bakifrån. Det börjar där något av det här tar vid:
+   - maskinen har redan kört samma sträckor (minst SISTA_DUBBLA i följd): åt
+     samma håll, eller åt andra hållet om den varit vid garaget däremellan.
+     Utan det sista vore en tur ut och tillbaka på samma sida av gatan två
+     varv, och en pistning åt ett håll följd av en spårning åt det andra ett.
+   - den stod still vid garaget i SISTA_PAUS_S.
+   Räkningen beror inte på åt vilket håll varvet körs. */
+function sistaVarvet(L){
+  const antal=sparAntalSeg(), N=L.length;
+  if(N<2)return null;
+  const vik=d=>d>antal/2?d-antal:d<-antal/2?d+antal:d;
+  const hall=i=>{const d=vik(L[Math.min(N-1,i+2)][1]-L[Math.max(0,i-2)][1]);return Math.abs(d)<=8?Math.sign(d):0;};
+  const sett=new Map(); let m=0, dubbla=0, kant=0, vidGaraget=0, forut=false, fran=0;
+  for(let i=N-1;i>=0;i--){
+    const [t,seg]=L[i], nara=sistaNara(seg), paus=i<N-1?L[i+1][0]-t:0;
+    if(paus>=VARV_GLAPP_S||(paus>=SISTA_PAUS_S&&nara&&m>=SISTA_MIN_M)){fran=i+1;break;}
+    if(nara&&!forut)vidGaraget++;
+    forut=nara;
+    const c=sett.get(seg), h=hall(i);
+    if(!c){sett.set(seg,{t,h,g:vidGaraget}); m+=segLangd(seg); dubbla=0; continue;}
+    if(c.t-t<=SISTA_SAMMA_S||!h||!c.h||(h!==c.h&&c.g===vidGaraget))continue;
+    if(!dubbla++)kant=i+1;
+    if(dubbla>=SISTA_DUBBLA){fran=kant;break;}
+  }
+  // Med pass och utan: det som körts utan uppdrag märks, så att det aldrig skickas.
+  const S=new Map(); let spara=0;
+  for(let i=fran;i<N;i++){const [t,seg,u]=L[i]; S.set(seg,[seg,t,u?0:1]); if(u==='spara')spara++;}
+  if(spara*SEG_M>=100||!S.size)return null;
+  // Stod maskinen på första sträckan räknas varvet från att den körde därifrån.
+  const nasta=L[fran+1], t0=nasta&&nasta[0]-L[fran][0]>20?nasta[0]-10:L[fran][0];
+  return {t0,t1:L[N-1][0],m:[...S.keys()].reduce((a,s)=>a+segLangd(s),0),segs:[...S.values()]};
+}
+/* Prövas när maskinen står parkerad. Sant om det blev en ny fråga. Samma varv
+   ger bara en fråga, också om maskinen flyttas mellan parkeringarna. */
+function sistaProva(){
+  const N=varv.L.length, sist=N&&varv.L[N-1][0];
+  if(!N||varv.provad===sist)return false;
+  varv.provad=sist;
+  const V=sistaVarvet(varv.L), S=sista;
+  if(!V||V.m<sistaMinM())return false;
+  const samma=S&&S.uid===pistUid()&&S.maskin===pist.maskin&&V.t0<S.t1-60;
+  if(samma&&V.m-S.m<SISTA_MIN_M)return false;
+  sista=Object.assign(V,{id:samma&&!S.svar?S.id:'v'+V.t0.toString(36),uid:pistUid(),maskin:pist.maskin,svar:'',sant:'',klar:false});
+  sistaMsg={t:'',err:false}; varvSpara(); sistaSpara(); sistaSand();
+  if(current==='panel'&&(!fp.ark||fp.ark==='betyg'))fpSista(); else if(pistVy()&&current!=='panel')liveRefresh();
+  return true;
+}
+// Står maskinen vid garaget? Den senaste sträckan i loggen avgör.
+const sistaVidGaraget=()=>!real||(varv.L.length>0&&sistaNara(varv.L[varv.L.length-1][1]));
+function varvSpara(){
+  if(!real||!pist.maskin)return;
+  try{localStorage.setItem(VARV_NYCKEL,JSON.stringify({uid:pistUid(),maskin:pist.maskin,L:varv.L.map(p=>p.join(',')).join(';')}));varv.andrad=false;}catch(e){}
+}
+function sistaSpara(){
+  if(!real)return;
+  try{if(sista)localStorage.setItem(SISTA_NYCKEL,JSON.stringify(sista)); else localStorage.removeItem(SISTA_NYCKEL);}catch(e){}
+}
+const sistaFarsk=q=>Date.now()-q.t1*1000<HAND_MAX_MS;
+// Efter inloggning: frågan och loggen från förra gången. Slutade loggen vid garaget är varvet kört.
+function sistaAterta(){
+  const las=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}, tal=Number.isFinite;
+  varv=varvTom(); sista=null;
+  const q=las(SISTA_NYCKEL);
+  if(q&&q.uid===pistUid()&&q.maskin===pist.maskin&&/^v[a-z0-9]{1,12}$/.test(q.id)&&[q.t0,q.t1,q.m].every(tal)&&Array.isArray(q.segs)
+    &&q.segs.every(s=>Array.isArray(s)&&s.length===3&&s.every(tal))&&['','ja','nej'].includes(q.svar)&&sistaFarsk(q))sista=q;
+  const v=las(VARV_NYCKEL);
+  if(!v||v.uid!==pistUid()||v.maskin!==pist.maskin||typeof v.L!=='string')return;
+  for(const rad of v.L.split(';')){
+    const f=rad.split(','); if(f.length!==3||!/^\d{9,11}$/.test(f[0])||!/^\d{1,3}$/.test(f[1])||!(f[2]===''||PIST_UPPDRAG[f[2]]))continue;
+    varv.L.push([+f[0],+f[1],f[2]]);
+  }
+  const sist=varv.L[varv.L.length-1];
+  if(sist&&Date.now()/1000-sist[0]>600&&Date.now()-sist[0]*1000<HAND_MAX_MS&&sistaVidGaraget())sistaProva();
+}
+/* Frågan i databasen: pist/fraga/{maskin}, utan det som körts utan uppdrag.
+   Den går inte genom kön med mätningarna: säger databasen nej får det aldrig
+   stoppa dem. Den skickas om tills den kommit fram. */
+const sistaText=segs=>segs.map(([s,t,])=>s+','+t).join(';');
+function sistaPost(q){
+  const D=q.segs.filter(s=>!s[2]), m=D.reduce((a,s)=>a+segLangd(s[0]),0), T=D.map(s=>s[1]);
+  if(m<SISTA_MIN_M)return null;
+  const p={id:q.id,t0:Math.min(...T)*1000,t1:Math.max(...T)*1000,m:Math.round(m),segs:sistaText(D)};
+  if(q.svar)p.svar=q.svar;
+  return p;
+}
+function sistaSand(){
+  const q=sista; if(!real||!q||sistaSkickar||q.nekad>=3||pist.konto!=='ja'||pist.nat===false||!window.pistSkicka)return;
+  const p=sistaPost(q), txt=p&&JSON.stringify(p); if(!p||q.sant===txt)return;
+  sistaSkickar=true;
+  window.pistSkicka({['fraga/'+q.maskin]:p}).then(()=>{sistaSkickar=false;q.sant=txt;if(q===sista)sistaSpara();},
+    e=>{sistaSkickar=false;if(e&&e.code==='PERMISSION_DENIED')q.nekad=(q.nekad||0)+1;});
+}
+function applyPistFraga(v){
+  if(!real)return;
+  pist.fragor=v&&typeof v==='object'?v:{};
+  // Någon har svarat från en annan telefon: svaret gäller också det som bara finns här.
+  const q=sista&&sista.maskin===pist.maskin?pist.fragor[pist.maskin]:null;
+  if(q&&q.id===sista.id&&!sista.svar&&(q.svar==='ja'||q.svar==='nej'))sistaTa(q.svar);
+  if(pistVy())liveRefresh();
+}
+// Frågan ur databasen i samma form som den i enheten. null om den inte går att lita på.
+function sistaUr(v){
+  if(!v||typeof v!=='object'||typeof v.id!=='string'||!/^v[a-z0-9]{1,12}$/.test(v.id)||![v.t0,v.t1,v.m].every(Number.isFinite)||typeof v.segs!=='string')return null;
+  const segs=v.segs.split(';').map(r=>r.split(',')).filter(f=>f.length===2&&/^\d{1,3}$/.test(f[0])&&+f[0]<sparAntalSeg()&&/^\d{9,11}$/.test(f[1])).map(f=>[+f[0],+f[1],0]);
+  return segs.length?{id:v.id,t0:v.t0/1000,t1:v.t1/1000,m:v.m,segs,svar:v.svar||'',uid:pistUid(),maskin:pist.maskin,sant:'',klar:false}:null;
+}
+// Sträckorna i varvet som inte redan står som spårade för gästerna.
+const sistaKvar=q=>q.segs.filter(([s,t])=>!(pub.strack[s]&&pub.strack[s].spara>=t*1000));
+/* Frågan som väntar på svar: den i enheten eller den i databasen, den senaste
+   av dem. Har spårningen redan skrivits in för hand finns inget att fråga om. */
+function sistaFraga(){
+  if(pist.konto!=='ja'||!pist.maskin)return null;
+  const D=real?sistaUr((pist.fragor||{})[pist.maskin]):null, E=sista&&sista.uid===pistUid()&&sista.maskin===pist.maskin?sista:null;
+  let q=E; if(D&&(!E||(D.id!==E.id&&D.t1>E.t1)))q=D;
+  if(!q||q.svar||!sistaFarsk(q))return null;
+  if(real&&pub.laddad&&sistaKvar(q).length<=q.segs.length*.1)return null;
+  return q;
+}
+// Svaret på en fråga som visas. Ett ja märker sträckorna för gästerna, med tiderna då de kördes.
+function sistaSvara(id,svar){
+  const q=sistaFraga(); if(!q||q.id!==id||!['ja','nej'].includes(svar))return false;
+  const c=pistConf();
+  if(real&&(!c||c.aktiv!==true)){sistaMsg={t:'Det här kontot får inte skriva in spårningar.',err:true};return false;}
+  sista=q; sistaTa(svar); return true;
+}
+function sistaTa(svar){
+  const q=sista; q.svar=svar; sistaSpara(); sistaSand();
+  const km=num(q.m/1000,1)+' km';
+  sistaMsg={t:svar==='nej'?'Då ändras inget för gästerna.':real?km+' står som spårat för gästerna.':km+' hade visats som spårat för gästerna.',err:false};
+  if(svar==='ja'){sistaPub(); sistaDela(q);}
+}
+/* Ett ja ska komma fram också om nätet är borta eller plattan stängs av
+   direkt: det ligger kvar i enheten tills gästernas del visar det. */
+function sistaPub(){
+  const q=sista; if(!real||!q||q.svar!=='ja'||q.klar||!pub.laddad)return;
+  const kvar=sistaKvar(q);
+  if(!kvar.length){q.klar=true;sistaSpara();return;}
+  for(const [s,t] of kvar)pubMarkera(s,'spara',t*1000);
+  pubStrackSand();
+}
+// Var femte sekund, med och utan pass.
+function sistaTick(){
+  if(varv.andrad&&varv.L.length)varvSpara();
+  sistaSand(); sistaPub();
+  // Pucken har tystnat vid garaget: avstängd, eller utom räckhåll.
+  const sist=varv.L[varv.L.length-1];
+  if(real&&sist&&Date.now()-Math.max(sist[0]*1000,puck.gga?puck.gga.t:0)>=SISTA_TYST_MS&&sistaVidGaraget())sistaProva();
+}
+let sistaNr=0;
+setInterval(()=>{if(++sistaNr%5===0&&pist.konto==='ja'&&pist.maskin)sistaTick();},1000);
+/* Låg varvet i en körning utan uppdrag är den delen nu besvarad: den sparas
+   som en spårning, och det som kördes före väntar kvar på sin egen fråga. */
+function sistaDela(q){
+  if(spel.pa&&spel.pa.start<q.t1*1000)spelKlar();
+  const s=spelMina().find(x=>x.start<=q.t1*1000&&x.t1>=q.t0*1000&&q.segs.some(g=>g[2]));
+  if(!s||(real&&!bar.rutor))return;   // utan barmark går djupet inte att räkna: då ligger körningen kvar
+  const t0=q.t0, fore=[], varvet=[];
+  for(const r of spelText(s).split(';'))if(r)(+r.split(',')[3]<t0?fore:varvet).push(r);
+  const segs=f=>Object.fromEntries(Object.entries(s.segs).filter(([,t])=>f(t/1000)));
+  const lokalt=q.segs.filter(g=>g[2]).reduce((a,g)=>a+segLangd(g[0]),0);
+  spelTillPass(Object.assign({},s,{start:Math.max(s.start,t0*1000),delar:varvet.length?[varvet.join(';')+';']:[],text:'',segs:segs(t=>t>=t0)}),'spara');
+  spelBort(s);
+  const m=Math.max(0,s.m-lokalt);
+  if(s.start>=t0*1000||m<spelMinM()){spel.lista=spel.lista.filter(x=>x!==s);spelIndex();return;}
+  const text=fore.length?fore.join(';')+';':'';
+  Object.assign(s,{t1:t0*1000,m,bitar:0,tecken:text.length,text,delar:[],segs:segs(t=>t<t0)});
+  if(real)try{localStorage.setItem(spelDel(s.id,0),text);}catch(e){spel.full=true;}
+  spelIndex();
+}
+const sistaRubrik=q=>'Var det sista en spårning på '+num(q.m/1000,1)+' km?';
+const sistaNar=q=>spelNar({start:q.t0*1000,t1:q.t1*1000});
+// Kortet i Efter passet, för den som svarar senare eller från en annan telefon.
+function sistaSvaraKort(id,svar){sistaSvara(id,svar); if(pistVy())render();}
+function sistaKortHTML(){
+  const q=sistaFraga(); if(!q&&!sistaMsg.t)return '';
+  return `<div class="card dam-ctrl" style="margin-bottom:14px" id="sistakort"><h3>${icon('track','#7dd3fc',15)} Sista varvet ${hjalpKnapp('sista')}</h3>
+    ${q?`<div style="margin-top:14px"><b>${sistaRubrik(q)}</b> <span class="muted small">${sistaNar(q)}</span></div>
+    <div class="row" style="margin-top:12px"><button class="linkbtn fram" onclick="sistaSvaraKort(${jsArg(q.id)},'ja')">Ja, spårat</button><button class="linkbtn" onclick="sistaSvaraKort(${jsArg(q.id)},'nej')">Nej</button></div>`:''}
+    ${!q&&sistaMsg.t?`<p class="mt-msg${sistaMsg.err?' fel':''}">${esc(sistaMsg.t)}</p>`:''}</div>`;
 }
 
 /* ---------- efterberäknat pass ----------
@@ -6915,7 +7149,7 @@ function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?
 function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; if(pistVy())pistRita(); if(LKARTA(current)){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
 function applyPistNat(b){pist.nat=!!b; if(b){pistSand();pubStrackSand();enhSkicka(false);} if(pistVy())pistRita();}
 // Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
-function pistRensa(){spelBunt();spel=spelTom();pist=pistTom();pistKo=[];enh=enhTom();enhVisaM=null;efter=efterTom();pub=pubTom();anslagForm=anslagTom();opStang();op=opTom();}
+function pistRensa(){spelBunt();if(varv.andrad)varvSpara();varv=varvTom();sista=null;sistaMsg={t:'',err:false};spel=spelTom();pist=pistTom();pistKo=[];enh=enhTom();enhVisaM=null;efter=efterTom();pub=pubTom();anslagForm=anslagTom();opStang();op=opTom();}
 
 /* ---------- administratören: maskinen och vilka som får mäta ---------- */
 const talTeck=s=>{const t=String(s??'').replace(/\s/g,'').replace(',','.').replace('−','-');return /^-?\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN;};
@@ -7617,7 +7851,7 @@ function vEfter(){
   const hinder=pistHinder();
   return topbar('Pistmaskin','Efter passet',hjalpKnapp('pistdel'))+`<div class="view">
    ${hinder?`<div class="card"><p class="muted small" style="margin:0;line-height:1.6">${hinder}</p></div>`:`
-   ${spelKortHTML()}
+   ${sistaKortHTML()}${spelKortHTML()}
    <div class="card dam-ctrl" id="pistsparhand">${sparHandHTML()}</div>
    <div class="card dam-ctrl" style="margin-top:14px" id="pistsnotemp">${snotempHTML()}</div>
    <div class="card dam-ctrl" style="margin-top:14px" id="pistefter">${efterHTML()}</div>`}
@@ -8099,6 +8333,11 @@ const HJALP={
     'Den sparas bara i den här enheten. Den syns inte på kartan, inte i snödjupet och inte för gästerna förrän någon sagt vad det var. En provkörning slänger du.',
     'Väljer du ett uppdrag blir det ett vanligt pass med tiderna från när du körde. Spåra och Pista syns då också på spårkartan.',
     'Du kan svara i panelen eller senare under Efter passet. Obesvarade körningar försvinner efter två veckor, och körningar kortare än 150 meter sparas inte alls.']},
+  sista:{t:'Sista varvet',p:[
+    'Kvällen slutar oftast med en spårning. När maskinen ställs vid garaget, eller i skogen mitt emot, räknar panelen fram vad som var sista varvet och frågar om det var en spårning.',
+    'Svarar du ja står sträckorna som spårade på spårkartan, med tiderna från när du körde. Svarar du nej ändras ingenting. Utan svar ändras heller ingenting.',
+    'Frågan ligger kvar i en vecka eller tills någon svarat. Den som får mäta kan också svara från sin egen telefon, under Efter passet. Körde du utan uppdrag finns frågan bara i enheten i maskinen.',
+    'Har du själv valt Spåra under varvet kommer ingen fråga. Blev längden fel svarar du nej och skriver in spårningen för hand under Efter passet.']},
   puckplats:{t:'Maskinen och pucken',p:[
     'Bara administratörer ser det här. Måtten följer med varje pass som startas. Pass som redan är sparade ändras inte.',
     '<b>Antennhöjden</b> är från snöytan under maskinen upp till puckens undersida. Fel antennhöjd ger lika mycket fel på hela snödjupet.',
@@ -9128,7 +9367,10 @@ function fpStoppa(){
   if(!pist.pass)return;
   fpEgnaTa(); fp.demoTyst=false;
   pistStoppa();
-  fpToast('Passet är stoppat'); fpBetyg(); fpRita();
+  fpToast('Passet är stoppat');
+  // Vid garaget kommer frågan om sista varvet först, sedan "Hur blev det?".
+  if(!(sistaVidGaraget()&&sistaProva()&&fp.ark==='sista'))fpBetyg();
+  fpRita();
 }
 /* Byte av uppdrag: passet avslutas precis som med ett stopp, och ett
    nytt startas med det nya uppdraget. Det enda som skiljer är att pucken
@@ -9166,13 +9408,30 @@ function fpSvar(v){
    strunta i. Den ligger kvar här och i Efter passet tills någon svarat. */
 function fpSpelRad(){
   if(spelGar())return {k:'gar',t:spelLangd(spel.pa)+' utan uppdrag'};
+  const q=sistaFraga(); if(q)return {k:'fraga',t:num(q.m/1000,1)+' km · spårning?'};
   const L=spelMina(); return L.length?{k:'fraga',t:spelLangd(L[0])+' · vad var det?'}:null;
 }
 function fpSpel(){
-  if(!spelGar()){fpFraga();return;}
+  if(!spelGar()){if(sistaFraga())fpSista(); else fpFraga(); return;}
   fpArk('spel',fpHuvud('Du kör utan uppdrag',spelLangd(spel.pa)+' sedan '+hhmm(new Date(spel.pa.start)),'spel')+
     `<p class="fp-arktext">Körningen sparas i ${battEnhet()}, men ingen annan ser den. Välj uppdrag längst ner så startar passet, och du får frågan vad det här var.</p>
     <div class="fp-arkknappar"><button onclick="fpSpelSlut()">Svara nu</button><button class="huvud" onclick="fpArkStang()">Stäng</button></div>`);
+}
+/* Frågan om sista varvet. Den ligger kvar tills någon svarat: arket stängs
+   när maskinen kör igen, men knappen på kartan och kortet i Efter passet
+   finns kvar. */
+function fpSista(){
+  const q=sistaFraga(); if(!q)return;
+  fpArk('sista',fpHuvud(sistaRubrik(q),sistaNar(q),'sista')+
+    `<div class="fp-betyg"><button class="ja" onclick="fpSistaSvar(${jsArg(q.id)},'ja')">Ja, spårat</button><button onclick="fpSistaSvar(${jsArg(q.id)},'nej')">Nej</button></div>
+    <div class="fp-arkknappar"><button onclick="fpSistaSenare()">Svara senare</button></div>`);
+}
+// Betyget på passet, och varningen om batteriet, kommer även om frågan får vänta.
+function fpSistaSenare(){fpArkStang(); if(pist.svarFor)fpBetyg(); fpRita();}
+function fpSistaSvar(id,svar){
+  const gick=sistaSvara(id,svar); fpArkStang(); if(sistaMsg.t)fpToast(sistaMsg.t);
+  if(gick){if(spelMina().length)fpFraga(); else fpBetyg();}
+  fpRita();
 }
 function fpSpelSlut(){fpArkStang(); if(spelKlar())fpFraga(); else fpToast('Körningen var för kort att spara');}
 function fpFraga(forslag,sek){
@@ -11078,6 +11337,8 @@ window.atkomstInne = (inne, vem) => {
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/konton/' + user.uid), s => window.applyPistKonto(s.val()), () => window.applyPistKonto(null, true)),
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/maskiner'), s => window.applyPistMaskiner(s.val()), () => window.applyPistMaskiner(null)),
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/nu'), s => window.applyPistNu(s.val()), () => window.applyPistNu(null)),
+      // Frågan om sista varvet, en per maskin: ett par kB.
+      fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/fraga'), s => window.applyPistFraga(s.val()), () => window.applyPistFraga(null)),
       // Snödjupet per tio meter spår: drygt tvåhundra små poster, cirka 11 kB.
       fb.dbm.onValue(fb.dbm.ref(fb.db, 'pist/strack'), s => window.applyPistStrack(s.val()), () => window.applyPistStrack(null)),
       // Det allmänheten ser: maskinens ställe, sträckornas tider, snötemperaturen och anslagen, drygt 10 kB.

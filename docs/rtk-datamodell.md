@@ -18,6 +18,7 @@ isär.
 | `strack/{nr}` | Sammanfattning per sträcka av spåret | Maskinen, skrivs över | Medlemmar och maskiner |
 | `pass/{maskin}/{pass}` | Ett pass: start, slut, uppdrag, hur det blev | Maskinen, i två dygn (sedan bara oförändrat) | Medlemmar och maskiner |
 | `passdata/{maskin}/{pass}/{n}` | Passets mätvärden, bit för bit | Maskinen, bara nya bitar | Medlemmar |
+| `fraga/{maskin}` | Frågan om sista varvet var en spårning (26 december, inte utlagd) | Maskinen, skrivs över | Medlemmar och maskiner |
 | `enheter/{maskin}` | Var plattan i maskinen senast var (16 december) | Maskinen, skrivs över; administratörer tar bort | Administratörer |
 
 ### Vad som står var
@@ -74,6 +75,15 @@ isär.
   Samma fält som ett vanligt pass, med `dh`, `dn` och `de`, men skickat på
   en gång som ett efterberäknat. Id:t slutar på `-i…`. Innan någon svarat
   finns körningen bara i enheten (`snokollSpel`), aldrig i databasen.
+- **`fraga/pb100`** (26 december): `{ id, t0, t1, m, segs, svar }`. Frågan
+  "Var det sista en spårning på X km?". `t0` och `t1` är varvets tider i
+  millisekunder, `m` längden i meter och `segs` sträckorna med tiden de
+  kördes i sekunder (`42,1798318800;43,…`). `svar` (`ja` eller `nej`) saknas
+  tills någon svarat. Ett svar går inte att ändra, en fråga går inte att ta
+  bort, och ett äldre varv skriver aldrig över ett nyare. Det som körts utan
+  uppdrag är aldrig med. Ett ja skriver sträckorna under `/publikt/strack`
+  för sig, som när någon skriver in en spårning för hand. Ett par kB, en rad
+  per maskin, inget namn.
 - **Ett pass går att ändra i två dygn** från sin start (svaret på "hur
   blev det?" kommer efteråt). Därefter går det bara att skicka om
   oförändrat. Det behövs för efterberäknade pass, som kan vara äldre än så

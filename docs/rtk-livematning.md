@@ -723,6 +723,72 @@ bryggan skrev vidare. Inte sett inloggad. **Den nya platsen gäller först när
 den är inställd under Admin → Pistmaskinen**; tills dess räknar appen med
 den gamla.
 
+### Nytt flöde, omgång 2: sista varvet (byggt 26 december, inte utlagt)
+
+Kvällen slutar oftast med en spårning, men föraren glömmer ibland att byta
+uppdrag. Då står inget som spårat för gästerna. När maskinen parkerat frågar
+panelen därför: **"Var det sista en spårning på 1,4 km?"** Ja märker
+sträckorna för gästerna med tiden de kördes. Nej ändrar ingenting. **Det
+gästerna ser ändras aldrig utan ett ja.**
+
+**När frågan kommer** (`sistaProva`):
+
+- Maskinen har stått 30 sekunder vid någon av de två parkeringarna, garaget
+  (58,50364, 13,08780) eller skogen mitt emot (58,50369, 13,08837). Platserna
+  är lästa ur passen 2–20 december och bekräftade av Kristian på en flygbild
+  26 december. Zonen är 25 m, eftersom läget är sämre
+  under träden, och maskinen ska vara minst 7 m från spårlinjen. En vändning i
+  infarten är för kort för att räknas (9 december).
+- Passet stoppas vid garaget. Då kommer frågan före "Hur blev det?".
+- Pucken tystnar vid garaget i mer än en minut.
+- Plattan stängdes av innan dess: då kommer frågan nästa gång appen startar.
+- Ingen fråga om föraren valt Spåra minst 100 m av varvet, om varvet är
+  kortare än 300 m, eller om minst 90 % redan står som spårat.
+
+**Vad som är sista varvet** (`sistaVarvet`). Enheten för en logg över vilken
+sträcka maskinen kom till, när och med vilket uppdrag (`snokollVarv`). Den
+lämnar aldrig enheten. Räkningen går bakåt från parkeringen till där maskinen
+börjar köra om samma sträckor. Den beror inte på vilket håll maskinen kör. En
+paus på minst 90 sekunder vid garaget delar också. Ut och tillbaka på samma
+sida av gatan räknas som samma varv. Längden är antalet sträckor, var och en
+räknad en gång, så den är kortare än den körda vägen när maskinen kört en
+omväg.
+
+**Frågan ligger kvar tills någon svarat**, som en knapp på kartan och som ett
+kort i Efter passet, i högst en vecka. Den sparas i enheten (`snokollSista`)
+och under `pist/fraga`, så att den som får mäta kan svara från sin egen
+telefon när plattan är avstängd. Det finns en fråga i taget: ett nyare varv
+ersätter ett äldre som ingen svarat på. Ett ja som ges utan nät skickas när
+nätet är tillbaka.
+
+**Kört utan uppdrag** (omgång 1) följer inte med till databasen. Där svarar
+man på plattan. Ett ja delar körningen: varvet blir ett pass med Spåra, och
+det som kördes före väntar på sin egen fråga.
+
+**Notisen till gästerna** går bara om spårningen är högst tre timmar gammal
+(`functions/gast.js`, oförändrat). Svarar någon nästa morgon ändras kartan,
+men ingen notis går ut.
+
+**Provat mot fem riktiga pass** (.pos-filerna, bara läsning):
+
+| Kväll | Frågan kom | Varvet | Längd |
+|---|---|---|---|
+| 2 december | 22:16 | 22:05–22:16 | 820 m |
+| 6 december | 22:20 | 22:11–22:20 | 800 m |
+| 9 december | 23:35 | 23:23–23:35 | 810 m |
+| 15 december | ingen fråga | 230 m, för kort | |
+| 20 december | 22:35 | 22:13–22:34 | 1 370 m |
+
+20 december stämmer med vad Kristian vet: spårning 22:12–22:35. För 6
+december sa Kristian cirka 22:12.
+
+Provat också med prov, baklänges, i emulatorn och med låtsaspucken i
+`?demo` (320–412, liggande, 960 × 1440 och 1440 × 960). I `?demo` kommer
+frågan var man än stoppar, efter minst 40 m. **Inte provat med den riktiga
+pucken, på plattan eller i maskinen.** Passen är mätta med puckens gamla
+plats. **Reglerna måste läggas ut före appen**: utan `pist/fraga` finns
+frågan bara i plattan.
+
 ## Premiären 2 december, och det som ändrades efter den
 
 Pucken loggade hela kvällen (`SFE_Facet_261202_192158.ubx` i Snöprognos

@@ -2274,3 +2274,43 @@ test('utan uppdrag: det appen skickar när någon svarat vad körningen var godt
   assert.equal(pass.rutor, Object.keys((await las('pist/yta', MEDLEM)).val).length);
   assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
 });
+
+/* Frågan om sista varvet (26 december). Den skrivs av appens egen kod och
+   skickas hit, så att det märks om appen och reglerna glider isär. */
+test('sista varvet: maskinen frågar, den som får mäta svarar, och ett svar går inte att ändra', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  await saMaskiner();
+  const nu = Date.now(), app = laddaApp({ nu: () => nu }), sant = [], pub = [];
+  app.ctx.dammMe = () => ({ uid: 'uid-pb100', namn: 'Maskinen' });
+  app.ctx.pistSkicka = p => { sant.push(JSON.parse(JSON.stringify(p))); return Promise.resolve(); };
+  app.ctx.pubSkicka = p => { pub.push(JSON.parse(JSON.stringify(p))); return Promise.resolve(); };
+  app.kor('applyPistMaskiner')((await las('pist/maskiner', MASKIN)).val); app.kor('applyPistKonto')('pb100'); app.kor('applyPistNat')(true); app.kor('applyPub')({});
+  // Ett varv från garaget till garaget, sju sekunder per sträcka, med uppdraget Pista.
+  app.kor(`varv.L=Array.from({length:233},(_,i)=>[${Math.round(nu / 1000)}-60-(232-i)*7,(42+i)%234,'pista'])`);
+  assert.equal(app.kor('sistaProva()'), true); await new Promise(r => setImmediate(r));
+  assert.equal(sant.length, 1); const fraga = sant[0]['fraga/pb100'];
+  await nekas(andra('pist', OKANT, sant[0]), 'ett okänt konto');
+  await nekas(andra('pist', ANNAN, sant[0]), 'en medlem som inte får mäta');
+  await nekas(andra('pist', MASKIN2, sant[0]), 'den andra maskinen');
+  await far(andra('pist', MASKIN, sant[0]), 'maskinen ställer frågan');
+  assert.deepEqual((await far(las('pist/fraga', MEDLEM), 'en medlem läser')).val, { pb100: fraga });
+  await nekas(las('pist/fraga', UTANFOR), 'någon utanför läser'); await nekas(las('pist/fraga'), 'utan inloggning');
+  // Fel form.
+  for (const [vad, x] of Object.entries({ id: { id: "v'x" }, 'utan segs': { segs: null }, 'text i segs': { segs: 'hej' }, 'för lång': { segs: '1,2;'.repeat(1600) }, 'fel svar': { svar: 'kanske' }, namn: { namn: 'Prov' }, framtid: { t1: nu + 3600e3 }, 'slut före start': { t0: fraga.t1 + 1000 } }))
+    await nekas(satt('pist/fraga/pb100', MASKIN, Object.assign({}, fraga, x)), vad);
+  // Appen svarar ja: svaret och sträckorna, som reglerna tar emot dem.
+  assert.equal(app.kor(`sistaSvara('${fraga.id}','ja')`), true); await new Promise(r => setImmediate(r));
+  const svar = sant.at(-1); assert.equal(svar['fraga/pb100'].svar, 'ja');
+  await far(satt('pist/konton/uid-medlem', ADMIN, 'pb100'), 'medlemmen får mäta');
+  await far(andra('pist', MEDLEM, svar), 'medlemmen svarar från sin telefon');
+  await far(andra('publikt', MEDLEM, pub[0]), 'och sträckorna märks'); assert.equal(Object.keys(pub[0]).length, 233);
+  await far(andra('pist', MASKIN, svar), 'samma svar en gång till');
+  await nekas(satt('pist/fraga/pb100', MASKIN, Object.assign({}, fraga, { svar: 'nej' })), 'ändra svaret');
+  await nekas(satt('pist/fraga/pb100', MASKIN, fraga), 'ta bort svaret');
+  await nekas(tabort('pist/fraga/pb100', MASKIN), 'ta bort frågan');
+  // Ett äldre varv skriver aldrig över ett nyare, men ett nytt varv ger en ny fråga.
+  await nekas(satt('pist/fraga/pb100', MASKIN, Object.assign({}, fraga, { id: 'vgammal', t0: fraga.t0 - 9e6, t1: fraga.t1 - 8e6 })), 'ett äldre varv');
+  await far(satt('pist/fraga/pb100', MASKIN, Object.assign({}, fraga, { id: 'vny', t1: fraga.t1 + 1000 })), 'ett nytt varv');
+  await far(satt('pist/maskiner/pb100/aktiv', ADMIN, false), 'maskinen stängs av');
+  await nekas(satt('pist/fraga/pb100', MASKIN, Object.assign({}, fraga, { id: 'vny2', t1: fraga.t1 + 2000 })), 'avstängd maskin');
+});

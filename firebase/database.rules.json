@@ -153,6 +153,20 @@
           "$annat":  { ".validate": false }
         }
       },
+      "fraga": {
+        ".read": "auth != null && ((auth.token.firebase.sign_in_provider === 'password' && auth.token.email_verified != true && root.child('pist').child('konton').child(auth.uid).exists()) || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) || ((auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || (auth.token.firebase.sign_in_provider === 'password' && auth.token.email_verified == true)) && root.child('atkomst').child(auth.uid).exists()))",
+        "$maskin": {
+          ".write": "newData.exists() && auth != null && root.child('pist').child('konton').child(auth.uid).val() === $maskin && root.child('pist').child('maskiner').child($maskin).child('aktiv').val() === true && ((auth.token.firebase.sign_in_provider === 'password' && auth.token.email_verified != true) || (auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).exists()) || ((auth.token.firebase.sign_in_provider === 'google.com' || auth.token.firebase.sign_in_provider === 'facebook.com' || (auth.token.firebase.sign_in_provider === 'password' && auth.token.email_verified == true)) && root.child('atkomst').child(auth.uid).child('roll').val() === 'medlem'))",
+          ".validate": "$maskin.matches(/^[a-z0-9-]{1,20}$/) && newData.hasChildren(['id', 't0', 't1', 'm', 'segs']) && (!data.exists() || newData.child('t1').val() >= data.child('t1').val()) && (data.child('id').val() !== newData.child('id').val() || !data.child('svar').exists() || data.child('svar').val() === newData.child('svar').val())",
+          "id":     { ".validate": "newData.isString() && newData.val().matches(/^v[a-z0-9]{1,12}$/)" },
+          "t0":     { ".validate": "newData.isNumber() && newData.val() > 1735689600000 && newData.val() <= newData.parent().child('t1').val()" },
+          "t1":     { ".validate": "newData.isNumber() && newData.val() > 1735689600000 && newData.val() <= now + 60000" },
+          "m":      { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 10000" },
+          "segs":   { ".validate": "newData.isString() && newData.val().length <= 6000 && newData.val().matches(/^[0-9,;]+$/)" },
+          "svar":   { ".validate": "newData.isString() && newData.val().matches(/^(ja|nej)$/)" },
+          "$annat": { ".validate": false }
+        }
+      },
       "enheter": {
         ".read": "auth != null && auth.token.email_verified == true && auth.token.firebase.sign_in_provider === 'google.com' && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() === 'admin'",
         "$maskin": {
