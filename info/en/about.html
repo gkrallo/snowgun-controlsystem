@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About Snökoll</title>
+<meta name="description" content="How volunteers at a Swedish ski club measure snow depth to the centimetre from a snow groomer, in an app they built themselves.">
+<meta name="theme-color" content="#0a111e">
+<link rel="icon" href="../bilder/kanon-192.png">
+<link rel="alternate" hreflang="sv" href="../om">
+<link rel="stylesheet" href="../info.css">
+<!-- Den engelska Om-sidan. Samma regler och siffror som om.html; se kommentaren där. -->
+</head>
+<body>
+<div class="sida">
+  <header class="topp">
+    <img src="../bilder/kanon-192.png" alt="" width="36" height="36"><b>Snökoll</b>
+    <a href="../om" lang="sv" hreflang="sv">Svenska</a>
+  </header>
+
+  <div class="hero">
+    <h1>A volunteer-run ski trail, measured to the centimetre</h1>
+    <p>Snökoll (roughly "keeping an eye on the snow") is an app built by the snowmaking volunteers at Lidköpings Vintersportklubb, a ski club in south-west Sweden. It looks after Sparbanksspåret, a 2.3 km cross-country loop on machine-made snow. It maps snow depth while the groomer is working, shows how things are going at the trail, and tells skiers when the tracks are fresh.</p>
+  </div>
+
+  <main>
+  <section class="kort">
+    <h2>Why we built it</h2>
+    <p>Machine-made snow costs water, electricity and a lot of volunteer evenings. We want to make it when the weather is right and put it where it is needed. A drilled hole tells you the depth at a single point. With Snökoll we can see it along the trail after every measured run.</p>
+  </section>
+
+  <section class="del">
+    <div>
+      <h2>Snow depth from a groomer</h2>
+      <p>Before the snow came, we surveyed the bare ground. The groomer now carries a satellite receiver that uses RTK corrections from <b>onocoy</b> to know its own height to within a centimetre or so. Snow surface minus bare ground gives the snow depth, one square metre at a time.</p>
+    </div>
+    <figure class="bild"><img src="../bilder/snodjup-3d.webp" width="780" height="1248" alt="Snow depth in 3D, shown as a ribbon of coloured columns winding through the forest."><figcaption>Snow depth in 3D. Sample data, height exaggerated ten times</figcaption></figure>
+  </section>
+
+  <section class="kort" id="accuracy">
+    <h2>How accurate is it?</h2>
+    <ul>
+      <li><b>Against Swepos:</b> on 20 December we checked a full run against a post-processed solution based on the reference network of Sweden's national mapping agency. With one fixed height offset of 16 centimetres applied, the live heights agreed to within a centimetre at the median.</li>
+      <li><b>Against ourselves:</b> we surveyed several hydrant covers along the trail in November and again five weeks later. They were still within about three centimetres.</li>
+      <li><b>Against the drill:</b> at two drilled holes on 6 December, the difference from the measurements around them was three and six centimetres. A drill hits a single point, so some difference is expected.</li>
+    </ul>
+    <p>Today the corrections come from another station in the onocoy network. Next up is a <b>reference station of our own</b> beside the trail, also connected to onocoy, so that we always measure against the same fixed point.</p>
+  </section>
+
+  <section class="del vand">
+    <div>
+      <h2>Help in the cab</h2>
+      <p>On a tablet in the cab, the driver sees the snow depth under the machine and for the next hundred metres. If the mobile connection drops, the measurements stay on the tablet and are sent when it comes back.</p>
+      <p>Freshly set tracks show up on our public <a href="https://karta.sparbankssparet.se" hreflang="sv">trail map</a> (in Swedish), and skiers can choose to get a notification.</p>
+    </div>
+    <figure class="bild"><img src="../bilder/forarpanel.webp" width="780" height="1560" loading="lazy" alt="The driver's view: a map with the groomer, a snow depth gauge and buttons for each task."><figcaption>The driver's view, in Swedish. Sample data</figcaption></figure>
+  </section>
+
+  <section class="kort">
+    <h2>What it does</h2>
+    <ul>
+      <li>Maps snow depth in 2D and 3D from the groomer's own measurements.</li>
+      <li>Gives the driver one screen for pushing snow, grooming and track setting.</li>
+      <li>Forecasts when conditions are right for snowmaking, based on temperature, humidity and wind.</li>
+      <li>Shows operating data from the snowmaking plant. This is read-only: nothing can be controlled from the app.</li>
+      <li>Keeps track of how much water is left in the reservoir.</li>
+      <li>Sends notifications to those who want them.</li>
+      <li>Runs a public trail map with opening hours, latest track setting, weather and news from the volunteers.</li>
+    </ul>
+  </section>
+
+  <section class="kort">
+    <h2>A few numbers</h2>
+    <div class="rutnat">
+      <div class="ruta"><span class="stor">2.3 km</span><p>of trail, with about 20 metres between its lowest and highest points</p></div>
+      <div class="ruta"><span class="stor">8,735</span><p>one-metre squares of bare ground surveyed before the snow came</p></div>
+      <div class="ruta"><span class="stor">293</span><p>commits to Snökoll between 11 November and 23 December 2026</p></div>
+      <div class="ruta"><span class="stor">582</span><p>automated tests that check the app still works whenever something changes</p></div>
+      <div class="ruta"><span class="stor">72</span><p>commits to its sister app, the snowmaking forecast Snöprognos, started on 14 December 2025</p></div>
+      <div class="ruta"><span class="stor">about 33 h</span><p>of active work with Claude Code on Snöprognos, spread over 42 days since 28 October 2026</p></div>
+      <div class="ruta"><span class="stor">about 13 h</span><p>of satellite positioning data logged at the trail, on 12 days between 10 November and 20 December 2026</p></div>
+    </div>
+    <p class="dampad">Counted on 26 December 2026. We have not measured the time spent on Snökoll, so it is not part of the 33 hours. Breaks longer than ten minutes are left out.</p>
+  </section>
+
+  <section class="kort">
+    <h2>How it was made</h2>
+    <p>Snökoll was built by one of the club's volunteers, working with <b>Claude</b>, Anthropic's AI. The ideas, the decisions and the testing out on the trail are ours. Claude has written nearly all of the code and is credited as co-author on 290 of the 293 commits.</p>
+    <p>We work in short loops: describe what is needed, build it, try it out on the trail, and fix whatever did not work. On opening night, 2 December, the trail map told skiers that the groomer was "2.1 km from the start". Someone read that as 2.1 km away from the trail. The wording was gone the next day.</p>
+    <p>The drivers have shaped a lot of it. The depth colours were their call: red, yellow and green, no explanation needed.</p>
+  </section>
+
+  <section class="kort">
+    <h2>Under the hood</h2>
+    <dl class="teknik">
+      <dt>App</dt><dd>A web app in HTML, CSS and JavaScript that can be added to the home screen. The same app runs on phones, tablets and computers.</dd>
+      <dt>Cloud</dt><dd>Google Firebase for real-time data, sign-in, notifications and hosting.</dd>
+      <dt>Positioning</dt><dd>A SparkFun RTK Facet on the groomer with corrections from onocoy. The receiver talks straight to the browser over Bluetooth.</dd>
+      <dt>Post-processing</dt><dd>RTKLIB with Swepos reference data, used for the bare-ground survey and to check the live measurements.</dd>
+      <dt>Maps and 3D</dt><dd>MapLibre and Leaflet, with aerial imagery from Esri and OpenStreetMap data served by OpenFreeMap.</dd>
+      <dt>Weather</dt><dd>Open-Meteo forecasts, converted to the figure that decides whether you can make snow: the wet-bulb temperature.</dd>
+      <dt>Development</dt><dd>Claude Code, with automated tests for both the calculations and the interface.</dd>
+    </dl>
+  </section>
+
+  <section class="kort">
+    <h2>Thank you</h2>
+    <p>To onocoy, whose corrections make the centimetres possible, to everyone behind the open technology we rely on, and to the drivers and volunteers who are out there while others sleep.</p>
+    <p>Curious, or planning something similar? Write to <a href="mailto:info@pettersson.app">info@pettersson.app</a>.</p>
+  </section>
+  </main>
+
+  <footer class="fot">The snowmaking volunteers at Lidköpings Vintersportklubb, Sweden · <a href="https://karta.sparbankssparet.se" hreflang="sv">Trail map</a> · Screenshots show sample data · Aerial imagery © Esri</footer>
+</div>
+</body>
+</html>

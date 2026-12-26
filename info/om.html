@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Om Snökoll</title>
+<meta name="description" content="Hur en ideell snögrupp i Lidköping mäter snödjup med centimeterprecision och visar läget i spåret, i en egen app.">
+<meta name="theme-color" content="#0a111e">
+<link rel="icon" href="./bilder/kanon-192.png">
+<link rel="alternate" hreflang="en" href="./en/about">
+<link rel="stylesheet" href="./info.css">
+<!--
+  Sidan ska kunna skickas till leverantörer. Skriv om anläggningens data bara
+  att den visas, för läsning. Inget om hur den hämtas, och inga personnamn.
+  Siffrorna är räknade 26 december 2026; härledningen står i docs/infosidor.md.
+  Ändras något här ska en/about.html ändras också.
+-->
+</head>
+<body>
+<div class="sida">
+  <header class="topp">
+    <img src="./bilder/kanon-192.png" alt="" width="36" height="36"><b>Snökoll</b>
+    <a href="./">Bli användare</a><a href="./en/about" lang="en" hreflang="en">English</a>
+  </header>
+
+  <div class="hero">
+    <h1>Ett 2,3 km långt konstsnöspår, mätt på centimetern</h1>
+    <p>Snökoll är en app som snögruppen i Lidköpings Vintersportklubb har byggt för Sparbanksspåret. Den visar läget vid spåret, mäter snödjupet medan pistmaskinen kör och berättar för skidåkarna när det är nyspårat.</p>
+  </div>
+
+  <main>
+  <section class="kort">
+    <h2>Varför vi byggde den</h2>
+    <p>Konstsnö kostar vatten, el och många ideella timmar. Därför vill vi göra snö när vädret är rätt och lägga den där den behövs. Ett borrhål säger hur djup snön är i en enda punkt. Med Snökoll ser vi det längs spåret efter varje mätt pass.</p>
+  </section>
+
+  <section class="del">
+    <div>
+      <h2>Snödjup från en pistmaskin</h2>
+      <p>Innan snön kom mätte vi in den bara marken. På pistmaskinen sitter en satellitmottagare som med hjälp av korrektioner från <b>onocoy</b> vet sin höjd på någon centimeter när. Snöytans höjd minus markens höjd är snödjupet, kvadratmeter för kvadratmeter.</p>
+    </div>
+    <figure class="bild"><img src="./bilder/snodjup-3d.webp" width="780" height="1248" alt="Snödjupet i 3D som ett band av färgade staplar genom skogen."><figcaption>Snödjupet i 3D, med exempelvärden och höjden förstorad tio gånger</figcaption></figure>
+  </section>
+
+  <section class="kort" id="noggrannhet">
+    <h2>Hur noggrant är det?</h2>
+    <ul>
+      <li><b>Mot Swepos:</b> den 20 december jämförde vi ett helt pass med en efterberäkning mot Lantmäteriets referensnät. Efter en fast rättning i höjdled på 16 centimeter stämde livemätningen inom en centimeter i median.</li>
+      <li><b>Mot oss själva:</b> flera brunnslock längs spåret mättes in i november och igen fem veckor senare. De låg kvar inom ungefär tre centimeter.</li>
+      <li><b>Mot borren:</b> vid två borrhål den 6 december skilde det tre och sex centimeter mot mätningen runt hålen. Ett borrhål träffar en enda punkt, så lite skillnad hör till.</li>
+    </ul>
+    <p>I dag kommer korrektionerna från en annan station i onocoys nät. Nästa steg är en <b>egen referensstation</b> vid spåret, också den ansluten till onocoy. Då mäter vi alltid mot samma fasta punkt.</p>
+  </section>
+
+  <section class="del vand">
+    <div>
+      <h2>Hjälp medan man kör</h2>
+      <p>Föraren ser snödjupet under maskinen och hundra meter framåt, på en platta i hytten. Mätningen klarar att nätet försvinner en stund: allt sparas i plattan och skickas när det går.</p>
+      <p>När spåret är nyspårat syns det på den öppna <a href="https://karta.sparbankssparet.se">Spårkartan</a>, och den som vill får en notis.</p>
+    </div>
+    <figure class="bild"><img src="./bilder/forarpanel.webp" width="780" height="1560" loading="lazy" alt="Förarens vy: kartan med pistmaskinen, snödjupet i en mätare och uppdragen."><figcaption>Förarens vy, med exempelvärden</figcaption></figure>
+  </section>
+
+  <section class="kort">
+    <h2>Det här kan den</h2>
+    <ul>
+      <li>Snödjupet på karta och i 3D, från pistmaskinens egna mätningar.</li>
+      <li>En förarvy för schaktning, pistning och spårning.</li>
+      <li>Prognos för när det är kallt nog att göra snö, med hänsyn till temperatur, luftfuktighet och vind.</li>
+      <li>Driftdata från anläggningen, bara för läsning. Inget kan styras från appen.</li>
+      <li>Koll på hur mycket vatten som finns kvar i dammen.</li>
+      <li>Notiser till den som vill ha dem.</li>
+      <li>Spårkartan, öppen för alla: öppettider, senaste spårning, väder och meddelanden från snögruppen.</li>
+    </ul>
+  </section>
+
+  <section class="kort">
+    <h2>Några siffror</h2>
+    <div class="rutnat">
+      <div class="ruta"><span class="stor">2,3 km</span><p>är spåret, med ungefär 20 meter mellan lägsta och högsta punkten</p></div>
+      <div class="ruta"><span class="stor">8 735</span><p>rutor på en kvadratmeter med bar mark mätte vi in före snön</p></div>
+      <div class="ruta"><span class="stor">293</span><p>sparade kodändringar i Snökoll, från 11 november till 23 december 2026</p></div>
+      <div class="ruta"><span class="stor">582</span><p>automatiska prov kontrollerar att appen fortfarande fungerar när något ändras</p></div>
+      <div class="ruta"><span class="stor">72</span><p>sparade ändringar i systerappen Snöprognos, som började 14 december 2025</p></div>
+      <div class="ruta"><span class="stor">cirka 33 h</span><p>aktivt arbete med Claude Code i Snöprognos, fördelat på 42 dagar sedan 28 oktober 2026</p></div>
+      <div class="ruta"><span class="stor">cirka 13 h</span><p>mätdata från satellitmottagaren vid spåret, från 12 dagar mellan 10 november och 20 december 2026</p></div>
+    </div>
+    <p class="dampad">Räknat 26 december 2026. Tiden för Snökoll är inte mätt och ingår inte i de 33 timmarna. Pauser längre än tio minuter är borträknade.</p>
+  </section>
+
+  <section class="kort">
+    <h2>Så har arbetet gått till</h2>
+    <p>Snökoll är byggd av en person i snögruppen, tillsammans med <b>Claude</b>, Anthropics AI. Idéerna, besluten och proven ute vid spåret är våra. Claude har skrivit nästan all kod, och är angiven som medförfattare i 290 av de 293 ändringarna.</p>
+    <p>Arbetet går i korta varv: beskriv vad som behövs, bygg, prova ute vid spåret och rätta det som inte blev bra. Under premiärkvällen den 2 december fick skidåkarna läsa att pistmaskinen var "2,1 km från starten", vilket någon tolkade som 2,1 km från spåret. Dagen efter var texten ändrad.</p>
+    <p>Förarna har format mycket. Färgerna för snödjupet är till exempel deras: rött, gult och grönt, som man förstår utan att läsa.</p>
+  </section>
+
+  <section class="kort">
+    <h2>Tekniken</h2>
+    <dl class="teknik">
+      <dt>Appen</dt><dd>En webbapp i HTML, CSS och JavaScript som går att lägga på hemskärmen. Samma app fungerar på telefon, platta och dator.</dd>
+      <dt>Molnet</dt><dd>Google Firebase för data i realtid, inloggning, notiser och webbplats.</dd>
+      <dt>Positionen</dt><dd>SparkFun RTK Facet på pistmaskinen, med korrektioner från onocoy. Mottagaren pratar med webbläsaren direkt över Bluetooth.</dd>
+      <dt>Efterberäkning</dt><dd>RTKLIB mot Lantmäteriets Swepos, för den bara marken och för kontroll av livemätningen.</dd>
+      <dt>Kartor och 3D</dt><dd>MapLibre och Leaflet, med flygbilder från Esri och kartdata från OpenStreetMap genom OpenFreeMap.</dd>
+      <dt>Väder</dt><dd>Prognoser från Open-Meteo, omräknade till det som avgör om det går att göra snö: våttemperaturen.</dd>
+      <dt>Utvecklingen</dt><dd>Claude Code, med automatiska prov av både räkningen och gränssnittet.</dd>
+    </dl>
+  </section>
+
+  <section class="kort">
+    <h2>Tack</h2>
+    <p>Till onocoy, vars korrektioner gör centimetrarna möjliga, till alla som gör den öppna tekniken vi bygger på, och till förarna och volontärerna som är ute när andra sover.</p>
+    <p>Är du nyfiken eller vill du göra något liknande? Skriv till <a href="mailto:info@pettersson.app">info@pettersson.app</a>.</p>
+  </section>
+
+  <!-- Bara på den svenska sidan tills det är bestämt: Swish fungerar i praktiken bara i Sverige.
+       Skriv inte ut Swish-numret här, bara länken. -->
+  <section class="kort" id="kaffe">
+    <h2>Bjud på en kaffe</h2>
+    <p>Gillar du appen? Då kan du bjuda den som bygger den på en kaffe, med Swish. Pengarna går till den personen och inte till klubben.</p>
+    <div class="knappar"><a class="knapp" href="https://kps-sponsring.netlify.app" rel="noopener">Bjud på kaffe</a></div>
+  </section>
+  </main>
+
+  <footer class="fot">Snögruppen i Lidköpings Vintersportklubb · <a href="https://karta.sparbankssparet.se">Spårkartan</a> · Bilderna visar exempelvärden · Flygbilder © Esri</footer>
+</div>
+</body>
+</html>

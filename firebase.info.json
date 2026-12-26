@@ -1,0 +1,23 @@
+{
+  "hosting": {
+    "site": "snokoll-lidkoping",
+    "public": "info",
+    "cleanUrls": true,
+    "trailingSlash": false,
+    "ignore": [
+      "**/.*",
+      "pistforare.html"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+          { "key": "Content-Security-Policy", "value": "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'" }
+        ]
+      }
+    ]
+  }
+}

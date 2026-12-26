@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Följ med i Snökoll, snögruppens app</title>
+<meta name="description" content="Se snökanonerna, snödjupet och läget i Sparbanksspåret direkt i telefonen. Så får du ett konto.">
+<meta name="theme-color" content="#0a111e">
+<link rel="icon" href="./bilder/kanon-192.png">
+<link rel="stylesheet" href="./info.css">
+<!--
+  Öppen sida utan skript. Bilderna är tagna i appens exempelläge (?demo), så
+  värdena är påhittade och inga riktiga personer syns.
+  Det som står om nivåerna är avstämt mot databasreglerna och appen
+  26 december 2026. Ändras en roll ska texten här ändras i samma utgåva.
+-->
+</head>
+<body>
+<div class="sida">
+  <header class="topp">
+    <img src="./bilder/kanon-192.png" alt="" width="36" height="36"><b>Snökoll</b>
+    <a href="./om">Om appen</a>
+  </header>
+
+  <div class="hero">
+    <h1>Se hur snön blir till, direkt i telefonen</h1>
+    <p>Snökoll är snögruppens app för Sparbanksspåret i Lidköping. Du ser vilka kanoner som går, hur djup snön är och när det blir kallt nog att köra. Du är välkommen att följa med, även om du aldrig har stått vid en snökanon.</p>
+    <div class="knappar">
+      <a class="knapp fram" href="https://snow.pettersson.app">Öppna Snökoll</a>
+      <a class="knapp" href="#konto">Så får du ett konto</a>
+    </div>
+  </div>
+
+  <main>
+  <section class="kort lugn" id="lugnt">
+    <h2>Du kan inte förstöra något</h2>
+    <p>Snökoll visar anläggningen men styr den inte. Ingen kan starta, stoppa eller ställa om en kanon från appen, vilken behörighet man än har.</p>
+    <p>Som volontär tittar du bara. Det enda du kan ändra är dina egna uppgifter: ditt mobilnummer, dina notiser och ditt konto. Så tryck runt och prova.</p>
+  </section>
+
+  <section class="del">
+    <div>
+      <h2>Snökanonerna, just nu</h2>
+      <p>På kartan ser du var kanoner och lansar står, vilka som går, hur mycket vatten de använder och hur kallt det är där de står. Tryck på en av dem för att se mer.</p>
+      <p>Du ser också dammen, vattnet och prognosen för när det går att göra snö de närmaste dagarna.</p>
+    </div>
+    <figure class="bild"><img src="./bilder/start.webp" width="780" height="1560" alt="Appens startsida: en flygbild över spåret med kanonerna utmärkta, och knappar till appens delar under."><figcaption>Startsidan, med exempelvärden</figcaption></figure>
+  </section>
+
+  <section class="del vand">
+    <div>
+      <h2>Snödjupet i 3D</h2>
+      <p>När pistmaskinen kör mäter den snödjupet, kvadratmeter för kvadratmeter. I 3D-vyn kan du åka längs spåret och se var det finns gott om snö och var det behövs mer.</p>
+      <p>Rött är för lite, gult är okej och grönt är det vi siktar på: 70 centimeter eller mer.</p>
+    </div>
+    <figure class="bild"><img src="./bilder/snodjup-3d.webp" width="780" height="1248" loading="lazy" alt="Snödjupet i 3D: spåret slingrar sig genom skogen som ett band av röda och gula staplar."><figcaption>Exempelvärden, med höjden förstorad tio gånger</figcaption></figure>
+  </section>
+
+  <section class="del">
+    <div>
+      <h2>Notiser, om du vill</h2>
+      <p>Snökoll kan säga till när en kanon stannar eller något annat behöver ses över. Notiserna är valbara: inget plingar förrän du själv slår på dem i telefonen, och du stänger av dem när du vill.</p>
+      <p>Du väljer under <b>Min profil</b>. För volontärer är larmen från anläggningen avstängda tills man själv slår på dem.</p>
+    </div>
+    <figure class="notiser">
+      <div class="notis"><small>Snökoll</small><b>Kanon 5 har stannat</b>Brunn 9. Körde senast 21:42.</div>
+      <div class="notis"><small>Spårkartan</small><b>Nyspårat i Sparbanksspåret</b>Hela varvet är spårat, 2,3 km.</div>
+      <figcaption>Exempel på notiser</figcaption>
+    </figure>
+  </section>
+
+  <section class="del vand">
+    <div>
+      <h2>Spårkartan, för alla som åker</h2>
+      <p>Vill du bara veta om det är spårat? Då räcker Spårkartan. Den är öppen för alla och kräver inget konto.</p>
+      <p>Där står om spåret är öppet, vad som är spårat och när, var pistmaskinen är när den är ute, vädret de närmaste två dygnen och meddelanden från snögruppen. Du kan få en notis när det är nyspårat.</p>
+      <div class="knappar"><a class="knapp" href="https://karta.sparbankssparet.se">Öppna Spårkartan</a></div>
+    </div>
+    <figure class="bild"><img src="./bilder/sparkarta.webp" width="780" height="1324" loading="lazy" alt="Spårkartan: när det senast spårades, vädret, snötemperaturen och en karta där den spårade delen är blå."><figcaption>Spårkartan, med exempelvärden</figcaption></figure>
+  </section>
+
+  <section class="kort" id="konto">
+    <h2>Så får du ett konto</h2>
+    <ol class="steg">
+      <li>Öppna <a href="https://snow.pettersson.app">snow.pettersson.app</a> i telefonen eller datorn.</li>
+      <li>Välj <b>Logga in med Google</b>. Har du inget Google-konto väljer du <b>Logga in med e-post</b> och <b>Skapa konto</b>. Då får du ett mejl med en länk att trycka på. Titta i skräpposten om det inte syns.</li>
+      <li>Tryck på <b>Sök behörighet</b>. Skriv ditt namn och en rad om vem du är, och välj volontär eller snögruppen.</li>
+      <li>En administratör i snögruppen godkänner dig. Sedan är du inne.</li>
+    </ol>
+    <p>Lägg gärna Snökoll på hemskärmen, så öppnas den som en vanlig app. På iPhone är det också det som gör att notiser fungerar: tryck på Dela och sedan Lägg till på hemskärmen.</p>
+  </section>
+
+  <section class="kort" id="nivaer">
+    <h2>Vad kan man göra på varje nivå?</h2>
+    <div class="rutnat">
+      <div class="ruta"><h3>Gäst</h3><p>Behöver inget konto. Ser Spårkartan.</p></div>
+      <div class="ruta"><h3>Volontär</h3><p>Ser kanonerna, vattnet, dammen, larmen, prognosen och snödjupet. Ändrar ingenting.</p></div>
+      <div class="ruta"><h3>Medlem i snögruppen</h3><p>Ser samma sak, och för också in avläsningar och mätningar vid dammen och tar hand om larm.</p></div>
+      <div class="ruta"><h3>Pistförare</h3><p>En medlem som också mäter med pistmaskinen, rapporterar spårning och snötemperatur och skriver till gästerna.</p></div>
+      <div class="ruta"><h3>Administratör</h3><p>Släpper in nya användare, stänger och öppnar spåret på Spårkartan och hjälper till när något blivit fel.</p></div>
+    </div>
+    <p class="dampad">Börja gärna som volontär. Vill du göra mer pratar du med snögruppen, så ändrar en administratör din nivå. Skriver du in fel värde som medlem kan du rätta det själv.</p>
+  </section>
+
+  <section class="kort">
+    <h2>Välkommen!</h2>
+    <p>Du behöver inte kunna något om snö eller teknik. Titta in, se vad som händer och hör av dig om du blir nyfiken på att hjälpa till.</p>
+    <div class="knappar"><a class="knapp fram" href="https://snow.pettersson.app">Öppna Snökoll</a></div>
+  </section>
+  </main>
+
+  <footer class="fot">
+    Snögruppen i Lidköpings Vintersportklubb · <a href="mailto:info@pettersson.app">info@pettersson.app</a><br>
+    <a href="https://snow.pettersson.app/integritet.html">Så hanterar vi dina uppgifter</a> · <a href="https://snow.pettersson.app/villkor.html">Villkor</a> · Flygbilder © Esri · Spårkartans karta © OpenStreetMap
+  </footer>
+</div>
+</body>
+</html>

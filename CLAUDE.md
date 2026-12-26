@@ -1111,7 +1111,7 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   provar kopplingen med en låtsas-Firebase.
 - **Prov före varje incheckning**, från repots rot:
 
-      node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs test/notis.test.mjs test/vader.test.mjs test/oppet.test.mjs
+      node --test test/app.test.mjs test/sw.test.mjs test/sparkarta.test.mjs test/notis.test.mjs test/vader.test.mjs test/oppet.test.mjs test/info.test.mjs
       firebase emulators:exec --only database --project demo-snokoll "node --test test/regler.test.mjs"
       cd functions; npm test
       powershell -ExecutionPolicy Bypass -File bridge\brygga.ps1 -Sjalvtest
@@ -1311,6 +1311,13 @@ main`).
   Utlagt 2 december 06:39, kontrollerat utifrån och i en webbläsare. Läggs ut med `firebase.publik.json` på en egen webbplats,
   aldrig under `app/`. Inga driftdata, ingen inloggning, och inget skript i
   själva sidan (sidans CSP tillåter det inte). Se `docs/publik-sida.md`.
+- `info/` — infosidorna: inbjudan, pistförarguiden och Om appen (svenska och
+  engelska), utan skript och med gemensamt utseende i `info.css`. Egen
+  webbplats, `snokoll-lidkoping` (`firebase.info.json`, `site` får aldrig
+  tas bort), adressen https://snokoll.pettersson.app. Utlagda 26 december
+  utom guiden, som väntar tills det nya pistflödet är i drift och avstämt.
+  Om-sidan skickas till leverantörer: skriv aldrig där hur driftdatan
+  hämtas. Se `docs/infosidor.md`, prov i `test/info.test.mjs`.
 - `bridge/` — bryggan och autostarten. Samma krav på UTF-8 med BOM som
   sonden. `brygga-config.json` och de krypterade lösenorden följer inte med
   till git. `-Sjalvtest` och `-ProvaMoln` ska gå igenom efter varje ändring.
