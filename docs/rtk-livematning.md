@@ -859,7 +859,7 @@ inloggad.
 
 I `?demo`: `https://snow.pettersson.app/?demo#folj`.
 
-### Tydligare vägar till följ-vyn (byggt 26 december, inte utlagt)
+### Tydligare vägar till följ-vyn (byggt och utlagt 26 december)
 
 Den som klickat bort notisen hittade bara till följ-vyn genom att trycka på
 maskinen på kartan, och volontärerna såg inte avdelningen Pistmaskin alls
@@ -887,6 +887,11 @@ volontärerna. Därför blir det ingen ny datatrafik och ingen ändrad regel.
 Provat med prov för de tre rollerna, baklänges och i telefonbredderna
 (320 × 568 och uppåt, också liggande) med larmraden och den nya raden
 samtidigt. Inte provat med en riktig maskin som kör.
+
+Utlagt 26 december 19:29 (Kristians ja; bara appen), kontrollerat utifrån:
+samma fil som i repot på alla tre adresserna. Inte sett inloggad. Då låg ett
+läge från natten till 23 december kvar i `pist/nu`, från ett pass som inte
+avslutats rent. Det är därför raden frågar efter lägets ålder.
 
 ## Premiären 2 december, och det som ändrades efter den
 
