@@ -12,7 +12,7 @@ utläggning av appen eller Spårkartan råkar ta dem med sig.
   får ett konto och vad varje nivå kan göra.
 - `pistforare.html` (`/pistforare`): kort guide för förarna. **Läggs inte ut
   förrän luckorna är ifyllda.** Avstämd 26 december mot det nya flödets
-  omgång 1 och 2, läst ur koden och sett i `?demo`, inte i maskinen.
+  omgång 1, 2 och 3, läst ur koden och sett i `?demo`, inte i maskinen.
 - `om.html` (`/om`) och `en/about.html` (`/en/about`): om projektet, på svenska och engelska. Ändras
   den ena ska den andra ändras.
 - `info.css`: gemensamt utseende. En ny sida, till exempel
@@ -108,7 +108,7 @@ CNAME-raden bort samtidigt.
 Fyll i luckorna, ta bort utkastrutan och fotoplatserna, ta bort
 `pistforare.html` ur `ignore`, ändra provet och lägg ut igen. Läs den en
 gång till mot panelen efter första riktiga passet med det nya flödet, och
-när omgång 3 (notisen när spårningen börjar) är byggd.
+mot den första riktiga notisen "Nu spåras Sparbanksspåret".
 
 ## Länken "Bjud på kaffe"
 

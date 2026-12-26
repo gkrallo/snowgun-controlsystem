@@ -11,8 +11,9 @@
 <link rel="stylesheet" href="./info.css">
 <!--
   LÄGG INTE UT ÄN: luckorna är inte ifyllda. Avstämd 26 december 2026 mot
-  förarpanelens omgång 1 och 2 (appen vid 4ad4d1e). Flödet är inte provat med
-  den riktiga pucken i maskinen. Ändras panelens texter ändras guiden.
+  förarpanelens omgång 1, 2 och 3 (appen vid cbc026e). Flödet är inte provat
+  med den riktiga pucken i maskinen, och ingen riktig notis har gått ut.
+  Ändras panelens texter eller notisen (functions/pistvakt.js) ändras guiden.
   Ta bort rutan "Utkast", luckorna och fotoplatserna före utläggningen.
 -->
 </head>
@@ -60,13 +61,19 @@
       <li>Hinner du inte svara ligger frågan kvar i plattan i två veckor.</li>
     </ul>
     <p><b>Kom ihåg Spåra när du spårar.</b> Då ser gästerna direkt vad som är nyspårat.</p>
+    <h3>Spåra syns för andra</h3>
+    <p>En till två minuter efter att du valt Spåra vid spåret får de som har Snökoll notisen <b>Nu spåras Sparbanksspåret</b>. De kan sedan följa maskinen på kartan, men ser aldrig vem som kör.</p>
+    <ul>
+      <li><b>Tryckte du fel?</b> Byt uppdrag eller stoppa inom en minut, så går ingen notis ut.</li>
+      <li>Det blir högst en notis per spårning, och aldrig mellan 22.30 och 06.00.</li>
+    </ul>
   </section>
 
   <section class="kort" id="efter">
     <h2>Efter passet</h2>
     <ol class="steg">
       <li><b>Avsluta passet:</b> tryck två gånger på uppdraget som lyser.</li>
-      <li><b>Svara om panelen frågar</b> "Var det sista en spårning på 1,4 km?" Frågan kommer vid garaget, eller i skogen mitt emot, om du inte hade valt Spåra. <b>Ja, spårat</b> gör att gästerna ser det på Spårkartan. Svarar du nej, eller inte alls, ändras ingenting.</li>
+      <li><b>Svara om panelen frågar</b> "Var det sista en spårning på 1,4 km?" Frågan kommer vid garaget, eller i skogen mitt emot, om du inte hade valt Spåra. <b>Ja, spårat</b> gör att gästerna ser det på Spårkartan. Svarar du nej, eller inte alls, ändras ingenting. Ingen får notisen Nu spåras i efterhand.</li>
       <li><b>Säg hur det blev:</b> bra, blött, isigt eller klumpigt. Det är frivilligt, och frågan försvinner av sig själv.</li>
       <li><b>Stäng av pucken.</b> <span class="lucka">Hur, och var den förvaras</span></li>
       <li><b>Ta in plattan i värmen</b> och stäng av den. Lämna den aldrig i maskinen.</li>
@@ -106,8 +113,10 @@
 
   <section class="kort" id="mer">
     <h2>Mer att veta</h2>
-    <details><summary>Vad ser gästerna?</summary>
-      <p>När ett pass går ser de ungefär var på spåret maskinen är, och efteråt vad som är spårat och när. Ditt namn visas aldrig. Transport och schaktning räknas inte som spårat. Det du kör utan uppdrag syns inte alls förrän du har sagt vad det var.</p></details>
+    <details><summary>Vad ser andra?</summary>
+      <p><b>Inloggade i Snökoll</b> ser maskinen på kartan medan passet går, vad du gör och snödjupet under maskinen. När du stoppar passet försvinner den.</p>
+      <p><b>Gästerna</b> ser på Spårkartan ungefär var på spåret maskinen är, och efteråt vad som är spårat och när. Den som vill får en notis när spårningen är klar. Transport och schaktning räknas inte som spårat.</p>
+      <p>Ditt namn visas aldrig. Det du kör utan uppdrag syns inte alls förrän du har sagt vad det var.</p></details>
     <details><summary>Hur länge räcker plattans batteri?</summary>
       <p>Menyn visar tiden som är kvar. Är det mindre än två timmar säger appen till före nästa pass. Skärmen är tänd under passet och släcks av sig själv efteråt.</p></details>
     <details><summary>Rapportera snötemperaturen</summary>

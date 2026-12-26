@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const ROT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'info');
@@ -73,6 +74,20 @@ test('info: guiden nämner knapparna och lamporna med de namn de har i förarpan
     assert.ok(g.includes(t), 'guiden: ' + t);
     assert.ok(app.includes(t), 'appen: ' + t);
   }
+});
+
+test('info: det guiden säger om notisen när spårningen börjar stämmer med larmfunktionen', () => {
+  const { sparNotis, tystNu, bedomMaskin } = createRequire(import.meta.url)('../functions/pistvakt.js');
+  const g = text(las('pistforare.html')), kl = t => Date.parse('2026-12-26T' + t + ':00+01:00'), nu = kl('18:00');
+  assert.ok(g.includes(sparNotis(nu).titel));
+  assert.match(g, /aldrig mellan 22\.30 och 06\.00/);
+  assert.deepEqual(['22:29', '22:30', '05:59', '06:00'].map(t => tystNu(kl(t))), [false, true, true, false]);
+  // "Byt uppdrag eller stoppa inom en minut": första körningen säger inget, den andra säger det, och ett byte däremellan stoppar.
+  assert.match(g, /inom en minut, så går ingen notis ut/);
+  const n = (t, uppdrag) => ({ uppdrag, ts: t, lat: 58.5, lon: 13.1 }), ett = bedomMaskin(n(nu, 'spara'), null, nu), t2 = nu + 60e3;
+  assert.equal(ett.notis, null);
+  assert.ok(bedomMaskin(n(t2, 'spara'), ett.minne, t2).notis);
+  assert.equal(bedomMaskin(n(t2, 'pista'), ett.minne, t2).notis, null);
 });
 
 test('info: sidorna har en egen webbplats, rena adresser, och guiden hålls utanför utläggningen', () => {
