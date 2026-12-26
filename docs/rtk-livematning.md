@@ -795,7 +795,7 @@ i repot på alla tre adresserna, de utlagda reglerna är samma som filen, bara
 `/publikt` går att läsa utan inloggning och ingenting går att skriva, och
 bryggan skrev vidare. Inte sett inloggad.
 
-### Nytt flöde, omgång 3: notisen och följ-vyn (byggt 26 december, inte utlagt)
+### Nytt flöde, omgång 3: notisen och följ-vyn (byggt och utlagt 26 december)
 
 Alla i Snökoll, också volontärerna, får en notis när spårningen börjar.
 Trycket öppnar en vy där man följer maskinen (Kristian, 26 december:
@@ -847,8 +847,15 @@ tvären.
 
 Provat med prov, baklänges, i emulatorn, i `?demo` och i telefonbredderna
 (320–412, liggande, 960 × 1440 och 1440 × 960). **Inte provat: en riktig notis,
-en riktig telefon som följer en riktig maskin, och pucken.** Utläggning:
-reglerna, funktionerna (`pistvakt` är ny) och sist appen.
+en riktig telefon som följer en riktig maskin, och pucken.**
+
+Utlagt 26 december 14:56–14:59 (Kristians ja): reglerna, funktionerna och sist
+appen. Kontrollerat utifrån: samma filer som i repot på alla tre adresserna,
+de utlagda reglerna är samma som filen, bara `/publikt` går att läsa utan
+inloggning, bryggan skrev vidare och larmvakten gick varje minut. Den första
+körningen av `pistvakt` (14:59) nekades eftersom behörigheten på en ny
+funktion inte hunnit slå igenom; från 15:00 går den utan fel. Inte sett
+inloggad.
 
 I `?demo`: `https://snow.pettersson.app/?demo#folj`.
 

@@ -966,7 +966,8 @@ kodgranskningen" nedan.
   under `pist/fraga/{maskin}`, så att någon annan kan svara, men aldrig det
   som körts utan uppdrag. Den skickas utanför mätkön.
   Provat mot fem riktiga pass, inte i maskinen.
-- **Nytt flöde i förarpanelen, omgång 3** (byggt 26 december, inte utlagt;
+- **Nytt flöde i förarpanelen, omgång 3** (byggt och utlagt
+  26 december 14:59, reglerna först;
   `docs/rtk-livematning.md`, "Nytt flöde, omgång 3"): alla roller får en
   notis när spårningen börjar (`functions/pistvakt.js`, valet `pist`, på som
   förval), och följer maskinen i vyn `folj`. Högst en notis per spårning,
