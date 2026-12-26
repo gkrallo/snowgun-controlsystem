@@ -4024,7 +4024,7 @@ test('panel: ligger under Pistmaskin, och går att välja som startvy', async ()
   // En telefon som inte får mäta ser kartan, men knapparna är avstängda och det står varför.
   const inte = medPist(undefined, { konto: null });
   const h = inte.visa('panel');
-  assert.match(h, /<div class="fp-hint" id="fp_hint">Den här telefonen är inte upplagd för att mäta\.<\/div>/);
+  assert.match(h, /<div class="fp-hint" id="fp_hint">Den här telefonen är inte upplagd för att mäta\.<button class="fp-anslut folj" onclick="go\('folj'\)">Följ maskinen<\/button><\/div>/);
   assert.equal(h.split('disabled>').length, 5);
   await inte.kor("fpUpp('pista')");
   assert.equal(inte.kor('pist.pass'), null);
@@ -4188,13 +4188,13 @@ test('meny: varje avdelning har sin egen rad längst ner', () => {
   const app = medAdmin();
   app.kor('applyLive')(liveVid(app.nu()));
   const SNO = ['map:Karta', 'overview:Översikt', 'water:Vatten', 'dam:Damm', 'cannons:Enheter', 'alarms:Larm'];
-  const PIST = ['panel:Panel', 'efter:Efter passet', 'pistinst:Inställningar'];
+  const PIST = ['panel:Panel', 'folj:Följ', 'efter:Efter passet', 'pistinst:Inställningar'];
   const PLAN = ['forecast:Körfönster', 'snodjup:Snödjup', 'sno3d:3D'];
   const ADMIN = ['ansok:Ansökan', 'atkomst:Åtkomst', 'members:Medlemmar', 'anslag:Anslag', 'maskin:Maskinen', 'bas:Basen', 'besok:Besök'];
   const lyser = (rad, vy) => rad.map(r => r.startsWith(vy + ':') ? '*' + r : r);
   // Vyn man står i lyser. En vy utan egen knapp tänder den hon nås från.
   for (const [vy, rad, tand] of [['map', SNO], ['overview', SNO], ['water', SNO], ['dam', SNO], ['cannons', SNO], ['alarms', SNO], ['advisor', SNO, 'water'], ['lances', SNO, 'cannons'],
-    ['efter', PIST], ['pistinst', PIST], ['rtk', PIST, 'pistinst'], ['forecast', PLAN], ['snodjup', PLAN], ['sno3d', PLAN],
+    ['folj', PIST], ['efter', PIST], ['pistinst', PIST], ['rtk', PIST, 'pistinst'], ['forecast', PLAN], ['snodjup', PLAN], ['sno3d', PLAN],
     ['ansok', ADMIN], ['atkomst', ADMIN], ['members', ADMIN], ['anslag', ADMIN], ['maskin', ADMIN]]) {
     app.visa(vy);
     assert.deepEqual(radAv(app), lyser(rad, tand || vy), vy);
@@ -4225,7 +4225,7 @@ test('meny: sidomenyn har avdelningarna som rubriker, och bred skärm har ingen 
   app.kor('applyLive')(liveVid(app.nu()));
   app.visa('dam');
   assert.deepEqual(sidoAv(app), ['# Snösystem', 'map:Karta', 'overview:Översikt', 'water:Vattenbalans', '*dam:Damm', 'advisor:Vattenråd (skiss)', 'cannons:Kanoner', 'lances:Lansar', 'alarms:Larm',
-    '# Pistmaskin', 'panel:Förarpanel', 'efter:Efter passet', 'pistinst:Inställningar', 'rtk:Mätprov',
+    '# Pistmaskin', 'panel:Förarpanel', 'folj:Följ pistmaskinen', 'efter:Efter passet', 'pistinst:Inställningar', 'rtk:Mätprov',
     '# Snöplanering', 'forecast:Körfönster', 'snodjup:Snödjup', 'sno3d:Snödjupet i 3D', '# ', 'bemanning:Bemanning', '# ', 'profil:Min profil']);
   // Administratören får Admin före Min profil.
   const adm = medAdmin();
@@ -4622,11 +4622,11 @@ test('roller: godkänns ansökan öppnas appen av sig själv, och tas raden bort
   app.sag('rad', radAtk('volontar')); app.sag('ans', null);
   assert.deepEqual([app.synlig(), app.kor('roll')], [true, 'volontar']);
   assert.match(app.main(), /id="st"/, 'startmenyn');
-  // Rollen byts medan appen är öppen: rutan Pistmaskin kommer fram utan omladdning.
-  assert.doesNotMatch(app.main(), /avdGa\('pist'\)/);
+  // Rollen byts medan appen är öppen: rutan Pistmaskin byter innehåll utan omladdning.
+  assert.match(app.main(), /avdGa\('pist'\)[\s\S]*Följ maskinen på kartan/);
   app.sag('rad', radAtk('medlem'));
   assert.equal(app.kor('roll'), 'medlem');
-  assert.match(app.main(), /avdGa\('pist'\)/);
+  assert.match(app.main(), /avdGa\('pist'\)[\s\S]*Mät snödjupet medan du kör/);
   assert.deepEqual(app.hordes, ['volontar', 'volontar', 'medlem']);
   // Raden tas bort: appen stängs, datan töms och sidan Sök behörighet visas.
   app.sag('rad', null);
@@ -4648,12 +4648,12 @@ test('roller: godkänns ansökan öppnas appen av sig själv, och tas raden bort
   assert.deepEqual(utanNat(a.fel), []);
 });
 
-test('roller: varje roll ser sina rutor, och volontären varken Pistmaskin eller Admin', () => {
+test('roller: varje roll ser sina rutor, och volontären bara följ-vyn i Pistmaskin och inget Admin', () => {
   const RUTOR = { sno: 'ruta:sno:Snösystem', pist: 'ruta:pist:Pistmaskin', plan: 'ruta:plan:Snöplanering', bem: 'ruta:bem:Bemanning', admin: 'liten:admin:Admin', profil: 'liten:profil:Min profil' };
   const ser = (app, ...k) => assert.deepEqual(rutorAv(app.visa('start')), k.map(x => RUTOR[x]));
   const vol = somVolontar(), med = somMedlem(), adm = somAdmin();
   for (const app of [vol, med, adm]) app.kor('applyLive')(liveVid(app.nu()));
-  ser(vol, 'sno', 'plan', 'bem', 'profil');
+  ser(vol, 'sno', 'pist', 'plan', 'bem', 'profil');
   ser(med, 'sno', 'pist', 'plan', 'bem', 'profil');
   ser(adm, 'sno', 'pist', 'plan', 'bem', 'admin', 'profil');
   // Sidomenyn (bred skärm) följer samma regel.
@@ -4661,6 +4661,7 @@ test('roller: varje roll ser sina rutor, och volontären varken Pistmaskin eller
   assert.deepEqual(rubriker(vol), ['# Snösystem', '# Snöplanering']);
   assert.deepEqual(rubriker(med), ['# Snösystem', '# Pistmaskin', '# Snöplanering']);
   assert.deepEqual(rubriker(adm), ['# Snösystem', '# Pistmaskin', '# Snöplanering', '# Admin']);
+  assert.ok(sidoAv(vol).includes('folj:Följ pistmaskinen'), 'en rad utan rubrik i sidomenyn');
   assert.doesNotMatch(sidoAv(vol).join(' '), /panel:|pist:|efter:|pistinst:|rtk:|ansok:|atkomst:|members:|anslag:|maskin:/);
   // Volontären ser Snösystem med larmlistan och Snöplanering.
   for (const vy of ['map', 'overview', 'water', 'dam', 'advisor', 'cannons', 'lances', 'alarms', 'forecast', 'snodjup', 'sno3d', 'bemanning', 'profil']) {
@@ -4671,8 +4672,9 @@ test('roller: varje roll ser sina rutor, och volontären varken Pistmaskin eller
   for (const vy of ['panel', 'pist', 'efter', 'pistinst', 'rtk', 'ansok', 'atkomst', 'members', 'anslag', 'maskin']) {
     vol.visa('overview'); vol.kor(`go('${vy}')`);
     assert.equal(vol.kor('current'), 'start', vy);
+    // Rutan Pistmaskin leder till följ-vyn, aldrig till någon av de andra vyerna.
     vol.kor(`avdGa('${VY_AVD(vy)}')`);
-    assert.equal(vol.kor('current'), 'start', vy + ' via rutan');
+    assert.equal(vol.kor('current'), VY_AVD(vy) === 'pist' ? 'folj' : 'start', vy + ' via rutan');
   }
   for (const v of ['pist', 'panel']) assert.equal(somVolontar({ lagrat: { snokollStart: v } }).kor('current'), 'start', v);
   assert.equal(somVolontar({ hash: '#admin' }).kor('current'), 'start');
@@ -5575,7 +5577,7 @@ test('roller: ?demo visar appen som volontär, väntesidan och Admin utan att r�
   // Som volontär.
   app = demo('volontar');
   assert.deepEqual([app.kor('roll'), app.kor('farSkriva()')], ['volontar', false]);
-  assert.deepEqual(rutorAv(app.visa('start')).map(r => r.split(':')[1]), ['sno', 'plan', 'bem', 'profil']);
+  assert.deepEqual(rutorAv(app.visa('start')).map(r => r.split(':')[1]), ['sno', 'pist', 'plan', 'bem', 'profil']);
   assert.match(app.main(), /EXEMPELDATA/);
   assert.doesNotMatch(app.visa('dam'), /damCalib\(|mtSpara\(/);
   assert.match(app.visa('profil'), /<span>Roll i exemplet<\/span><b>Volontär /);
@@ -5656,7 +5658,7 @@ test('roller: hjälpen finns bakom frågetecken, och nya texter är inga textblo
     assert.ok(appKod.includes("hjalpKnapp('" + id + "')"), id + ' har ingen knapp');
   }
   // Vad volontären ser och inte gör står i hjälpen om roller.
-  assert.match(app.varde('HJALP.roller').p.join(' '), /Volontär:<\/b> ser Snösystem med larmlistan och Snöplanering, men ändrar ingenting/);
+  assert.match(app.varde('HJALP.roller').p.join(' '), /Volontär:<\/b> ser Snösystem med larmlistan och Snöplanering, och kan följa pistmaskinen, men ändrar ingenting/);
   assert.match(app.varde('HJALP.notisval').p.join(' '), /För medlemmar är systemlarmen påslagna från början, för volontärer avstängda/);
   // De nya vyerna har inga längre stycken i själva vyn.
   app.kor('applyAdm')('ans', {}); app.kor('applyAdm')('atk', {}); app.kor('applyAdm')('kon', {});
@@ -8752,6 +8754,109 @@ test('följ: notisen öppnar vyn direkt, bakåt leder till startmenyn, och karta
   assert.deepEqual(app.hist.vyer(), ['start', 'folj']);
   app.hist.bakat(); assert.equal(app.kor('current'), 'start'); assert.equal(app.kor('fp.folj'), null);
   assert.match(appHtml, /Följ maskinen<\/a>/);
+});
+
+/* Vägarna till följ-vyn när notisen är bortklickad (Kristian, 26 december). */
+const radOm = app => app.rutan.innerHTML;
+// Startmenyn med rutan st_maskin på plats, som när vStart har ritat den.
+function medRad(val) {
+  const app = medFoljare(undefined, val), hamta = app.ctx.document.getElementById;
+  app.rutan = { innerHTML: '' }; app.ctx.document.getElementById = id => id === 'st_maskin' ? app.rutan : hamta(id);
+  app.oppna = () => { const h = app.visa('start'); app.rutan.innerHTML = /<div id="st_maskin">([\s\S]*?)<\/div>/.exec(h)[1]; return h; };
+  app.oppna(); return app;
+}
+const gronRad = t => new RegExp('^<button class="st-larm maskin" onclick="go\\(\'folj\'\\)">[\\s\\S]*<b>' + t + '</b><span>Följ</span>');
+
+test('följ: raden på startmenyn finns bara medan maskinen kör, följer uppdraget och säger inte vem', async () => {
+  for (const som of ['volontar', 'medlem', 'admin']) {
+    const app = medRad({ som });
+    assert.equal(radOm(app), '', 'ingen kör');
+    for (const [u, t] of [['spara', 'Pistmaskinen spårar nu'], ['pista', 'Pistmaskinen pistar nu'], ['schakta', 'Pistmaskinen schaktar nu'], ['transport', 'Pistmaskinen kör nu'], [undefined, 'Pistmaskinen kör nu']]) {
+      app.lage(app.post(0, { uppdrag: u })); assert.match(radOm(app), gronRad(t), som);
+    }
+    // Bara maskinens läge och uppdrag finns i datan: inget namn, inget konto.
+    app.kor('applyPistMaskiner')({ pb100: { namn: 'Kalles maskin', antenn: 2.54, aktiv: true } }); app.lage(app.post(5));
+    assert.doesNotMatch(radOm(app), /Kalle|pb100|p1/);
+    // Utan läge (inte vid spåret) kör maskinen ändå.
+    app.lage({ ts: app.nu(), q: 0, uppdrag: 'spara', pass: 'p1' }); assert.match(radOm(app), gronRad('Pistmaskinen spårar nu'));
+    // Passet slut: borta direkt. Trycket öppnar följ-vyn.
+    app.lage(null); assert.equal(radOm(app), '');
+    app.kor("go('folj')"); assert.equal(app.kor('current'), 'folj');
+    assert.deepEqual(app.fraga, [], 'raden hämtar inget');
+    assert.deepEqual(utanNat(app.fel), []);
+  }
+});
+
+test('följ: raden åldras bort av sig själv, också när telefonens klocka går fel, och ritas inte om i onödan', () => {
+  const app = medRad(); app.lage(app.post(0));
+  app.fram(19 / 60); app.kor('maskinVisa()'); assert.notEqual(radOm(app), '');
+  app.fram(2 / 60); app.kor('maskinVisa()'); assert.equal(radOm(app), '', 'tjugo sekunder utan nytt läge');
+  assert.match(appHtml, /setInterval\(\(\)=>\{maskinVisa\(\);[^\n]*\},5000\);/, 'och någon frågar utan att nytt läge kommer');
+  // Kommer vyn tillbaka med ett gammalt läge i minnet står det ingen rad.
+  assert.doesNotMatch(app.oppna(), /Pistmaskinen \w+ nu/);
+  // Telefonen går fem minuter fel: databasens klocka gäller.
+  app.kor('applyKlock')(-300000); app.lage(app.post(0, { ts: app.nu() - 300000 })); assert.notEqual(radOm(app), '');
+  app.lage(app.post(0, { ts: app.nu() - 330000 })); assert.equal(radOm(app), '');
+  // Nya lägen med samma uppdrag rör inte knappen: ett tryck ska inte gå förlorat.
+  app.kor('applyKlock')(0); app.lage(app.post(0));
+  app.kor("document.getElementById('st_maskin').innerHTML='ORÖRD'"); app.lage(app.post(5)); app.kor('drawMapUnits()');
+  assert.equal(radOm(app), 'ORÖRD');
+  app.lage(app.post(10, { uppdrag: 'pista' })); assert.match(radOm(app), gronRad('Pistmaskinen pistar nu'));
+  // Raden finns i det som ritas när vyn öppnas, sist: raderna ovanför ligger still.
+  assert.match(app.visa('start'), /<div id="st_lage">[\s\S]*<\/div><div id="st_maskin"><button class="st-larm maskin"/);
+});
+
+test('följ: på bred skärm säger sidomenyn att maskinen kör, för alla roller', () => {
+  for (const som of ['volontar', 'medlem', 'admin']) {
+    const app = medFoljare(undefined, { som }); app.kor('window.innerWidth=1280'); app.visa('overview');
+    const rad = () => (/<a class="([^"]*)" onclick="go\('folj'\)">[\s\S]*?<span>([^<]*)<\/span><\/a>/.exec(app.kor("document.getElementById('nav').innerHTML")) || []).slice(1).join('|');
+    assert.equal(rad(), '|Följ pistmaskinen', som);
+    app.lage(app.post(0)); assert.equal(rad(), 'gar|Maskinen spårar');
+    app.lage(app.post(0, { uppdrag: 'pista' })); assert.equal(rad(), 'gar|Maskinen pistar');
+    app.fram(21 / 60); app.kor('maskinVisa()'); assert.equal(rad(), '|Följ pistmaskinen', 'gammalt läge');
+    app.lage(app.post(0)); app.lage(null); assert.equal(rad(), '|Följ pistmaskinen', 'passet slut');
+  }
+});
+
+test('följ: volontären når bara följ-vyn i Pistmaskin, vilken väg hen än tar', () => {
+  const app = medFoljare(undefined, { som: 'volontar' }); app.kor('bakRort()'); app.visa('start');
+  assert.match(app.main(), /avdGa\('pist'\)">[\s\S]*?<b>Pistmaskin<\/b><small>Följ maskinen på kartan<\/small>/);
+  assert.doesNotMatch(app.main(), /Mät snödjupet/);
+  app.kor("avdGa('pist')"); assert.equal(app.kor('current'), 'folj');
+  assert.deepEqual(radAv(app), [], 'ingen rad längst ner med de andra vyerna');
+  app.hist.bakat(); assert.equal(app.kor('current'), 'start');
+  for (const vy of ['panel', 'pist', 'efter', 'pistinst', 'rtk']) {
+    // Knapp eller länk, historiken (också efter en omladdning) och startvyvalet.
+    app.kor(`go('${vy}')`); assert.equal(app.kor('current'), 'start', vy);
+    app.kor(`current='${vy}';render()`); assert.equal(app.kor('current'), 'start', vy);
+    const start = medKlocka(undefined, { search: '?demo=volontar', lagrat: { snokollStart: vy } }); start.visa(); assert.equal(start.kor('current'), 'start', vy);
+    const lank = medKlocka(undefined, { search: '?demo=volontar', hash: '#' + vy }); lank.visa(); assert.equal(lank.kor('current'), 'start', vy);
+  }
+  assert.equal(app.puckAnrop(), 0);
+  // Startvyvalet erbjuder dem inte, och texten nämner inte Förarpanelen.
+  assert.doesNotMatch(app.visa('profil'), /startSatt\('panel'\)|Välj Förarpanelen/);
+  // Medlemmen: rutan går till förarpanelen som förut, och Följ ligger bredvid.
+  const med = medFoljare(undefined, { som: 'medlem' }); med.visa('start');
+  assert.match(med.main(), /<b>Pistmaskin<\/b><small>Mät snödjupet medan du kör<\/small>/);
+  med.kor("avdGa('pist')"); assert.equal(med.kor('current'), 'panel');
+  assert.deepEqual(radAv(med), ['*panel:Panel', 'folj:Följ', 'efter:Efter passet', 'pistinst:Inställningar']);
+});
+
+test('följ: förarpanelen visar vägen för den som inte får mäta, och menyn för den som får', async () => {
+  const app = medFoljare(undefined, { som: 'medlem' }); app.kor('applyPistKonto')(null); app.visa('panel');
+  assert.match(app.kor('fpHintHTML()'), /inte upplagd för att mäta\.<button class="fp-anslut folj" onclick="go\('folj'\)">Följ maskinen<\/button>$/);
+  const forare = medPanel(); forare.visa('panel'); await vanta();
+  assert.doesNotMatch(forare.kor('fpHintHTML()'), /go\('folj'\)/);
+  forare.kor('fpMeny()'); assert.match(forare.kor('fp.arkHtml'), /go\('folj'\)">Följ maskinen</);
+  // Under det egna passet är panelen redan det man följer.
+  await forare.kor("fpUpp('spara')"); await vanta(); forare.kor('fpMeny()');
+  assert.ok(forare.kor('pist.gar')); assert.doesNotMatch(forare.kor('fp.arkHtml'), /go\('folj'\)/);
+});
+
+test('följ: ?demo visar raden på startmenyn, med samma påhittade maskin', () => {
+  for (const som of ['', '=volontar', '=admin']) {
+    const app = medKlocka(undefined, { search: '?demo' + som }); assert.match(app.visa('start'), /Pistmaskinen spårar nu/); assert.match(app.main(), /EXEMPELDATA/);
+  }
 });
 
 test('följ: ?demo visar en påhittad maskin och hämtar inget', async () => {

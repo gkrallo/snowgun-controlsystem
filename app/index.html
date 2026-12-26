@@ -430,6 +430,8 @@ canvas{max-width:100%}
 #tbLarm:empty{display:none}
 .tb-larm{display:inline-flex;align-items:center;gap:5px;background:#2b1414;border:1px solid #f8717166;color:#fca5a5;border-radius:999px;
   padding:4px 10px;font:inherit;font-size:.76rem;cursor:pointer}
+/* Följ pistmaskinen i sidomenyn medan maskinen kör ("Maskinen spårar"). */
+.nav a.gar{color:#6ee7b7}
 /* Startmenyn och en avdelning med en enda vy har ingen rad längst ner. */
 #botnav:empty{display:none}
 @media(max-width:860px){
@@ -465,6 +467,8 @@ canvas{max-width:100%}
 .st-larm{background:#2b1414e6;border-color:#f8717166}
 .st-larm b{white-space:nowrap;font-size:.88rem}
 .st-larm span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:.82rem}
+.st-larm.maskin{background:#0c2620e6;border-color:#34d39966}
+#st_maskin:empty{display:none}
 .st-pil{flex:0 0 auto;color:var(--muted2)}
 .st-ark{position:relative;z-index:3;margin-top:-14px;background:#0f1c2e;border-top:1px solid var(--border-hi);border-radius:18px 18px 0 0;
   padding:14px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0008}
@@ -728,6 +732,9 @@ canvas{max-width:100%}
 .fp-hint small{color:var(--fp-muted);font-weight:600;font-size:.8rem;overflow-wrap:anywhere}
 /* Enda knappen som behövs när webbläsaren inte minns pucken: stor nog för en handske. */
 .fp-hint .fp-anslut{width:100%;min-height:56px;padding:6px 8px;border-radius:15px;border:1px solid #cffafe;background:var(--fp-acc);color:#04222a;font-weight:800;font-size:1.08rem;line-height:1.15;cursor:pointer}
+/* Följ maskinen, för den som inte får mäta: lägre, för texten ovanför är två rader. */
+.fp-hint .fp-anslut.folj{min-height:46px;font-size:1rem}
+@media (orientation:landscape) and (max-height:520px){.fp-hint{gap:3px} .fp-hint .fp-anslut.folj{min-height:38px;padding:2px 8px}}
 /* Körningen utan uppdrag, nere till vänster på kartan, ovanför flygbildens källa. */
 .fp-spel{position:absolute;z-index:6;left:calc(10px + env(safe-area-inset-left));bottom:calc(var(--fp-panelh) + 40px);max-width:calc(100% - 92px);min-height:44px;
   display:flex;align-items:center;gap:9px;padding:0 15px 0 12px;border-radius:22px;font-weight:700;font-size:.95rem;cursor:pointer;text-align:left}
@@ -888,6 +895,7 @@ canvas{max-width:100%}
   .fp-hint small{font-size:1.02rem}
   .fp-hint b.varn{font-size:1.45rem}
   .fp-hint .fp-anslut{min-height:104px;font-size:1.6rem;border-radius:20px}
+  .fp-hint .fp-anslut.folj{min-height:76px;font-size:1.4rem}
   .fp-spel{min-height:58px;font-size:1.2rem;border-radius:29px;padding:0 22px 0 18px}
   .fp-upp{gap:12px}
   .fp-upp button{height:88px;border-radius:18px}
@@ -1563,6 +1571,7 @@ const VY={
   unit:     {namn:'Enhet',             icon:'fan'},     // lyser där man kom ifrån (backTo)
   // Pistmaskin
   panel:    {namn:'Förarpanel',        kort:'Panel',   icon:'gauge'},   // förarvyn: en enda skärm. Gamla Pist togs bort 12 december.
+  folj:     {namn:'Följ pistmaskinen', kort:'Följ', icon:'track'},   // för den som tittar: rör aldrig pucken eller passet. Alla roller ser den.
   efter:    {namn:'Efter passet',      icon:'clock'},
   pistinst: {namn:'Inställningar',     icon:'sliders'},
   rtk:      {namn:'Mätprov',           icon:'track',   under:'pistinst'},   // pucken mot barmarken
@@ -1580,15 +1589,13 @@ const VY={
   besok:    {namn:'Besök',             icon:'chart'},     // hur många som besöker spårkartan och appen
   bas:      {namn:'Basstationen',      kort:'Basen',   icon:'gauge'},   // basens låsta läge och dess uppställningar
   profil:   {namn:'Min profil',        icon:'user'},
-  // Följ pistmaskinen: öppnas från notisen och från kartan. Hör inte till någon avdelning, för alla roller får se den.
-  folj:     {namn:'Följ pistmaskinen', icon:'track'},
 };
 const AVD={
   sno:   {namn:'Snösystem',    icon:'fan',   om:'Karta, vatten, damm och larm',
           rad:['map','overview','water','dam','cannons','alarms'],
           sido:['map','overview','water','dam','advisor','cannons','lances','alarms']},
-  pist:  {namn:'Pistmaskin',   icon:'track', om:'Mät snödjupet medan du kör',
-          rad:['panel','efter','pistinst'], sido:['panel','efter','pistinst','rtk']},
+  pist:  {namn:'Pistmaskin',   icon:'track', om:'Mät snödjupet medan du kör', omFolj:'Följ maskinen på kartan',
+          rad:['panel','folj','efter','pistinst'], sido:['panel','folj','efter','pistinst','rtk']},
   plan:  {namn:'Snöplanering', icon:'clock', om:'Körfönster och snödjup',
           rad:['forecast','snodjup','sno3d']},
   bem:   {namn:'Bemanning',    icon:'cal',   om:'Kommer',
@@ -1622,7 +1629,9 @@ const farSkriva=()=>roll!=='volontar';
 function farSe(id){
   const avd=Object.hasOwn(AVD,id)?id:avdAv(id);
   if(avd==='admin')return isAdmin;
-  if(avd==='pist')return roll!=='volontar';
+  // Volontären får följa pistmaskinen men inget annat i avdelningen. Rutan
+  // och menyn frågar om varje vy för sig, så då leder de till följ-vyn.
+  if(avd==='pist')return roll!=='volontar'||id==='pist'||id==='folj';
   return true;
 }
 // Sidomenyn syns från 861 punkters bredd (samma gräns som i stilmallen).
@@ -1835,7 +1844,7 @@ function startSatt(v){try{if(Object.hasOwn(START_VYER,v)&&v!=='start')localStora
 // Bara vyer man får se går att välja: en volontär har inte Förarpanelen.
 function startHTML(){const V=Object.entries(START_VYER).filter(([k])=>farSe(k)), s=V.some(([k])=>k===startVy())?startVy():'start';
   return `<h3>${icon('grid','#7dd3fc',15)} Den här telefonen</h3>
-    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Vyn appen öppnas i på den här telefonen.${farSe('pist')?' Välj Förarpanelen på telefonen i pistmaskinen.':''} En larmnotis öppnar ändå larmen.</p>
+    <p class="muted small" style="margin:8px 0 0;line-height:1.5">Vyn appen öppnas i på den här telefonen.${farSe('panel')?' Välj Förarpanelen på telefonen i pistmaskinen.':''} En larmnotis öppnar ändå larmen.</p>
     <div class="seg" style="margin-top:12px;flex-wrap:wrap">${V.map(([k,t])=>`<button class="${s===k?'on':''}" onclick="startSatt('${k}')">${t}</button>`).join('')}</div>`;}
 // En notis om att spårningen börjat öppnar appen på #folj (functions/pistvakt.js).
 let current=location.hash==='#larm'?'alarms':location.hash==='#folj'?'folj':startVy(), charts={};
@@ -1955,19 +1964,22 @@ bakBorja();
 if(window.addEventListener)window.addEventListener('popstate',bakPop);
 document.addEventListener('click',bakRort,true);
 document.addEventListener('keydown',bakRort,true);
-let navSist=null;
+let navSist=null, navMaskin='';   // navMaskin: det sidomenyn säger om pistmaskinen (maskinVisa)
 function buildNav(){
   const a=activeAlarms().length;
   // I enhetsvyn lyser vyn man kom ifrån, och i en vy utan egen knapp i raden den hon nås från.
   const cur=current==='unit'?backTo:current, lyser=VY[cur]&&VY[cur].under||cur, avd=avdAv(current);
   const badge=id=>id==='alarms'&&a?`<span class="badge">${a}</span>`:id==='ansok'&&ansAntal()?`<span class="badge">${ansAntal()}</span>`:'';
+  // Startmenyns rad om pistmaskinen finns inte på bred skärm. Där säger sidomenyn
+  // det i stället, i namnet: ett märke bredvid ryms inte på en rad.
+  const gar=navMaskin=maskinGar(), kor=id=>id==='folj'&&!!gar;
   // Sidomenyn (bred skärm): avdelningarna som rubriker med vyerna under. En
-  // avdelning med en enda vy blir en rad med avdelningens namn.
+  // avdelning med en enda vy blir en rad utan rubrik.
   const nav=document.getElementById('nav');
   nav.innerHTML=Object.keys(AVD).filter(farSe).map(k=>{
     const A=AVD[k], L=(A.sido||A.rad).filter(farSe);
     return (L.length>1?`<div class="nav-rub">${A.namn}</div>`:'<div class="nav-rub tom"></div>')+
-      L.map(id=>`<a class="${id===cur?'active':''}" onclick="go('${id}')">${icon(VY[id].icon)}<span>${L.length>1?VY[id].namn:A.namn}</span>${badge(id)}</a>`).join('');
+      L.map(id=>`<a class="${id===cur?'active':kor(id)?'gar':''}" onclick="go('${id}')">${icon(VY[id].icon)}<span>${kor(id)?'Maskinen '+gar.toLowerCase():VY[id].namn}</span>${badge(id)}</a>`).join('');
   }).join('');
   // På en låg skärm rullar sidomenyn. Vyn man går till rullas fram, men bara
   // vid bytet: menyn byggs om vid varje ny data och får inte hoppa då.
@@ -7157,7 +7169,7 @@ function applyPistKonto(v,nekad){
 }
 function applyPistMaskiner(v){if(!real)return; pist.maskiner=v&&typeof v==='object'?v:{}; pist.nekad=false; pist.pubNekad=false; pist.pubNej=0; if(pistVy())liveRefresh();}
 function applyPistKonton(v){if(!real)return; pist.konton=v&&typeof v==='object'?v:{}; if(pistVy())liveRefresh();}
-function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; pist.nuKant=true; if(pistVy())pistRita(); if(LKARTA(current)){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
+function applyPistNu(v){if(!real)return; pist.nu=v&&typeof v==='object'?v:{}; pist.nuKant=true; maskinVisa(); if(pistVy())pistRita(); if(LKARTA(current)){drawMapMaskiner();const l=document.getElementById('snoLegend');if(l)l.innerHTML=snoLegendHTML();}}
 function applyPistNat(b){pist.nat=!!b; if(b){pistSand();pubStrackSand();enhSkicka(false);} if(pistVy())pistRita();}
 // Vid utloggning. Kön i telefonen ligger kvar: den hör till kontot som mätte.
 function pistRensa(){spelBunt();if(varv.andrad)varvSpara();varv=varvTom();sista=null;sistaMsg={t:'',err:false};spel=spelTom();pist=pistTom();pistKo=[];enh=enhTom();enhVisaM=null;efter=efterTom();pub=pubTom();anslagForm=anslagTom();opStang();op=opTom();}
@@ -7563,7 +7575,7 @@ function drawMapMaskiner(){
   drawMapEnheter(maskinLager);
 }
 // Maskinens läge åldras också när inget nytt kommer.
-setInterval(()=>{if(LKARTA(current)&&Object.keys(pist.nu||{}).length)drawMapMaskiner();},5000);
+setInterval(()=>{maskinVisa(); if(LKARTA(current)&&Object.keys(pist.nu||{}).length)drawMapMaskiner();},5000);
 /* ---------- snödjupet i 3D ----------
    Varje mätt kvadratmeter av spåret som en stapel på flygbilden: höjden är
    snödjupet, överdrivet så att centimetrarna syns, och färgen samma tre
@@ -8217,13 +8229,36 @@ function startLageHTML(){
   return `<button class="st-lage" onclick="go('overview')"><span class="st-mitt"><span class="st-et">Läget nu</span><span class="st-besked">${chip}<span class="st-tw">${txt}</span></span></span>${ST_PIL}</button>`+
     (aa.length?`<button class="st-larm" onclick="go('alarms')">${icon('bell','#f87171',17)}<b>${aa.length} larm</b><span>${esc((aa.find(a=>a.sev==='crit')||aa[0]).title)}</span>${ST_PIL}</button>`:'');
 }
+/* Raden om pistmaskinen, medan den kör: vägen till följ-vyn för den som
+   missat notisen (Kristian, 26 december). Läget lyssnar appen redan på
+   (pist/nu), så raden hämtar inget nytt. Den står i en egen ruta sist, så att
+   raderna ovanför ligger still när den kommer och går, och ritas bara om när
+   texten ändras: ett nytt läge var femte sekund ska inte kunna äta ett tryck. */
+let stMaskin='';
+// Vad maskinen gör just nu ("Spårar"). Tom när ingen kör eller läget är gammalt.
+function maskinGar(){
+  const n=real?(maskinSist(pist.nu)||[])[1]:{ts:foljNu(),uppdrag:'spara'};   // ?demo: samma påhittade maskin som i följ-vyn
+  return n&&foljNu()-n.ts<=FOLJ_GAMMAL_MS?FOLJ_GOR[n.uppdrag]||'Kör':'';
+}
+function startMaskinHTML(){
+  const g=maskinGar();
+  return g?`<button class="st-larm maskin" onclick="go('folj')">${icon('track','#34d399',17)}<b>Pistmaskinen ${g.toLowerCase()} nu</b><span>Följ</span>${ST_PIL}</button>`:'';
+}
+// Raden och namnet i sidomenyn på plats: när läget kommer, och var femte sekund, för det åldras också.
+function maskinVisa(){
+  const e=document.getElementById('st_maskin'), h=startMaskinHTML();
+  if(e&&current==='start'&&h!==stMaskin){stMaskin=h;e.innerHTML=h;}
+  if(maskinGar()!==navMaskin)buildNav();
+}
 function vStart(){
-  const stor=k=>`<button class="st-ruta" onclick="avdGa('${k}')">${icon(AVD[k].icon,'#7dd3fc',24)}<b>${AVD[k].namn}</b><small>${AVD[k].om}</small></button>`;
+  const om=k=>k==='pist'&&!farSe('panel')?AVD[k].omFolj:AVD[k].om;
+  const stor=k=>`<button class="st-ruta" onclick="avdGa('${k}')">${icon(AVD[k].icon,'#7dd3fc',24)}<b>${AVD[k].namn}</b><small>${om(k)}</small></button>`;
   const liten=k=>`<button class="st-liten" onclick="avdGa('${k}')">${icon(AVD[k].icon,'currentColor',17)}<span>${AVD[k].namn}</span>${k==='admin'?ansBricka():''}</button>`;
   const stora=['sno','pist','plan','bem'].filter(farSe), sma=['admin','profil'].filter(farSe);
+  stMaskin=startMaskinHTML();
   return `<div class="st" id="st">
     <div class="st-kartbox"><div id="opsmap"></div>
-      <div class="st-topp" id="st_topp"><div class="st-huvud"><b>Snökoll</b>${liveHTML()}</div><div id="st_lage">${startLageHTML()}</div></div>
+      <div class="st-topp" id="st_topp"><div class="st-huvud"><b>Snökoll</b>${liveHTML()}</div><div id="st_lage">${startLageHTML()}</div><div id="st_maskin">${stMaskin}</div></div>
     </div>
     <div class="st-ark" id="st_ark"><div class="st-rutor${stora.length%2?' udda':''}">${stora.map(stor).join('')}</div><div class="st-sma">${sma.map(liten).join('')}</div></div>
   </div>`;
@@ -8291,7 +8326,7 @@ const HJALP={
     '<b>Höjden</b> är medianen av punkterna på mätt mark, <b>norr och öster</b> medianen av punkterna vid säkert inmätta brunnar. Det är bara en förskjutning, ingen vridning.',
     'Spara kalibreringen sparar siffrorna och varje punkts avvikelse som de är just nu. Den går inte att ändra efteråt; mät fler punkter och spara igen om det behövs. Ingen rättning läggs på mätningarna av det här.']},
   roller:{t:'Roller i Snökoll',p:[
-    '<b>Volontär:</b> ser Snösystem med larmlistan och Snöplanering, men ändrar ingenting. Ingen Pistmaskin, inga avläsningar, mätningar eller kvitteringar.',
+    '<b>Volontär:</b> ser Snösystem med larmlistan och Snöplanering, och kan följa pistmaskinen, men ändrar ingenting. Ingen förarpanel, inga avläsningar, mätningar eller kvitteringar.',
     '<b>Medlem</b> (snögruppen): ser allt och för in avläsningar och mätningar, tar hand om larm, och kan läggas till som förare av pistmaskinen.',
     '<b>Administratör:</b> som medlem, och släpper dessutom in och tar bort andra. Administratörer står i medlemslistan och loggar in med Google.',
     'Mobilnummer och notiser sköter var och en själv under Min profil.']},
@@ -8387,7 +8422,7 @@ const HJALP={
     '<b>Hela, 3 och 1</b> är hela spåret, tre brunnar framåt eller en brunn framåt.',
     '<b>Mätaren</b> visar djupet under maskinen just nu, och <b>profilen</b> de närmaste 100 metrarna framför den.',
     'Hörs maskinen inte på tjugo sekunder blir den grå, och överst står när den hördes senast. När föraren stoppar står det att passet är slut. Vem som kör visas inte.',
-    'Notisen när spårningen börjar slår du av och på under Min profil.']},
+    'Hit kommer du från notisen när spårningen börjar, från raden på startsidan medan maskinen kör, och alltid under <b>Pistmaskin</b>. Notisen slår du av och på under Min profil.']},
   panel:{t:'Förarpanelen',p:[
     '<b>Kartan</b> visar snödjupet ruta för ruta, en kvadratmeter i taget: mörkrött under 20 cm, rött 20–40, gult 40–70, grönt 70–100 (målet är 70) och blått över en meter. Grått är mark där ingen snö är mätt. Nedtonade rutor är mätta för mer än ett dygn sedan.',
     '<b>Mätaren</b> visar djupet under maskinen just nu, och bara det pucken mäter med RTK-fix. Utan fix står det att inget djup mäts. Ramen runt skärmen lyser rött under 40 cm och blinkar under 20.',
@@ -9356,7 +9391,8 @@ function fpUppHTML(){
 }
 function fpHintHTML(){
   const h=fpHinder(), K=klockLage();
-  if(h)return esc(h)+(K&&h===klockKort(K)?'<small>'+esc(klockGor(K))+'</small>':'');
+  // De flesta medlemmar får inte mäta: för dem är det följ-vyn de letar efter.
+  if(h)return esc(h)+(K&&h===klockKort(K)?'<small>'+esc(klockGor(K))+'</small>':pist.konto==='nej'||pist.konto==='nekad'?'<button class="fp-anslut folj" onclick="go(\'folj\')">Följ maskinen</button>':'');
   if(pist.pass&&!pist.gar)return 'Passet är pausat<small>Tryck Fortsätt för att mäta vidare</small>';
   // Räcker batteriet inte till ett pass till står det i stället. Det stoppar inget: uppdragen går att trycka på.
   if(battVarnar())return `<b class="varn">Batteriet räcker ${battTid(battKvarH())}</b><small>Ta in ${battEnhet()} och ladda den inomhus före nästa pass.</small>`;
@@ -9612,7 +9648,7 @@ function fpMeny(){
   fpArk('meny',fpHuvud('Meny','','panel')+battBoxHTML()+`<div class="fp-menygrid">
     ${k('fpSnotemp()','Snötemperatur')}${k('fpLampor()','Lamporna')}
     ${k('fpNatt()','Nattläge <small>'+(fp.natt?'på':'av')+'</small>',fp.natt)}${k('fpHelskarm()','Helskärm <small>'+(document.fullscreenElement?'på':'av')+'</small>',!!document.fullscreenElement)}
-    ${k("go('sno3d')",'Snödjupet i 3D')}${k("go('efter')",'Efter passet')}
+    ${pist.gar?'':k("go('folj')",'Följ maskinen')}${k("go('sno3d')",'Snödjupet i 3D')}${k("go('efter')",'Efter passet')}
     ${k("go('pistinst')",'Inställningar')}${k("go('start')",'Till Snökoll')}
     ${pist.gar?'':'<button data-valjare onclick="fpValjPuck()">Välj puck</button>'}${puck.dev&&!pist.gar?k('fpKopplaFran()','Koppla från pucken'):''}${pist.pass&&!pist.gar?k('fpStoppa()','Avsluta passet <small>pausat</small>'):''}${!real&&pist.gar?k('fpDemoTyst()','Prov: pucken '+(fp.demoTyst?'svarar':'tyst'),fp.demoTyst):''}
   </div>`);
@@ -9750,8 +9786,9 @@ function vPanel(){
    FÖLJ PISTMASKINEN (26 december 2026)
    En avskalad förarpanel för den som följer: kartan med de tre zoomlägena,
    profilen och djupet under maskinen. Öppnas från notisen när spårningen
-   börjar (functions/pistvakt.js) och från maskinen på kartan. Alla roller ser
-   den, också volontärerna.
+   börjar (functions/pistvakt.js), från raden på startmenyn medan maskinen kör
+   (startMaskinHTML), från Pistmaskin och från maskinen på kartan. Alla roller
+   ser den, också volontärerna.
 
    Allt läses ur databasen, ingenting skrivs:
    - läget, uppdraget och djupet: pist/nu, som förarens enhet redan skickar var
@@ -9781,10 +9818,12 @@ function foljDemo(){
   const t=Math.floor(Date.now()/5000)*5000, m=demoLangsSparet(Math.max(0,t-fp.folj.t0)/1000), p=fpProv(sparNarmast(m.lat,m.lon).s);
   return {pb100:{ts:t,q:4,lat:m.lat,lon:m.lon,kurs:Math.round(fpTangent(sparNarmast(m.lat,m.lon).s,1))%360,sdu:12,uppdrag:'spara',pass:'demo',...(p?{djup:Math.round(p.d*1000)}:{})}};
 }
+// Maskinen vars läge är färskast, som [id, läget].
+const maskinSist=nu=>Object.entries(nu||{}).filter(([id,n])=>PIST_ID.test(id)&&n&&Number.isFinite(n.ts)).sort((a,c)=>c[1].ts-a[1].ts)[0];
 // Maskinen man följer: den vars läge är färskast. lage är det senaste läget som hade en plats.
 function foljLas(){
   const F=fp.folj, nu=real?pist.nu:foljDemo();
-  const b=Object.entries(nu||{}).filter(([id,n])=>PIST_ID.test(id)&&n&&Number.isFinite(n.ts)).sort((a,c)=>c[1].ts-a[1].ts)[0];
+  const b=maskinSist(nu);
   if(!b){if(F.n&&!F.borta)F.borta=Date.now(); return;}
   F.borta=0;
   if(F.maskin!==b[0]){F.maskin=b[0];F.lage=null;F.spar=[];}

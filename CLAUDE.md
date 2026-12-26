@@ -687,7 +687,8 @@ kodgranskningen" nedan.
   eller provet ändras med flit, inte tyst.
 - **Roller och åtkomst per konto** (`docs/roller-och-atkomst.md`):
   `admin`, `medlem` och `volontar`. Volontären ser Snösystem och
-  Snöplanering men ändrar ingenting och ser inte Pistmaskin eller Admin.
+  Snöplanering men ändrar ingenting och ser inte Admin. I Pistmaskin når
+  volontären bara följ-vyn (`folj`, 26 december).
   Volontärer och medlemmar loggar in med Google, eller med e-post och
   lösenord, och står under `/atkomst/{uid}`; **administratörer loggar
   bara in med Google och står bara i `/members`**. Medlemslistan gäller
@@ -976,6 +977,10 @@ kodgranskningen" nedan.
   som kör. Förarens `fp` och följarens hålls isär (`fpTillstand`): lägg inget
   i `fp`-koden som förutsätter ett eget pass utan att fråga `fp.folj`.
   Fronten skickas som `kurs` i `pist/nu`. Ingen riktig notis har gått ut.
+  Vägarna dit utan notisen: raden på startsidan medan maskinen kör
+  (`maskinGar`, på bred skärm namnet i sidomenyn) och Pistmaskin. **Ett läge
+  kan ligga kvar i `pist/nu` i dagar** när ett pass inte avslutats rent:
+  fråga alltid efter åldern, aldrig bara om läget finns.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

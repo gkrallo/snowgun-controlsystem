@@ -23,7 +23,7 @@ utan användning.
 |---|---|---|---|---|
 | Gäst | ingenting | — | den publika sidan, skidspar.pettersson.app | — |
 | Sökande | Google, eller e-post och lösenord | `/ansokan` | bara sin egen ansökan | skicka, ändra och ta tillbaka sin ansökan |
-| **Volontär** | Google, eller e-post och lösenord | `/atkomst`, roll `volontar` | driftdatan, larmlistan, körfönstret, dammen, snödjupet | **ingenting som ändrar**: bara sitt eget nummer, sina egna notiser, och lämna |
+| **Volontär** | Google, eller e-post och lösenord | `/atkomst`, roll `volontar` | driftdatan, larmlistan, körfönstret, dammen, snödjupet, och följer pistmaskinen (`folj`) | **ingenting som ändrar**: bara sitt eget nummer, sina egna notiser, och lämna |
 | Medlem (snögruppen) | Google, eller e-post och lösenord | `/members` (som i dag, bara Google) eller `/atkomst`, roll `medlem` | som volontären | dammens avläsningar och mätningar, kvittera larm, kontrollpunkter med pucken |
 | Förare | som medlem | dessutom `/pist/konton` | som medlem | mäta med pistmaskinen, snötemperatur, spårning, **anslagstavlan** |
 | Administratör | **bara Google** | `/members`, roll `admin` | allt, också ansökningar och mobilnummer | släppa in och ta bort folk, maskinen och förarna, rätta andras rader |
@@ -418,7 +418,8 @@ Det som beskrivs ovan har en skärm i appen. Allt ligger på grenen
   Pistmaskinen och Bemanning), länk till integritetssidan och "Ta bort mina uppgifter och
   mitt konto".
 - **Volontären** ser Snösystem med larmlistan och Snöplanering. Rutan
-  Pistmaskin och Admin finns inte, och inga knappar som skriver: inga fält
+  Pistmaskin öppnar följ-vyn, och inget annat i den avdelningen går att nå
+  (26 december). Admin finns inte, och inga knappar som skriver: inga fält
   i Damm, inget "Jag tar det", ingen Mätprov, ingen anslagstavla.
 
 Tre saker att känna till:

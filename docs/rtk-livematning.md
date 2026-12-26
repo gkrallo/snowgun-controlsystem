@@ -859,6 +859,35 @@ inloggad.
 
 I `?demo`: `https://snow.pettersson.app/?demo#folj`.
 
+### Tydligare vägar till följ-vyn (byggt 26 december, inte utlagt)
+
+Den som klickat bort notisen hittade bara till följ-vyn genom att trycka på
+maskinen på kartan, och volontärerna såg inte avdelningen Pistmaskin alls
+(Kristian, 26 december). Nu finns två vägar till:
+
+- **Raden på startsidan** medan maskinen kör: "Pistmaskinen spårar nu",
+  efter uppdraget (`startMaskinHTML`, `maskinGar`). Ett tryck öppnar
+  följ-vyn. Den står sist, under larmen, så att raderna ovanför ligger still
+  när den kommer och går. Den försvinner när passet är slut och efter tjugo
+  sekunder utan nytt läge, mätt mot databasens klocka. Vid ett byte av uppdrag
+  kan den vara borta i några sekunder. Den säger aldrig vem som kör.
+- **Rutan Pistmaskin** finns för alla. Medlemmar och administratörer kommer
+  till förarpanelen som förut, och Följ ligger bredvid Panel i raden längst
+  ner. Volontärer kommer till följ-vyn, och den är det enda i avdelningen de
+  når. Det avgörs i `farSe`.
+- **Förarpanelen** täcker skärmen, så raden längst ner syns inte där. Den som
+  inte får mäta har därför knappen "Följ maskinen" direkt i rutan, och för
+  andra ligger den i menyn (inte under ett eget pass).
+- **På bred skärm** finns ingen startsida. Där byter raden i sidomenyn namn
+  från "Följ pistmaskinen" till "Maskinen spårar", i grönt. Ett märke bredvid
+  namnet rymdes inte på en rad.
+
+Läget (`pist/nu`) lyssnade appen redan på, och reglerna släppte redan igenom
+volontärerna. Därför blir det ingen ny datatrafik och ingen ändrad regel.
+Provat med prov för de tre rollerna, baklänges och i telefonbredderna
+(320 × 568 och uppåt, också liggande) med larmraden och den nya raden
+samtidigt. Inte provat med en riktig maskin som kör.
+
 ## Premiären 2 december, och det som ändrades efter den
 
 Pucken loggade hela kvällen (`SFE_Facet_261202_192158.ubx` i Snöprognos
