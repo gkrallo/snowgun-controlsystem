@@ -12,7 +12,7 @@ isär.
 |---|---|---|---|
 | `kontroll/{id}` | Kontrollpunkter från Mätprov | Medlemmar, sitt eget | Medlemmar |
 | `konton/{uid}` | Vilken maskin ett konto får mäta åt | Administratörer | Administratörer; kontot sin egen rad |
-| `maskiner/{maskin}` | Maskinens namn, antennhöjd, rättning, aktiv | Administratörer | Medlemmar och maskiner |
+| `maskiner/{maskin}` | Maskinens namn, antennhöjd, puckens plats, rättning, aktiv | Administratörer | Medlemmar och maskiner |
 | `nu/{maskin}` | Maskinens läge just nu | Maskinen, skrivs över | Medlemmar och maskiner |
 | `yta/{gx,gy}` | Senaste snöytan per meterruta | Maskinen, skrivs över | Medlemmar och maskiner |
 | `strack/{nr}` | Sammanfattning per sträcka av spåret | Maskinen, skrivs över | Medlemmar och maskiner |
@@ -22,8 +22,11 @@ isär.
 
 ### Vad som står var
 
-- **`maskiner/pb100`**: `{ namn, antenn, dh, dn, de, aktiv }`. `antenn` är
-  antennens höjd över snöytan i meter. `dh`, `dn` och `de` är den fasta
+- **`maskiner/pb100`**: `{ namn, antenn, dh, dn, de, sida, fras, aktiv }`.
+  `antenn` är antennens höjd över snöytan i meter. `sida` är puckens avstånd
+  från maskinens mitt (plus = höger, minus = vänster, högst 3 m) och `fras`
+  avståndet från pucken bakåt till fräsens bakkant (0–8 m), båda från
+  26 december. Saknas `sida` gäller 0,92, den gamla platsen över höger band. `dh`, `dn` och `de` är den fasta
   rättningen ur Mätprov (höjd, norr, öst, i meter). Den sätts av en
   administratör först när Kristian bestämt den; utan den är den noll. Med
   `aktiv: false` får kontot inte skriva något alls, utom `enheter` (nedan).
@@ -48,7 +51,8 @@ isär.
   sändning. En sträcka maskinen inte kört i det här passet står kvar med
   sitt gamla värde och sin gamla tid.
 - **`pass/pb100/20261128T221500`** (passets start i UTC): `{ start, slut, uppdrag, antenn, dh, dn,
-  de, rutor, svar, text }`. Antennhöjden och rättningen som gällde står med,
+  de, sida, fras, rutor, svar, text }`. Antennhöjden, puckens plats och
+  rättningen som gällde står med,
   så att ett pass går att räkna om om någon av dem visar sig fel. `uppdrag`
   är `schakta`, `pista`, `spara` eller `transport`; `svar` är `bra`,
   `blott`, `isigt` eller `klumpigt`.
@@ -65,6 +69,11 @@ isär.
   tiderna i `yta` och `strack` är mätningens. Passet skrivs sist, efter
   rutorna och loggen, så att ett efterberäknat pass som står i databasen
   betyder att allt kom fram.
+- **Körningar utan uppdrag** (`pass/pb100/20261226T190000-imx0atizs`, från
+  26 december): föraren har kört utan att välja uppdrag och svarat efteråt.
+  Samma fält som ett vanligt pass, med `dh`, `dn` och `de`, men skickat på
+  en gång som ett efterberäknat. Id:t slutar på `-i…`. Innan någon svarat
+  finns körningen bara i enheten (`snokollSpel`), aldrig i databasen.
 - **Ett pass går att ändra i två dygn** från sin start (svaret på "hur
   blev det?" kommer efteråt). Därefter går det bara att skicka om
   oförändrat. Det behövs för efterberäknade pass, som kan vara äldre än så

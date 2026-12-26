@@ -721,5 +721,5 @@ test('besök: integritetssidan säger det som görs, med meningen Kristian godk�
   assert.match(sida, /if\(besokForsta&&besokMark\)o\.k=besokMark;/);
   // Inget annat ur adressen följer med: det som skickas är de fem fälten, och k är bara ordet.
   assert.match(sida, /o=\{y:'karta',d:'karta',r,a\};/);
-  assert.match(html, /Senast ändrad 16 december 2026/);   // 16 december: plattan i maskinen
+  assert.match(html, /Senast ändrad 26 december 2026/);   // 16 december: plattan i maskinen
 });

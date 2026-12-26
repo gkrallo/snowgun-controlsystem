@@ -624,13 +624,96 @@ eller Chrome.
   valt och inte mätt). Efter en omladdning eller omstart är objektet borta
   och väljaren kan behövas en gång. Appen laddar om sig själv när en ny
   version lagts ut och den kommer fram på skärmen.
-- **Anslutningen ligger inte kvar efter Stoppa.** Plattan har kraschat i
+- **Anslutningen låg inte kvar efter Stoppa** (ändrat 26 december, se
+  nedan). Plattan har kraschat i
   strömsparläge av okänd orsak, och hur en öppen anslutning påverkar vilan
   är inte provat.
 - **Senaste avbrottet** sparas i enheten (`snokollPuckAvbrott`) och står
   under Meny → Lamporna: när, varför, hur många försök som misslyckades,
   det senaste felet och hur pucken kom tillbaka. Händer felet igen är det
   den raden som ska läsas av.
+
+### Nytt flöde, omgång 1 (byggt 26 december, inte utlagt)
+
+Uppdraget kommer från Kristian, 26 december: puckens nya fasta plats, en
+anslutning som inte kräver något av föraren, och körningar som sparas även
+när ingen valt uppdrag.
+
+**Puckens plats sedan 23 december (Kristian mätte):** 5 cm bakom hyttens
+bakvägg, 76 cm till **vänster** om maskinens mitt, 2,54 m från marken till
+puckens undersida. Till fräsens bakkant är det cirka 4,1 m, taget ur
+ritningen (4,0–4,2) och inte mätt.
+
+- Platsen ställs in under Admin → Pistmaskinen: `sida` (minus = vänster)
+  och `fras` (meter bakåt). Saknas de gäller den gamla platsen, 0,92 m åt
+  höger. Båda sparas i varje pass, som antennhöjden, så att ett gammalt pass
+  går att räkna rätt. Efterberäknade filer från före `PUCK_FLYTT`
+  (23 december 12:00 svensk tid) får den gamla platsen och 2,59 m.
+- **Reglerna måste läggas ut före appen**, annars nekas passen med de nya
+  fälten. **Antennhöjden 2,54, 0,76 vänster och 4,1 ska ställas in före
+  nästa pass**, av Kristian. Rättningen i höjd, 0,16, står kvar.
+- Maskinen på kartan är ritad i meter, med pucken där den sitter
+  (`fpMaskinSVG`). Den är aldrig smalare än 22–24 punkter, så på Hela är den
+  större än i verkligheten.
+- **Fräst och mätt är två olika saker på kartan.** Fräsens väg ritas som ett
+  frostat band, 3,13 m brett, bakom maskinen (`frasLinjer`). Där är ytan
+  fräst men djupet inte mätt. Snödjupets färger ritas ovanpå, bara i rutorna
+  under pucken. Bandet ritas bara med Pista och Spåra; Schakta, Transport och
+  backningar ritas som en tunn linje. Det finns bara i minnet, sparas och
+  skickas aldrig, och finns inte i 3D-vyn.
+- Bandet ligger efter vart **fronten** pekar, inte rörelsen
+  (`frasLage`, `pist.fr`). Backar maskinen ut ur garaget innan fronten är
+  känd rättas bandet när den är det. Med Pista och Spåra räcker det med 50 m
+  åt andra hållet (`FP_BACK_FRAS_M`) i stället för 100: längsta backningen i
+  de passen var 16 m.
+- **Kartans håll och vändningarna:** pucken svänger ut åt andra hållet än den
+  sitter, så vändningen på stället känns nu igen åt höger. Förarna vänder
+  oftast åt vänster, och då står pucken nästan still: vändningen upptäcks
+  först när maskinen kört en bit. Provat genom att räkna om fem riktiga pass
+  till den nya platsen. Inget pass med den nya platsen är sett.
+
+**Anslutningen.**
+
+- Pucken är kvar efter Stoppa. Själva pucken behöver ingen frånkoppling; det
+  är plattan som ska kunna somna utan öppen Bluetooth-anslutning (den har
+  kraschat i strömsparläge av okänd orsak).
+- Därför kopplas den från just innan i stället: när skärmen släcks utan pass,
+  eller efter åtta minuter stilla utan ett tryck (`PUCK_VILA_MS`; Windows
+  somnar efter tio). Bara på batteri. Nästa tryck på skärmen ansluter igen.
+- Minns webbläsaren ingen puck står en stor knapp, **Anslut pucken**, där det
+  annars står "Välj uppdrag". Webbläsaren kräver ett tryck för sin lista, så
+  det går inte att göra helt automatiskt efter en omstart av plattan.
+- Ett tryck på ett uppdrag ansluter fortfarande, som förut. Välj puck finns
+  kvar i menyn, och Koppla från pucken är ny där (bara en enhet i taget kan
+  vara ansluten).
+
+**Körningar utan uppdrag** (`spel…` i koden).
+
+- När förarpanelen är öppen, pucken har läge och maskinen är vid spåret
+  sparas körningen utan att något valts. **Bara i enheten**: inget går till
+  databasen, kartan eller gästerna förrän någon svarat vad det var.
+- Panelen visar "340 m utan uppdrag". Väljs ett uppdrag startar passet som
+  vanligt, och frågan "Var det också Pista?" kommer. Annars tar körningen slut
+  efter åtta minuter stilla, och frågan ligger kvar i panelen och i Efter
+  passet.
+- Svaret ger ett vanligt pass (id:t slutar på `-i…`) med tiderna från när det
+  kördes. Rutor och sträckor som mätts senare skrivs inte över. Spåra och
+  Pista markeras också för gästerna, med mätningens tid.
+- "Provkörning, släng" tar bort den, med två tryck.
+- Bara det som mäts i rörelse sparas. Under 150 m, eller aldrig 40 m från där
+  den började, slängs utan fråga: en maskin i garaget ger ingenting. Mätprov
+  sparas aldrig, för där bärs pucken.
+- Klarar nätavbrott, och en omladdning inom tio minuter fortsätter samma
+  körning. Obesvarade körningar ligger kvar i 14 dygn. Taket är 1,5 miljoner
+  tecken, runt 17 varv; sedan sparas inga fler rutor.
+- Kör maskinen till garaget efter Stoppa kommer frågan om vägen är över
+  150 m. Omgång 2 (sista varvet före parkering) bygger vidare på det här.
+- En spårning går redan att skriva in för hand: Efter passet → Skriv in en
+  spårning.
+
+Provat med prov, i emulatorn och med låtsaspucken i `?demo` (320–412,
+liggande och 960 × 1440). **Inte provat med den riktiga pucken, på plattan
+eller i maskinen.**
 
 ## Premiären 2 december, och det som ändrades efter den
 
@@ -850,6 +933,10 @@ Det som inte är gjort eller provat:
 
 ### Pistmaskinens mått (Kristian mätte 12 december)
 
+**Pucken flyttades 23 december** och sitter nu 0,76 m till vänster om mitten,
+se "Nytt flöde, omgång 1" ovan. Det här avsnittet gäller den gamla platsen,
+över höger band, och passen till och med 22 december.
+
 Fabrikens uppgifter för en PistenBully 100 (fräs 3,31–3,93 m) stämmer inte
 med maskinen vid spåret:
 
@@ -905,7 +992,8 @@ slutar vid rillmattans bakkant), spårslädarna 4,8–5,7 m bakom (måttet
 frontvyn är inte ritat skalenligt; Kristians uppmätta band går före.
 Ritningen ligger i `PB100/` och är inte incheckad (den är tillverkarens).
 
-**Inte byggt, väntar på lådans mått:** förarpanelens maskin är en symbol
+**Byggt 26 december, utom bladet och fräsen i profilen.** Så stod det
+14 december: förarpanelens maskin är en symbol
 med fast storlek, centrerad på pucken, och inte skalenlig (banden för
 smala, fräsen smalare än banden, för kort). Tanken är att rita den i
 rätt storlek med pucken där lådan sitter, med en minsta storlek när

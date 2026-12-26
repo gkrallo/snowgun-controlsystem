@@ -2223,3 +2223,54 @@ test('basen: det appen själv skriver för basen godtas av reglerna', async () =
   assert.equal(app.kor('basAktiv()'), null);
   assert.equal((await las('bas/aktiv/bas1', 'owner')).val, null);
 });
+
+/* Puckens nya plats (26 december): åt sidan från mitten och avståndet till
+   fräsens bakkant följer med maskinen och passet. */
+test('fräsen: puckens plats godtas i maskinen och i passet, inom gränserna, och går inte att ändra i efterhand', async () => {
+  await far(satt('pist/konton', 'owner', { 'uid-pb100': 'pb100' }), 'så in kontot');
+  await far(satt('pist/maskiner/pb100', ADMIN, maskinpost({ sida: -0.76, fras: 4.1 })), 'administratören ställer in platsen');
+  await nekas(satt('pist/maskiner/pb100/sida', MASKIN, 0.92), 'maskinen ändrar platsen');
+  for (const [vad, x] of [['3,5 m åt sidan', { sida: 3.5 }], ['3,5 m åt vänster', { sida: -3.5 }], ['sidan som text', { sida: '0,76' }], ['fräsen 9 m bak', { fras: 9 }], ['fräsen framför', { fras: -1 }]]) {
+    await nekas(satt('pist/maskiner/pb100', ADMIN, maskinpost(x)), 'maskinen: ' + vad);
+    await nekas(satt('pist/pass/pb100/fel', MASKIN, passet(x)), 'passet: ' + vad);
+  }
+  await far(satt('pist/pass/pb100/nytt', MASKIN, passet({ sida: -0.76, fras: 4.1 })), 'passet bär platsen');
+  const gammalt = passet({ start: NU - 72 * 3600e3, slut: NU - 71 * 3600e3, sida: -0.76, fras: 4.1 });
+  await far(satt('pist/pass/pb100/gammalt', 'owner', gammalt), 'så in ett tre dygn gammalt pass');
+  await far(satt('pist/pass/pb100/gammalt', MASKIN, gammalt), 'skickas om oförändrat');
+  await nekas(satt('pist/pass/pb100/gammalt/sida', MASKIN, 0.92), 'sidan ändras i ett gammalt pass');
+  await nekas(satt('pist/pass/pb100/gammalt/fras', MASKIN, 2), 'fräsen ändras i ett gammalt pass');
+});
+
+test('utan uppdrag: det appen skickar när någon svarat vad körningen var godtas av reglerna', async () => {
+  const { laddaApp } = await import('./app-ram.mjs');
+  await saMaskiner({ antenn: 2.54, dh: 0.16, dn: 0, de: 0, sida: -0.76, fras: 4.1 });
+  const app = laddaApp(), sant = [], publikt = [];
+  app.ctx.dammMe = () => ({ uid: 'uid-pb100', namn: 'Maskinen' });
+  app.ctx.pistSkicka = p => { sant.push(JSON.parse(JSON.stringify(p))); return Promise.resolve(); };
+  app.ctx.pistNu = () => Promise.resolve();
+  app.ctx.pubSkicka = p => { publikt.push(JSON.parse(JSON.stringify(p))); return Promise.resolve(); };
+  app.kor('puck.dev={gatt:{}};puck.vill=true');
+  app.kor('applyPistMaskiner')((await las('pist/maskiner', MASKIN)).val);
+  app.kor('applyPistKonto')('pb100'); app.kor('applyPistNat')(true); app.kor("go('panel')");
+  assert.equal(app.kor('barTaEmot')(JSON.parse(fs.readFileSync(new URL('../app/barmark.json', import.meta.url), 'utf8'))), '');
+  const nmea = s => { let x = 0; for (const c of s) x ^= c.charCodeAt(0); return '$' + s + '*' + x.toString(16).toUpperCase().padStart(2, '0') + '\r\n'; };
+  const grad = (v, n) => { const g = Math.floor(v); return String(g).padStart(n, '0') + ((v - g) * 60).toFixed(7).padStart(10, '0'); };
+  for (let i = 0; i < 180; i++) {
+    const kl = '12' + String(Math.floor(i / 60)).padStart(2, '0') + String(i % 60).padStart(2, '0') + '.00', [lon, lat] = app.varde(`fpLL(...fpPunkt(${2100 + i}))`);
+    app.kor('puckMata')(nmea(`GNGGA,${kl},${grad(lat, 2)},N,${grad(lon, 3)},E,4,24,0.6,98.750,M,35.200,M,1.0,0000`) + nmea(`GNGST,${kl},0.9,,,,0.008,0.008,0.012`));
+  }
+  app.kor('spelBunt()'); app.kor('fpSpelSlut()');
+  assert.equal(app.kor('spelMina().length'), 1, 'körningen väntar på svar');
+  assert.deepEqual([sant.length, publikt.length], [0, 0], 'inget har skickats');
+  app.kor("spelTilldela(spelMina()[0].id,'spara')");
+  for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r));
+  assert.ok(sant.length >= 1 && publikt.length >= 1, JSON.stringify([sant.length, publikt.length]));
+  await nekas(andra('pist', ANNAN, sant[0]), 'en medlem som inte får mäta');
+  for (const [i, p] of sant.entries()) await far(andra('pist', MASKIN, p), 'sändning ' + (i + 1) + ' av ' + sant.length);
+  for (const p of publikt) await far(andra('publikt', MASKIN, p), 'sträckorna för gästerna');
+  const pass = Object.values((await las('pist/pass/pb100', MEDLEM)).val)[0];
+  assert.deepEqual([pass.uppdrag, pass.antenn, pass.dh, pass.sida, pass.fras], ['spara', 2.54, 0.16, -0.76, 4.1]);
+  assert.equal(pass.rutor, Object.keys((await las('pist/yta', MEDLEM)).val).length);
+  assert.deepEqual(app.fel.filter(f => !/inget nät i provet/.test(f)), []);
+});
