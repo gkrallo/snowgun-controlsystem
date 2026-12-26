@@ -10,9 +10,9 @@
 <link rel="icon" href="./bilder/kanon-192.png">
 <link rel="stylesheet" href="./info.css">
 <!--
-  LÄGG INTE UT ÄN. Guiden beskriver det nya flödet (pucken ansluter när vyn
-  öppnas, allt spelas in även utan uppdrag, frågan om sista varvet), som inte
-  är i drift. Ställen märkta NYTT FLÖDE stäms av mot hur det blev.
+  LÄGG INTE UT ÄN: luckorna är inte ifyllda. Avstämd 26 december 2026 mot
+  förarpanelens omgång 1 och 2 (appen vid 4ad4d1e). Flödet är inte provat med
+  den riktiga pucken i maskinen. Ändras panelens texter ändras guiden.
   Ta bort rutan "Utkast", luckorna och fotoplatserna före utläggningen.
 -->
 </head>
@@ -20,7 +20,7 @@
 <div class="sida smal">
   <header class="topp"><img src="./bilder/kanon-192.png" alt="" width="36" height="36"><b>Snökoll</b></header>
 
-  <div class="utkast"><b>Utkast.</b> Beskriver det nya sättet att köra, som inte är i drift än. Gula rutor ska kompletteras.</div>
+  <div class="utkast"><b>Utkast.</b> Gula rutor ska kompletteras.</div>
 
   <div class="hero">
     <h1>Guide för pistförare</h1>
@@ -33,10 +33,9 @@
     <h2>Före passet</h2>
     <ol class="steg">
       <li><b>Starta pucken</b> och se på dess skärm att batteriet räcker. Det syns inte i appen. <span class="lucka">Vilken knapp, och hur länge?</span></li>
-      <li><b>Sätt pucken i sitt fäste</b> på maskinen, alltid på samma plats. Sitter den fel blir snödjupet fel. <span class="lucka">Hur den låses fast</span></li>
+      <li><b>Sätt pucken i sitt fäste</b> på maskinens vänstra sida, alltid på samma plats. Sitter den fel blir snödjupet fel. <span class="lucka">Hur den låses fast</span></li>
       <li><b>Starta plattan</b> och sätt den i hytten. Har den varit avstängd dröjer det ungefär en minut innan Snökoll öppnas av sig själv. <span class="lucka">Hur den fästs</span></li>
-      <!-- NYTT FLÖDE: anslutningen och knappens namn -->
-      <li><b>Vänta på pucken.</b> Den ansluter av sig själv när pistvyn är öppen. Kommer det upp en knapp för att ansluta trycker du på den och väljer pucken i listan.</li>
+      <li><b>Vänta på pucken.</b> Den ansluter av sig själv när Förarpanelen är öppen. Har plattan startats om kan det stå <b>Anslut pucken</b> på en stor knapp. Tryck på den och välj <b>Facet Rover</b> i listan.</li>
       <li><b>Kör ut.</b> Under fri himmel ska det stå <b>RTK-fix</b> med grön lampa överst. Då mäts snödjupet.</li>
     </ol>
     <div class="fotoplats">Plats för foto: pucken i sitt fäste</div>
@@ -45,31 +44,38 @@
 
   <section class="kort" id="under">
     <h2>Under passet</h2>
-    <p><b>Tryck på det du ska göra:</b> Schakta, Pista, Spåra eller Transport. Byter du arbete trycker du två gånger på det nya.</p>
-    <figure class="bild"><img src="./bilder/forarpanel.webp" width="780" height="1560" alt="Pistvyn: kartan med maskinen, snödjupet 55 centimeter i en mätare och de fyra uppdragen längst ner."><figcaption>Pistvyn, med exempelvärden</figcaption></figure>
+    <p><b>Tryck på det du ska göra:</b> Schakta, Pista, Spåra eller Transport. Ett tryck startar passet. Byter du arbete trycker du två gånger på det nya.</p>
+    <figure class="bild"><img src="./bilder/forarpanel.webp" width="780" height="1560" alt="Förarpanelen: kartan med maskinen, snödjupet i en mätare och de fyra uppdragen längst ner."><figcaption>Förarpanelen, med exempelvärden</figcaption></figure>
     <ul>
       <li><b>Mätaren</b> visar snödjupet under maskinen. Målet är 70 cm.</li>
       <li><b>Kurvan bredvid</b> visar djupet framför dig, och säger till när det blir för lite.</li>
       <li><b>Färgerna:</b> rött är under 40 cm, gult 40–70, grönt 70–100 och blått över en meter.</li>
+      <li><b>Det ljusa bandet</b> bakom maskinen visar var du har fräst, när du kör Pista eller Spåra. Djupet mäts bara under pucken, och där får kartan färg.</li>
     </ul>
-    <!-- NYTT FLÖDE: inspelning utan valt uppdrag -->
     <h3>Glömde du välja uppdrag?</h3>
-    <p>Det gör inget. Allt mäts ändå, och du kan säga vad det var i efterhand.</p>
-    <p><b>Kom ihåg Spåra när du spårar.</b> Det är den som gör att gästerna ser att det är nyspårat.</p>
+    <p>Kör på. Är Förarpanelen öppen och pucken ansluten sparas körningen ändå, och på kartan står till exempel <b>340 m utan uppdrag</b>. Ingen annan ser den förrän du har sagt vad det var.</p>
+    <ul>
+      <li>Väljer du uppdrag senare frågar panelen om det du redan kört, till exempel <b>Var det också Pista?</b></li>
+      <li>Annars står det <b>vad var det?</b> på kartan när maskinen har stått still i åtta minuter. Tryck där och svara. Var det bara en provkörning slänger du den.</li>
+      <li>Hinner du inte svara ligger frågan kvar i plattan i två veckor.</li>
+    </ul>
+    <p><b>Kom ihåg Spåra när du spårar.</b> Då ser gästerna direkt vad som är nyspårat.</p>
   </section>
 
   <section class="kort" id="efter">
     <h2>Efter passet</h2>
     <ol class="steg">
       <li><b>Avsluta passet:</b> tryck två gånger på uppdraget som lyser.</li>
-      <!-- NYTT FLÖDE: frågan om sista varvet -->
-      <li><b>Svara på frågan</b> om det sista varvet var en spårning. Svarar du ja ser gästerna det på Spårkartan. Hinner du inte svara ligger frågan kvar.</li>
+      <li><b>Svara om panelen frågar</b> "Var det sista en spårning på 1,4 km?" Frågan kommer vid garaget, eller i skogen mitt emot, om du inte hade valt Spåra. <b>Ja, spårat</b> gör att gästerna ser det på Spårkartan. Svarar du nej, eller inte alls, ändras ingenting.</li>
+      <li><b>Säg hur det blev:</b> bra, blött, isigt eller klumpigt. Det är frivilligt, och frågan försvinner av sig själv.</li>
       <li><b>Stäng av pucken.</b> <span class="lucka">Hur, och var den förvaras</span></li>
       <li><b>Ta in plattan i värmen</b> och stäng av den. Lämna den aldrig i maskinen.</li>
       <li><b>Ladda om det behövs</b>, både pucken och plattan. Plattan laddas bara inomhus, aldrig i maskinen. Låt den bli rumsvarm först.</li>
     </ol>
-    <h3>Fungerade inte GPS:en?</h3>
-    <p>Skriv in spårningen för hand: <b>Meny → Efter passet → Skriv in en spårning</b>. Välj hela varvet, eller från vilken brunn till vilken.</p>
+    <h3>Hann du inte svara om spårningen?</h3>
+    <p>Frågan ligger kvar i en vecka under <b>Efter passet</b>. Den som får mäta med sin egen telefon kan oftast svara där också. Hade du inte valt något uppdrag alls finns frågan bara i plattan. Svara helst samma kväll: gästerna får bara en notis om spårningen är högst tre timmar gammal.</p>
+    <h3>Fungerade inte GPS:en, eller blev längden fel?</h3>
+    <p>Svara nej om panelen frågar om en spårning med fel längd. Skriv in spårningen för hand: <b>Meny → Efter passet → Skriv in en spårning</b>. Välj hela varvet, eller från vilken brunn till vilken.</p>
   </section>
 
   <section class="kort" id="problem">
@@ -78,16 +84,20 @@
     <ul class="lampor">
       <li><b>RTK-fix.</b> Allt fungerar och snödjupet mäts.</li>
       <li class="gul"><b>RTK float</b> eller <b>GPS utan RTK.</b> Platsen är för osäker för att mäta djupet. Vanligt under täta träd. Vänta tills du kommer ut under fri himmel.</li>
+      <li class="rod"><b>Osäkert läge.</b> Platsen är så osäker att inget mäts och inget markeras som spårat. Det brukar gå över under fri himmel.</li>
       <li class="gul"><b>Inte vid spåret.</b> Du är mer än 60 meter från spåret. Där mäts och skickas inget.</li>
       <li class="rod"><b>Inget nät.</b> Mätningarna sparas i plattan och skickas när nätet kommer tillbaka. Fortsätt köra.</li>
       <li class="rod"><b>Pucken svarar inte.</b> Appen letar själv vidare. Se efter att pucken är på.</li>
       <li class="rod"><b>Klockan går fel.</b> Då mäts inget. Plattans klocka behöver ställas. Säg till en administratör.</li>
+      <li class="rod"><b>Pucken ligger efter.</b> Då mäts inget. Tryck på lampan, så står det vad du ska göra.</li>
       <li class="gra"><b>Pucken inte ansluten</b> eller <b>Letar efter pucken.</b> Se nedan.</li>
     </ul>
     <h3>Pucken ansluter inte</h3>
     <ol>
-      <li>Är pucken på, och har den batteri?</li>
-      <li>Tryck på <b>Meny → Välj puck</b> och välj den i listan. Det kan behövas en gång när plattan har startats om.</li>
+      <li>Står det <b>Pucken vilar</b>? Tryck på skärmen. Plattan släpper pucken när maskinen har stått still en stund, och ansluter den igen när du trycker.</li>
+      <li>Är pucken på, och har den batteri? Starta den, så ansluter plattan av sig själv.</li>
+      <li>Är pucken ansluten till en annan telefon? Bara en i taget kan använda den. Tryck på <b>Meny → Koppla från pucken</b> i den telefonen.</li>
+      <li>Tryck på <b>Anslut pucken</b> eller <b>Meny → Välj puck</b> och välj <b>Facet Rover</b> i listan.</li>
       <li>Stäng av pucken, vänta lite och starta den igen.</li>
       <li>Starta om plattan.</li>
     </ol>
@@ -97,7 +107,7 @@
   <section class="kort" id="mer">
     <h2>Mer att veta</h2>
     <details><summary>Vad ser gästerna?</summary>
-      <p>När ett pass går ser de ungefär var på spåret maskinen är, och efteråt vad som är spårat och när. Ditt namn visas aldrig. Transport och schaktning räknas inte som spårat.</p></details>
+      <p>När ett pass går ser de ungefär var på spåret maskinen är, och efteråt vad som är spårat och när. Ditt namn visas aldrig. Transport och schaktning räknas inte som spårat. Det du kör utan uppdrag syns inte alls förrän du har sagt vad det var.</p></details>
     <details><summary>Hur länge räcker plattans batteri?</summary>
       <p>Menyn visar tiden som är kvar. Är det mindre än två timmar säger appen till före nästa pass. Skärmen är tänd under passet och släcks av sig själv efteråt.</p></details>
     <details><summary>Rapportera snötemperaturen</summary>
@@ -111,7 +121,8 @@
         <li>Logga in, öppna <b>Pistmaskin → Inställningar</b> och kopiera <b>Ditt id</b>.</li>
         <li>Skicka id:t till en administratör, som lägger till dig under <b>Admin → Pistmaskinen</b>.</li>
         <li>Tillåt Bluetooth för Chrome i telefonens inställningar.</li>
-        <li>Öppna <b>Förarpanelen</b> med pucken påslagen och välj pucken i listan. Stäng Snökoll på plattan först.</li>
+        <li>Stäng av plattan, eller tryck på <b>Meny → Koppla från pucken</b> på den. Bara en i taget kan använda pucken.</li>
+        <li>Öppna <b>Förarpanelen</b> i telefonen, tryck på <b>Anslut pucken</b> och välj <b>Facet Rover</b> i listan.</li>
       </ol>
       <p>Avsluta passet när du är klar. Mer än 60 meter från spåret skickas aldrig var telefonen är.</p></details>
     <details><summary>Varför måste pucken sitta på samma plats?</summary>

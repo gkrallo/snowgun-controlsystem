@@ -1323,7 +1323,8 @@ main`).
   engelska), utan skript och med gemensamt utseende i `info.css`. Egen
   webbplats, `snokoll-lidkoping` (`firebase.info.json`, `site` får aldrig
   tas bort), adressen https://snokoll.pettersson.app. Utlagda 26 december
-  utom guiden, som väntar tills det nya pistflödet är i drift och avstämt.
+  utom guiden, som är avstämd mot det nya pistflödets omgång 1 och 2 men har
+  luckor kvar att fylla i. Ändras texterna i förarpanelen ändras guiden.
   Om-sidan skickas till leverantörer: skriv aldrig där hur driftdatan
   hämtas. Se `docs/infosidor.md`, prov i `test/info.test.mjs`.
 - `bridge/` — bryggan och autostarten. Samma krav på UTF-8 med BOM som

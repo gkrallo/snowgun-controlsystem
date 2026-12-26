@@ -10,9 +10,9 @@ utläggning av appen eller Spårkartan råkar ta dem med sig.
 
 - `index.html` (`/`): inbjudan, lockar nya användare. Vyer ur appen, Spårkartan, hur man
   får ett konto och vad varje nivå kan göra.
-- `pistforare.html` (`/pistforare`): kort guide för förarna. **Läggs inte ut förrän det nya
-  pistflödet är i drift**, och stäms då av mot hur det blev (ställena är
-  märkta NYTT FLÖDE i filen).
+- `pistforare.html` (`/pistforare`): kort guide för förarna. **Läggs inte ut
+  förrän luckorna är ifyllda.** Avstämd 26 december mot det nya flödets
+  omgång 1 och 2, läst ur koden och sett i `?demo`, inte i maskinen.
 - `om.html` (`/om`) och `en/about.html` (`/en/about`): om projektet, på svenska och engelska. Ändras
   den ena ska den andra ändras.
 - `info.css`: gemensamt utseende. En ny sida, till exempel
@@ -103,10 +103,12 @@ Sidorna har ingen inloggning, så API-nyckeln, Authorized domains och
 OAuth-klienten behöver inte ändras. Tas webbplatsen bort någon gång ska
 CNAME-raden bort samtidigt.
 
-### När pistflödet är i drift
+### När guiden ska läggas ut
 
-Stäm av guiden, ta bort dess utkastruta, luckor och fotoplatser, ta bort
-`pistforare.html` ur `ignore`, ändra provet och lägg ut igen.
+Fyll i luckorna, ta bort utkastrutan och fotoplatserna, ta bort
+`pistforare.html` ur `ignore`, ändra provet och lägg ut igen. Läs den en
+gång till mot panelen efter första riktiga passet med det nya flödet, och
+när omgång 3 (notisen när spårningen börjar) är byggd.
 
 ## Länken "Bjud på kaffe"
 

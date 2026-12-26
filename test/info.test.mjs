@@ -60,10 +60,19 @@ test('info: den svenska och den engelska Om-sidan har samma siffror', () => {
   assert.deepEqual(siffror('om.html'), siffror('en/about.html'));
 });
 
-test('info: guiden är märkt som utkast så länge det nya flödet inte är i drift, och ingen annan sida länkar till den', () => {
+test('info: guiden är märkt som utkast så länge luckorna inte är ifyllda, och ingen annan sida länkar till den', () => {
   assert.match(text(las('pistforare.html')), /Utkast\./);
   assert.match(las('pistforare.html'), /<meta name="robots" content="noindex">/);
   for (const f of SIDOR.filter(f => f !== 'pistforare.html')) assert.doesNotMatch(las(f), /pistforare/, f);
+});
+
+test('info: guiden nämner knapparna och lamporna med de namn de har i förarpanelen', () => {
+  const app = fs.readFileSync(path.join(ROT, '..', 'app', 'index.html'), 'utf8'), g = text(las('pistforare.html'));
+  for (const t of ['Anslut pucken', 'Facet Rover', 'Välj puck', 'Koppla från pucken', 'Pucken vilar', 'utan uppdrag', 'vad var det?', 'Var det också ', 'Var det sista en spårning på ', 'Ja, spårat',
+    'Skriv in en spårning', 'Efter passet', 'Snötemperatur', 'RTK-fix', 'RTK float', 'GPS utan RTK', 'Osäkert läge', 'Inte vid spåret', 'Inget nät', 'Pucken svarar inte', 'Klockan går fel', 'Pucken ligger efter', 'Pucken inte ansluten', 'Letar efter pucken', 'Ditt id']) {
+    assert.ok(g.includes(t), 'guiden: ' + t);
+    assert.ok(app.includes(t), 'appen: ' + t);
+  }
 });
 
 test('info: sidorna har en egen webbplats, rena adresser, och guiden hålls utanför utläggningen', () => {
@@ -71,7 +80,7 @@ test('info: sidorna har en egen webbplats, rena adresser, och guiden hålls utan
   assert.equal(INST.site, 'snokoll-lidkoping');
   assert.equal(INST.public, 'info');
   assert.equal(INST.cleanUrls, true);
-  // Tas bort först när pistflödet är i drift och guiden är avstämd (docs/infosidor.md).
+  // Tas bort först när luckorna i guiden är ifyllda (docs/infosidor.md).
   assert.ok(INST.ignore.includes('pistforare.html'));
   const csp = INST.headers.flatMap(h => h.headers).find(h => h.key === 'Content-Security-Policy').value;
   assert.match(csp, /default-src 'none'/);
