@@ -18,7 +18,7 @@ isär.
 | `strack/{nr}` | Sammanfattning per sträcka av spåret | Maskinen, skrivs över | Medlemmar och maskiner |
 | `pass/{maskin}/{pass}` | Ett pass: start, slut, uppdrag, hur det blev | Maskinen, i två dygn (sedan bara oförändrat) | Medlemmar och maskiner |
 | `passdata/{maskin}/{pass}/{n}` | Passets mätvärden, bit för bit | Maskinen, bara nya bitar | Medlemmar |
-| `fraga/{maskin}` | Frågan om sista varvet var en spårning (26 december, inte utlagd) | Maskinen, skrivs över | Medlemmar och maskiner |
+| `fraga/{maskin}` | Frågan om sista varvet var en spårning (26 december) | Maskinen, skrivs över | Medlemmar och maskiner |
 | `enheter/{maskin}` | Var plattan i maskinen senast var (16 december) | Maskinen, skrivs över; administratörer tar bort | Administratörer |
 
 ### Vad som står var

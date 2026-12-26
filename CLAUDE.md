@@ -959,14 +959,14 @@ kodgranskningen" nedan.
   utifrån (samma filer som i repot på alla tre adresserna). Inte provat med
   den riktiga pucken. Den nya platsen gäller först när en administratör
   ställt in den under Admin → Pistmaskinen.
-- **Nytt flöde i förarpanelen, omgång 2** (byggt 26 december, **inte
-  utlagt**; `docs/rtk-livematning.md`, "Nytt flöde, omgång 2"): parkeras
+- **Nytt flöde i förarpanelen, omgång 2** (byggt och utlagt
+  26 december 14:27, reglerna först; `docs/rtk-livematning.md`, "Nytt flöde, omgång 2"): parkeras
   maskinen vid garaget eller i skogen mitt emot frågar panelen "Var det
   sista en spårning på X km?". **Det gästerna ser ändras aldrig utan ett
   ja.** Loggen över sträckorna (`varv`) lämnar aldrig enheten. Frågan ligger
   under `pist/fraga/{maskin}`, så att någon annan kan svara, men aldrig det
-  som körts utan uppdrag. Den skickas utanför mätkön. **Reglerna läggs ut
-  före appen.** Provat mot fem riktiga pass, inte i maskinen.
+  som körts utan uppdrag. Den skickas utanför mätkön.
+  Provat mot fem riktiga pass, inte i maskinen.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

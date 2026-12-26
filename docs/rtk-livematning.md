@@ -723,7 +723,7 @@ bryggan skrev vidare. Inte sett inloggad. **Den nya platsen gäller först när
 den är inställd under Admin → Pistmaskinen**; tills dess räknar appen med
 den gamla.
 
-### Nytt flöde, omgång 2: sista varvet (byggt 26 december, inte utlagt)
+### Nytt flöde, omgång 2: sista varvet (byggt och utlagt 26 december)
 
 Kvällen slutar oftast med en spårning, men föraren glömmer ibland att byta
 uppdrag. Då står inget som spårat för gästerna. När maskinen parkerat frågar
@@ -786,8 +786,14 @@ Provat också med prov, baklänges, i emulatorn och med låtsaspucken i
 `?demo` (320–412, liggande, 960 × 1440 och 1440 × 960). I `?demo` kommer
 frågan var man än stoppar, efter minst 40 m. **Inte provat med den riktiga
 pucken, på plattan eller i maskinen.** Passen är mätta med puckens gamla
-plats. **Reglerna måste läggas ut före appen**: utan `pist/fraga` finns
-frågan bara i plattan.
+plats. Reglerna måste läggas ut före appen: utan `pist/fraga` finns frågan
+bara i plattan.
+
+Utlagt 26 december 14:27 (Kristians ja), reglerna först och sedan appen, när
+maskinen stått still sedan 23 december. Kontrollerat utifrån: samma filer som
+i repot på alla tre adresserna, de utlagda reglerna är samma som filen, bara
+`/publikt` går att läsa utan inloggning och ingenting går att skriva, och
+bryggan skrev vidare. Inte sett inloggad.
 
 ## Premiären 2 december, och det som ändrades efter den
 
