@@ -933,7 +933,7 @@ html.fp-las,html.fp-las body{overflow:hidden}
     <div class="sub">Driftövervakning för snögruppen<br>Lidköpings Vintersportklubb</div>
     <!-- Knapparna, Sök behörighet och väntesidan ritas här (grindHTML). -->
     <div id="grind"><div class="login-msg" role="status">Kontrollerar inloggningen …</div></div>
-    <div class="tiny">Driftdatan kräver inloggning och behörighet.<br><a href="integritet.html">Om dina uppgifter</a> · <a href="villkor.html">Villkor</a> · <a href="https://skidspar.pettersson.app" rel="noopener">Spårkartan för gäster</a></div>
+    <div class="tiny">Driftdatan kräver inloggning och behörighet.<br>Ny här? <a href="https://snokoll.pettersson.app/" rel="noopener">Vad är Snökoll?</a><br><a href="integritet.html">Om dina uppgifter</a> · <a href="villkor.html">Villkor</a> · <a href="https://skidspar.pettersson.app" rel="noopener">Spårkartan för gäster</a></div>
   </div>
 </section>
 
@@ -8174,6 +8174,9 @@ function vProfil(){
    <div class="card" style="margin-top:14px" id="profilnotis">${profilNotisHTML()}</div>
    <div class="card" style="margin-top:14px" id="profiluppg">${profilUppgHTML()}</div>
    <div class="card dam-ctrl" style="margin-top:14px" id="piststart">${startHTML()}</div>
+   <div class="card" style="margin-top:14px" id="profilom"><h3>${icon('kub','#7dd3fc',15)} Om Snökoll</h3>
+     <div class="pf-kn"><a class="linkbtn" href="https://snokoll.pettersson.app/om" target="_blank" rel="noopener">Om appen</a></div>
+   </div>
   </div>`;
 }
 

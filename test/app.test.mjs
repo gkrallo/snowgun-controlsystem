@@ -4360,7 +4360,7 @@ test('meny: korten från gamla Pist finns kvar, i den vy de hör hemma', async (
   assert.deepEqual(kort('pistinst'), ['piststart', 'pistplatta', 'pistmatprov', 'pistmaskinlank']);   // plattan i maskinen sedan 16 december
   assert.deepEqual(kort('anslag'), ['opstatus', 'opstang', 'opord', 'pistanslag']);   // öppettiderna står överst sedan 13 december
   assert.deepEqual(kort('maskin'), ['pistplattaadm', 'pistadmin']);
-  assert.deepEqual(kort('profil'), ['profildu', 'profiltel', 'profilnotis', 'profiluppg', 'piststart']);
+  assert.deepEqual(kort('profil'), ['profildu', 'profiltel', 'profilnotis', 'profiluppg', 'piststart', 'profilom']);
   // Rubrikerna, så att ett kort inte står kvar tomt. Ett frågetecken efter rubriken räknas inte.
   const RUBRIK = { efter: ['Skriv in en spårning', 'Snötemperatur', 'Läs in ett efterberäknat pass', 'Anslagstavlan', 'Det allmänheten ser'],
     pistinst: ['Den här telefonen', 'Plattan i maskinen', 'Mätprov', 'Maskinen och vilka som får mäta'], anslag: ['Spåret just nu', 'Stängningar', 'Ordinarie öppettider', 'Anslagstavlan'], maskin: ['Plattan i maskinen', 'Maskinen och vilka som får mäta'] };
@@ -4440,6 +4440,22 @@ test('meny: Snödjup är kartan med djupet, utan enheterna', () => {
   for (const id of ['snodjup', 'pistdel']) assert.ok(app.kor(`hjalpKnapp('${id}')`).includes(`hjalp('${id}')`), id);
   for (const vy of ['efter', 'pistinst']) assert.ok(onclick(app.visa(vy)).includes("hjalp('pistdel')"), vy);
   assert.doesNotMatch(app.kor("HJALP.pistdel.p.join(' ')+HJALP.panel.p.join(' ')"), /<b>Pist<\/b>|vyn Pist|på prov|ett prov/, 'hjälpen talar inte om den gamla vyn');
+});
+
+test('infosidorna: inloggningssidan länkar till inbjudan och Min profil till Om appen, och sidorna finns', () => {
+  assert.match(appHtml, /<div id="grind">[\s\S]{0,200}<div class="tiny">[^\n]*Ny här\? <a href="https:\/\/snokoll\.pettersson\.app\/" rel="noopener">Vad är Snökoll\?<\/a>/);
+  const om = /id="profilom">[\s\S]*<a class="linkbtn" href="https:\/\/snokoll\.pettersson\.app\/om" target="_blank" rel="noopener">Om appen<\/a>/;
+  const app = medPist();
+  assert.match(app.visa('profil'), om);
+  assert.match(medKlocka(undefined, { search: '?demo=volontar' }).visa('profil'), om);
+  // Det appen länkar till ska finnas i info/, och inte vara undantaget från utläggningen.
+  const ignore = JSON.parse(fs.readFileSync(new URL('../firebase.info.json', import.meta.url), 'utf8')).hosting.ignore;
+  const lankar = [...appHtml.matchAll(/https:\/\/snokoll\.pettersson\.app\/([\w/-]*)/g)].map(m => (m[1] || 'index') + '.html');
+  assert.deepEqual([...new Set(lankar)].sort(), ['index.html', 'om.html']);
+  for (const f of lankar) {
+    assert.ok(fs.existsSync(new URL('../info/' + f, import.meta.url)), f);
+    assert.ok(!ignore.includes(f), f);
+  }
 });
 
 test('meny: Min profil visar vem som är inloggad, och Bemanning är en lugn sida', () => {
@@ -5370,7 +5386,7 @@ test('roller: mobilnumret är önskat men inget krav, det egna, och går att ta 
   app.kor('applyKontakt')(null);
   let html = app.visa('profil');
   // Korten står mellan "Du" och "Den här telefonen".
-  assert.deepEqual([...html.matchAll(/<div class="card[^"]*"(?: style="[^"]*")? id="(\w+)"/g)].map(m => m[1]), ['profildu', 'profiltel', 'profilnotis', 'profiluppg', 'piststart']);
+  assert.deepEqual([...html.matchAll(/<div class="card[^"]*"(?: style="[^"]*")? id="(\w+)"/g)].map(m => m[1]), ['profildu', 'profiltel', 'profilnotis', 'profiluppg', 'piststart', 'profilom']);
   assert.match(html, /id="profiltel">[\s\S]*Mobilnummer <button class="hj-knapp" onclick="hjalp\('mobil'\)"[\s\S]*<label for="pf_tel">Fyll gärna i ditt nummer, så att vi kan nå dig om ett pass\. Bara du och administratörerna ser det\.<\/label>/);
   // Rutan bakom frågetecknet (Kristian, 14 december: numret behövs för bemanningen). Den säger varför,
   // att det inte är ett krav, och vilka som ser det: bara personen själv och administratörerna, som reglerna säger.

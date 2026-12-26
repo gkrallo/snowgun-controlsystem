@@ -3,8 +3,8 @@
 Skrivna 26 december 2026 på Kristians uppdrag. **Inbjudan och Om-sidorna
 är utlagda sedan samma dag** (Kristian), kontrollerat utifrån på
 https://snokoll-lidkoping.web.app: samma filer som i repot, svarshuvudena
-finns och guiden ger 404. Certifikatet för snokoll.pettersson.app var inte
-klart då. Inte sett på en riktig telefon.
+finns och guiden ger 404. snokoll.pettersson.app fungerar sedan samma
+eftermiddag. Inte sett på en riktig telefon.
 Sidorna ligger i `info/`, utanför `app/` och `publik/`, så att ingen
 utläggning av appen eller Spårkartan råkar ta dem med sig.
 
@@ -116,12 +116,16 @@ som bygger appen och inte till klubben. Swish-numret skrivs inte ut hos oss.
 Länken finns inte på den engelska sidan, eftersom Swish i praktiken bara
 fungerar i Sverige; Kristian avgör.
 
-## Länkar att lägga in i appen
+## Länkar i appen
 
-Görs när arbetet med pistflödet är klart, i `app/index.html`:
+I `app/index.html`, inlagda 26 december (ett prov kontrollerar att sidorna
+de leder till finns och läggs ut):
 
-- inloggningssidans fot: "Vad är Snökoll?" → inbjudan
-- Min profil: "Om appen" → Om-sidan
+- inloggningssidans fot: "Ny här? Vad är Snökoll?" → inbjudan
+- Min profil, kortet Om Snökoll: "Om appen" → Om-sidan
+
+Kvar att lägga in:
+
 - Pistmaskin → Inställningar, och bakom frågetecknet i förarpanelen:
   "Pistförarguide" → guiden, först när den är utlagd
 
