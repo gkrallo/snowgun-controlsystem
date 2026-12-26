@@ -944,8 +944,8 @@ kodgranskningen" nedan.
   maskinens platta eller med startvyn Förarpanelen (`helVill`, `helTa`);
   knappen i menyn tar den ur för gott (`helAv`). Provat med prov (också
   baklänges); inte på plattan. Utlagt 17 december 22:06.
-- **Nytt flöde i förarpanelen, omgång 1** (byggt 26 december, **inte
-  utlagt**; `docs/rtk-livematning.md`, "Nytt flöde, omgång 1"). Pucken
+- **Nytt flöde i förarpanelen, omgång 1** (byggt och utlagt
+  26 december 13:51, reglerna först; `docs/rtk-livematning.md`, "Nytt flöde, omgång 1"). Pucken
   sitter sedan 23 december 0,76 m till **vänster** om maskinens mitt, inte
   över höger band. Platsen är en inställning (`sida`, `fras` under
   `/pist/maskiner`) som sparas i varje pass; saknas den gäller den gamla
@@ -955,7 +955,10 @@ kodgranskningen" nedan.
   från när plattan ska vila (`vilaTick`). Kör någon utan att välja uppdrag
   sparas det **bara i enheten** (`spel`): **inget av det får nå databasen
   förrän någon svarat vad det var**. Omgång 2 (sista varvet) och 3
-  (notis och följ-vy) är inte byggda. Inte provat med den riktiga pucken.
+  (notis och följ-vy) är inte byggda. Utläggningen är kontrollerad
+  utifrån (samma filer som i repot på alla tre adresserna). Inte provat med
+  den riktiga pucken. Den nya platsen gäller först när en administratör
+  ställt in den under Admin → Pistmaskinen.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 

@@ -633,7 +633,7 @@ eller Chrome.
   det senaste felet och hur pucken kom tillbaka. Händer felet igen är det
   den raden som ska läsas av.
 
-### Nytt flöde, omgång 1 (byggt 26 december, inte utlagt)
+### Nytt flöde, omgång 1 (byggt och utlagt 26 december)
 
 Uppdraget kommer från Kristian, 26 december: puckens nya fasta plats, en
 anslutning som inte kräver något av föraren, och körningar som sparas även
@@ -714,6 +714,14 @@ ritningen (4,0–4,2) och inte mätt.
 Provat med prov, i emulatorn och med låtsaspucken i `?demo` (320–412,
 liggande och 960 × 1440). **Inte provat med den riktiga pucken, på plattan
 eller i maskinen.**
+
+Utlagt 26 december 13:51 (Kristians ja), reglerna först och sedan appen, när
+maskinen stått still sedan 23 december. Kontrollerat utifrån: samma filer som
+i repot på alla tre adresserna, de utlagda reglerna är samma som filen, bara
+`/publikt` går att läsa utan inloggning och ingenting går att skriva, och
+bryggan skrev vidare. Inte sett inloggad. **Den nya platsen gäller först när
+den är inställd under Admin → Pistmaskinen**; tills dess räknar appen med
+den gamla.
 
 ## Premiären 2 december, och det som ändrades efter den
 
