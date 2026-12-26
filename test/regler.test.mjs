@@ -1322,7 +1322,7 @@ async function saBas() {
 
 const DRIFT = ['live', 'hist', 'vattenTimme', 'larmlage', 'damm', 'pist/kontroll', 'pist/maskiner', 'pist/nu', 'pist/yta', 'pist/strack', 'pist/pass', 'pist/passdata',
   'bas/aktiv', 'bas/uppst', 'bas/inmatning', 'bas/status', 'bas/forslag', 'bas/kalib'];
-const STANGT = ['', 'members', 'atkomst', 'ansokan', 'kontakt', 'notis', 'publikNotis', 'pist', 'pist/konton', 'ansokanlage', 'rensningslage', 'prognosLogg', 'gastlage', 'gastlage/stang', 'oppetlage', 'oppetlage/pamind', 'besok', 'besok/dag', 'besok/konton', 'besokRa', 'besokRa/nyckel', 'besokRa/avtryck',
+const STANGT = ['', 'members', 'atkomst', 'ansokan', 'kontakt', 'notis', 'publikNotis', 'pist', 'pist/konton', 'ansokanlage', 'rensningslage', 'prognosLogg', 'pistlage', 'pistlage/pb100', 'gastlage', 'gastlage/stang', 'oppetlage', 'oppetlage/pamind', 'besok', 'besok/dag', 'besok/konton', 'besokRa', 'besokRa/nyckel', 'besokRa/avtryck',
   'bas', 'bas/konton', 'bas/konton/uid-bas1'];
 // Allt någon kan tänkas vilja skriva som inte är ens eget. uid är den som försöker.
 const skrivForsok = uid => [
@@ -1344,7 +1344,7 @@ const skrivForsok = uid => [
   ['på anslagstavlan', 'publikt/anslag/v1', anslag()],
   ['en stängning av spåret', 'publikt/oppet/stangning/v1', stangning()], ['de ordinarie öppettiderna', 'publikt/oppet/ord', ordtid()],
   ['någon annans ansökan', 'ansokan/uid-ny', ansok('google.com')], ['någon annans nummer', 'kontakt/uid-ny', kont()], ['någon annans telefon', 'notis/uid-ny/' + TEL, telefon()],
-  ['funktionernas läge', 'ansokanlage/sedd/x', 1], ['rensningens läge', 'rensningslage/ts', 1], ['prognosloggen', 'prognosLogg/yr/2026121419', { h: 1, fran: 1, t: [-2], rh: [90], p: [1018] }], ['gästnotisernas läge', 'gastlage/sparaT', 1], ['stängningarnas minne', 'gastlage/stang/s1', { till: 0, sagt: true }], ['påminnelsens läge', 'oppetlage/pamind/s1', 1], ['en gästadress', 'publikNotis/' + uid, prenum()],
+  ['funktionernas läge', 'ansokanlage/sedd/x', 1], ['rensningens läge', 'rensningslage/ts', 1], ['spårnotisens minne', 'pistlage/pb100', { senast: 1, sagt: 1 }], ['prognosloggen', 'prognosLogg/yr/2026121419', { h: 1, fran: 1, t: [-2], rh: [90], p: [1018] }], ['gästnotisernas läge', 'gastlage/sparaT', 1], ['stängningarnas minne', 'gastlage/stang/s1', { till: 0, sagt: true }], ['påminnelsens läge', 'oppetlage/pamind/s1', 1], ['en gästadress', 'publikNotis/' + uid, prenum()],
   ['besökens dagssumma', 'besok/dag/2026-12-09/n', 99], ['antalet aktiva konton', 'besok/konton/2026-12-09', { alla: 1, d1: 1, d7: 1, d30: 1, ts: 1 }],
   ['ett avtryck', 'besokRa/avtryck/2026-12-09/abcdefghijklmnopqrstuv', { karta: 1 }], ['dygnets nyckel', 'besokRa/nyckel/2026-12-09', 'x'.repeat(44)],
   ['ett baskonto', 'bas/konton/' + uid, 'bas1'], ['basens uppställning', 'bas/uppst/bas1/u9', uppst(uid)], ['vilken uppställning som gäller', 'bas/aktiv/bas1', 'u1'],
@@ -1711,15 +1711,32 @@ test('roller: mobilnumret skrivs bara av en själv, läses bara av en själv och
   await nekas(satt('publikt/kontakt/uid-admin', ADMIN, kont()), 'ett nummer under /publikt');
 });
 
+test('följ: varje roll läser det följ-vyn behöver, med appens egen fråga efter nya rutor, och ingen utanför gör det', async () => {
+  await saAtkomst();
+  await far(satt('pist/yta/1,1', 'owner', ruta()), 'en ruta'); await far(satt('pist/yta/1,2', 'owner', Object.assign(ruta(), { t: SEK - 5000 })), 'en äldre ruta');
+  await far(satt('pist/nu/pb100', 'owner', laget()), 'läget');
+  const nya = async tok => fetch(`http://${HOST}/pist/yta.json?ns=${NS}&auth=${tok}&orderBy=${encodeURIComponent('"t"')}&startAt=${SEK - 600}`);
+  for (const [vem, tok] of [['volontär', VOL_G], ['volontär via Facebook', VOL_F], ['medlem', MEDLEM], ['administratör', ADMIN]]) {
+    assert.ok((await far(las('pist/nu', tok), vem + ' läser läget')).val.pb100);
+    await far(las('pist/maskiner', tok), vem + ' läser maskinens mått');
+    const r = await nya(tok), v = await r.json(); assert.ok(r.ok, vem); assert.deepEqual(Object.keys(v), ['1,1'], 'bara det nya');
+  }
+  await nekas(satt('pist/nu/pb100', VOL_G, laget()), 'volontären skriver läget');
+  await nekas(tabort('pist/nu/pb100', VOL_G), 'volontären tar bort läget');
+  for (const tok of [UTANFOR, ANONYM()]) { await nekas(las('pist/nu', tok), 'en utomstående läser läget'); assert.ok(!(await nya(tok)).ok); }
+});
+
 test('roller: notiserna är öppna för volontärer, med val för larm och bemanning', async () => {
   await saAtkomst();
   await far(satt('notis/uid-volg/' + TEL, VOL_G, telefon({ bem: true })), 'volontär: notiser på, larm inte valt');
   await far(satt('notis/uid-volg/' + TEL + '/larm', VOL_G, true), 'volontären slår på systemlarm');
   await far(andra('notis/uid-volg/' + TEL, VOL_G, { larm: false, bem: false }), 'och stänger av båda');
+  await far(satt('notis/uid-volg/' + TEL + '/pist', VOL_G, false), 'volontären stänger av pistmaskinens notis');
+  await far(satt('notis/uid-volg/' + TEL + '/pist', VOL_G, true), 'och slår på den igen');
   await far(satt('notis/uid-medlem/' + TEL, MEDLEM, telefon()), 'en medlem via /members anmäler sin telefon som förut, utan de nya fälten');
   await far(satt('notis/uid-medlem/' + TEL + '/larm', MEDLEM, false), 'och stänger av systemlarmen');
   await far(satt('notis/uid-medlem/' + TEL + '/prov', MEDLEM, Date.now()), 'provnotisen fungerar som förut');
-  for (const [vad, x] of Object.entries({ 'larm som text': { larm: 'ja' }, 'larm som tal': { larm: 1 }, 'bemanning som text': { bem: 'true' }, 'ett fält till': { roll: 'admin' }, 'ett nummer': { tel: '0701234567' } }))
+  for (const [vad, x] of Object.entries({ 'larm som text': { larm: 'ja' }, 'larm som tal': { larm: 1 }, 'bemanning som text': { bem: 'true' }, 'pistmaskinen som text': { pist: 'nej' }, 'pistmaskinen som tal': { pist: 0 }, 'ett fält till': { roll: 'admin' }, 'ett nummer': { tel: '0701234567' } }))
     await nekas(satt('notis/uid-volg/' + TEL, VOL_G, telefon(x)), vad);
   await nekas(satt('notis/uid-volg/' + TEL, VOL_G, { larm: true }), 'bara valet, utan adress');
   // Bara sina egna, vilken roll man än har.
@@ -1905,11 +1922,11 @@ test('roller: det appen själv skriver (ansökan, godkännande, roll, nummer, no
   assert.equal((await las('notis/uid-sokg/' + TEL, SOK_G)).val.larm, undefined, 'inget förval skrivs: molnfunktionen avgör efter rollen');
   // Valen, som reglagen i Min profil skickar dem.
   vol.kor('applyNotis')(true, telefonen);
-  await vol.kor("notisVal('larm',true)"); await vol.kor("notisVal('bem',true)"); await vol.kor("notisVal('larm',false)");
-  assert.deepEqual(vol.notis, [['val', { larm: true }], ['val', { bem: true }], ['val', { larm: false }]]);
+  await vol.kor("notisVal('larm',true)"); await vol.kor("notisVal('bem',true)"); await vol.kor("notisVal('larm',false)"); await vol.kor("notisVal('pist',false)");
+  assert.deepEqual(vol.notis, [['val', { larm: true }], ['val', { bem: true }], ['val', { larm: false }], ['val', { pist: false }]]);
   for (const [, val] of vol.notis) await far(andra('notis/uid-sokg/' + TEL, SOK_G, val), 'valet ' + JSON.stringify(val));
   const efter = (await las('notis/uid-sokg/' + TEL, SOK_G)).val;
-  assert.deepEqual([efter.larm, efter.bem, efter.token], [false, true, telefonen.token], 'valen står kvar bredvid adressen');
+  assert.deepEqual([efter.larm, efter.bem, efter.pist, efter.token], [false, true, false, telefonen.token], 'valen står kvar bredvid adressen');
   // Adressen förnyas (samma PATCH igen): valen står kvar.
   await far(andra('notis/uid-sokg/' + TEL, SOK_G, Object.assign({}, telefonen, { ts: Date.now() })), 'adressen förnyas');
   assert.deepEqual([(await las('notis/uid-sokg/' + TEL, SOK_G)).val.larm, (await las('notis/uid-sokg/' + TEL, SOK_G)).val.bem], [false, true]);

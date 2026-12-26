@@ -319,13 +319,16 @@ tar det nya intyget direkt efter bekräftelsen gick bra i Kristians prov
 
 ## Notiserna och larmen
 
-Varje telefon som slagit på notiser har en rad under `/notis`. Där finns två
+Varje telefon som slagit på notiser har en rad under `/notis`. Där finns tre
 val, som personen själv sätter under Min profil:
 
 - **Systemlarm** (`larm`): på för medlemmar och administratörer tills de
   stänger av det, **av för volontärer** tills de slår på det. Ingen som fick
   larm före 8 december tappar dem när detta läggs ut: den som inte gjort
   något val räknas som förut.
+- **Pistmaskinen** (`pist`, 26 december): notisen när spårningen börjar. På
+  för alla roller, också volontärer, tills de stänger av det. Aldrig
+  22:30–06:00. Se `docs/rtk-livematning.md`, "Nytt flöde, omgång 3".
 - **Bemanning** (`bem`): förberett för bemanningsnotiserna, som inte är
   byggda än. Fältet sparas men används inte av någon funktion.
 
@@ -411,8 +414,8 @@ Det som beskrivs ovan har en skärm i appen. Allt ligger på grenen
 - **Admin → Åtkomst**: de som släppts in, med roll, inloggningsväg och
   nummer. Byt roll och ta bort kräver två tryck. Under listan står nummer
   som lämnats av konton i medlemslistan, utan namn (se "Inte gjort").
-- **Min profil**: mobilnummer, notiser för telefonen (Systemlarm och
-  Bemanning), länk till integritetssidan och "Ta bort mina uppgifter och
+- **Min profil**: mobilnummer, notiser för telefonen (Systemlarm,
+  Pistmaskinen och Bemanning), länk till integritetssidan och "Ta bort mina uppgifter och
   mitt konto".
 - **Volontären** ser Snösystem med larmlistan och Snöplanering. Rutan
   Pistmaskin och Admin finns inte, och inga knappar som skriver: inga fält

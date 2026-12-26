@@ -34,8 +34,10 @@ isär.
 - **`nu/pb100`**: `{ ts, lat, lon, kurs, q, sdu, djup, uppdrag, pass }`. `ts`
   måste vara molnets egen klocka (reglerna kräver det), så att åldern på
   läget går att lita på. `q` är puckens kvalitet (4 = RTK-fix), `djup` är
-  snödjupet under maskinen i millimeter. Maskinen tar bort posten när passet
-  är slut.
+  snödjupet under maskinen i millimeter. `kurs` är frontens håll i hela grader
+  (skickas sedan omgång 3, 26 december; saknas tills maskinen kört några
+  meter). Den som följer maskinen läser posten i vyn `folj`. Maskinen tar bort
+  posten när passet är slut.
 - **`yta/58,-450`**: `{ h, t }`. Rutan har samma numrering som barmarken
   (en meter, origo brunn 7). `h` är **snöytans höjd i millimeter i
   barmarkens höjdsystem**: puckens höjd minus antennhöjden minus

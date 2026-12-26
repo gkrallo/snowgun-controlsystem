@@ -954,8 +954,7 @@ kodgranskningen" nedan.
   aldrig och får aldrig ge ett djup. Pucken behålls efter Stoppa och kopplas
   från när plattan ska vila (`vilaTick`). Kör någon utan att välja uppdrag
   sparas det **bara i enheten** (`spel`): **inget av det får nå databasen
-  förrän någon svarat vad det var**. Omgång 2 (sista varvet) och 3
-  (notis och följ-vy) är inte byggda. Utläggningen är kontrollerad
+  förrän någon svarat vad det var**. Utläggningen är kontrollerad
   utifrån (samma filer som i repot på alla tre adresserna). Inte provat med
   den riktiga pucken. Den nya platsen gäller först när en administratör
   ställt in den under Admin → Pistmaskinen.
@@ -967,6 +966,15 @@ kodgranskningen" nedan.
   under `pist/fraga/{maskin}`, så att någon annan kan svara, men aldrig det
   som körts utan uppdrag. Den skickas utanför mätkön.
   Provat mot fem riktiga pass, inte i maskinen.
+- **Nytt flöde i förarpanelen, omgång 3** (byggt 26 december, inte utlagt;
+  `docs/rtk-livematning.md`, "Nytt flöde, omgång 3"): alla roller får en
+  notis när spårningen börjar (`functions/pistvakt.js`, valet `pist`, på som
+  förval), och följer maskinen i vyn `folj`. Högst en notis per spårning,
+  **aldrig 22:30–06:00 och aldrig i efterhand**; spärren ligger på servern.
+  **Följ-vyn skriver ingenting och rör aldrig pucken**, och säger aldrig vem
+  som kör. Förarens `fp` och följarens hålls isär (`fpTillstand`): lägg inget
+  i `fp`-koden som förutsätter ett eget pass utan att fråga `fp.folj`.
+  Fronten skickas som `kurs` i `pist/nu`. Ingen riktig notis har gått ut.
 - **Inte gjort:** svar från leverantören och läs-only-kontot; faktorn för
   FT01; prova en omstart av styrdatorn; backup av styrdatorn.
 
@@ -1115,7 +1123,7 @@ Gäller allt nytt, också RTK-stationen och snödjupet från maskinerna.
   första trycket (`bak.rort`) byts posten därför bara ut, och ett hopp
   bakåt följs av `replaceState`, inte `pushState`. Ett prov räknar
   ställena där en ny post läggs.
-- `npm test` i `functions/` kör tio filer, också `index.test.js`, som
+- `npm test` i `functions/` kör elva filer, också `index.test.js`, som
   provar kopplingen med en låtsas-Firebase.
 - **Prov före varje incheckning**, från repots rot:
 
@@ -1363,6 +1371,8 @@ main`).
   `test/oppet.test.mjs`. Originalet: appen och Spårkartan
   (`publik/oppet.js`) har var sin kopia, och ett prov håller dem lika.
   `gast.js` och `paminn.js` använder den.
+- `functions/pistvakt.js` — notisen när spårningen börjar (`pistvakt`,
+  varje minut), utan Firebase, med prov.
 - `functions/paminn.js` — påminnelsen till administratörerna om en
   stängning utan öppningstid (`oppetvakt`), utan Firebase, med prov.
 - `functions/prognoslogg.js` — prognosloggen (`prognoslogg`): yr, SMHI och

@@ -3,7 +3,7 @@
    att visa driftdata utan nät. Mätvärdena kommer alltid direkt från Firebase
    och sparas aldrig här: gammal data får inte kunna se ny ut. */
 
-const VERSION = "snokoll-v9";
+const VERSION = "snokoll-v10";
 const SHELL = [
   "./",
   "./index.html",
@@ -124,21 +124,22 @@ self.addEventListener("push", e => {
   try { const j = e.data ? e.data.json() : {}; d = j.data || j || {}; } catch (x) { d = { text: e.data ? e.data.text() : "" }; }
   const tyst = d.tyst === "1";
   // En notis om en ansökan (functions/ansokan.js) leder till Admin, en
-  // påminnelse om en stängning (functions/paminn.js) till anslagstavlan,
-  // alla andra till larmen.
-  const vy = d.vy === "admin" || d.vy === "anslag" ? d.vy : "larm";
+  // påminnelse om en stängning (functions/paminn.js) till anslagstavlan, en
+  // om att spårningen börjat (functions/pistvakt.js) till vyn där man följer
+  // pistmaskinen, alla andra till larmen.
+  const vy = d.vy === "admin" || d.vy === "anslag" || d.vy === "folj" ? d.vy : "larm";
   e.waitUntil(self.registration.showNotification(d.titel || "Snökoll", {
     body: d.text || "",
     tag: d.tag || "snokoll",
     // Ett nytt larm med samma tagg ska höras igen; en tyst uppdatering inte.
     renotify: !tyst && !!d.tag,
     silent: tyst,
-    // Ett larm ligger kvar tills någon tittat på det.
-    requireInteraction: !tyst,
+    // Ett larm ligger kvar tills någon tittat på det. Att spårningen börjat är inget larm.
+    requireInteraction: !tyst && vy !== "folj",
     icon: "./kanon-192.png",
     badge: "./kanon-192.png",
     // Alltid appens egen adress, inte den molnet skickar: appen nås både på
-    // snow.pettersson.app och snoprognos.firebaseapp.com. Bara tre ställen
+    // snow.pettersson.app och snoprognos.firebaseapp.com. Bara fyra ställen
     // finns att välja på, och vilket avgörs av "vy".
     data: { vy, url: "./#" + vy }
   }));
@@ -146,14 +147,15 @@ self.addEventListener("push", e => {
 
 // Trycket på notisen: till en öppen Snökoll om det finns en, annars öppnas
 // appen på larmsidan (eller på Admin, för en notis om en ansökan, eller
-// anslagstavlan, för en påminnelse om en stängning). Bara
+// anslagstavlan, för en påminnelse om en stängning, eller vyn där man
+// följer pistmaskinen). Bara
 // Snökoll själv räknas: förut togs första fönstret på samma adress, också
 // en förslagssida, och där visas inget larm. Adressen väljs här ur "vy",
 // aldrig ur något notisen själv bär med sig.
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   const v = e.notification.data && e.notification.data.vy;
-  const vy = v === "admin" || v === "anslag" ? v : "larm";
+  const vy = v === "admin" || v === "anslag" || v === "folj" ? v : "larm";
   const url = "./#" + vy;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
     for (const c of list) {

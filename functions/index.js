@@ -23,14 +23,17 @@ const { telefoner, hamtaKonton } = require('./atkomst.js');
 const { korningAnsokan } = require('./ansokan.js');
 const { korningRensning } = require('./rensning.js');
 const { korningPaminn } = require('./paminn.js');
+const { korningPist } = require('./pistvakt.js');
 
 admin.initializeApp({ databaseURL: 'https://snoprognos-default-rtdb.europe-west1.firebasedatabase.app' });
 
-// Appens adress. Notisen öppnar larmsidan, ansökningarna (vy 'admin') eller
-// anslagstavlan med stängningarna (vy 'anslag').
+// Appens adress. Notisen öppnar larmsidan, ansökningarna (vy 'admin'),
+// anslagstavlan med stängningarna (vy 'anslag') eller vyn där man följer
+// pistmaskinen (vy 'folj').
 const APP = 'https://snow.pettersson.app/#larm';
 const APP_ADMIN = 'https://snow.pettersson.app/#admin';
 const APP_ANSLAG = 'https://snow.pettersson.app/#anslag';
+const APP_FOLJ = 'https://snow.pettersson.app/#folj';
 
 // Alla telefoner som hör till någon med åtkomst: den som slagit på notiser i
 // appen OCH fortfarande står under /members med bekräftad adress, eller har
@@ -48,18 +51,19 @@ async function telefonerNu(db, notis) {
 // Bara data, ingen färdig notis: service workern (app/sw.js) visar den
 // själv. Då kan den byta ut en notis med samma tagg och öppna rätt sida, och
 // det behövs inget Firebase-bibliotek i service workern. vy säger vilken vy
-// trycket ska öppna ('larm', 'admin' eller 'anslag'); service workern väljer
-// själv adressen efter den.
+// trycket ska öppna ('larm', 'admin', 'anslag' eller 'folj'); service workern
+// väljer själv adressen efter den. ttl är hur många sekunder notisen får vänta
+// på en telefon utan nät, annars en timme.
 function meddelande(token, s) {
-  const vy = s.vy === 'admin' || s.vy === 'anslag' ? s.vy : 'larm';
-  const url = vy === 'admin' ? APP_ADMIN : vy === 'anslag' ? APP_ANSLAG : APP;
+  const vy = s.vy === 'admin' || s.vy === 'anslag' || s.vy === 'folj' ? s.vy : 'larm';
+  const url = vy === 'admin' ? APP_ADMIN : vy === 'anslag' ? APP_ANSLAG : vy === 'folj' ? APP_FOLJ : APP;
   return {
     token,
     data: { titel: s.titel, text: s.text || '', tag: s.tag, tyst: s.tyst ? '1' : '0', vy, url },
     webpush: {
       // Hög prioritet väcker en telefon som sparar ström. En tyst notis om
       // att något gått över behöver inte det.
-      headers: { Urgency: s.tyst ? 'normal' : 'high', TTL: '3600' },
+      headers: { Urgency: s.tyst ? 'normal' : 'high', TTL: String(Number.isFinite(s.ttl) ? Math.round(s.ttl) : 3600) },
       fcmOptions: { link: url }
     }
   };
@@ -200,6 +204,37 @@ exports.oppetvakt = onSchedule({
   }, Date.now());
   if (!k.framme) logger.warn('Påminnelsen om stängningen gick inte fram och provas igen om en halvtimme');
   else if (k.ko.length) logger.info('Påminnelse om stängning skickad', { stangningar: k.r.nya.length, telefoner: k.till.length, omforsok: k.omforsok });
+});
+
+/* ---------- notis till alla när spårningen börjar ----------
+   Alla med åtkomst, också volontärerna, får en notis när föraren har valt
+   Spåra, och trycket öppnar vyn där man följer maskinen. När den går, och
+   när den inte går (en per spårning, tyst 22:30–06:00), står i pistvakt.js.
+   En egen funktion: går något fel här ska larmen inte påverkas. Den läser
+   läget och uppdraget (/pist/nu) och sitt eget minne, och skriver bara i
+   minnet. Notiserna och medlemmarna läses först när det finns något att
+   skicka. */
+exports.pistvakt = onSchedule({
+  schedule: 'every 1 minutes',
+  timeZone: 'Europe/Stockholm',
+  region: 'europe-west1',
+  maxInstances: 1,
+  retryCount: 0,
+  memory: '256MiB',
+  timeoutSeconds: 50
+}, async () => {
+  const db = admin.database();
+  const k = await korningPist({
+    las: async () => {
+      const [nuS, lageS] = await Promise.all([db.ref('pist/nu').get(), db.ref('pistlage').get()]);
+      return { nu: nuS.val(), lage: lageS.val() };
+    },
+    skriv: upd => db.ref().update(upd),
+    mottagare: async () => (await telefonerNu(db, (await db.ref('notis').get()).val())).filter(t => t.pist),
+    skicka: (till, notiser) => skicka(db, till, notiser, s => s.tag)
+  }, Date.now());
+  if (!k.framme) logger.warn('Notisen om spårningen gick inte fram och provas igen nästa minut');
+  else if (k.ko.length) logger.info('Notis om spårningen skickad', { telefoner: k.till.length });
 });
 
 /* ---------- rensningen: tolv månader utan användning ----------

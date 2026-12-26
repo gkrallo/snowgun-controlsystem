@@ -16,6 +16,10 @@
    medlemmar och administratörer tills de stänger av det, av för volontärer
    tills de slår på det.
 
+   Notisen när pistmaskinen börjar spåra (fältet pist) är på för alla roller,
+   också volontärer, tills någon stänger av den på sin telefon (Kristian,
+   26 december).
+
    Filen rör inte Firebase. Kontona hämtas genom en funktion som skickas in,
    så att allt går att prova på datorn (node --test atkomst.test.js). */
 
@@ -79,8 +83,11 @@ function farLarm(r, n) {
   return false;
 }
 
+// Ska den här telefonen få veta när pistmaskinen börjar spåra? På för alla med åtkomst.
+const farPist = (r, n) => !!r && (!n || n.pist !== false);
+
 /* Alla telefoner som hör till någon med åtkomst, med rollen och om telefonen
-   ska ha systemlarmen. Den som tagits bort ur snögruppen finns inte med, utan
+   ska ha systemlarmen och notisen från pistmaskinen. Den som tagits bort ur snögruppen finns inte med, utan
    att någon behöver städa i /notis. */
 function telefoner(notis, konton, members, atkomst) {
   const ut = [];
@@ -88,9 +95,9 @@ function telefoner(notis, konton, members, atkomst) {
     const r = roll(uid, (konton || {})[uid], members, atkomst);
     if (!r) continue;
     for (const [enhet, n] of Object.entries(enheter || {}))
-      if (n && typeof n.token === 'string') ut.push({ uid, enhet, token: n.token, prov: n.prov, roll: r, larm: farLarm(r, n) });
+      if (n && typeof n.token === 'string') ut.push({ uid, enhet, token: n.token, prov: n.prov, roll: r, larm: farLarm(r, n), pist: farPist(r, n) });
   }
   return ut;
 }
 
-module.exports = { roll, farLarm, telefoner, hamtaKonton, kontoUr, nyckel, VAGAR, harVag };
+module.exports = { roll, farLarm, farPist, telefoner, hamtaKonton, kontoUr, nyckel, VAGAR, harVag };

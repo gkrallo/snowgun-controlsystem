@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { roll, farLarm, telefoner, hamtaKonton, kontoUr } = require('./atkomst.js');
+const { roll, farLarm, farPist, telefoner, hamtaKonton, kontoUr } = require('./atkomst.js');
 
 const members = {
   'anna,andersson@example,com': { role: 'viewer', name: 'Anna' },
@@ -102,6 +102,16 @@ test('systemlarmen: på för medlemmar tills de stänger av, av för volontärer
   assert.strictEqual(farLarm(null, tel({ larm: true })), false, 'utan åtkomst hjälper inget val');
 });
 
+test('pistmaskinens notis: på för alla roller tills någon själv stänger av den', () => {
+  for (const r of ['admin', 'medlem', 'volontar']) {
+    assert.strictEqual(farPist(r, tel()), true, r + ' utan val');
+    assert.strictEqual(farPist(r, tel({ larm: false, bem: false })), true, r + ': de andra valen räknas inte');
+    assert.strictEqual(farPist(r, tel({ pist: false })), false, r + ' som stängt av');
+    assert.strictEqual(farPist(r, tel({ pist: true })), true);
+  }
+  assert.strictEqual(farPist(null, tel({ pist: true })), false, 'utan åtkomst hjälper inget val');
+});
+
 test('telefonerna: valet är per telefon, och den utan åtkomst finns inte med', () => {
   const notis = {
     'u-kristian': { mobil: tel({ prov: 123 }), platta: tel({ larm: false }), trasig: { ts: 1 }, tom: null },
@@ -115,6 +125,7 @@ test('telefonerna: valet är per telefon, och den utan åtkomst finns inte med',
     ['u-kristian', 'mobil', 'admin', true], ['u-kristian', 'platta', 'admin', false],
     ['u-vol', 'mobil', 'volontar', false], ['u-vol', 'jobb', 'volontar', true]
   ]);
+  assert.ok(t.every(x => x.pist === true), 'pistmaskinen: på för alla roller när inget är valt');
   assert.strictEqual(t[0].prov, 123, 'provnotisens markering följer med');
   assert.ok(t.every(x => typeof x.token === 'string'));
   assert.deepStrictEqual(telefoner(null, konton, members, atkomst), []);

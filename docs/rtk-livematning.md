@@ -795,6 +795,63 @@ i repot på alla tre adresserna, de utlagda reglerna är samma som filen, bara
 `/publikt` går att läsa utan inloggning och ingenting går att skriva, och
 bryggan skrev vidare. Inte sett inloggad.
 
+### Nytt flöde, omgång 3: notisen och följ-vyn (byggt 26 december, inte utlagt)
+
+Alla i Snökoll, också volontärerna, får en notis när spårningen börjar.
+Trycket öppnar en vy där man följer maskinen (Kristian, 26 december:
+delaktighet föder engagemang).
+
+**Notisen** skickas av molnfunktionen `pistvakt` (`functions/pistvakt.js`,
+varje minut, skild från larmvakten så att ett fel här aldrig stoppar larmen):
+
+- När föraren valt Spåra, maskinen har ett färskt läge vid spåret och det
+  synts i två körningar i rad. Notisen kommer därför en till två minuter
+  efter valet. En notis går inte att ta tillbaka, och ett felval rättas oftast
+  inom minuten. Läget krävs för att ett prov hemma inte ska gå ut till alla.
+- Högst en per spårning. Samma spårning pågår tills maskinen inte spårat på
+  två timmar, vad föraren än byter till däremellan.
+- Aldrig 22:30–06:00 svensk tid. Börjar spårningen då kommer ingen notis i
+  efterhand heller. Spärren ligger på servern. En telefon som saknar nät får
+  inte notisen efter 22:30, för den slutar gälla då.
+- **Aldrig i efterhand**, när frågan om sista varvet får ett ja: då finns
+  inget att följa, och det sker oftast sent på kvällen.
+- Valet "Pistmaskinen" under Min profil → Notiser (`pist` under `/notis`),
+  på för alla roller tills någon stänger av det.
+- Minnet ligger i `/pistlage`, som ingen regel öppnar.
+
+**Följ-vyn** (`folj`, `vFolj`) är förarpanelens karta, zoomlägen, profil och
+djup, utan allt annat. Två knappar: Till Snökoll och Snödjupet i 3D. Den kan
+inte ändra något och rör aldrig pucken, passet eller kön. Den öppnas också
+från maskinen på kartan ("Följ maskinen"). Förarens panel och följ-vyn ritas
+av samma kod på varsitt tillstånd (`fpTillstand`), så ett pass på samma enhet
+påverkas inte.
+
+- Läget läses ur `pist/nu`, som förarens enhet redan skickar var femte
+  sekund. Fler som följer ger ingen mer trafik på plattans abonnemang.
+- Efter tjugo sekunder utan nytt läge blir maskinen grå, djupet försvinner och
+  det står "Hördes senast 21:14". När föraren stoppar står "Passet är slut",
+  efter en kvarts minut (ett byte av uppdrag tar också bort läget, i några
+  sekunder). Åldern räknas mot databasens klocka.
+- Snödjupet hämtas en gång när vyn öppnas (cirka 0,7 MB). Sedan hämtas bara
+  nya rutor, en gång i minuten medan maskinen hörs. Räknat, inte mätt: högst
+  runt 1 MB i timmen, utöver kartbilderna.
+- Namnet på den som kör finns inte i datan och visas inte.
+
+**Fronten skickas med läget.** Med ett läge var femte sekund gick det inte att
+räkna ut åt vilket håll maskinen är vänd. Uppspelat mot fem riktiga pass pekade
+följarens karta åt fel håll 4–18 % av tiden, som längst i tolv minuter
+(9 december), och då visar profilen snön bakom maskinen. Därför skickar
+förarens enhet nu `kurs` (reglerna tillät fältet sedan tidigare). Omräknat blev
+det 0–4 %, och resten är vid garaget utan RTK-fix eller när maskinen står på
+tvären.
+
+Provat med prov, baklänges, i emulatorn, i `?demo` och i telefonbredderna
+(320–412, liggande, 960 × 1440 och 1440 × 960). **Inte provat: en riktig notis,
+en riktig telefon som följer en riktig maskin, och pucken.** Utläggning:
+reglerna, funktionerna (`pistvakt` är ny) och sist appen.
+
+I `?demo`: `https://snow.pettersson.app/?demo#folj`.
+
 ## Premiären 2 december, och det som ändrades efter den
 
 Pucken loggade hela kvällen (`SFE_Facet_261202_192158.ubx` i Snöprognos

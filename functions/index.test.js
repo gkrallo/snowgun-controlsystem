@@ -104,7 +104,8 @@ test('funktionerna går på klocka, en körning åt gången och utan omkörning'
   assert.strictEqual(idx.besoksnatt.opt.schedule, '15 3 * * *');
   assert.strictEqual(idx.gastvakt.opt.schedule, 'every 5 minutes');
   assert.strictEqual(idx.oppetvakt.opt.schedule, 'every 30 minutes');
-  for (const f of [idx.vakt, idx.ansokanvakt, idx.rensning, idx.gastvakt, idx.besoksnatt, idx.oppetvakt]) {
+  assert.strictEqual(idx.pistvakt.opt.schedule, 'every 1 minutes');
+  for (const f of [idx.vakt, idx.ansokanvakt, idx.rensning, idx.gastvakt, idx.besoksnatt, idx.oppetvakt, idx.pistvakt]) {
     assert.strictEqual(f.opt.region, 'europe-west1');
     assert.strictEqual(f.opt.timeZone, 'Europe/Stockholm');
     assert.strictEqual(f.opt.maxInstances, 1);
@@ -231,6 +232,23 @@ test('en stängning utan öppningstid påminner administratörerna efter tre dyg
   skickat = []; nu += 30 * MIN;
   await idx.oppetvakt();
   assert.deepStrictEqual(skickat, []);
+});
+
+test('spårningen börjar: en notis till alla roller utom dem som stängt av den, och den öppnar följ-vyn', async () => {
+  snogruppen();
+  trad.notis['u-anna'].mobil.pist = false;
+  trad.notis['u-vera'].extra = tel('veraextra', { pist: false });
+  nu = Date.UTC(2026, 11, 27, 17, 0);          // 18:00 svensk tid
+  for (let m = 0; m < 30; m++) {
+    nu += MIN;
+    trad.pist = { nu: { pb100: { ts: nu - 2000, q: 4, lat: 58.5, lon: 13.1, uppdrag: m === 12 ? 'pista' : 'spara', pass: 'p' + (m > 12) } } };
+    await idx.pistvakt();
+  }
+  assert.deepStrictEqual(till(), ['fredrik', 'kristian', 'kristianplatta', 'maja', 'vera', 'viktor']);
+  assert.ok(skickat.every(m => m.data.titel === 'Nu spåras Sparbanksspåret' && m.data.vy === 'folj' && m.data.url === 'https://snow.pettersson.app/#folj' && m.webpush.headers.TTL === '1200'));
+  assert.ok(!/Kristian|Anna|Fredrik/.test(JSON.stringify(skickat.map(m => m.data))), 'inget namn i notisen');
+  assert.strictEqual(las('pistlage/pb100/ko'), null, 'kön är tom');
+  assert.strictEqual(gastSkickat.length, 0, 'gästernas notiser är en annan sak');
 });
 
 test('rensningen tar bort det gamla och rör inte medlemslistan', async () => {

@@ -133,6 +133,8 @@ test('sw: en notis om en ansökan leder till Admin, alla andra till larmen', asy
   assert.deepEqual(await visa({ titel: 'Kanon 5 står i fel', tag: 'k5', vy: 'larm' }), { vy: 'larm', url: './#larm' });
   // En påminnelse om en stängning utan öppningstid (functions/paminn.js) leder till anslagstavlan.
   assert.deepEqual(await visa({ titel: 'Spåret står som stängt tills vidare', tag: 'oppet-paminn', vy: 'anslag' }), { vy: 'anslag', url: './#anslag' });
+  // Att spårningen börjat (functions/pistvakt.js) leder till vyn där man följer maskinen.
+  assert.deepEqual(await visa({ titel: 'Nu spåras Sparbanksspåret', tag: 'pist-spar', vy: 'folj' }), { vy: 'folj', url: './#folj' });
   // Utan vy (en äldre funktion), eller med något annat: larmen. Adressen molnet skickar används aldrig.
   assert.deepEqual(await visa({ titel: 'Kanon 5 står i fel', url: 'https://exempel.se/' }), { vy: 'larm', url: './#larm' });
   assert.deepEqual(await visa({ titel: 'x', vy: 'https://exempel.se/', url: 'https://exempel.se/' }), { vy: 'larm', url: './#larm' });
@@ -150,15 +152,17 @@ test('sw: en notis om en ansökan leder till Admin, alla andra till larmen', asy
   assert.deepEqual(await klick({ vy: 'larm', url: './#larm' }, [BAS + '/']), { bud: [{ vy: 'alarms' }], oppnat: [] });
   assert.deepEqual(await klick({ vy: 'anslag', url: './#anslag' }, []), { bud: [], oppnat: ['./#anslag'] });
   assert.deepEqual(await klick({ vy: 'anslag', url: './#anslag' }, [BAS + '/']), { bud: [{ vy: 'anslag' }], oppnat: [] });
-  assert.deepEqual(await klick({ vy: 'pist', url: './#pist' }, []), { bud: [], oppnat: ['./#larm'] }, 'bara de tre kända vyerna');
+  assert.deepEqual(await klick({ vy: 'folj', url: './#folj' }, []), { bud: [], oppnat: ['./#folj'] });
+  assert.deepEqual(await klick({ vy: 'folj', url: './#folj' }, [BAS + '/']), { bud: [{ vy: 'folj' }], oppnat: [] });
+  assert.deepEqual(await klick({ vy: 'pist', url: './#pist' }, []), { bud: [], oppnat: ['./#larm'] }, 'bara de fyra kända vyerna');
   // Adressen väljs ur vy, aldrig ur det notisen bär med sig.
   assert.deepEqual(await klick({ vy: 'admin', url: 'https://exempel.se/' }, []), { bud: [], oppnat: ['./#admin'] });
   assert.deepEqual(await klick({ url: 'https://exempel.se/' }, []), { bud: [], oppnat: ['./#larm'] });
   assert.deepEqual(await klick(undefined, []), { bud: [], oppnat: ['./#larm'] });
   // En ny utgåva av service workern: versionen är höjd, så att telefonerna byter.
-  assert.match(las('app/sw.js'), /const VERSION = "snokoll-v9";/);
+  assert.match(las('app/sw.js'), /const VERSION = "snokoll-v10";/);
   // Appen tar emot budet: Admin för en administratör (go gör om det till startmenyn för andra).
-  assert.match(las('app/index.html'), /if\(vy==='alarms'\)go\('alarms'\); else if\(vy==='admin'\)go\('ansok'\); else if\(vy==='anslag'\)go\('anslag'\);/);
+  assert.match(las('app/index.html'), /if\(vy==='alarms'\)go\('alarms'\); else if\(vy==='admin'\)go\('ansok'\); else if\(vy==='anslag'\)go\('anslag'\); else if\(vy==='folj'\)go\('folj'\);/);
 });
 test('sw: barmarken hämtas från nätet först, och den sparade kopian används bara utan nät', async () => {
   const sw = laddaSw();

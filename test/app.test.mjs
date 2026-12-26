@@ -5440,7 +5440,7 @@ test('roller: notisvalen visar rollens förval, och larm:false skrivs aldrig som
   const larm = app => vaxlar(app.visa('profil')).find(v => v.txt === 'Systemlarm');
   assert.deepEqual([larm(med).pa, larm(adm).pa, larm(vol).pa], [true, true, false], 'på för medlem och administratör, av för volontär');
   assert.deepEqual([larm(med).last, larm(vol).last], [false, false], 'volontären ser reglaget och kan slå på det');
-  assert.deepEqual(vaxlar(vol.main()).map(v => v.txt), ['Notiser på den här telefonen', 'Systemlarm', 'Bemanning']);
+  assert.deepEqual(vaxlar(vol.main()).map(v => v.txt), ['Notiser på den här telefonen', 'Systemlarm', 'Pistmaskinen', 'Bemanning']);
   assert.match(vol.main(), /id="profilnotis">[\s\S]*Notiser <button class="hj-knapp" onclick="hjalp\('notisval'\)"/);
   // Att öppna profilen, eller få telefonens rad från databasen, skriver ingenting.
   assert.deepEqual([gV, gM, gA], [[], [], []]);
@@ -5465,13 +5465,25 @@ test('roller: notisvalen visar rollens förval, och larm:false skrivs aldrig som
   await vol.kor(bem.kod);
   assert.deepEqual(gV, [['val', { bem: true }]]);
   await vol.kor("notisVal('token','x')"); await vol.kor("notisVal('prov',true)");
-  assert.deepEqual(gV, [['val', { bem: true }]], 'bara de två valen finns');
+  assert.deepEqual(gV, [['val', { bem: true }]], 'bara de tre valen finns');
+  // Pistmaskinen: på för alla roller tills man själv stänger av den, och förvalet skrivs aldrig.
+  for (const [app, gjort] of [[med, gM], [vol, gV], [adm, gA]]) {
+    app.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1 }); gjort.length = 0;
+    const pist = () => vaxlar(app.visa('profil')).find(v => v.txt === 'Pistmaskinen');
+    assert.deepEqual([pist().pa, pist().last, pist().kod], [true, false, "notisVal('pist',false)"]);
+    assert.deepEqual(gjort, []);
+    await app.kor(pist().kod);
+    assert.deepEqual(gjort, [['val', { pist: false }]]);
+    app.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1, pist: false });
+    assert.deepEqual([pist().pa, pist().kod], [false, "notisVal('pist',true)"]);
+    app.kor('applyNotis')(true, { token: 't'.repeat(30), ts: 1 }); gjort.length = 0;
+  }
   // Slå på notiserna: en medlem får adressen sparad utan något val (förvalet gäller), också volontären.
   for (const [app, gjort] of [[med, gM], [vol, gV]]) {
     gjort.length = 0;
     app.kor('applyNotis')(false, null);
     const v = vaxlar(app.visa('profil'));
-    assert.deepEqual(v.map(x => [x.pa, x.last]), [[false, false], [false, true], [false, true]], 'valen är låsta utan notiser');
+    assert.deepEqual(v.map(x => [x.pa, x.last]), [[false, false], [false, true], [false, true], [false, true]], 'valen är låsta utan notiser');
     assert.equal(v[0].kod, "notisKlick('pa')");
     await app.kor(v[0].kod);
     assert.deepEqual(gjort, [['pa']]);
@@ -5493,7 +5505,7 @@ test('roller: notisvalen visar rollens förval, och larm:false skrivs aldrig som
   const spara = appHtml.slice(appHtml.indexOf('async function notisSpara(val)'), appHtml.indexOf('window.notisGor = '));
   assert.match(spara, /await fb\.dbm\.update\(notisRef\(\), Object\.assign\(\{ token, ts: Date\.now\(\), namn: [^}]*\}, notisValAv\(val\)\)\);/);
   assert.doesNotMatch(spara, /fb\.dbm\.set\(/);
-  assert.match(appHtml, /for \(const k of \['larm', 'bem'\]\) if \(v && typeof v\[k\] === 'boolean'\) ut\[k\] = v\[k\];/);
+  assert.match(appHtml, /for \(const k of \['larm', 'bem', 'pist'\]\) if \(v && typeof v\[k\] === 'boolean'\) ut\[k\] = v\[k\];/);
   assert.match(appHtml, /if \(token !== v\.token \|\| Date\.now\(\) - \(v\.ts \|\| 0\) > 7 \* 864e5\) return notisSpara\(\);/, 'förnyelsen skickar inga val');
   for (const app of [vol, med, adm]) assert.deepEqual(utanNat(app.fel), []);
 });
@@ -8607,4 +8619,145 @@ test('sista varvet: loggen och frågan hör till kontot, och loggen lämnar aldr
   annan.ctx.dammMe = () => ({ uid: 'annan', namn: 'Annan' }); annan.kor('pist.aterta=false'); annan.kor('applyPistKonto')('pb100');
   assert.equal(annan.fraga(), null);
   assert.doesNotMatch(appHtml.match(/function varvSpara[\s\S]*?\n}/)[0], /pistSkicka|pubSkicka|pistKo/, 'loggen lämnar aldrig enheten');
+});
+
+/* ---------- följ pistmaskinen: den avskalade panelen för den som tittar ---------- */
+// En telefon som bara tittar: ingen puck, inget konto som får mäta. m = meter längs spåret från FP_SM.
+function medFoljare(djup = () => 0.5, { som = null } = {}) {
+  const app = medPanel(djup); if (som) app.kor(`roll='${som}'`);
+  app.kor('applyPistKonto')(null);
+  const nya = [], fraga = []; app.ctx.pistYtaNya = t => { fraga.push(t); return Promise.resolve(Object.fromEntries(nya)); };
+  let puckAnrop = 0; app.ctx.navigator.bluetooth = { getDevices: () => { puckAnrop++; return Promise.resolve([]); }, requestDevice: () => { puckAnrop++; return Promise.reject(new Error('nej')); } };
+  const post = (m, x = {}) => { const [lon, lat] = app.kor(`fpLL(...fpPunkt(${FP_SM + m}))`);
+    return Object.assign({ ts: app.nu(), q: 4, lat: +lat.toFixed(7), lon: +lon.toFixed(7), sdu: 12, djup: 620, uppdrag: 'spara', pass: 'p1' }, x); };
+  const lage = n => app.kor('applyPistNu')(n ? { pb100: n } : null);
+  const sek = s => { app.fram(s / 60); app.kor('fpTick()'); };
+  const html = () => { app.kor('render()'); return app.main(); };
+  const text = () => { const h = html(); return { status: /id="fp_status"[^>]*><i><\/i><span>([^<]*)</.exec(h)[1], hint: (/id="fp_hint">([\s\S]*?)<\/div>/.exec(h) || [, ''])[1], djup: app.varde('fpMatare()') }; };
+  return Object.assign(app, { nya, fraga, post, lage, sek, html, text, puckAnrop: () => puckAnrop });
+}
+const sparLage = app => JSON.parse(JSON.stringify([app.skickat, app.lagen, app.pubSkrivet, app.pubSant, app.ko ? app.ko() : []]));
+
+test('följ: alla roller ser läget, djupet och uppdraget, men ingen kan ändra något eller nå pucken', async () => {
+  for (const som of ['volontar', 'medlem', 'admin']) {
+    const app = medFoljare(() => 0.5, { som }); app.lage(app.post(0));
+    const h = app.visa('folj'); await vanta(); app.sek(1);
+    assert.equal(app.kor('current'), 'folj', som);
+    const t = app.text();
+    assert.deepEqual([t.status, t.hint, Math.round(t.djup.v)], ['Spårar nu', '', 62]);
+    // Knapparna: hjälpen, de tre zoomlägena, tillbaka och 3D. Ingenting annat.
+    assert.deepEqual([...new Set(onclick(h))].sort(), ["fpNiva('en')", "fpNiva('hela')", "fpNiva('tre')", "go('sno3d')", "go('start')", "hjalp('folj')"]);
+    for (let i = 0; i < 30; i++) app.sek(5);
+    assert.equal(app.puckAnrop(), 0, 'pucken rörs aldrig');
+    assert.deepEqual(sparLage(app), [[], [], [], [], []], 'ingenting skrivs');
+    assert.deepEqual(utanNat(app.fel), []);
+  }
+});
+
+test('följ: gammalt läge visas aldrig som färskt, och när passet är slut står det', async () => {
+  const app = medFoljare(); app.kor('pist.nuKant=false'); app.visa('folj'); await vanta();
+  assert.equal(app.text().status, 'Hämtar läget …');
+  app.lage(app.post(0)); app.sek(0); app.sek(19);
+  assert.ok(app.text().djup.v > 0);
+  assert.equal(app.text().status, 'Spårar nu');
+  app.sek(2);
+  let t = app.text();
+  assert.match(t.status, /^Hördes senast \d\d:\d\d$/); assert.equal(app.kor('foljDjup()'), null); assert.deepEqual([t.djup.v, t.djup.ord], [null, 'Inget nytt värde'], 'inget djup när läget är gammalt');
+  assert.equal(app.kor('fpLage().k'), 'ingen'); assert.ok(app.kor('fpLage().x') != null, 'maskinen står kvar, grå');
+  // Den hörs igen.
+  app.lage(app.post(10)); app.sek(0); assert.equal(app.text().status, 'Spårar nu');
+  // Byte av uppdrag: läget är borta några sekunder, och passet är inte slut.
+  app.lage(null); app.sek(0); app.sek(4); assert.equal(app.text().status, 'Spårar nu');
+  app.lage(app.post(14, { uppdrag: 'pista', pass: 'p2' })); app.sek(0); assert.equal(app.text().status, 'Pistar nu');
+  // Föraren stoppar.
+  app.lage(null); app.sek(0); app.sek(16); t = app.text();
+  assert.equal(t.status, 'Passet är slut'); assert.match(t.hint, /^Passet är slut<small>/); assert.equal(t.djup.v, null);
+  // Den som öppnar notisen efteråt ser samma sak direkt.
+  const sen = medFoljare(); sen.lage(null); sen.visa('folj'); assert.equal(sen.text().status, 'Passet är slut');
+});
+
+test('följ: åldern räknas mot databasens klocka, och utan nät skylls det inte på maskinen', async () => {
+  // Telefonens klocka går fem minuter före: läget är ändå färskt.
+  const app = medFoljare(); app.kor('applyKlock')(-300000); app.lage(app.post(0, { ts: app.nu() - 300000 })); app.visa('folj'); await vanta(); app.sek(1);
+  assert.equal(app.text().status, 'Spårar nu');
+  app.kor('applyPistNat')(false); app.sek(30);
+  assert.equal(app.text().status, 'Telefonen saknar nät');
+});
+
+test('följ: utan läge vid spåret, och utan RTK-fix, visas inget djup', async () => {
+  const app = medFoljare(); app.lage({ ts: app.nu(), q: 0, uppdrag: 'spara', pass: 'p1' }); app.visa('folj'); await vanta(); app.sek(1);
+  let t = app.text(); assert.equal(t.status, 'Spårar · inget läge'); assert.match(t.hint, /^Inget läge just nu/); assert.equal(t.djup.v, null);
+  app.lage(app.post(0, { q: 5, djup: undefined })); app.sek(1); t = app.text();
+  assert.equal(t.status, 'Spårar nu'); assert.deepEqual([t.djup.v, t.djup.ord], [null, 'Inget djup mäts']);
+});
+
+test('följ: hela snöytan hämtas en gång, och sedan bara det nya, en gång i minuten medan maskinen hörs', async () => {
+  const app = medFoljare(m => m < 60 ? 0.3 : null); app.lage(app.post(0)); app.visa('folj'); await vanta(); await vanta();
+  const [gx, gy] = app.kor(`fpPunkt(${FP_SM + 80})`).map(Math.floor), sek = Math.round(app.nu() / 1000);
+  assert.equal(app.kor(`fpProv(${FP_SM + 80})`), null);
+  app.nya.push([gx + ',' + gy, { h: 130810, t: sek + 20 }], ['skräp', { h: 130810, t: sek + 20 }]);
+  for (let i = 0; i < 25; i++) { app.sek(5); app.lage(app.post(i)); await vanta(); }
+  assert.equal(app.hamtat.length, 1, 'hela rutnätet hämtas en gång');
+  assert.equal(app.fraga.length, 2, 'två frågor på två minuter'); assert.equal(app.kor("fp.egna.has('skräp')||fp.egnaM.has('skräp')"), false);
+  assert.equal(app.fraga[0], sek - 60 - 120, 'från den nyaste mätningen, med två minuters överlapp');
+  assert.ok(Math.abs(app.kor(`fpProv(${FP_SM + 80}).d`) - 0.81) < 1e-6);
+  // Tystnar maskinen frågas inget mer.
+  for (let i = 0; i < 60; i++) { app.sek(5); await vanta(); }
+  assert.equal(app.fraga.length, 2);
+});
+
+test('följ: kartans håll följer maskinen, också med ett läge var femte sekund och en maskin man inte är upplagd för', async () => {
+  const app = medFoljare(); app.kor('applyPistMaskiner')({ pb100: { namn: 'PistenBully 100', antenn: 3, aktiv: true, sida: -0.76, fras: 4.1 } });
+  assert.deepEqual(app.varde('[pist.maskin,pistConf()]'), [null, null]);
+  app.lage(app.post(0)); app.visa('folj'); await vanta();
+  for (let m = 0; m <= 90; m += 15) { app.lage(app.post(m)); app.sek(5); }
+  assert.deepEqual(app.varde('[fpSida(),fpFras(),fp.rikt,fp.riktKand]'), [-0.76, 4.1, 1, true]);
+  const bak = medFoljare(); bak.lage(bak.post(90)); bak.visa('folj'); await vanta();
+  for (let m = 90; m >= 0; m -= 15) { bak.lage(bak.post(m)); bak.sek(5); }
+  assert.equal(bak.kor('fp.rikt'), -1);
+  // Skickas frontens håll med gäller det, också när maskinen vänder på stället eller backar.
+  const k = app.kor(`fpTangent(${FP_SM + 100},1)`);
+  for (let m = 95; m <= 110; m += 5) { app.lage(app.post(m, { kurs: Math.round(k) % 360 })); app.sek(5); }
+  for (let m = 105; m >= 95; m -= 5) { app.lage(app.post(m, { kurs: Math.round(k) % 360 })); app.sek(5); }
+  assert.equal(app.kor('fp.rikt'), 1, 'en backning vänder inte kartan');
+  app.lage(app.post(95, { kurs: Math.round(k + 180) % 360 })); app.sek(5); assert.equal(app.kor('fp.rikt'), -1, 'en vändning på stället gör det');
+  // Spåret efter maskinen finns bara i minnet.
+  assert.ok(app.kor('fp.folj.spar.length') >= 6); assert.equal([...app.lager.keys()].filter(k => /folj/i.test(k)).length, 0);
+});
+
+test('följ: förarens enhet skickar frontens håll med läget, så fort det är känt', async () => {
+  const app = medPanel(); app.visa('panel'); await vanta(); await app.kor("fpUpp('spara')"); await vanta();
+  app.pa(0); app.sekunder(1); assert.ok(!app.lagen.some(([, d]) => d && 'kurs' in d), 'inget påhittat håll innan maskinen kört');
+  for (let m = 1; m <= 40; m++) { app.pa(m); app.sekunder(1); }
+  const [, d] = app.lagen.at(-1), k = app.kor(`fpTangent(${FP_SM + 38},1)`);
+  assert.ok(Number.isInteger(d.kurs) && d.kurs >= 0 && d.kurs < 360, String(d.kurs));
+  assert.ok(Math.abs(((d.kurs - k + 540) % 360) - 180) < 15, d.kurs + ' mot ' + k);
+});
+
+test('följ: förarens panel är orörd när någon följer på samma enhet', async () => {
+  const app = medPanel(); app.visa('panel'); await vanta(); await app.kor("fpUpp('spara')"); await vanta();
+  app.pa(0); app.sekunder(6);
+  const fore = app.varde('[fp.rikt,fp.niva,fp.sistKand&&fp.sistKand.s]'), n = app.skickat.length;
+  app.kor("fpNiva('tre')"); app.kor("go('folj')"); assert.ok(app.kor('!!fp.folj'));
+  app.pa(6); app.sekunder(12); await vanta();
+  assert.ok(app.kor('pist.gar'), 'passet går vidare'); assert.ok(app.skickat.length > n, 'och mätningarna skickas');
+  app.kor("go('panel')"); assert.deepEqual([app.kor('fp.folj'), app.kor('fp.niva')], [null, 'tre']);
+  assert.ok(Math.abs(app.kor('fp.sistKand.s') - fore[2]) < 1);
+  assert.deepEqual(utanNat(app.fel), []);
+});
+
+test('följ: notisen öppnar vyn direkt, bakåt leder till startmenyn, och kartan har en väg dit', async () => {
+  const app = laddaApp({ hash: '#folj' }); assert.equal(app.kor('current'), 'folj');
+  app.kor("roll='volontar'"); app.kor('showApp()'); app.kor('bakRort()');
+  assert.deepEqual(app.hist.vyer(), ['start', 'folj']);
+  app.hist.bakat(); assert.equal(app.kor('current'), 'start'); assert.equal(app.kor('fp.folj'), null);
+  assert.match(appHtml, /Följ maskinen<\/a>/);
+});
+
+test('följ: ?demo visar en påhittad maskin och hämtar inget', async () => {
+  const app = medKlocka(undefined, { search: '?demo', hash: '#folj' }), anrop = [];
+  for (const f of ['pistYtaHamta', 'pistYtaNya', 'pistNu', 'pistSkicka', 'pubSkriv']) app.ctx[f] = () => { anrop.push(f); return Promise.resolve({}); };
+  app.kor('showApp()'); for (let i = 0; i < 20; i++) { app.fram(5 / 60); app.kor('fpTick()'); }
+  app.kor('render()'); assert.match(app.main(), /EXEMPELDATA · påhittad maskin/); assert.match(app.main(), /Spårar nu/);
+  assert.ok(app.varde('fpMatare()').v > 0); assert.deepEqual(anrop, []); assert.doesNotMatch(app.main(), /undefined|NaN/);
 });

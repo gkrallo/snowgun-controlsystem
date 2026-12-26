@@ -42,6 +42,7 @@
           "prov":  { ".validate": "newData.isNumber() && newData.val() < now + 600000" },
           "larm":  { ".validate": "newData.isBoolean()" },
           "bem":   { ".validate": "newData.isBoolean()" },
+          "pist":  { ".validate": "newData.isBoolean()" },
           "$annat": { ".validate": false }
         }
       }
@@ -469,6 +470,10 @@
       }
     },
     "ansokanlage": {
+      ".read": false,
+      ".write": false
+    },
+    "pistlage": {
       ".read": false,
       ".write": false
     },
